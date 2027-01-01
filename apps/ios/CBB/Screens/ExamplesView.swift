@@ -115,8 +115,58 @@ struct ExampleScreen: View {
             }
         case .create: CreateView(screen: screen, problem: problem) { _ in }.scrollContentBackground(Self.background)
         case .leave: leave
+        case .device:
+            part {
+                DeviceCard(screen: screen, problem: problem, bundle: .main, paste: Self.pastes ? {} : nil, press: { _, _ in }) { icon in Button {} label: { icon } }
+            }
+        case .paste:
+            #if os(iOS)
+            PasteForm(screen: screen, device: screen.about, problem: problem, cancel: {}, paste: { _ in }, photo: { _, _ in }, files: { _, _ in })
+            #else
+            // The Mac pastes on no device (docs/parity.md).
+            EmptyView()
+            #endif
+        case .copies: CopiesForm(screen: screen, problem: problem) { _, _ in }
+        case .notices:
+            part {
+                NoticesCard(screen: screen, problem: problem, names: [:], bundle: .main, go: { _ in }, press: { _, _ in }) { _ in EmptyView() }
+            }
+        case .home: part { home }
+        case .why: WhyForm(screen: screen, problem: problem, details: false, go: { _ in }, updates: !Self.pastes) { _ in }
+        case .server: ServerForm(screen: screen, problem: problem) { _, _ in }
         default: MoveView(screen: screen, problem: problem) { _, _ in }
         }
+    }
+
+    /// A part of a window, which has no scroll view of its own.
+    private func part(@ViewBuilder _ content: () -> some View) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: Tokens.spacingMedium) { content() }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(Tokens.spacingLarge)
+        }
+    }
+
+    /// The switches and the mark of Home, with its question as a list.
+    @ViewBuilder private var home: some View {
+        ConnectionMark(state: Connection(screen))
+        SyncSwitches(screen: screen) { _ in }
+        if let problem { Text(verbatim: problem).foregroundStyle(.red).accessibilityIdentifier("HM.problem") }
+        if screen.home.asks {
+            InternetQuestion.title.font(.headline)
+            InternetQuestion.message
+            Button {} label: { Text("Turn on") }.disabled(!screen.can(Screens.HM.agree)).accessibilityIdentifier(Screens.HM.agree)
+            Button(role: .cancel) {} label: { Text("Cancel") }.disabled(!screen.can(Screens.HM.decline)).accessibilityIdentifier(Screens.HM.decline)
+        }
+    }
+
+    /// The phone pastes on a computer, and the App Store updates it.
+    private static var pastes: Bool {
+        #if os(iOS)
+        true
+        #else
+        false
+        #endif
     }
 
     private var leave: some View {

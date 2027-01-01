@@ -48,7 +48,9 @@ struct HomeView: View {
                              set: { if $0 == nil { arrange.pasting = nil } })) { d in
             PasteView(device: d)
         }
+        .sheet(item: $model.server) { ServerSheet(opens: $0) }
         .modifier(ArrangePrompts())
+        .modifier(InternetQuestion(screens: model.screens))
         // The live dots come with each revision of the app's state; Home
         // reads it once as it opens.
         .task { await model.refresh() }
@@ -66,6 +68,7 @@ struct PhoneHome: View {
     @EnvironmentObject private var arrange: ArrangeState
     @Environment(\.palette) private var palette
     @AppStorage(DeviceLayout.key) private var layout = DeviceLayout.tiles
+    @State private var path = NavigationPath()
     @State private var settings = false
     @State private var query = ""
     @State private var filter: DeviceFilter?
@@ -76,11 +79,11 @@ struct PhoneHome: View {
     private var searching: Bool { many && (!query.isEmpty || filter != nil) }
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             ScrollView {
                 VStack(alignment: .leading, spacing: Tokens.spacingLarge) {
                     GroupHeader()
-                    AlertsCard()
+                    AlertsCard { path.append($0) }
                     HomeFiles(files: model.files, screens: model.screens)
                     if let message = model.message {
                         Text(message).foregroundStyle(palette.textDim)
@@ -215,40 +218,53 @@ extension Optional where Wrapped == DeviceFilter {
 }
 
 /// How many devices are online, of how many, with the two switches beside
-/// it; under them what holds now: an admin's mute.
+/// it; under them what holds now: an admin's mute, and why the last press of
+/// Home's buttons did not work.
 struct GroupHeader: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.palette) private var palette
 
     var body: some View {
-        let online = model.devices.filter(\.online).count
-        VStack(alignment: .leading, spacing: 2) {
-            // One layout at every text size and width: the switches keep
-            // their size, and the count wraps beside them. A layout that
-            // changed between two text sizes made the accessibility audit,
-            // which steps through the sizes itself, report the texts it had
-            // taken down as clipped, at random.
-            HStack(spacing: Tokens.spacingSmall) {
-                Text("\(online) of \(model.devices.count) online").font(.title3.weight(.semibold))
-                    // Wraps instead of standing on one clipped line.
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                SyncSwitches()
-            }
-            // Another device muted this one; any device ends the mute, this
-            // one too.
-            if let me = model.devices.first(where: \.isSelf), let m = me.muted {
-                (m.until.map { Text("This device is muted until \($0.formatted(date: .abbreviated, time: .shortened)): its copies do not reach the group.") }
-                    ?? Text("This device is muted: its copies do not reach the group."))
-                    .font(.footnote)
-                    .foregroundStyle(palette.danger)
-                if me.may.contains("unmute") {
-                    Button { Task { await model.setMuted(me.id, false) } } label: { Text("Unmute").frame(minHeight: 44) }
-                        .buttonStyle(.bordered)
-                        .disabled(model.busy)
+        WithScreen(screens: model.screens, name: Screens.HM.name) { screen in
+            let online = model.devices.filter(\.online).count
+            VStack(alignment: .leading, spacing: 2) {
+                // One layout at every text size and width: the switches keep
+                // their size, and the count wraps beside them. A layout that
+                // changed between two text sizes made the accessibility audit,
+                // which steps through the sizes itself, report the texts it had
+                // taken down as clipped, at random.
+                HStack(spacing: Tokens.spacingSmall) {
+                    Text("\(online) of \(model.devices.count) online").font(.title3.weight(.semibold))
+                        // Wraps instead of standing on one clipped line.
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    if let screen { SyncSwitches(screen: screen, press: press) }
+                }
+                if let problem = screen.flatMap(model.problem) {
+                    Text(verbatim: problem).font(.footnote).foregroundStyle(palette.danger)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("HM.problem")
+                }
+                // Another device muted this one; any device ends the mute, this
+                // one too.
+                if let me = model.devices.first(where: \.isSelf), let m = me.muted {
+                    (m.until.map { Text("This device is muted until \($0.formatted(date: .abbreviated, time: .shortened)): its copies do not reach the group.") }
+                        ?? Text("This device is muted: its copies do not reach the group."))
+                        .font(.footnote)
+                        .foregroundStyle(palette.danger)
+                    if me.may.contains("unmute") {
+                        Button { Task { await model.screens.mute(me.id, false) } } label: { Text("Unmute").frame(minHeight: 44) }
+                            .buttonStyle(.bordered)
+                            .disabled(screen?.can(Screens.HM.mute) != true)
+                    }
                 }
             }
         }
+    }
+
+    private func press(_ button: String) {
+        model.message = nil
+        Task { await model.screens.press(button, on: Screens.HM.name) }
     }
 }
 
@@ -299,52 +315,6 @@ struct LostPhoneCard: View {
     }
 }
 
-/// The two switches, as on the Mac (docs/apps.md, "The reference apps"):
-/// the globe turns sync over the internet on or off, the power symbol CBB on
-/// this phone. While CBB is off the globe waits, pale, and keeps its
-/// position. Internet asks once, the first time (HM8).
-struct SyncSwitches: View {
-    @EnvironmentObject private var model: AppModel
-    @Environment(\.palette) private var palette
-    @State private var askingAway = false
-    /// The person said yes to Internet once on this phone (HM8): later it
-    /// turns on without the question.
-    @AppStorage("InternetConsented") private var consented = false
-
-    var body: some View {
-        // A closed group syncs nothing, whatever the switch was.
-        let off = model.syncOff != nil || model.groupClosed
-        HStack(spacing: 10) {
-            if let away = model.away {
-                RoundSwitch(kind: .internet, on: away.on, ink: palette.accent, ground: palette.soft) { on in
-                    if on, !consented {
-                        askingAway = true
-                    } else {
-                        Task { await model.setAway(on) }
-                    }
-                }
-                .disabled(off || model.busy)
-            }
-            RoundSwitch(kind: .power, on: !off, ink: palette.accent, ground: palette.soft) { model.turnSync($0) }
-                .disabled(model.groupClosed)
-        }
-        .alert(Text("Turn sync over the internet on?"), isPresented: $askingAway) {
-            Button {
-                consented = true
-                Task { await model.setAway(true) }
-            } label: { Text("Turn on") }
-            Button(role: .cancel) {} label: { Text("Cancel") }
-        } message: {
-            Text("When this device is not on the local network, it syncs through the group's server, encrypted end to end.")
-        }
-    }
-
-    static func syncOffTitle(until: Date?) -> String {
-        guard let until = MuteTime.until(until) else { return String(localized: "Sync off", bundle: .app) }
-        return String(localized: "Sync off until \(until)", bundle: .app)
-    }
-}
-
 /// How this phone's exchange stands, always at the bottom of Home. While CBB
 /// is off or something is wrong, a tap opens why, with what to do
 /// (docs/apps.md, "Why it does not sync").
@@ -352,7 +322,12 @@ struct ConnectionButton: View {
     @EnvironmentObject private var model: AppModel
 
     var body: some View {
-        let mark = ConnectionMark(state: model.connection)
+        WithScreen(screens: model.screens, name: Screens.HM.name) { screen in
+            way(ConnectionMark(state: Connection(screen)))
+        }
+    }
+
+    @ViewBuilder private func way(_ mark: ConnectionMark) -> some View {
         if mark.state.explained {
             NavigationLink { WhyScreen() } label: {
                 mark
@@ -555,7 +530,7 @@ struct MuteCorner: View {
     }
 
     private func set(_ on: Bool, forMS: Int64) {
-        Task { await model.setMuted(device.id, on, forMS: forMS) }
+        Task { await model.screens.mute(device.id, on, forMS: forMS) }
     }
 }
 
@@ -622,7 +597,7 @@ struct DeviceSubtitle: View {
         }
         if device.isSelf, let off = device.syncOff {
             if dots { Text(verbatim: "·") }
-            Text(verbatim: SyncSwitches.syncOffTitle(until: off.until))
+            Text(verbatim: SyncSwitches.offTitle(until: off.until, .app))
                 .foregroundStyle(palette.danger)
         }
         if device.muted != nil {

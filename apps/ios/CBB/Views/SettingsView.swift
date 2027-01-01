@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import CBBKit
+import CBBScreens
 import SwiftUI
 import TipKit
 import UserNotifications
@@ -23,6 +24,8 @@ struct SettingsView: View {
     @EnvironmentObject private var model: AppModel
     /// Whether the change of the main device to this phone is showing.
     @State private var changeRoot = false
+    /// Whether the copies of the group are showing (GC).
+    @State private var copies = false
     /// Taps on the version; seven show the error details switch, as
     /// Android's build number shows its developer options.
     @State private var versionTaps = 0
@@ -62,6 +65,7 @@ struct SettingsView: View {
         .background(AppBackground())
         .navigationTitle(part?.title ?? Text("Settings"))
         .sheet(isPresented: $changeRoot) { MoveSheet(screens: model.screens) }
+        .sheet(isPresented: $copies) { CopiesSheet() }
     }
 
     /// The settings that concern this phone in its group.
@@ -72,6 +76,15 @@ struct SettingsView: View {
             if model.phase == .home, WatchLink.shared.watchApp {
                 watchSection
             }
+        }
+        if part == nil || part == .group, let server = model.serverTitle {
+            Section {
+                Button { model.server = .init() } label: {
+                    LabeledContent { Text(verbatim: server) } label: { Text("Server").foregroundStyle(palette.accent) }
+                }
+                .accessibilityIdentifier(Screens.SV.name)
+            }
+            .listRowBackground(palette.surface)
         }
         if part == nil { BackTapSection() }
         if part == nil {
@@ -216,6 +229,12 @@ struct SettingsView: View {
                     Text("Secret lifetime")
                 }
                 TipView(SettingTip.copyLifetime)
+                Button { copies = true } label: {
+                    LabeledContent {
+                        Text(verbatim: copiesText(model.devices.filter { $0.groupCopy == true }.map(\.name), .app))
+                    } label: { Text("Copy of the group").foregroundStyle(palette.accent) }
+                }
+                .accessibilityIdentifier(Screens.GC.name)
             }
             if let level = model.keyLevel {
                 Toggle(isOn: Binding(get: { level == Records.proven }, set: { on in
@@ -237,7 +256,7 @@ struct SettingsView: View {
     /// The lifetimes the pickers offer, inside Records.ttlBounds and
     /// Records.secretTtlBounds.
     static let ttlChoices: [Int64] = [60_000, 300_000, 900_000, 1_800_000, 3_600_000]
-    static let secretTtlChoices: [Int64] = [5_000, 15_000, 30_000, 60_000]
+    static let secretTtlChoices: [Int64] = [5_000, 15_000, 30_000, 60_000, 120_000]
 
     /// The choices of a picker, with the group's own when it is none of them.
     static func choices(_ choices: [Int64], _ current: Int64) -> [Int64] {
@@ -537,70 +556,6 @@ struct SettingTip: Tip {
 
     static let copyLifetime = SettingTip(id: "copyLifetime", title: Text("Copy lifetime"),
         message: Text("How long the latest copy shows as received, for the whole group. A secret also leaves the clipboard when its time is up."))
-}
-
-/// "Why it does not sync" (docs/apps.md): the core's reasons for this
-/// phone, asked again every two seconds while the screen is open.
-struct WhyScreen: View {
-    @EnvironmentObject private var model: AppModel
-    @Environment(\.palette) private var palette
-    @AppStorage("ShowErrorDetails") private var errorDetails = AppModel.showsErrorDetails
-    @State private var reasons: [WhyReason]?
-    @State private var askingAway = false
-    @AppStorage("InternetConsented") private var consented = false
-
-    var body: some View {
-        Form {
-            WhyList(reasons: reasons, details: errorDetails, button: button)
-                .listRowBackground(palette.surface)
-            if let error = model.away?.error {
-                Section {
-                    Text(verbatim: error).textSelection(.enabled)
-                } header: {
-                    Text("Internet")
-                }
-                .listRowBackground(palette.surface)
-            }
-        }
-        .scrollContentBackground(.hidden)
-        .background(AppBackground())
-        .navigationTitle(Text("Why it does not sync"))
-        .task(id: model.warnings) { reasons = await model.why() }
-        .alert(Text("Turn sync over the internet on?"), isPresented: $askingAway) {
-            Button {
-                consented = true
-                Task { await internetOn() }
-            } label: { Text("Turn on") }
-            Button(role: .cancel) {} label: { Text("Cancel") }
-        } message: {
-            Text("When this device is not on the local network, it syncs through the group's server, encrypted end to end.")
-        }
-    }
-
-    /// What a reason's button does: sync on (WH1), Internet on, asked the
-    /// first time (WH2, HM8), leaving the closed group (LV3).
-    private func button(_ r: WhyReason) -> AnyView? {
-        switch r.code {
-        case "sync_off":
-            AnyView(Button {
-                model.turnSync(true)
-                Task { reasons = await model.why() }
-            } label: { Text("Turn on") })
-        case "away_off":
-            AnyView(Button {
-                if consented { Task { await internetOn() } } else { askingAway = true }
-            } label: { Text("Turn on Internet") })
-        case "group_closed":
-            AnyView(LeaveButton())
-        default:
-            nil
-        }
-    }
-
-    private func internetOn() async {
-        await model.setAway(true)
-        reasons = await model.why()
-    }
 }
 
 private struct OpenDeviceKey: EnvironmentKey {

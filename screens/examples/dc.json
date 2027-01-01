@@ -7408,6 +7408,75 @@
             "name": "DC",
             "version": "3"
           }
+        },
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": [
+                    {
+                      "actions": [
+                        {
+                          "action": "rename",
+                          "why": "rights"
+                        },
+                        {
+                          "action": "mute",
+                          "allowed": true
+                        }
+                      ],
+                      "device": "AQEBAQ=="
+                    }
+                  ]
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "kind": "PHONE",
+                    "name": "iPhone",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "kind": "COMPUTER",
+                    "name": "Mac",
+                    "online": true,
+                    "os": "macos"
+                  }
+                ],
+                "group": {
+                  "role": "MEMBER",
+                  "root": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  }
+                },
+                "internet": {
+                  "on": true,
+                  "server": {
+                    "connected": true,
+                    "endpoint": "cbb.tools:443",
+                    "project": true
+                  }
+                },
+                "revision": "2",
+                "standing": {}
+              }
+            }
+          },
+          "screen": {
+            "device": {
+              "device": {
+                "id": "AQEBAQ==",
+                "kind": "PHONE",
+                "name": "iPhone",
+                "self": true
+              }
+            },
+            "name": "DC",
+            "version": "4"
+          }
         }
       ]
     },

@@ -90,7 +90,7 @@ struct MainView: View {
                     UpdateCard()
                     GroupAlerts()
                     ClosedCard()
-                    GroupNotices()
+                    GroupNotices { chosen = $0 }
                     LostPhoneCard()
                     FilesHere(screens: model.screens)
                     VStack(spacing: Tokens.spacingMedium) { devices }
@@ -151,12 +151,12 @@ struct MainView: View {
         // Delete (Command-Delete in Finder's way) removes the selected
         // device, after the same question as its card's Remove.
         .onDeleteCommand {
-            if let id = selected, model.devices.first(where: { $0.id == id })?.may("remove") == true { removingSelected = true }
+            if let card = model.screens.screens[Screens.DC.name], card.device.device.id.hex == selected, card.can(Screens.DC.remove) { removingSelected = true }
         }
         .confirmationDialog(Text("Remove \(model.devices.first { $0.id == selected }?.name ?? "")?"), isPresented: $removingSelected) {
-            Button(role: .destructive) { if let id = selected { Task { await model.remove(id) } } } label: { Text("Remove") }
+            Button(role: .destructive) { Task { await model.screens.press(Screens.DC.remove, on: Screens.DC.name) } } label: { Text("Remove") }
         } message: {
-            Text("It will no longer sync with your devices. To add it again, pair it again.")
+            Text("It will no longer sync with your devices. To use it in the group again, add it again.")
         }
         .onChange(of: model.findAsked) { _, asked in
             guard asked else { return }
@@ -178,6 +178,7 @@ struct MainView: View {
             guard let linked, linked.screen == Screens.AD.name else { return }
             (model.linked, model.joins) = (nil, linked)
         }
+        .sheet(item: $model.server) { ServerSheet(opens: $0).environmentObject(model).modifier(Themed()) }
         .sheet(isPresented: $recovering) { MoveSheet(screens: model.screens).modifier(Themed()) }
         .sheet(isPresented: $model.settingsShown) { SettingsView(maxHeight: windowHeight).environmentObject(model).modifier(Themed()) }
         // The recovery sheet goes only with the user's word that it is kept.
@@ -186,6 +187,7 @@ struct MainView: View {
             BugSheet(offer: $0).modifier(Themed())
         }
         .modifier(ArrangePrompts())
+        .modifier(InternetQuestion(screens: model.screens))
         .environmentObject(arrange)
         // Arrange mode is off while a search or a filter is on.
         .onChange(of: searching) { _, on in if on { arrange.on = false } }
@@ -195,15 +197,29 @@ struct MainView: View {
     /// The group in a line, how many devices are online, with the two
     /// switches in the window's body, as Apple's guidelines put switches.
     private var header: some View {
-        let online = model.devices.filter(\.online).count
-        return HStack(alignment: .center, spacing: Tokens.spacingLarge) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("\(online) of \(model.devices.count) online").font(.title2.weight(.semibold))
-                Text(verbatim: model.status?.group ?? "").font(.system(.caption, design: .monospaced)).foregroundStyle(palette.textDim)
-                    .lineLimit(1).truncationMode(.middle)
+        WithScreen(screens: model.screens, name: Screens.HM.name) { screen in
+            let online = model.devices.filter(\.online).count
+            VStack(alignment: .leading, spacing: Tokens.spacingSmall) {
+                HStack(alignment: .center, spacing: Tokens.spacingLarge) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("\(online) of \(model.devices.count) online").font(.title2.weight(.semibold))
+                        Text(verbatim: model.status?.group ?? "").font(.system(.caption, design: .monospaced)).foregroundStyle(palette.textDim)
+                            .lineLimit(1).truncationMode(.middle)
+                    }
+                    Spacer(minLength: Tokens.spacingMedium)
+                    if let screen {
+                        SyncSwitches(screen: screen) { button in
+                            model.message = nil
+                            Task { await model.screens.press(button, on: Screens.HM.name) }
+                        }
+                    }
+                }
+                if let problem = screen.flatMap(model.problem) {
+                    Text(verbatim: problem).font(.callout).foregroundStyle(palette.danger).textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("HM.problem")
+                }
             }
-            Spacer(minLength: Tokens.spacingMedium)
-            SyncSwitches()
         }
     }
 
@@ -290,7 +306,7 @@ struct DeviceTile: View {
             HStack(alignment: .firstTextBaseline, spacing: Tokens.spacingSmall) {
                 Group {
                     if device.isSelf && muted {
-                        Text(verbatim: SyncSwitches.syncOffTitle(until: model.syncOffUntil)).foregroundStyle(palette.danger)
+                        Text(verbatim: SyncSwitches.offTitle(until: model.syncOffUntil, .main)).foregroundStyle(palette.danger)
                     } else if muted || device.muted {
                         Label("muted", systemImage: "speaker.slash").foregroundStyle(palette.danger)
                     } else {
@@ -380,13 +396,7 @@ struct MuteCorner: View {
     }
 
     private func set(_ on: Bool, forMS: Int64) {
-        Task {
-            if on {
-                await model.mute(device.id, forMS: forMS)
-            } else {
-                await model.unmute(device.id)
-            }
-        }
+        Task { await model.screens.mute(device.id, on, forMS: forMS) }
     }
 }
 
@@ -543,7 +553,13 @@ struct ConnectionButton: View {
     @State private var shown = false
 
     var body: some View {
-        let mark = ConnectionMark(state: model.connection)
+        WithScreen(screens: model.screens, name: Screens.HM.name) { screen in
+            way(ConnectionMark(state: Connection(screen)))
+        }
+        .sheet(isPresented: $shown) { WhySheet().environmentObject(model).modifier(Themed()) }
+    }
+
+    @ViewBuilder private func way(_ mark: ConnectionMark) -> some View {
         if mark.state.explained {
             let first = model.status?.why.first { $0.level != "info" }
             Button { shown = true } label: { mark }
@@ -552,7 +568,6 @@ struct ConnectionButton: View {
                 .accessibilityLabel(mark.title)
                 .accessibilityHint(Text("Why it does not sync"))
                 .accessibilityIdentifier("why")
-                .sheet(isPresented: $shown) { WhySheet().environmentObject(model).modifier(Themed()) }
         } else {
             mark.help(mark.title).accessibilityIdentifier("connection")
         }

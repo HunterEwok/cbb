@@ -23,13 +23,19 @@ final class ScreenPicturesTests: XCTestCase {
             ?? Bundle(path: NSTemporaryDirectory()))
         let model = MacModel()
         let palette = Appearance.light.palette(Tokens.themes[0].name, for: .light)
-        for name in ["mv", "ad", "jn", "ji", "in", "cr", "lv", "fl", "sf"] {
+        for name in ["mv", "ad", "jn", "ji", "in", "cr", "lv", "fl", "sf", "dc", "gc", "nt", "hm", "wh", "sv"] {
             let screens = try ExamplesView<EmptyView>.read(folder.appendingPathComponent(name + ".json").path)
             XCTAssertGreaterThan(screens.count, 4)
             for (i, screen) in screens.enumerated() {
                 // The sheets of the steps and of the recovery key.
-                let step = Self.step(of: screen), width: CGFloat = name == "mv" || name == "cr" ? 480 : 460
-                let problem = screen.hasProblem ? Self.text(screen.failure, bundle) : nil
+                let step = Self.step(of: screen)
+                let width: CGFloat = switch name {
+                case "mv", "cr", "gc", "wh", "sv": 480
+                // The panel beside the devices.
+                case "dc": 360
+                default: 460
+                }
+                let problem = screen.hasProblem ? screen.deviceText(bundle) ?? Self.text(screen.failure, bundle) : nil
                 let view = Group {
                     if let key = ExamplesView<EmptyView>.key(of: screen) {
                         NewGroupSheet(sheet: .init(lines: key.text, qr: key.qr), moves: screen.move.hasKey, problem: problem, waits: screen.waits, name: screen.name,
@@ -39,7 +45,7 @@ final class ScreenPicturesTests: XCTestCase {
                         // Its scroll view would take all the height there is.
                         JoiningView(screen: screen, problem: problem, describe: { String(reflecting: $0) }) { _, _ in }.padding(Tokens.spacingLarge)
                     } else {
-                        ExampleScreen(screen: screen, problem: problem) { MacModel().problem(of: $0, on: $1) }.frame(height: name == "mv" || name == "fl" ? 480 : 300)
+                        ExampleScreen(screen: screen, problem: problem) { MacModel().problem(of: $0, on: $1) }.frame(height: ["mv", "fl", "dc", "gc", "nt", "wh", "sv"].contains(name) ? 480 : 300)
                     }
                 }
                 .frame(width: width)
@@ -54,13 +60,13 @@ final class ScreenPicturesTests: XCTestCase {
                 (attachment.name, attachment.lifetime) = (which, .keepAlways)
                 add(attachment)
                 // A screen that ended closes its sheet.
-                if !["done", "closed", "left", "goes", "empty"].contains(step) { XCTAssertGreaterThan(picture.colors, 2, "\(which) is blank") }
+                if !["done", "closed", "left", "goes", "empty", "over"].contains(step) { XCTAssertGreaterThan(picture.colors, 2, "\(which) is blank") }
             }
         }
     }
 
     private static func text(_ why: ApiFailure, _ bundle: Bundle) -> String {
-        moveText(why, bundle) ?? filesText(why, bundle) ?? joiningText(why, bundle) ?? MacModel.summary(why).0
+        moveText(why, bundle) ?? filesText(why, bundle) ?? serverText(why, bundle) ?? joiningText(why, bundle) ?? MacModel.summary(why).0
     }
 
     private static func step(of screen: SharedScreen) -> String {
@@ -71,6 +77,13 @@ final class ScreenPicturesTests: XCTestCase {
         case let .leave(s): "\(s.step)"
         case let .send(s): "\(s.step)"
         case let .files(s): s.hasOpened ? "opened" : s.came.isEmpty && s.coming.isEmpty && s.going.isEmpty ? "empty" : "cards"
+        case let .device(s): s.left ? "left" : s.hasWaits ? "waits" : "card"
+        case let .copies(s): s.alone ? "alone" : "copies"
+        case let .notices(s): s.notices.isEmpty ? "empty" : s.notices.map(\.notice.kind).joined(separator: "+")
+        case let .home(s): "\(s.mark)"
+        case let .why(s): s.over ? "over" : s.reasons.map(\.why.code).joined(separator: "+")
+        case let .server(s): s.hasNext ? "next" : s.main ? "main" : "other"
+        case .paste: "paste"
         case nil: "none"
         }
     }

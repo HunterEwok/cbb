@@ -16,7 +16,10 @@ import UIKit
 /// leaves the app; every change only changes these devices.
 @MainActor
 final class ShowcaseGroup: GroupController {
-    let logic = ScreenLogic(log: { _ in }, send: { _ in throw PendingGroup.Failure.notReady })
+    /// The engine of the shared logic is this made-up group.
+    private(set) lazy var logic = ScreenLogic(log: { _ in }, send: { [weak self] op in try await self?.answer(op) })
+    private var changed: (@MainActor () -> Void)?
+    private var revision: UInt64 = 0
 
     /// The group for the launch arguments, if they ask for it.
     static func requested(_ arguments: [String] = ProcessInfo.processInfo.arguments) -> ShowcaseGroup? {
@@ -28,12 +31,13 @@ final class ShowcaseGroup: GroupController {
     init(alerts: Bool = false, noDevices: Bool = false, connection: Connection = .good) {
         internet = connection != .local
         syncOff = connection == .off ? AppModel.Hold(until: nil) : nil
-        reasons = connection == .trouble ? [WhyReason(code: "clock_off", level: "warn")] : []
+        trouble = connection == .trouble
         notices = alerts ? Self.someNotices : []
         // Each run shows its notices from the first again.
-        if alerts { UserDefaults.standard.removeObject(forKey: NoticesClosed.key) }
+        if alerts { UserDefaults.standard.removeObject(forKey: ScreenStore.closedKey) }
         self.noDevices = noDevices
         if noDevices { computers = [] }
+        tell()
     }
 
     /// The group lists no devices, this one included.
@@ -52,41 +56,55 @@ final class ShowcaseGroup: GroupController {
         return n
     }
 
-    private(set) var notices: [Notice]
-    func dismissNotice(_ id: String) async throws { notices.removeAll { $0.id == id } }
+    private var notices: [Notice]
 
     var hasGroup: Bool { true }
     var isAdmin: Bool { true }
     var isRoot: Bool { true }
+    /// The ID of a device in hex, made of a word.
+    private static func id(_ word: String) -> String { Data(word.utf8).hex }
+
     var computers: [AppModel.Computer] = [
-        .init(id: "mac", name: "studio-mac", online: true, os: "macos", admin: true,
+        .init(id: ShowcaseGroup.id("mac"), name: "studio-mac", online: true, os: "macos", admin: true,
               device: .init(form: "laptop", osVersion: "26.1", version: "0.6.0"), mode: "all"),
-        .init(id: "thinkpad", name: "thinkpad", online: true, os: "linux",
+        .init(id: ShowcaseGroup.id("thinkpad"), name: "thinkpad", online: true, os: "linux",
               device: .init(form: "laptop", osVersion: "Ubuntu 26.04", version: "0.6.0"), mode: "all"),
-        .init(id: "win", name: "win-desk", online: false, os: "windows", device: .init(form: "desktop", osVersion: "11")),
-        .init(id: "family", name: "iphone", online: true, role: "phone", os: "ios", admin: true),
-        .init(id: "deck", name: "steamdeck", online: false, os: "linux", admin: true,
+        .init(id: ShowcaseGroup.id("win"), name: "win-desk", online: false, os: "windows", device: .init(form: "desktop", osVersion: "11")),
+        .init(id: ShowcaseGroup.id("family"), name: "iphone", online: true, role: "phone", os: "ios", admin: true),
+        .init(id: ShowcaseGroup.id("deck"), name: "steamdeck", online: false, os: "linux", admin: true,
               device: .init(form: "console", osVersion: "SteamOS 3.8")),
-        .init(id: "pi", name: "pi4", online: true, os: "linux",
+        .init(id: ShowcaseGroup.id("pi"), name: "pi4", online: true, os: "linux",
               device: .init(form: "board", osVersion: "Raspberry Pi OS 13", version: "0.6.0"), mode: "all"),
     ]
     private var syncOff: AppModel.Hold?
     private var internet: Bool
-    private let reasons: [WhyReason]
+    private let trouble: Bool
+    private var reasons: [Cbb_Api_V1_Why] {
+        var out: [Cbb_Api_V1_Why] = []
+        func add(_ code: String, _ level: Cbb_Api_V1_Why.Level) {
+            var w = Cbb_Api_V1_Why()
+            (w.code, w.level) = (code, level)
+            out.append(w)
+        }
+        if syncOff != nil { add("sync_off", .stop) }
+        if trouble { add("clock_off", .warn) }
+        return out
+    }
 
     func awayStatus() async -> (on: Bool, status: ServerLink.Status, error: Error?)? { (internet, internet ? .connected : .off, nil) }
-    func setInternet(_ on: Bool) async throws { internet = on }
-    func why() async -> [WhyReason] { reasons }
+    func setInternet(_ on: Bool) async throws { internet = on; tell() }
+    var server: Cbb_Api_V1_Endpoint? { var e = Cbb_Api_V1_Endpoint(); (e.project, e.connected) = (true, internet); return e }
+    func observe(_ changed: @escaping @MainActor () -> Void) { self.changed = changed }
 
     /// The devices in the group's order, this one first, as Home lists them
     /// without an engine, and what stops or warns.
     func view(_ op: Arrangement.Op?) throws -> Arrangement.View<String>? {
         guard op == nil, !reasons.isEmpty else { return nil }
-        return .init(tiles: devices.map { .device($0.id) }, online: computers.filter(\.online).count, others: computers.count, warnings: reasons)
+        return .init(tiles: devices.map { .device($0.id) }, online: computers.filter(\.online).count, others: computers.count, warnings: reasons.map(WhyReason.init))
     }
 
     var devices: [AppModel.Computer] {
-        noDevices ? [] : ([.init(id: "me", name: pad ? "ewok-ipad" : "ewok-iphone", online: true, role: "phone", os: "ios", isSelf: true,
+        noDevices ? [] : ([.init(id: Self.id("me"), name: pad ? "ewok-ipad" : "ewok-iphone", online: true, role: "phone", os: "ios", isSelf: true,
                admin: true, isRoot: true, device: .init(form: pad ? "tablet" : "phone", osVersion: "27.0"), syncOff: syncOff)] + computers)
             .map { var c = $0; c.may = Self.may(c); return c }
     }
@@ -106,20 +124,68 @@ final class ShowcaseGroup: GroupController {
 
     func prepare() throws {}
     func refresh() async {}
-    func remove(_ id: String) async throws { computers.removeAll { $0.id == id } }
-    func makeAdmin(_ id: String) async throws {
-        if let i = computers.firstIndex(where: { $0.id == id }) { computers[i].admin = true }
+    func remove(_ id: String) async throws { change { $0.removeAll { $0.id == id } } }
+    func makeAdmin(_ id: String) async throws { change(id) { $0.admin = true } }
+    func takeAdmin(_ id: String) async throws { change(id) { $0.admin = false } }
+    func setSync(_ on: Bool, forMS: Int64) throws { syncOff = on ? nil : AppModel.Hold(until: nil); tell() }
+    func setMuted(_ id: String, _ on: Bool, forMS: Int64) async throws { change(id) { $0.muted = on ? AppModel.Hold(until: nil) : nil } }
+
+    private func change(_ devices: (inout [AppModel.Computer]) -> Void) {
+        devices(&computers)
+        tell()
     }
-    func takeAdmin(_ id: String) async throws {
-        if let i = computers.firstIndex(where: { $0.id == id }) { computers[i].admin = false }
+
+    private func change(_ id: String, _ device: (inout AppModel.Computer) -> Void) {
+        change { all in if let i = all.firstIndex(where: { $0.id == id }) { device(&all[i]) } }
     }
-    func rename(_ id: String, to name: String) async throws {
-        if let i = computers.firstIndex(where: { $0.id == id }) { computers[i].name = name }
+
+    // MARK: The engine of the shared logic
+
+    /// Does what the screens ask for; what this group does not know fails.
+    private func answer(_ op: ApiRequest.OneOf_Op) async throws -> ApiResponse.OneOf_Result? {
+        switch op {
+        case let .clipSync(s): try setSync(s.on, forMS: 0)
+        case let .awaySet(a): try await setInternet(a.on)
+        case let .groupDismiss(d):
+            notices.removeAll { $0.id == d.id }
+            tell()
+        case let .membersRemove(r): try await remove(r.device.hex)
+        case let .adminsMake(m): try await makeAdmin(m.device.hex)
+        case let .adminsTake(t): try await takeAdmin(t.device.hex)
+        case let .devicesDisplayName(d): change(d.device.hex) { $0.name = d.name }
+        case let .commandSend(c):
+            switch c.command {
+            case .mute?: try await setMuted(c.device.hex, true, forMS: 0)
+            case .unmute?: try await setMuted(c.device.hex, false, forMS: 0)
+            default: break
+            }
+        default: throw PendingGroup.Failure.notReady
+        }
+        return .done(.init())
     }
-    func setSync(_ on: Bool, forMS: Int64) throws { syncOff = on ? nil : AppModel.Hold(until: nil) }
-    func setMuted(_ id: String, _ on: Bool, forMS: Int64) async throws {
-        if let i = computers.firstIndex(where: { $0.id == id }) { computers[i].muted = on ? AppModel.Hold(until: nil) : nil }
+
+    /// Tells the shared logic and the app how the group stands.
+    private func tell() {
+        revision += 1
+        var s = Cbb_Api_V1_AppState()
+        (s.epoch, s.revision, s.group) = (1, revision, .init())
+        s.devices = devices.map { c in
+            var d = Cbb_Api_V1_Device()
+            (d.id, d.name, d.online, d.root, d.admin, d.self_p) = (Data(hex: c.id) ?? Data(), c.name, c.online, c.isRoot, c.admin, c.isSelf)
+            (d.kind, d.os, d.actions) = (c.role == "phone" ? .phone : .computer, c.os ?? "", c.may.sorted())
+            d.standing.muted = c.muted != nil
+            return d
+        }
+        s.standing.syncOff = syncOff != nil
+        s.internet.on = internet
+        if let server { s.internet.server = server }
+        (s.why, s.notices) = (reasons, notices)
+        var e = ApiEvent()
+        e.stateChanged = s
+        logic.event(e)
+        changed?()
     }
+
     func sync(board: AppModel.Board?, secret: Bool) async throws -> AppModel.SyncResult { .sent(to: computers.filter(\.online).map(\.name)) }
 }
 #endif

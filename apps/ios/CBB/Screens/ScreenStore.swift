@@ -33,6 +33,9 @@ final class ScreenStore: ObservableObject {
     private static let log = Logger(subsystem: Bundle.main.bundleIdentifier ?? "tools.cbb", category: "screens")
     private let logic: ScreenLogic
     private let confirming: Confirming
+    /// The screens that open now, and the view that each open one is of.
+    private(set) var opening: Set<String> = []
+    private var views: [String: UUID] = [:]
 
     /// Without `confirming` the engine asks the person itself.
     init(_ logic: ScreenLogic, confirming: @escaping Confirming = { _, work in await work() }) {
@@ -57,9 +60,18 @@ final class ScreenStore: ObservableObject {
         await self.open(open)
     }
 
-    func open(_ open: Cbb_Api_V1_ScreenOpen) async {
-        (screens[open.screen], unconfirmed[open.screen]) = (nil, nil)
+    /// With `view` the screen is that view's, which closes it as it goes.
+    func open(_ open: Cbb_Api_V1_ScreenOpen, for view: UUID? = nil) async {
+        (screens[open.screen], unconfirmed[open.screen], views[open.screen]) = (nil, nil, view)
+        opening.insert(open.screen)
+        defer { opening.remove(open.screen) }
         await logic.open(open)
+    }
+
+    /// Closes the screen, unless another view opened it since.
+    fileprivate func close(_ screen: String, for view: UUID) {
+        guard views[screen] == view else { return }
+        Task { if views[screen] == view { await close(screen) } }
     }
 
     /// Returns once the engine answered all that followed from the press.
@@ -77,8 +89,38 @@ final class ScreenStore: ObservableObject {
     }
 
     func close(_ screen: String) async {
-        (screens[screen], unconfirmed[screen]) = (nil, nil)
+        (screens[screen], unconfirmed[screen], views[screen]) = (nil, nil, nil)
         await logic.close(screen)
+    }
+}
+
+/// A part of a view that follows a screen of the shared logic; nil while it is
+/// not open.
+struct WithScreen<Content: View>: View {
+    @ObservedObject var screens: ScreenStore
+    let name: String
+    @ViewBuilder let content: (SharedScreen?) -> Content
+
+    var body: some View { content(screens.screens[name]) }
+}
+
+extension View {
+    /// Opens a screen of the shared logic for as long as this view shows.
+    func opens(_ screen: String, in screens: ScreenStore, _ with: (inout Cbb_Api_V1_ScreenOpen) -> Void = { _ in }) -> some View {
+        var open = Cbb_Api_V1_ScreenOpen()
+        open.screen = screen
+        with(&open)
+        return modifier(OpensScreen(screens: screens, open: open))
+    }
+}
+
+private struct OpensScreen: ViewModifier {
+    let screens: ScreenStore
+    let open: Cbb_Api_V1_ScreenOpen
+    @State private var view = UUID()
+
+    func body(content: Content) -> some View {
+        content.task(id: open) { await screens.open(open, for: view) }.onDisappear { screens.close(open.screen, for: view) }
     }
 }
 

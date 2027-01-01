@@ -98,7 +98,12 @@ impl Page for Device {
     fn buttons(&self) -> Vec<Button> {
         let waits = self.waits.as_ref().filter(|w| w.can_cancel && w.stage() != api::pending::Stage::Cancelling);
         let cancel = waits.map(|_| button(dc::CANCEL, !self.base.gone && self.base.asked != Some(dc::CANCEL), false));
+        // This device falls silent by Home's own switch.
+        let own = self.device.as_ref().is_some_and(|d| d.self_);
         let row = |(name, action, confirm): (Ask, &str, bool)| {
+            if own && name == dc::MUTE {
+                return None;
+            }
             let a = self.allowed.iter().find(|a| a.action == action)?;
             let there = a.allowed || !matches!(a.why.as_str(), "rights" | "off");
             there.then(|| button(name, a.allowed && self.base.free(), confirm))

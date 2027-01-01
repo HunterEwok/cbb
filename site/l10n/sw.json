@@ -383,6 +383,8 @@
   "Printing, on HarmonyOS: to print your recovery card when you ask for it.": "Kuchapisha, kwenye HarmonyOS: kuchapisha kadi yako ya urejeshaji unapoomba.",
   "The app scenario": "Hali ya matumizi ya programu",
   "What a person sees and does on every screen of every app and the console, as numbered rows the API and the scenario tests follow.": "Kile mtu anachoona na kufanya kwenye kila skrini ya kila programu na kwenye konsoli, kama safu zenye namba zinazofuatwa na API na majaribio ya hali hiyo.",
+  "What every screen has in common": "Kile ambacho skrini zote zinashiriki",
+  "The scenario's states on every screen, the actions that wait for another device, and the kinds of devices.": "Hali za matumizi kwenye kila skrini, vitendo vinavyosubiri kifaa kingine, na aina za vifaa.",
   "The server with mailboxes": "Seva yenye visanduku vya barua",
   "The requests and answers between a device and the server.": "Maombi na majibu kati ya kifaa na seva.",
   "Whenever your phone or laptop comes on, the computer is there to sync with.": "Wakati wowote simu au kompyuta mpakato yako inapowashwa, kompyuta ipo tayari kusawazisha nayo.",

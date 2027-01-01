@@ -2,25 +2,19 @@
 
 import CBBAPI
 import CBBModel
+import CBBScreens
 import SwiftUI
 
 /// One device beside the devices, always there: this Mac's at first, then
 /// the one chosen last, and this Mac's again once that one leaves the
-/// group. A summary of what it is and where it
-/// stands, then the actions this Mac may take on it now, as the service
-/// lists them (Device.actions), each confirmed with macOS's prompt; a
-/// paired action turns into its opposite once taken, and an action that
-/// can never be taken is not shown (docs/apps.md, "The reference apps").
+/// group. What this Mac may do to it now (DeviceCard), each step confirmed with
+/// macOS's prompt, between what it is and the rest under More (docs/apps.md,
+/// "The reference apps").
 struct DeviceDetail: View {
     let id: String
     @EnvironmentObject private var model: MacModel
     @Environment(\.palette) private var palette
     @Environment(\.themeStyle) private var style
-    @State private var removing = false
-    @State private var promoting = false
-    @State private var demoting = false
-    @State private var renaming = false
-    @State private var newName = ""
     /// The details under the buttons, open at first.
     @State private var more = true
     @State private var copied = false
@@ -32,8 +26,17 @@ struct DeviceDetail: View {
             if let d = device {
                 VStack(alignment: .leading, spacing: Tokens.spacingLarge) {
                     header(d)
-                    muteCard(d)
-                    actions(d)
+                    WithScreen(screens: model.screens, name: Screens.DC.name) { screen in
+                        // The screen of the device chosen before is not this one's.
+                        if let screen, screen.device.device.id.hex == id {
+                            DeviceCard(screen: screen, problem: model.problem(of: screen), bundle: .main, paste: nil, press: press) { icon in
+                                Button(action: send) { icon }
+                            }
+                        }
+                    }
+                    if let message = model.message {
+                        Text(verbatim: message).font(.callout).foregroundStyle(palette.textDim).textSelection(.enabled)
+                    }
                     DisclosureGroup(isExpanded: $more) { summary(d) } label: { Text("More") }
                 }
                 .padding(Tokens.spacingLarge)
@@ -46,36 +49,19 @@ struct DeviceDetail: View {
         .clipShape(RoundedRectangle(cornerRadius: style.radiusCard, style: .continuous))
         .shadow(color: .black.opacity(palette.dark ? 0.3 : 0.12), radius: 10, y: 4)
         .padding([.top, .bottom, .trailing], Tokens.spacingMedium)
-        .confirmationDialog(Text("Remove \(device?.name ?? "")?"), isPresented: $removing) {
-            Button(role: .destructive) { Task { await model.remove(id) } } label: { Text("Remove") }
-        } message: {
-            Text("It will no longer sync with your devices. To add it again, pair it again.")
-        }
-        .confirmationDialog(Text("Make \(device?.name ?? "") an admin?"), isPresented: $promoting) {
-            Button { Task { await model.makeAdmin(id) } } label: { Text("Make it an admin") }
-        } message: {
-            if device?.key == .keyFiles {
-                // The person learns it before the yes: such an admin is weaker.
-                Text("It can then start adding devices; you confirm each one on the main device.") + Text(verbatim: " ") + Text("Its keys are in a file: whoever copies that file can act as this admin.")
-            } else if device?.key == .unspecified {
-                Text("It can then start adding devices; you confirm each one on the main device.")
-            } else if device?.role == .phone {
-                Text("It can then start adding devices; you confirm each one on the main device. Its keys are in the phone's hardware, which never lets them out.")
-            } else {
-                Text("It can then start adding devices; you confirm each one on the main device. Its keys are in its hardware, which never lets them out.")
-            }
-        }
-        .confirmationDialog(Text("Remove admin rights from \(device?.name ?? "")?"), isPresented: $demoting) {
-            Button(role: .destructive) { Task { await model.takeAdmin(id) } } label: { Text("Remove admin rights") }
-        } message: {
-            Text("It stays in the group and syncs as before, but no longer adds devices.")
-        }
-        .alert(Text("Rename \(device?.name ?? "")"), isPresented: $renaming) {
-            TextField(text: $newName) { Text("Name") }
-            Button { Task { await model.rename(id, to: newName) } } label: { Text("Rename") }
-            Button(role: .cancel) {} label: { Text("Cancel") }
-        } message: {
-            Text("Every device of the group shows the new name.")
+        .opens(Screens.DC.name, in: model.screens) { $0.device = Data(hex: id) ?? Data() }
+    }
+
+    private func press(_ button: String, _ with: Cbb_Api_V1_ScreenPress.OneOf_With?) {
+        model.message = nil
+        Task { await model.screens.press(button, on: Screens.DC.name, with: with) }
+    }
+
+    /// Chooses files for the device (DC8).
+    private func send() {
+        Task {
+            let urls = await FileSender.pick(for: NSApp.keyWindow)
+            if !urls.isEmpty { await model.send(urls, to: id) }
         }
     }
 
@@ -111,59 +97,6 @@ struct DeviceDetail: View {
         }
     }
 
-    /// The mute of another device: muted, until when and
-    /// the way back; otherwise how long to mute it for, as Slack pauses
-    /// its notifications. This Mac's own sync is the window's CBB switch, not
-    /// a mute.
-    @ViewBuilder private func muteCard(_ d: Device) -> some View {
-        if model.mayMute(d) || (!d.isSelf && !d.online) {
-            Group {
-                if model.shownMuted(d) {
-                    HStack(spacing: Tokens.spacingSmall) {
-                        Label {
-                            if let until = MuteTime.until(MacModel.date(ms: d.mutedUntilMS)) {
-                                Text("Muted until \(until)")
-                            } else {
-                                Text("Muted")
-                            }
-                        } icon: { Image(systemName: "speaker.slash.fill") }
-                            .foregroundStyle(palette.danger)
-                            .lineLimit(1)
-                        Spacer(minLength: Tokens.spacingSmall)
-                        if d.may("unmute") {
-                            Button { Task { await model.unmute(d.id) } } label: { Text("Unmute") }
-                                .fixedSize()
-                        }
-                    }
-                } else if d.may("mute") {
-                    Menu {
-                        ForEach(MuteTime.allCases) { t in
-                            Button { Task { await model.mute(d.id, forMS: t.ms()) } } label: { Text(t.title) }
-                        }
-                    } label: {
-                        Label { Text("Mute") } icon: { Image(systemName: "speaker.slash") }
-                    }
-                    .menuStyle(.borderlessButton)
-                    .fixedSize()
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .help(Text("Its copies then reach no device of the group; it still takes theirs."))
-                } else {
-                    // Temporarily out of reach: grey, with why.
-                    VStack(alignment: .leading, spacing: 2) {
-                        Label { Text("Mute") } icon: { Image(systemName: "speaker.slash") }
-                        Text("It is offline: mute it once it is online.").font(.footnote)
-                    }
-                    .foregroundStyle(palette.textDim)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .accessibilityElement(children: .combine)
-                }
-            }
-            .padding(Tokens.spacingMedium)
-            .glassTile(.card)
-            .disabled(model.busy)
-        }
-    }
-
     /// What the group knows of it, a row each, one fact a row, on one
     /// line: a long value is cut in the middle and shown whole on the
     /// pointer's help.
@@ -172,6 +105,10 @@ struct DeviceDetail: View {
             row(Text("Type"), Text(d.kind.title))
             line
             row(Text("Role"), Text(d.roleTitle))
+            if let copy = copyTitle(d.groupCopy) {
+                line
+                row(Text("Copy of the group"), copy)
+            }
             if let mac = d.mac {
                 line
                 row(Text("MAC address"), Text(verbatim: mac).monospaced(), help: mac)
@@ -234,88 +171,5 @@ struct DeviceDetail: View {
         .frame(minHeight: 36)
         .help(help.map { Text(verbatim: $0) } ?? Text(verbatim: ""))
         .accessibilityElement(children: .combine)
-    }
-
-    /// The actions this Mac may take on it now, as the service lists them:
-    /// a paired action shows its opposite once taken (Make it an admin and
-    /// Remove admin rights), the dangerous ones last and red. A device that is temporarily out of
-    /// reach shows its action grey, with why.
-    @ViewBuilder private func actions(_ d: Device) -> some View {
-        let rows = actionRows(d)
-        if !model.isAdmin, !d.isSelf {
-            Text("This device is no admin of the group: only the main device and admins add devices.")
-                .font(.footnote).foregroundStyle(palette.textDim)
-        }
-        if model.isWaiting(d) {
-            // Asked and not yet answered: whom it waits for, and nothing to
-            // send again until the answer.
-            // Cancel, where the action has a reverse (DC15, DC20).
-            let w = model.waitingFor[d.id]
-            HStack(spacing: 8) {
-                ProgressView().controlSize(.small)
-                if w?.cancelling == true {
-                    Text("Cancelling…").font(.footnote).foregroundStyle(palette.textDim)
-                } else {
-                    Text("Waiting for \(d.name) to confirm…").font(.footnote).foregroundStyle(palette.textDim)
-                    if w?.canCancel == true {
-                        Spacer()
-                        Button { Task { await model.cancelWaiting(d) } } label: { Text("Cancel") }
-                            .controlSize(.small)
-                    }
-                }
-            }
-        }
-        if !rows.isEmpty {
-            VStack(alignment: .leading, spacing: 0) {
-                ForEach(Array(rows.enumerated()), id: \.offset) { i, r in
-                    if i > 0 { line }
-                    r
-                }
-            }
-            .glassTile(.card)
-            .disabled(model.busy || model.isWaiting(d))
-        }
-        if let message = model.message {
-            Text(verbatim: message).font(.callout).foregroundStyle(palette.textDim).textSelection(.enabled)
-        }
-    }
-
-    private func actionRows(_ d: Device) -> [AnyView] {
-        var rows: [AnyView] = []
-        if !d.isSelf, d.may("send_files") {
-            rows.append(AnyView(action("paperplane", "Send files") {
-                Task {
-                    let urls = await FileSender.pick(for: NSApp.keyWindow)
-                    if !urls.isEmpty { await model.send(urls, to: d.id) }
-                }
-            }.accessibilityIdentifier("DC8")))
-        }
-        if d.may("rename") {
-            rows.append(AnyView(action("pencil", "Rename") {
-                newName = d.name
-                renaming = true
-            }))
-        }
-        if d.may("make_admin") {
-            rows.append(AnyView(action("star", "Make it an admin") { promoting = true }))
-        } else if d.may("take_admin") {
-            rows.append(AnyView(action("star.slash", "Remove admin rights", danger: true) { demoting = true }))
-        }
-        // This Mac leaves its group in Settings, as the phones do.
-        if !d.isSelf, d.may("remove") {
-            rows.append(AnyView(action("xmark.circle", "Remove", danger: true) { removing = true }))
-        }
-        return rows
-    }
-
-    private func action(_ symbol: String, _ title: LocalizedStringKey, danger: Bool = false, perform: @escaping () -> Void) -> some View {
-        Button(action: perform) {
-            Label(title, systemImage: symbol)
-                .foregroundStyle(danger ? palette.danger : palette.accent)
-                .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
-                .padding(.horizontal, Tokens.spacingMedium)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
     }
 }

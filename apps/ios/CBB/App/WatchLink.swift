@@ -178,8 +178,7 @@ final class WatchLink: NSObject {
         s.devices = arranged.map { d, c in
             var w = d.isSelf
                 ? WatchState.Device(id: d.id, name: d.name, symbol: d.kind.symbol, online: true, collection: c, phone: true)
-                : WatchState.Device(id: d.id, name: d.name, symbol: d.kind.symbol, online: d.online,
-                                    actions: d.actions, collection: c)
+                : WatchState.Device(id: d.id, name: d.name, symbol: d.kind.symbol, online: d.online, collection: c)
             w.role = d.isRoot ? "root" : d.admin ? "admin" : nil
             w.waits = model.isWaiting(d) ? true : nil
             w.near = nearCan(d, model)

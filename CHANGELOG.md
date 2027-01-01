@@ -43,6 +43,16 @@ All notable changes to cbb are documented in this file. The format follows
   Files or Photos, shared or deleted; until then CBB keeps them. A notification says that files came, and iOS gives
   half a minute in the background for those on their way. The largest size is a setting on both, one for the local
   network and one for the internet.
+- The iPhone, iPad and Mac show and change the server of the group ([docs/scenario.md](docs/scenario.md), SV): on the main
+  device by the link or the QR code that a server of your own prints, after the new server answered. The link opens the
+  app too.
+- **Copy of the group** in the iPhone, iPad and Mac, on the main device: which devices keep the copy from which the
+  recovery key brings the group back, and a warning when none has it as it is now.
+- The card of a device in the iPhone, iPad and Mac says why a button cannot be pressed, has **Cancel** while an action
+  waits for the device, and **Ask me again about its devices** for an admin whose devices came in without a question.
+- The notices in the iPhone, iPad and Mac lead on: erase the used recovery key from a YubiKey, move a group whose owner key
+  somebody copied, open the device whose key somebody copied. **Why it does not sync** has a button for each reason that
+  one can help with.
 - The engine of the phones takes files that another device sends, once the app has a screen for them
   ([docs/api.md](docs/api.md), "Files on a phone"): they wait sealed until the person has them, also over a
   restart and after the phone left its group. The largest copy is a setting on the phones too. The iPhone

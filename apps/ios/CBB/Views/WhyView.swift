@@ -19,12 +19,10 @@ struct WhyList: View {
     /// Whether the error details are on: then each reason shows its code and
     /// the member's own words.
     let details: Bool
-    /// Names the networks this computer is on now as home, as cbb network
-    /// does (the Mac); nil where no reason asks for it (the phone).
-    var homeNetwork: (() -> Void)? = nil
-    /// The button that does what a reason asks (WH1, WH2), as the
-    /// app does it; nil for a reason with none.
+    /// The button that does what a reason asks; nil for a reason with none.
     var button: (WhyReason) -> AnyView? = { _ in nil }
+    /// What to do in other words than those of the reason; nil for these.
+    var advice: (WhyReason) -> Text? = { _ in nil }
     @Environment(\.palette) private var palette
 
     var body: some View {
@@ -51,13 +49,7 @@ struct WhyList: View {
     private func row(_ r: WhyReason, main: Bool) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             reason(r, main: main)
-            if r.code == "new_network", let homeNetwork {
-                Button(action: homeNetwork) { Text("Trust this network") }
-                    .accessibilityIdentifier("why-local-network")
-            }
-            if let b = button(r) {
-                b.accessibilityIdentifier("why-act-" + r.code)
-            }
+            if let b = button(r) { b }
         }
     }
 
@@ -68,7 +60,7 @@ struct WhyList: View {
             } icon: {
                 Image(systemName: Self.symbol(r)).foregroundStyle(r.level == "stop" ? palette.danger : palette.textDim)
             }
-            if let a = Self.action(r) {
+            if let a = advice(r) ?? Self.action(r) {
                 a.font(.subheadline).foregroundStyle(palette.textDim)
             }
             if details {
@@ -125,6 +117,8 @@ struct WhyList: View {
         case "devices_muted": Text("Muted: \(names).")
         case "update": Text("CBB \(value) is available.")
         case "nothing_here": Text("The group sends nothing to this device.")
+        // Without an address it is the project's own.
+        case "server": value.isEmpty ? Text("cbb.tools does not answer.") : Text("The group's server \(value) does not answer.")
         default: Text(verbatim: r.code)
         }
     }
@@ -161,6 +155,7 @@ struct WhyList: View {
         case "group_older": Text("Leave the group on every device, then make a new one.")
         case "newer": Text("Update CBB on this device.")
         case "nothing_here": Text("Ask the group's owner to restore its rights.")
+        case "server": Text("On the local network your devices still sync.")
         default: nil
         }
     }

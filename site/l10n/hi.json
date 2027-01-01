@@ -383,6 +383,8 @@
   "Printing, on HarmonyOS: to print your recovery card when you ask for it.": "प्रिंटिंग, HarmonyOS पर: आपके कहने पर आपका रिकवरी कार्ड प्रिंट करने के लिए।",
   "The app scenario": "ऐप का परिदृश्य",
   "What a person sees and does on every screen of every app and the console, as numbered rows the API and the scenario tests follow.": "हर ऐप की हर स्क्रीन पर और कंसोल में व्यक्ति क्या देखता और करता है, क्रमांकित पंक्तियों के रूप में, जिनका API और परिदृश्य परीक्षण पालन करते हैं।",
+  "What every screen has in common": "हर स्क्रीन में क्या समान है",
+  "The scenario's states on every screen, the actions that wait for another device, and the kinds of devices.": "हर स्क्रीन पर परिदृश्य की अवस्थाएँ, दूसरे डिवाइस का इंतज़ार करने वाली क्रियाएँ और डिवाइसों के प्रकार।",
   "The server with mailboxes": "मेलबॉक्स वाला सर्वर",
   "The requests and answers between a device and the server.": "डिवाइस और सर्वर के बीच के अनुरोध और उत्तर।",
   "Whenever your phone or laptop comes on, the computer is there to sync with.": "जब भी आपका फ़ोन या लैपटॉप चालू होता है, सिंक करने के लिए कंप्यूटर मौजूद रहता है।",

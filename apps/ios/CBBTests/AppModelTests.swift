@@ -418,6 +418,10 @@ final class AppModelTests: XCTestCase {
                 return .processOpen(r)
             case .processNext: return .processState(process)
             case .processClose, .processAnswer: return .done(.init())
+            case .devicesDisplayName, .commandSend, .membersRemove, .clipSync, .awaySet, .groupDismiss:
+                asked.append(op)
+                if let refuses { throw Engine.Failure(code: refuses, kind: .refused, message: "no") }
+                return .done(.init())
             default: throw Refused()
             }
         }
@@ -445,21 +449,10 @@ final class AppModelTests: XCTestCase {
         func setSync(_ on: Bool, forMS: Int64) throws {
             syncOff = on ? nil : AppModel.Hold(ms: forMS > 0 ? Int64(Date().timeIntervalSince1970 * 1000) + forMS : 0)
         }
-        func setMuted(_ id: String, _ on: Bool, forMS: Int64) async throws {
-            guard isAdmin else { throw LiveGroup.Failure.notAdmin }
-            if let i = computers.firstIndex(where: { $0.id == id }) {
-                computers[i].muted = on ? AppModel.Hold(ms: forMS > 0 ? Int64(Date().timeIntervalSince1970 * 1000) + forMS : 0) : nil
-            }
-        }
-        func remove(_ id: String) async throws { computers.removeAll { $0.id == id } }
-        func rename(_ id: String, to name: String) async throws {
-            guard !name.isEmpty else { throw Engine.Failure(code: "api/args", kind: .refused, message: "a name has 1 to 64 characters") }
-            if let i = computers.firstIndex(where: { $0.id == id }) { computers[i].name = name }
-        }
-        func makeAdmin(_ id: String) async throws {
-            guard let i = computers.firstIndex(where: { $0.id == id && $0.may.contains("make_admin") }) else { throw LiveGroup.Failure.notRoot }
-            (computers[i].admin, computers[i].may) = (true, ["take_admin"])
-        }
+        /// What the screens of a device and of Home asked for, and why the
+        /// device did not do it.
+        var asked: [ApiRequest.OneOf_Op] = []
+        var refuses: String?
         var over: String?
         var isRoot = false
         /// What the person did with the recovery key of a group being made,
@@ -474,6 +467,8 @@ final class AppModelTests: XCTestCase {
         var leaves: [Cbb_Api_V1_GroupLeave] = []
         func left() { (hasGroup, computers, isAdmin, closed) = (false, [], true, false) }
 
+        var notices: [Cbb_Api_V1_Notice] = []
+
         /// The screens hear how the group stands, as the engine says it.
         func tell() {
             var e = ApiEvent()
@@ -481,9 +476,20 @@ final class AppModelTests: XCTestCase {
             if hasGroup { e.stateChanged.group.role = isRoot ? .root : .member }
             e.stateChanged.devices = computers.map { c in
                 var d = Cbb_Api_V1_Device()
-                (d.id, d.name) = (Data(c.id.utf8), c.name)
+                (d.id, d.name, d.online) = (Data(hex: c.id) ?? Data(c.id.utf8), c.name, c.online)
                 return d
             }
+            e.stateChanged.can.devices = computers.map { c in
+                var can = Cbb_Api_V1_DeviceCan()
+                can.device = Data(hex: c.id) ?? Data(c.id.utf8)
+                can.actions = c.may.map { a in
+                    var allowed = Cbb_Api_V1_Allowed()
+                    (allowed.action, allowed.allowed) = (a, true)
+                    return allowed
+                }
+                return can
+            }
+            e.stateChanged.notices = notices
             if closed {
                 var why = Cbb_Api_V1_Why()
                 why.code = "group_closed"
@@ -775,21 +781,77 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(g.leaves.map(\.withoutClosing), [false, false, true])
     }
 
-    func testRename() async {
+    /// The card of a device (DC) asks the engine, once the person confirmed it,
+    /// and says in the app's words why the device did not do it.
+    func testTheCardOfADevice() async {
         let g = FakeGroup()
-        g.computers = [.init(id: "a", name: "pi", online: true)]
-        let m = AppModel(group: g)
-        await m.rename("a", to: "living room")
-        XCTAssertEqual(m.devices.first { $0.id == "a" }?.name, "living room")
-        XCTAssertNotNil(m.message)
-        await m.rename("a", to: "")
-        XCTAssertEqual(m.devices.first { $0.id == "a" }?.name, "living room")
+        g.hasGroup = true
+        g.computers = [.init(id: "0a", name: "pi", online: true, may: ["rename", "remove"])]
+        let m = AppModel(group: g, defaults: freshDefaults())
+        g.tell()
+        var open = Cbb_Api_V1_ScreenOpen()
+        (open.screen, open.device) = (Screens.DC.name, Data([10]))
+        await m.screens.open(open)
+        func card() -> SharedScreen { m.screens.screens[Screens.DC.name] ?? SharedScreen() }
+        XCTAssertTrue(card().can(Screens.DC.rename))
+        XCTAssertFalse(card().can(Screens.DC.makeAdmin))
+
+        g.declined = CancellationError()
+        await m.screens.press(Screens.DC.rename, on: Screens.DC.name, with: .name("living room"))
+        XCTAssertEqual(g.asked, [])
+        g.declined = nil
+        await m.screens.press(Screens.DC.rename, on: Screens.DC.name, with: .name("living room"))
+        var rename = Cbb_Api_V1_DevicesDisplayName()
+        (rename.device, rename.name) = (Data([10]), "living room")
+        XCTAssertEqual(g.asked, [.devicesDisplayName(rename)])
+        XCTAssertNil(m.problem(of: card()))
+
+        g.refuses = "command/locked"
+        await m.screens.press(Screens.DC.remove, on: Screens.DC.name)
+        let said = m.problem(of: card()) ?? ""
+        XCTAssertTrue(said.hasPrefix(commandText("locked", on: "pi", .app)), said)
+    }
+
+    /// Home's screens are open while the phone is in a group, and the app keeps
+    /// what the person said in them once.
+    func testHomeKeepsWhatWasSaidOnce() async {
+        let g = FakeGroup()
+        g.hasGroup = true
+        var notice = Cbb_Api_V1_Notice()
+        (notice.id, notice.kind, notice.dismissable) = ("recovery_not_saved/01", "recovery_not_saved", true)
+        g.notices = [notice]
+        g.tell()
+        let defaults = freshDefaults()
+        let m = AppModel(group: g, defaults: defaults)
+        await m.refresh()
+        await until("Home's screens") { m.screens.screens[Screens.HM.name] != nil && m.screens.screens[Screens.NT.name] != nil }
+        await m.screens.press(Screens.HM.internetOn, on: Screens.HM.name)
+        XCTAssertEqual(m.screens.screens[Screens.HM.name]?.home.asks, true)
+        XCTAssertEqual(g.asked, [])
+        await m.screens.press(Screens.HM.agree, on: Screens.HM.name)
+        var away = Cbb_Api_V1_AwaySet()
+        (away.on, away.consent) = (true, true)
+        XCTAssertEqual(g.asked, [.awaySet(away)])
+        XCTAssertTrue(defaults.bool(forKey: ScreenStore.agreedKey))
+
+        XCTAssertEqual(m.screens.screens[Screens.NT.name]?.notices.notices.count, 1)
+        var of = Cbb_Api_V1_ScreenPress.OfNotice()
+        of.id = notice.id
+        await m.screens.press(Screens.NT.close, on: Screens.NT.name, with: .notice(of))
+        XCTAssertEqual(m.screens.screens[Screens.NT.name]?.notices.notices.count, 0)
+        XCTAssertEqual(defaults.string(forKey: ScreenStore.closedKey), notice.id)
+
+        // Out of the group both close, and the app remembers.
+        g.hasGroup = false
+        await m.refresh()
+        await until("no screens of Home") { m.screens.screens[Screens.HM.name] == nil && m.screens.screens[Screens.NT.name] == nil }
+        XCTAssertTrue(defaults.bool(forKey: ScreenStore.agreedKey))
     }
 
     /// The house turns sync off for a time or until it is turned on again,
-    /// and on, and the control in Control Center shows it; an admin mutes a
-    /// device and unmutes it; a mute that ended holds no more.
-    func testPauseAndMute() async {
+    /// and on, and the control in Control Center shows it; a mute that ended
+    /// holds no more.
+    func testPause() async {
         let g = FakeGroup()
         g.computers = [.init(id: "a", name: "pi", online: true)]
         g.hasGroup = true
@@ -805,32 +867,10 @@ final class AppModelTests: XCTestCase {
         m.turnSync(true)
         XCTAssertNil(m.syncOff)
         XCTAssertEqual(SyncSwitch.isOn, true)
-        await m.setMuted("a", true, forMS: MuteTime.hour.ms())
-        XCTAssertNotNil(m.devices.first { $0.id == "a" }?.muted?.until)
-        await m.setMuted("a", false)
-        XCTAssertNil(m.devices.first { $0.id == "a" }?.muted)
-        g.isAdmin = false
-        await m.setMuted("a", true)
-        XCTAssertNil(m.devices.first { $0.id == "a" }?.muted)
-        XCTAssertNotNil(m.message)
         XCTAssertNil(AppModel.Hold(ms: 1_000))
         XCTAssertNil(AppModel.Hold(ms: nil))
         XCTAssertEqual(AppModel.Hold(ms: 0), AppModel.Hold(until: nil))
         XCTAssertEqual(AppModel.describe(LiveGroup.Failure.muted, details: false, log: false), String(localized: "This device is muted: its copies do not reach the group.", bundle: .app))
-    }
-
-    func testMakeAdmin() async {
-        let g = FakeGroup()
-        g.computers = [.init(id: "a", name: "pi", online: true, may: ["make_admin"]), .init(id: "b", name: "deck", online: true)]
-        let m = AppModel(group: g)
-        await m.makeAdmin("a")
-        XCTAssertEqual(m.devices.first { $0.id == "a" }?.admin, true)
-        XCTAssertEqual(m.devices.first { $0.id == "a" }?.may, ["take_admin"])
-        XCTAssertNotNil(m.message)
-        m.message = nil
-        await m.makeAdmin("b")
-        XCTAssertEqual(m.devices.first { $0.id == "b" }?.admin, false)
-        XCTAssertNotNil(m.message)
     }
 
     /// Home draws the member's tiles, each device as the group lists it,
@@ -874,7 +914,8 @@ final class AppModelTests: XCTestCase {
         await m.sync()
         XCTAssertNotNil(m.message)
         XCTAssertEqual(m.devices.count, 2)
-        await m.remove("a")
+        g.computers = []
+        await m.refresh()
         XCTAssertEqual(m.devices.map(\.id), ["me"])
         XCTAssertTrue(m.computers.isEmpty)
     }
@@ -965,22 +1006,18 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(closed, 1)
     }
 
-    /// CBB off and on again leaves Internet where it was (HM5, HM7), and
-    /// the symbol at the bottom of Home follows both (HM22).
-    func testConnection() async {
+    /// CBB off and on again leaves Internet where it was (HM5, HM7).
+    func testSyncLeavesTheInternet() async {
         let g = FakeGroup()
         g.hasGroup = true
         g.internet = true
         let m = AppModel(group: g, defaults: freshDefaults())
-        await m.setAway(true)
-        XCTAssertEqual(m.connection, .good)
         m.turnSync(false)
-        XCTAssertEqual(m.connection, .off)
         XCTAssertEqual(g.internet, true)
         m.turnSync(true)
-        XCTAssertEqual(m.connection, .good)
+        XCTAssertEqual(g.internet, true)
         await m.setAway(false)
-        XCTAssertEqual(m.connection, .local)
+        XCTAssertEqual(g.internet, false)
     }
 
     func testThemes() {

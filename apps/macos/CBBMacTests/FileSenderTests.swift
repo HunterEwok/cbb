@@ -88,7 +88,7 @@ final class FileSenderTests: XCTestCase {
         let (c, _) = try service([#"{"error":"deck takes no files","details":"command/no_files: none","why":"no_files","done":true}"#])
         do { try await send(c) } catch let why as ApiFailure {
             XCTAssertEqual(why.code, "command/no_files")
-            XCTAssertTrue(MacModel().problem(of: why.error, on: "deck").hasPrefix(MacModel.refusal("no_files", on: "deck")))
+            XCTAssertTrue(MacModel().problem(of: why.error, on: "deck").hasPrefix(commandText("no_files", on: "deck", .main)))
             return
         }
         XCTFail("they went")

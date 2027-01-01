@@ -6,52 +6,6 @@ import AppKit
 import CBBScreens
 import SwiftUI
 
-/// The two switches over the devices (docs/apps.md, "The reference apps"):
-/// the globe turns sync over the internet on or off, the power symbol CBB on
-/// this Mac. While CBB is off the globe waits, pale, and keeps its position.
-/// The menu bar turns CBB off for a time; this Mac's tile says until when.
-struct SyncSwitches: View {
-    @EnvironmentObject private var model: MacModel
-    @Environment(\.palette) private var palette
-
-    var body: some View {
-        // A closed group syncs nothing, whatever the switch was.
-        let off = model.syncOff || model.groupClosed
-        HStack(spacing: 10) {
-            RoundSwitch(kind: .internet, on: model.awayOn, ink: palette.accent, ground: palette.soft) { on in
-                // The question only the first time (HM8).
-                if on, !model.internetConsented {
-                    model.askingAway = true
-                } else {
-                    Task { await model.setAway(on) }
-                }
-            }
-            .disabled(model.busy || off)
-            .help(Text("Sync with your devices over the internet when they are not on the local network"))
-            RoundSwitch(kind: .power, on: !off, ink: palette.accent, ground: palette.soft) { on in
-                Task { await model.turnSync(on) }
-            }
-            .disabled(model.busy || model.groupClosed)
-            .help(Text(verbatim: "CBB"))
-        }
-        .fixedSize()
-        .alert(Text("Turn sync over the internet on?"), isPresented: $model.askingAway) {
-            Button {
-                model.internetConsented = true
-                Task { await model.setAway(true) }
-            } label: { Text("Turn on") }
-            Button(role: .cancel) {} label: { Text("Cancel") }
-        } message: {
-            Text("When this device is not on the local network, it syncs through the group's server, encrypted end to end.")
-        }
-    }
-
-    static func syncOffTitle(until: Date?) -> String {
-        guard let until = MuteTime.until(until) else { return String(localized: "Sync off") }
-        return String(localized: "Sync off until \(until)")
-    }
-}
-
 /// A newer release the group passed around, as a card over the devices.
 struct UpdateCard: View {
     @EnvironmentObject private var model: MacModel

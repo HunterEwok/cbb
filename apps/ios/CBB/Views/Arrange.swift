@@ -195,13 +195,13 @@ struct ArrangeMenu: View {
                     }
                 }
                 if d.may.contains("unmute") {
-                    Button { Task { await model.setMuted(id, false) } } label: {
+                    Button { Task { await model.screens.mute(id, false) } } label: {
                         Label { Text("Unmute") } icon: { Image(systemName: "speaker.wave.2") }
                     }
                 } else if d.may.contains("mute") {
                     Menu {
                         ForEach(MuteTime.allCases) { t in
-                            Button { Task { await model.setMuted(id, true, forMS: t.ms()) } } label: { Text(t.title) }
+                            Button { Task { await model.screens.mute(id, true, forMS: t.ms()) } } label: { Text(t.title) }
                         }
                     } label: {
                         Label { Text("Mute") } icon: { Image(systemName: "speaker.slash") }

@@ -2,6 +2,7 @@
 
 import CBBAPI
 import CBBModel
+import CBBScreens
 import AppKit
 import SwiftUI
 
@@ -35,6 +36,8 @@ struct SettingsView: View {
     @State private var language = AppLanguage.chosen
     @State private var versionClicks = 0
     @State private var recovering = false
+    @State private var copies = false
+    @State private var server: MacModel.ServerOpens?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -53,11 +56,13 @@ struct SettingsView: View {
         .frame(maxHeight: maxHeight > 0 ? max(maxHeight - 48, 320) : .infinity)
         .fixedSize(horizontal: false, vertical: true)
         .sheet(isPresented: $recovering) { MoveSheet(screens: model.screens).environmentObject(model).modifier(Themed()) }
+        .sheet(isPresented: $copies) { CopiesSheet().environmentObject(model).modifier(Themed()) }
+        .sheet(item: $server) { ServerSheet(opens: $0).environmentObject(model).modifier(Themed()) }
     }
 
     /// The choices of a lifetime, as on the phones.
     static let ttlChoices: [Int64] = [60_000, 300_000, 900_000, 1_800_000, 3_600_000]
-    static let secretTTLChoices: [Int64] = [5_000, 15_000, 30_000, 60_000]
+    static let secretTTLChoices: [Int64] = [5_000, 15_000, 30_000, 60_000, 120_000]
 
     /// The choices of a picker, with the group's own when it is none of them.
     static func choices(_ base: [Int64], _ current: Int64) -> [Int64] {
@@ -80,6 +85,12 @@ struct SettingsView: View {
             Picker(selection: Binding(get: { secret }, set: { new in Task { await model.setTTL(copyMS: nil, secretMS: new) } })) {
                 ForEach(Self.choices(Self.secretTTLChoices, secret), id: \.self) { ms in Text(verbatim: Self.lifetime(ms)).tag(ms) }
             } label: { Text("Secret lifetime") }
+            LabeledContent {
+                Button { copies = true } label: {
+                    Text(verbatim: copiesText(model.devices.filter { $0.groupCopy == true }.map(\.name), .main))
+                }
+                .accessibilityIdentifier(Screens.GC.name)
+            } label: { Text("Copy of the group") }
             // The main device may require the makers' proof that its own and
             // the admins' keys are in hardware.
             Toggle(isOn: Binding(get: { model.status?.keyLevel == .keyProven }, set: { on in
@@ -166,8 +177,14 @@ struct SettingsView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            // Out of a group no advanced settings (ST6).
+            // Out of a group no server and no advanced settings (ST6).
             if model.inGroup {
+                Section {
+                    LabeledContent {
+                        Button { server = .init() } label: { Text(verbatim: model.status?.server.map(serverName) ?? "cbb.tools") }
+                            .accessibilityIdentifier(Screens.SV.name)
+                    } label: { Text("Server") }
+                }
                 Section {
                     Toggle(isOn: $advanced) { Text("Advanced settings") }
                 }
@@ -343,30 +360,7 @@ struct MenuContent: View {
         if let message = model.message { Text(verbatim: message) }
         if model.inGroup {
             Divider()
-            Toggle(isOn: Binding(get: { !model.syncOff && !model.groupClosed }, set: { on in Task { await model.turnSync(on) } })) {
-                model.syncOff ? Text(verbatim: SyncSwitches.syncOffTitle(until: model.syncOffUntil)) : Text(verbatim: "CBB")
-            }
-            .disabled(model.busy || model.groupClosed)
-            if !model.syncOff, !model.groupClosed {
-                Menu {
-                    ForEach(MuteTime.allCases) { t in
-                        Button { Task { await model.turnSync(false, forMS: t.ms()) } } label: { Text(t.title) }
-                    }
-                } label: { Text("Turn sync off") }
-                    .disabled(model.busy)
-            }
-            Toggle(isOn: Binding(get: { model.awayOn }, set: { on in
-                if on, model.internetConsented {
-                    Task { await model.setAway(true) }
-                } else if on {
-                    // The window asks first, the first time only (HM8).
-                    open()
-                    model.askingAway = true
-                } else {
-                    Task { await model.setAway(false) }
-                }
-            })) { Text("Internet") }
-                .disabled(model.busy || model.syncOff || model.groupClosed)
+            WithScreen(screens: model.screens, name: Name.name) { screen in if let screen { switches(screen) } }
         }
         Divider()
         Button { open() } label: { Text("Open CBB") }
@@ -387,68 +381,38 @@ struct MenuContent: View {
         Button { NSApp.terminate(nil) } label: { Text("Quit") }.keyboardShortcut("q")
     }
 
+    private typealias Name = Screens.HM
+
+    @ViewBuilder private func switches(_ screen: SharedScreen) -> some View {
+        let home = screen.home
+        Toggle(isOn: Binding(get: { home.on }, set: { press($0 ? Name.on : Name.off) })) {
+            model.syncOff ? Text(verbatim: SyncSwitches.offTitle(until: model.syncOffUntil, .main)) : Text(verbatim: "CBB")
+        }
+        .disabled(!screen.can(Name.on) && !screen.can(Name.off))
+        if home.on {
+            Menu {
+                ForEach(MuteTime.allCases) { t in
+                    Button { press(Name.off, .forMs(UInt64(t.ms()))) } label: { Text(t.title) }
+                }
+            } label: { Text("Turn sync off") }
+                .disabled(!screen.can(Name.off))
+        }
+        Toggle(isOn: Binding(get: { home.internet }, set: { press($0 ? Name.internetOn : Name.internetOff) })) { Text("Internet") }
+            .disabled(!screen.can(Name.internetOn) && !screen.can(Name.internetOff))
+    }
+
+    private func press(_ button: String, _ with: Cbb_Api_V1_ScreenPress.OneOf_With? = nil) {
+        model.message = nil
+        Task {
+            await model.screens.press(button, on: Name.name, with: with)
+            // The window asks whether the person agrees (HM8), and says what
+            // did not work.
+            if let screen = model.screens.screens[Name.name], screen.home.asks || screen.hasProblem { open() }
+        }
+    }
+
     private func open() {
         openWindow(id: "main")
         NSApp.activate(ignoringOtherApps: true)
-    }
-}
-
-/// "Why it does not sync" (docs/apps.md): the reasons the service's status
-/// carries, as the model refreshes it.
-struct WhySheet: View {
-    @EnvironmentObject private var model: MacModel
-    @Environment(\.dismiss) private var dismiss
-    @Environment(\.palette) private var palette
-    @AppStorage("ShowErrorDetails") private var errorDetails = MacModel.showsErrorDetails
-
-    var body: some View {
-        VStack(spacing: 0) {
-            Form {
-                WhyList(reasons: model.status.map(\.why), details: errorDetails, homeNetwork: {
-                    Task { await model.homeNetwork() }
-                }, button: button)
-                // The way over the internet failed last: the service logs
-                // why, which shows with the error details.
-                if let away = model.status?.away, let error = away.error {
-                    Section {
-                        Text("The server does not answer.")
-                        if errorDetails {
-                            Text(verbatim: [error, away.detail].compactMap { $0 }.joined(separator: "\n"))
-                                .font(.caption.monospaced()).foregroundStyle(palette.textDim).textSelection(.enabled)
-                        }
-                    } header: { Text("Internet") }
-                }
-            }
-            .formStyle(.grouped)
-            HStack {
-                Spacer()
-                Button { dismiss() } label: { Text("Done") }.keyboardShortcut(.defaultAction)
-            }
-            .padding()
-        }
-        .frame(width: 460, height: 420)
-        .navigationTitle(Text("Why it does not sync"))
-    }
-
-    /// What a reason's button does: sync on (WH1), Internet on, asked the
-    /// first time in the window (WH2, HM8), leaving the closed group (LV3).
-    private func button(_ r: WhyReason) -> AnyView? {
-        switch r.code {
-        case "sync_off":
-            AnyView(Button { Task { await model.turnSync(true) } } label: { Text("Turn on") })
-        case "away_off":
-            AnyView(Button {
-                if model.internetConsented {
-                    Task { await model.setAway(true) }
-                } else {
-                    dismiss()
-                    model.askingAway = true
-                }
-            } label: { Text("Turn on Internet") })
-        case "group_closed":
-            AnyView(LeaveButton())
-        default:
-            nil
-        }
     }
 }

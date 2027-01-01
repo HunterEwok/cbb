@@ -102,10 +102,10 @@ final class CBBMacTests: XCTestCase {
         XCTAssertNil(st.away)
         var way = Cbb_Api_V1_Away()
         way.on = true
-        (way.server.error, way.server.detail) = ("no answer", "timed out")
-        let away = Status(hello: hello, status: s, group: g, away: way, notices: []).away
-        XCTAssertEqual(away?.connected, false)
-        XCTAssertEqual([away?.error, away?.detail], ["no answer", "timed out"])
+        way.server.endpoint = "relay.example:443"
+        let there = Status(hello: hello, status: s, group: g, away: way, notices: [])
+        XCTAssertEqual(there.away, false)
+        XCTAssertEqual(there.server.map(serverName), "relay.example:443")
         XCTAssertEqual(st.why.map(\.code), ["host_silent", "muted", "newer"])
         XCTAssertEqual(st.why[0].level, "stop")
         XCTAssertEqual(st.why[0].device, "pi")
@@ -156,64 +156,50 @@ final class CBBMacTests: XCTestCase {
 
     /// The symbol at the bottom of the window (HM22), and this Mac's own
     /// tile, which is online whatever the service's list says.
-    @MainActor
-    func testConnection() throws {
-        let model = MacModel(defaults: try XCTUnwrap(UserDefaults(suiteName: "cbb-mac-connection-test")))
-        var s = Cbb_Api_V1_EngineStatusResult()
-        s.group = "g"
-        func shown(internet: Bool) -> Connection {
-            var away = Cbb_Api_V1_Away()
-            away.on = internet
-            model.show(status: Status(hello: .init(), status: s, group: .init(), away: away, notices: []), devices: [], view: .init())
-            return model.connection
+    func testConnection() {
+        XCTAssertEqual(Connection(nil), .good)
+        for (mark, shows) in [(Cbb_Api_V1_HomeScreen.Mark.good, Connection.good), (.local, .local), (.off, .off), (.trouble, .trouble)] {
+            var screen = SharedScreen()
+            screen.home.mark = mark
+            XCTAssertEqual(Connection(screen), shows)
         }
-        XCTAssertEqual(shown(internet: true), .good)
-        XCTAssertEqual(shown(internet: false), .local)
-        s.standing.syncOff = true
-        XCTAssertEqual(shown(internet: true), .off)
         var me = Cbb_Api_V1_Device()
         me.self_p = true
         XCTAssertTrue(Device(me).online)
         XCTAssertFalse(Device(Cbb_Api_V1_Device()).online)
     }
 
-    /// The member's notices read in a sentence each, with the devices by
-    /// name, and a kind of a later version not at all.
-    func testNotices() throws {
-        func notice(_ kind: String, _ args: [String: String] = [:]) -> Cbb_Api_V1_Notice {
-            var n = Cbb_Api_V1_Notice()
-            n.id = kind
-            n.kind = kind
-            n.args = args
-            return n
+    /// The notices read in a sentence each, with the devices by name.
+    func testNotices() {
+        func text(_ kind: String, _ device: String = "", _ args: [String: String] = [:]) -> String {
+            var row = Cbb_Api_V1_NoticesScreen.Row()
+            (row.device, row.notice.id, row.notice.kind, row.notice.args) = (device, kind, kind, args)
+            return noticeText(row, names: ["ab12": "Studio"], .main)
         }
-        let names = ["ab12": "Studio"]
-        // In whatever language the Mac speaks: the names in their
-        // sentences.
-        XCTAssertTrue(try XCTUnwrap(GroupNotices.text(notice("action_refused", ["device": "ab12"]), names: names)).contains("Studio"))
-        XCTAssertTrue(try XCTUnwrap(GroupNotices.text(notice("action_no_answer", ["device": "cd34"]), names: names)).contains("cd34"))
-        XCTAssertNil(GroupNotices.text(notice("later"), names: names))
-        for kind in ["change_arriving", "recovery_not_saved", "admins_chip_key", "last_recovery_key", "former_recovery_key"] {
-            XCTAssertNotNil(GroupNotices.text(notice(kind), names: [:]), kind)
+        // In whatever language the Mac speaks: the names in their sentences.
+        XCTAssertTrue(text("action_refused", "Studio", ["code": "command/refused"]).contains("Studio"))
+        XCTAssertTrue(text("action_no_answer", "cd34").contains("cd34"))
+        for kind in ["change_arriving", "recovery_not_saved", "admins_chip_key", "last_recovery_key", "former_recovery_key", "group_conflict", "device_key_copied"] {
+            XCTAssertNotEqual(text(kind), kind)
         }
-        let used = try XCTUnwrap(GroupNotices.text(notice("former_recovery_key", ["name": "Studio", "yubikey": "1234567"]), names: [:]))
+        let used = text("former_recovery_key", "", ["name": "Studio", "yubikey": "1234567"])
         XCTAssertTrue(used.contains("Studio") && used.contains("1234567"), used)
         // A refusal names its sender; Allow only where the app turns the
         // switch on.
-        XCTAssertTrue(try XCTUnwrap(GroupNotices.text(notice("refused", ["why": "paste_off", "by": "iPhone"]), names: names)).contains("iPhone"))
+        XCTAssertTrue(text("refused", "", ["why": "paste_off", "by": "ab12"]).contains("Studio"))
         XCTAssertEqual(Refusals.lift("paste_off"), .paste)
         XCTAssertNil(Refusals.lift("action_off"))
     }
 
     /// A refused command shows the advice for its word with the device's
-    /// name, the device's own words only in the details.
+    /// name.
     func testRefusalAdvice() {
-        let r = MacModel.CommandRefused(why: "paste_off", reason: "remote paste is off here", device: "Desk")
-        let (text, detail) = MacModel.summary(r)
-        XCTAssertTrue(text.contains("Desk"), text)
-        XCTAssertFalse(text.contains("remote paste is off here"), text)
-        XCTAssertTrue(detail.contains("remote paste is off here"), detail)
-        XCTAssertTrue(MacModel.refusal("a later word", on: "").contains(String(localized: "The device")))
+        var screen = SharedScreen()
+        (screen.name, screen.device.device.name, screen.problem.code) = (Screens.DC.name, "Desk", "command/paste_off")
+        XCTAssertTrue(screen.deviceText(.main)?.contains("Desk") == true)
+        XCTAssertTrue(commandText("a later word", on: "", .main).contains(String(localized: "The device")))
+        screen.problem.code = "rights/not_root"
+        XCTAssertNil(screen.deviceText(.main))
     }
 
     /// An engine's error shows in the app's own words by its code, its

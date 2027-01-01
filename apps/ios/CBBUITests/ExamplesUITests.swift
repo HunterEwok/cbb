@@ -21,6 +21,8 @@ final class ExamplesUITests: XCTestCase {
         /// What FL and SF have; FL has no steps.
         var files: [String: Any]? { json["files"] as? [String: Any] ?? json["send"] as? [String: Any] ?? (json["name"] as? String == "FL" ? [:] : nil) }
         var step: String { (joining ?? other ?? files ?? move)["step"] as? String ?? "" }
+        /// A screen that is part of a window, or one sheet: it has no steps.
+        var shared: Bool { ["DC", "PS", "GC", "NT", "HM", "WH", "SV"].contains(json["name"] as? String ?? "") }
         var devices: [[String: Any]] { move["devices"] as? [[String: Any]] ?? [] }
     }
 
@@ -56,6 +58,18 @@ final class ExamplesUITests: XCTestCase {
     func testFilesEnglish() throws { for name in ["fl", "sf"] { try look(name, "en", atLeast: 5) } }
     func testFilesRussian() throws { for name in ["fl", "sf"] { try look(name, "ru", atLeast: 5) } }
 
+    func testDeviceEnglish() throws { for name in Self.device { try look(name, "en", atLeast: 9) } }
+    func testDeviceRussian() throws { for name in Self.device { try look(name, "ru", atLeast: 9) } }
+    func testHomeEnglish() throws { for name in ["nt", "hm", "wh", "sv"] { try look(name, "en", atLeast: 12) } }
+    func testHomeRussian() throws { for name in ["nt", "hm", "wh", "sv"] { try look(name, "ru", atLeast: 12) } }
+
+    /// The Mac pastes on no device (docs/parity.md).
+    #if os(macOS)
+    private static let device = ["dc", "gc"]
+    #else
+    private static let device = ["dc", "ps", "gc"]
+    #endif
+
     private func look(_ file: String, _ language: String, atLeast: Int) throws {
         let examples = try examples(file)
         XCTAssertGreaterThanOrEqual(examples.count, atLeast)
@@ -73,6 +87,7 @@ final class ExamplesUITests: XCTestCase {
             let number = at.label.isEmpty ? at.value as? String ?? "" : at.label
             XCTAssertEqual(number, "\(i + 1)/\(examples.count)")
             if let files = example.files { checkFiles(example, files, in: app, "\(file) \(i + 1)") }
+            else if example.shared { checkShared(example, of: names, in: app, "\(file) \(i + 1)") }
             else if example.other != nil { checkOther(example, of: names, in: app, "\(file) \(i + 1)") }
             else if example.joining == nil { check(example, in: app, "\(i + 1)") }
             else { check(example, of: names, in: app, "\(file) \(i + 1)") }
@@ -178,6 +193,29 @@ final class ExamplesUITests: XCTestCase {
             XCTAssertEqual(can, there > 0 && example.buttons[name] == true, "\(which): \(name) can be pressed")
         }
     }
+
+    /// The card of a device, a paste, and the screens of Home.
+    private func checkShared(_ example: Example, of names: Set<String>, in app: XCUIApplication, _ which: String) {
+        let screen = example.json["name"] as? String ?? "", all = app.descendants(matching: .any)
+        XCTAssertEqual(all[screen + ".problem"].exists, example.json["problem"] != nil && !(screen == "PS" && example.json["wait"] != nil), "\(which): problem")
+        for name in names.sorted() where !Self.elsewhere.contains(name) {
+            // A notice, or a device that keeps a copy, has a button each.
+            let there = all.matching(identifier: name), can = example.buttons[name]
+            // A paste on its way has a spinner in place of its button.
+            let shown = can != nil && !(name == "PS1" && example.json["wait"] != nil)
+            XCTAssertEqual(there.count > 0, shown, "\(which): \(name) is there")
+            // Nothing is typed, so no link goes on.
+            if shown { XCTAssertEqual(there.firstMatch.isEnabled, name == "SV2" ? false : can == true, "\(which): \(name) can be pressed") }
+        }
+    }
+
+    /// Buttons in a menu, on the devices' tiles, and on the phone the update,
+    /// which the App Store does.
+    #if os(macOS)
+    private static let elsewhere = ["DC4", "DC5", "DC5.off", "HM11"]
+    #else
+    private static let elsewhere = ["DC5.off", "HM11", "WH7"]
+    #endif
 
     /// The new key's view has its own buttons for its answers: none can be
     /// pressed while the screen waits.

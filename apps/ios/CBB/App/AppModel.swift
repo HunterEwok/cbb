@@ -74,26 +74,14 @@ protocol GroupController: AnyObject {
     /// own, such as its watch over WatchConnectivity, by their IDs, hex:
     /// the engine shows them online (host.near, docs/api.md).
     func near(_ devices: [String])
-    /// Gives a device another name; only an admin phone does.
-    func rename(_ id: String, to name: String) async throws
-    /// Sets the sync mode of a connected computer; only an admin phone does.
-    func setMode(_ id: String, to mode: String) async throws
     /// Turns sync on this phone on, or off for forMS milliseconds, 0 for
     /// until turned on again; needs no rights.
     func setSync(_ on: Bool, forMS: Int64) throws
     /// Mutes a device for the group for forMS milliseconds, 0 for until it
     /// is unmuted, or unmutes it; only an admin phone does.
     func setMuted(_ id: String, _ on: Bool, forMS: Int64) async throws
-    /// Puts text where a computer's focus is; only an admin phone does.
-    func paste(_ id: String, text: String, method: String, enter: Bool, secret: Bool) async throws
-    /// Pastes a picture or files where a computer's focus is; only an admin phone does.
-    func pasteMedia(_ id: String, parts: [Cbb_Api_V1_MediaPart], enter: Bool) async throws
     /// The engine's settings, after it took the change.
     func settings(_ change: Cbb_Api_V1_SettingsSet?) async throws -> Cbb_Api_V1_Settings
-    /// Runs a quick action on a device; only an admin phone does.
-    func runAction(_ id: String, name: String) async throws
-    /// Turns every quick action off on a device; only an admin phone does.
-    func actionsOff(_ id: String) async throws
     /// The one button: swaps what the phone holds, board or the
     /// clipboard read, with the group's copy; secret sends a text as a
     /// secret (Send as a secret).
@@ -109,12 +97,6 @@ protocol GroupController: AnyObject {
     /// The devices an action waits for, by hex ID (docs/api.md, "Actions
     /// that wait").
     var pendingIDs: Set<String> { get }
-    /// The action that waits for each device, by hex ID: whether it may be
-    /// cancelled and whether its cancel runs (DC15, DC20).
-    var pendingActions: [String: AppModel.Waiting] { get }
-    /// Cancels the waiting action id: the engine sends its reverse once the
-    /// device's outcome is known (DC20).
-    func cancelIntent(_ id: String) async throws
     /// What runs after each new revision of the app's state.
     func observe(_ changed: @escaping @MainActor () -> Void)
     /// The app's entry (docs/scenario.md, "Entering the app"): asks for a
@@ -129,6 +111,8 @@ protocol GroupController: AnyObject {
     func awayStatus() async -> (on: Bool, status: ServerLink.Status, error: Error?)?
     /// Turns sync over the internet on or off.
     func setInternet(_ on: Bool) async throws
+    /// The server of the group; nil without a group.
+    var server: Cbb_Api_V1_Endpoint? { get }
     /// Tells the group whether the app is in front.
     func setForeground(_ on: Bool)
     /// The app went to the background (true) or came back from it.
@@ -136,18 +120,6 @@ protocol GroupController: AnyObject {
     /// One pass of the background refresh begins (true) or ends: the
     /// member connects for it, and lets go again after.
     func backgroundPass(_ running: Bool)
-    /// Why the phone does not sync, the reason that stops the most first.
-    func why() async -> [WhyReason]
-    /// The member's notices about the group (docs/apps.md, "Notices"),
-    /// newest first.
-    var notices: [Notice] { get }
-    /// Hides a notice until something about it changes.
-    func dismissNotice(_ id: String) async throws
-    /// The last change of the group's root the member told of, until the
-    /// person has seen it.
-    var rootChanged: AppModel.RootChange? { get }
-    /// The person saw the change of root.
-    func rootChangeSeen()
     /// The shared logic of the screens (docs/screens.md), on this group's
     /// engine.
     var logic: ScreenLogic { get }
@@ -172,8 +144,6 @@ protocol GroupController: AnyObject {
 
 extension GroupController {
     var pendingIDs: Set<String> { [] }
-    var pendingActions: [String: AppModel.Waiting] { [:] }
-    func cancelIntent(_ id: String) async throws {}
     func observe(_ changed: @escaping @MainActor () -> Void) {}
     func enter() async -> Bool { true }
     var watchActsNear: Bool { false }
@@ -187,13 +157,11 @@ extension GroupController {
     func joining(_ op: ApiRequest.OneOf_Op) async throws -> ApiResponse.OneOf_Result? { throw PendingGroup.Failure.notReady }
     func joiningEnded() {}
     func joinedHere() throws {}
-    var notices: [Notice] { [] }
-    func dismissNotice(_ id: String) async throws {}
-    var rootChanged: AppModel.RootChange? { nil }
-    func rootChangeSeen() {}
     /// A stand-in tag for the tests' and previews' groups.
     var groupTag: String? { hasGroup ? "group" : nil }
     func view(_ op: Arrangement.Op?) throws -> Arrangement.View<String>? { nil }
+    func remove(_ id: String) async throws {}
+    func makeAdmin(_ id: String) async throws { throw LiveGroup.Failure.notRoot }
     func takeAdmin(_ id: String) async throws { throw LiveGroup.Failure.notRoot }
     var over: String? { nil }
     func left() {}
@@ -208,22 +176,16 @@ extension GroupController {
     func copyReceived(_ id: String) async throws -> AppModel.SyncResult? { nil }
     func addWatch(_ request: WatchState.KeyRequest) async throws -> WatchState.Admission { throw LiveGroup.Failure.notAdmin }
     var groupID: String? { hasGroup ? "67726f7570" : nil }
-    func rename(_ id: String, to name: String) async throws {}
-    func setMode(_ id: String, to mode: String) async throws {}
     func setSync(_ on: Bool, forMS: Int64) throws {}
     func setMuted(_ id: String, _ on: Bool, forMS: Int64) async throws {}
-    func paste(_ id: String, text: String, method: String, enter: Bool, secret: Bool) async throws {}
-    func pasteMedia(_ id: String, parts: [Cbb_Api_V1_MediaPart], enter: Bool) async throws {}
     func settings(_ change: Cbb_Api_V1_SettingsSet?) async throws -> Cbb_Api_V1_Settings { .init() }
-    func runAction(_ id: String, name: String) async throws {}
-    func actionsOff(_ id: String) async throws {}
     func awayStatus() async -> (on: Bool, status: ServerLink.Status, error: Error?)? { nil }
     func setInternet(_ on: Bool) async throws {}
+    var server: Cbb_Api_V1_Endpoint? { nil }
     func setForeground(_ on: Bool) {}
     func setBackground(_ on: Bool) {}
     func backgroundPass(_ running: Bool) {}
     func waitConnected(timeoutMS: UInt32) async -> Bool { computers.contains { $0.online } }
-    func why() async -> [WhyReason] { hasGroup ? [] : [WhyReason(code: "not_in_group", level: "stop")] }
 }
 
 /// What the app shows and does; the views only read it and call it.
@@ -287,8 +249,9 @@ final class AppModel: ObservableObject {
         var device: Member.DeviceInfo?
         /// Its sync mode, as its hello says, while it is connected.
         var mode: String?
-        /// The quick actions its hello says are on, while it is connected.
-        var actions: [String] = []
+        /// The copy of the group that it keeps is the present one, or an old
+        /// one; nil where it keeps none (docs/scenario.md, GC).
+        var groupCopy: Bool?
         /// It is muted: its copies stay its own (design.md, "Muting a
         /// device"). This phone's own, or what a connected device's hello says.
         var muted: Hold?
@@ -335,9 +298,6 @@ final class AppModel: ObservableObject {
 
     /// Sync turned off on this phone; nil while it is on.
     var syncOff: Hold? { devices.first(where: \.isSelf)?.syncOff }
-
-    /// How this phone's exchange stands, in one symbol.
-    var connection: Connection { Connection(syncOff: syncOff != nil, reasons: warnings, internet: away?.on) }
 
     /// What the phone's clipboard holds, as the paste button or Shortcuts
     /// hands it to the app: a text, or an image.
@@ -436,23 +396,6 @@ final class AppModel: ObservableObject {
     /// Whether a device's card waits.
     func isWaiting(_ d: Computer) -> Bool { waiting.contains(d.id) }
 
-    /// An action that waits for a device, as the app's state says it.
-    struct Waiting: Equatable {
-        let id: String
-        /// It has a reverse this phone may send (DC15).
-        let canCancel: Bool
-        /// The person cancelled it; the engine sends the reverse (DC20).
-        let cancelling: Bool
-    }
-    @Published private(set) var waitingFor: [String: Waiting] = [:]
-
-    /// Cancels the action that waits for d (DC20): the waiting ends at
-    /// once and the card says Cancelling… until the earlier state holds.
-    func cancelWaiting(_ d: Computer) async {
-        guard let w = waitingFor[d.id], w.canCancel, !w.cancelling else { return }
-        do { try await group.cancelIntent(w.id) } catch { message = Self.describe(error) }
-        await refresh()
-    }
     /// The bug report to ask about in release mode ("Oops, something
     /// broke"); in debug mode a break shows whole in `message` instead.
     @Published private(set) var bug: BugReports.Offer?
@@ -463,18 +406,6 @@ final class AppModel: ObservableObject {
     /// The group's key level on the root phone; nil elsewhere.
     @Published private(set) var keyLevel: String?
     @Published private(set) var adminsAlone: AdminsAlone?
-    /// The member's notices about the group, newest first.
-    @Published private(set) var notices: [Notice] = []
-    /// A change of the group's root the person has not seen yet.
-    @Published private(set) var rootChanged: RootChange?
-
-    /// A change of the group's root, as the notice on every device shows
-    /// it: the old and the new root's names, and the change's step.
-    struct RootChange: Equatable, Sendable {
-        var from: String
-        var to: String
-        var seq: UInt64
-    }
     /// Why the last group is over for this phone (GroupController.over):
     /// Start says it, also after a restart, until the phone is in a group.
     @Published private(set) var over: String?
@@ -488,6 +419,8 @@ final class AppModel: ObservableObject {
     }
 
     @Published private(set) var away: Away?
+    /// The server of the group, as a person names it; nil without a group.
+    @Published private(set) var serverTitle: String?
 
     let group: GroupController
     /// The screens of the shared logic (docs/screens.md).
@@ -651,6 +584,15 @@ final class AppModel: ObservableObject {
     }
     /// The one that a link opens; Start shows its notice first.
     @Published var linked: Joins?
+    /// The server's screen, opened by a link or for what WH advises.
+    @Published var server: ServerOpens?
+
+    /// What SV opens with.
+    struct ServerOpens: Identifiable {
+        let id = UUID()
+        var link = ""
+    }
+
     /// The files that came and those that go (docs/scenario.md, FL and SF).
     private(set) lazy var files = FileDesk(screens) { ids in Task { await Notifier.shared.filesWait(ids) } }
 
@@ -710,6 +652,14 @@ final class AppModel: ObservableObject {
     /// A cbb:// link the system opened in the app (docs/apps.md, "Links").
     func open(_ url: URL) {
         let text = url.absoluteString.trimmingCharacters(in: .whitespacesAndNewlines)
+        if isServerLink(text) {
+            guard group.hasGroup else {
+                message = String(localized: "This is the link of a server. Open it on your group's main device.", bundle: .app)
+                return
+            }
+            server = ServerOpens(link: text)
+            return
+        }
         guard let screen = JoiningLink.screen(text) else {
             log.notice("a link this app does not open: \(url.scheme ?? "", privacy: .public)")
             return
@@ -971,9 +921,6 @@ final class AppModel: ObservableObject {
     }
 
     /// Updates which computers are online.
-    /// Why the phone does not sync (docs/apps.md, "Why it does not sync").
-    func why() async -> [WhyReason] { await group.why() }
-
     func refresh() async {
         await group.refresh()
         await pull()
@@ -986,7 +933,6 @@ final class AppModel: ObservableObject {
     /// or a test reading its elements.
     private func pull() async {
         keep(\.waiting, group.pendingIDs)
-        keep(\.waitingFor, group.pendingActions)
         keep(\.computers, group.computers)
         keep(\.devices, group.devices)
         // They change without the devices too, as when the group is closed.
@@ -1001,13 +947,13 @@ final class AppModel: ObservableObject {
             phase = .start
             message = nil
         }
-        keep(\.notices, group.notices)
-        keep(\.rootChanged, group.rootChanged)
         keep(\.keyLevel, group.keyLevel)
         keep(\.adminsAlone, group.adminsAlone)
         let ttl = group.ttlMS
         keep(\.ttlMS, ttl.0)
         keep(\.secretTtlMS, ttl.1)
+        await screens.stay(inGroup: group.hasGroup, defaults)
+        keep(\.serverTitle, group.server.map(serverName))
         await refreshAway()
         if message != nil {
             if let then = messageIn {
@@ -1051,19 +997,6 @@ final class AppModel: ObservableObject {
             message = Self.describe(error)
         }
         await refreshAway()
-    }
-
-    /// Removes a device from the group.
-    func remove(_ id: String) async {
-        do {
-            try await group.remove(id)
-            message = String(localized: "Removed. The other devices refuse it from now on.", bundle: .app)
-        } catch {
-            message = Self.describe(error)
-        }
-        computers = group.computers
-        devices = group.devices
-        isAdmin = group.isAdmin
     }
 
     /// The group is closed and this phone still in it, so that the devices
@@ -1174,44 +1107,13 @@ final class AppModel: ObservableObject {
         await screens.close(Screens.LV.name)
     }
 
-    /// Gives a device another name.
-    func rename(_ id: String, to name: String) async {
-        guard !waiting.contains(id) else { return }
-        do {
-            try await group.rename(id, to: name)
-            message = String(localized: "Renamed. The other devices show the new name as soon as they hear of it.", bundle: .app)
-        } catch let f as Engine.Failure where f.code == "api/args" {
-            message = String(localized: "A name has 1 to 64 characters.", bundle: .app)
-        } catch {
-            message = Self.describe(error)
-        }
-        computers = group.computers
-        devices = group.devices
-    }
-
-    /// Hides a notice until something about it changes.
-    func dismiss(notice: Notice) async {
-        do {
-            try await group.dismissNotice(notice.id)
-        } catch {
-            message = Self.describe(error)
-        }
-        notices = group.notices
-    }
-
-    /// The person saw the change of the group's root.
-    func rootChangeSeen() {
-        group.rootChangeSeen()
-        rootChanged = nil
-    }
-
     // MARK: Moving the group here (docs/scenario.md, MV)
 
     /// Why the last step of a screen of the shared logic did not work. The
     /// cause is in the log already, or goes there when the press ends here.
     func problem(of screen: SharedScreen) -> String? {
         if let error = screens.unconfirmed[screen.name] { return Self.describe(error, log: false) }
-        return screen.hasProblem ? Self.describe(screen.failure, log: false) : nil
+        return screen.hasProblem ? Self.describe(screen.failure, summary: screen.deviceText(.app), log: false) : nil
     }
 
     /// Presses a button under the new recovery key.
@@ -1258,7 +1160,10 @@ final class AppModel: ObservableObject {
         createEnded(why)
         files.broke()
         message = Self.describe(why, log: false)
-        Task { await files.start(inGroup: group.hasGroup) }
+        Task {
+            await files.start(inGroup: group.hasGroup)
+            await screens.stay(inGroup: group.hasGroup, defaults)
+        }
     }
 
     /// A screen of the shared logic changed.
@@ -1271,6 +1176,7 @@ final class AppModel: ObservableObject {
         if screen.joining.step == .done { Task { await joiningDone(screen) } }
         if screen.name == Screens.CR.name { changedCreate(screen) }
         if screen.name == Screens.LV.name { changedLeave(screen) }
+        screens.keep(screen, defaults)
         files.changed(screen)
     }
 
@@ -1286,42 +1192,37 @@ final class AppModel: ObservableObject {
         do { try await files.send(to: id, add) } catch { message = Self.describe(error) }
     }
 
-    /// Pastes the files that `add` copies where a computer's focus is; true
-    /// when it did.
-    @discardableResult
-    func pasteFiles(_ id: String, enter: Bool, _ add: (Outbox.Draft) async throws -> Void) async -> Bool {
-        do {
-            let lot = try await files.copy(add)
-            defer { files.remove(lot) }
-            return await pasteMedia(id, parts: lot.parts, enter: enter)
-        } catch {
-            message = Self.describe(error)
-            return false
-        }
+    // MARK: Pasting on a device (docs/scenario.md, PS)
+
+    /// Presses the button of PS for this; true once it is on the device.
+    func paste(_ what: Cbb_Api_V1_ScreenPress.Paste) async -> Bool {
+        await screens.press(what.parts.isEmpty ? Screens.PS.paste : Screens.PS.files, on: Screens.PS.name, with: .paste(what))
+        return screens.screens[Screens.PS.name]?.paste.done == true
     }
 
-    /// Takes an admin's rights back; the device stays in the group.
-    func takeAdmin(_ id: String) async {
-        guard !waiting.contains(id) else { return }
-        do {
-            try await group.takeAdmin(id)
-            message = String(localized: "It is no admin any more: it stays in the group.", bundle: .app)
-        } catch {
-            message = Self.describe(error)
-        }
-        devices = group.devices
+    /// Pastes the files that `add` copies; true once they are on the device.
+    func paste(enter: Bool = false, files add: (Outbox.Draft) async throws -> Void) async throws -> Bool {
+        let lot = try await files.copy(add)
+        defer { files.remove(lot) }
+        var what = Cbb_Api_V1_ScreenPress.Paste()
+        (what.parts, what.enter) = (lot.parts, enter)
+        return await paste(what)
     }
 
-    /// Turns sync on or off on a connected computer, as an admin.
-    func setSync(_ id: String, on: Bool) async {
+    /// Pastes what was dropped on a device's tile, with no screen of its own.
+    func drop(on device: String, _ paste: () async throws -> Bool) async {
+        message = nil
+        var open = Cbb_Api_V1_ScreenOpen()
+        (open.screen, open.device) = (Screens.PS.name, Data(hex: device) ?? Data())
+        await screens.open(open)
         do {
-            try await group.setMode(id, to: on ? "shared" : "own")
-            message = String(localized: "Sync is set.", bundle: .app)
-        } catch {
-            message = Self.describe(error)
-        }
-        await group.refresh()
-        devices = group.devices
+            if try await paste() {
+                message = String(localized: "Pasted.", bundle: .app)
+            } else if let screen = screens.screens[Screens.PS.name] {
+                message = problem(of: screen)
+            }
+        } catch { message = Self.describe(error) }
+        await screens.close(Screens.PS.name)
     }
 
     /// Turns sync on this phone on, or off for forMS milliseconds, 0 for
@@ -1336,70 +1237,6 @@ final class AppModel: ObservableObject {
         } catch {
             message = Self.describe(error)
         }
-        devices = group.devices
-    }
-
-    /// Mutes a device for the whole group, or unmutes it.
-    func setMuted(_ id: String, _ on: Bool, forMS: Int64 = 0) async {
-        do {
-            try await group.setMuted(id, on, forMS: forMS)
-            message = on ? String(localized: "The device is muted: its copies stay its own.", bundle: .app)
-                : String(localized: "The device is unmuted.", bundle: .app)
-        } catch {
-            message = Self.describe(error)
-        }
-        await group.refresh()
-        devices = group.devices
-    }
-
-    /// Puts text where a computer's focus is; true when it did.
-    @discardableResult
-    func paste(_ id: String, text: String, method: String, enter: Bool, secret: Bool) async -> Bool {
-        do {
-            try await group.paste(id, text: text, method: method, enter: enter, secret: secret)
-            message = String(localized: "Pasted.", bundle: .app)
-            return true
-        } catch {
-            message = Self.describe(error)
-            return false
-        }
-    }
-
-    /// Pastes a picture or files where a computer's focus is; true when it did.
-    @discardableResult
-    func pasteMedia(_ id: String, parts: [Cbb_Api_V1_MediaPart], enter: Bool) async -> Bool {
-        do {
-            try await group.pasteMedia(id, parts: parts, enter: enter)
-            message = String(localized: "Pasted.", bundle: .app)
-            return true
-        } catch {
-            message = Self.describe(error)
-            return false
-        }
-    }
-
-    /// Runs a quick action on a device; true when it did.
-    @discardableResult
-    func runAction(_ id: String, name: String) async -> Bool {
-        do {
-            try await group.runAction(id, name: name)
-            message = String(localized: "Done.", bundle: .app)
-            return true
-        } catch {
-            message = Self.describe(error)
-            return false
-        }
-    }
-
-    /// Turns every quick action off on a device.
-    func actionsOff(_ id: String) async {
-        do {
-            try await group.actionsOff(id)
-            message = String(localized: "The quick actions are off there.", bundle: .app)
-        } catch {
-            message = Self.describe(error)
-        }
-        await group.refresh()
         devices = group.devices
     }
 
@@ -1617,19 +1454,6 @@ final class AppModel: ObservableObject {
         adminsAlone = group.adminsAlone
     }
 
-    /// Makes a computer an admin.
-    func makeAdmin(_ id: String) async {
-        guard !waiting.contains(id) else { return }
-        do {
-            try await group.makeAdmin(id)
-            message = String(localized: "It is an admin now: it can start adding devices, and you confirm each one on the main device.", bundle: .app)
-        } catch {
-            message = Self.describe(error)
-        }
-        devices = group.devices
-        keyLevel = group.keyLevel
-    }
-
     /// A tile below this phone's: a device, or a collection with its
     /// devices as the group lists them.
     enum Arranged: Identifiable, Equatable {
@@ -1773,35 +1597,6 @@ final class AppModel: ObservableObject {
         return details ? text + "\n\n" + detail : text
     }
 
-    /// What to do about a command a device refused, by the catalogue's
-    /// word (docs/reference/errors.md, "Refused commands"); the device's own
-    /// text goes to the log and the error details.
-    static func refusal(_ why: String, on device: String) -> String {
-        let d = device.isEmpty ? String(localized: "The device", bundle: .app) : device
-        switch why {
-        case "paste_off": return String(localized: "Remote paste is off on \(d). Turn it on there: Settings, Advanced, Paste from other devices.", bundle: .app)
-        case "enter_off": return String(localized: "\(d) does not take Enter or line breaks. Send one line, or allow Enter there: Settings, Advanced, Paste from other devices.", bundle: .app)
-        case "console_off": return String(localized: "Only a text console is open on \(d), and pasting into consoles is off there.", bundle: .app)
-        case "app_closed": return String(localized: "Open the CBB app on \(d). On a Mac, also allow it in System Settings, Privacy & Security, Accessibility.", bundle: .app)
-        case "no_target", "no_user": return String(localized: "Nothing on \(d) can paste now: no one is signed in, or CBB does not run there.", bundle: .app)
-        case "locked": return String(localized: "\(d) is locked, or no one is at it. Unlock it and try again.", bundle: .app)
-        case "busy", "late": return String(localized: "\(d) did not answer in time. Try again.", bundle: .app)
-        case "too_many": return String(localized: "Too many at once for \(d). Wait a moment and try again.", bundle: .app)
-        case "copy_missing": return String(localized: "The images or files did not reach \(d). Try again.", bundle: .app)
-        case "action_off": return String(localized: "This quick action is off on \(d). Its user turns it on there.", bundle: .app)
-        case "action_missing": return String(localized: "\(d) has no such quick action.", bundle: .app)
-        case "action_not_for_you": return String(localized: "\(d) runs this quick action only for other devices.", bundle: .app)
-        case "action_key_in_file": return String(localized: "\(d) runs this quick action only for devices whose keys are in hardware.", bundle: .app)
-        case "no_files": return String(localized: "\(d) does not take files.", bundle: .app)
-        case "too_large": return String(localized: "That is more than \(d) takes at once. Send less.", bundle: .app)
-        case "no_room": return String(localized: "\(d) has no room for more files: those that came before are not taken yet.", bundle: .app)
-        case "sync_off": return String(localized: "Sync is off on \(d). Turn it on there and try again.", bundle: .app)
-        case "no_command": return String(localized: "\(d) does not have this command.", bundle: .app)
-        case "no_answer": return String(localized: "No answer from \(d). It may have done it: look before you try again.", bundle: .app)
-        default: return String(localized: "\(d) refused it.", bundle: .app)
-        }
-    }
-
     private static func summary(_ error: Error) -> String {
         if let f = error as? PendingGroup.Failure {
             switch f {
@@ -1818,7 +1613,6 @@ final class AppModel: ObservableObject {
             case .notRoot: return String(localized: "Only the group's main device can do this.", bundle: .app)
             case .noGroup:
                 return String(localized: "This phone is in no group, so there is nothing to leave.", bundle: .app)
-            case .notConnected: return String(localized: "The computer is not connected to this phone. Try again when it shows online.", bundle: .app)
             case .muted: return String(localized: "This device is muted: its copies do not reach the group.", bundle: .app)
             case .belowKeyLevel:
                 return String(localized: "This phone's own key is not proven, so the group cannot ask for proven keys yet.", bundle: .app)
@@ -1838,8 +1632,11 @@ final class AppModel: ObservableObject {
             case .noCard: return String(localized: "No YubiKey was held to the phone or plugged in. Try again.", bundle: .app)
             }
         }
+        if error is PasteView.Unreadable {
+            return String(localized: "The picture could not be read, or is larger than 100 MB.", bundle: .app)
+        }
         if let r = error as? LiveGroup.CommandRefused {
-            return refusal(r.why, on: r.device)
+            return commandText(r.why, on: r.device, .app)
         }
         if error is Gallery.NotAllowed {
             return String(localized: "CBB may not add to Photos. Allow it in the Settings app, or save to Files.", bundle: .app)
@@ -1857,6 +1654,7 @@ final class AppModel: ObservableObject {
             if let text = moveText(f, .app) { return text }
             if let text = joiningText(f, .app) { return text }
             if let text = filesText(f, .app) { return text }
+            if let text = serverText(f, .app) { return text }
             if f.code == "rights/not_root" { return String(localized: "Only the group's main device can do this.", bundle: .app) }
             if f.code == "rights/admins" { return String(localized: "The group has 16 admins, and it can have no more.", bundle: .app) }
             if f.code.hasPrefix("rights/") { return String(localized: "Only the main device or an admin can do this.", bundle: .app) }
@@ -1928,8 +1726,6 @@ final class PendingGroup: GroupController {
     var computers: [AppModel.Computer] { [] }
     var devices: [AppModel.Computer] { [] }
     func prepare() throws {}
-    func remove(_ id: String) async throws {}
-    func makeAdmin(_ id: String) async throws {}
     func sync(board: AppModel.Board?, secret: Bool) async throws -> AppModel.SyncResult { throw Failure.noComputers }
     func refresh() async {}
 }

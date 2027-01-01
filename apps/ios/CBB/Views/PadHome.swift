@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import CBBKit
+import CBBScreens
 import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
@@ -282,7 +283,7 @@ struct PadDevices: View {
     @ViewBuilder private var devices: some View {
         let orbit = layout == .orbit && section == .all && !arrange.on && query.isEmpty
         VStack(alignment: .leading, spacing: Tokens.spacingMedium) {
-            AlertsCard()
+            AlertsCard(open: choose)
             HomeFiles(files: model.files, screens: model.screens)
             LastReceived()
             if let message = model.message {
@@ -428,7 +429,7 @@ struct TileDrop: ViewModifier {
                     else { return false }
                     Task {
                         if device.takesPaste {
-                            await paste(providers)
+                            await model.drop(on: device.id) { try await paste(providers) }
                         } else {
                             await model.send(to: device.id) { try await HandedFiles.add(providers, to: $0) }
                         }
@@ -445,24 +446,22 @@ struct TileDrop: ViewModifier {
         }
     }
 
-    private func paste(_ providers: [NSItemProvider]) async {
+    private func paste(_ providers: [NSItemProvider]) async throws -> Bool {
         // One picture as a picture, text as text, anything else as files.
+        var what = Cbb_Api_V1_ScreenPress.Paste()
         if providers.count == 1, let p = providers.first, p.hasItemConformingToTypeIdentifier(UTType.image.identifier),
-           let data = await Self.data(p, UTType.image), let image = UIImage(data: data) {
-            guard let copied = PasteView.image(data, image), Int64(copied.data.count) <= Images.maxCopy else {
-                model.message = String(localized: "The picture could not be read, or is larger than 100 MB.", bundle: .app)
-                return
-            }
-            await model.pasteMedia(device.id, parts: [.picture(copied.data, type: copied.type)], enter: false)
-            return
+           let data = await Self.data(p, UTType.image), UIImage(data: data) != nil {
+            guard let picture = PasteView.picture(data) else { throw PasteView.Unreadable() }
+            what.parts = [picture]
+            return await model.paste(what)
         }
         if providers.count == 1, let p = providers.first, p.hasItemConformingToTypeIdentifier(UTType.plainText.identifier),
            !p.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier),
            let data = await Self.data(p, UTType.plainText), let text = String(data: data, encoding: .utf8), !text.isEmpty {
-            await model.paste(device.id, text: text, method: "paste", enter: false, secret: false)
-            return
+            what.text = text
+            return await model.paste(what)
         }
-        await model.pasteFiles(device.id, enter: false) { try await HandedFiles.add(providers, to: $0) }
+        return try await model.paste { try await HandedFiles.add(providers, to: $0) }
     }
 
     private static func data(_ p: NSItemProvider, _ type: UTType) async -> Data? {

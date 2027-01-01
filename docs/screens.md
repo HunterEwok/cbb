@@ -17,6 +17,11 @@ The logic has these screens, which the iPhone, iPad and Mac apps draw:
 | LV | Leave the group, or close it | `screens/src/leave.rs` |
 | FL | Files that came, files on their way | `screens/src/files.rs` |
 | SF | The device that gets the files | `screens/src/send.rs` |
+| DC, PS | A device: its actions, what waits for it, a paste on it | `screens/src/device.rs` |
+| GC | Which devices keep a copy of the group | `screens/src/copies.rs` |
+| NT | The notices of the group | `screens/src/notices.rs` |
+| HM, WH | The switches and the connection mark of Home, and why it does not sync | `screens/src/home.rs` |
+| SV | The server of the group | `screens/src/server.rs` |
 
 ## How it works
 
