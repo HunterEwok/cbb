@@ -42,7 +42,7 @@ var exceptionKinds = map[string]struct {
 	runs      bool
 	elsewhere bool
 }{
-	"rust-ignore": {"a Rust test marked #[ignore], by its name", true, false},
+	"rust-ignore": {"a Rust test marked #[ignore], also by cfg_attr, by its name", true, false},
 	"go-skip":     {"a call of t.Skip in a Go function, by its name", true, false},
 	"kotlin-skip": {"an @Ignore or assume in a Kotlin test, by its name", true, false},
 	"swift-skip":  {"an XCTSkip in a Swift test, by its name", true, false},
@@ -78,8 +78,13 @@ type exceptionKey struct{ kind, file, what string }
 
 func (k exceptionKey) String() string { return k.file + ": " + k.kind + " " + k.what }
 
+// ignoreIf is #[cfg_attr(…, ignore)], on one line or on several. The word
+// counts as the attribute only outside the texts in quotes.
+const ignoreIf = `#\[\s*cfg_attr\s*\((?:[^\]"]|"(?:[^"\\]|\\.)*")*,\s*ignore\b(?:[^\]"]|"(?:[^"\\]|\\.)*")*\]`
+
 var (
-	rustIgnore    = regexp.MustCompile(`#\[\s*ignore\b[^\]]*\]`)
+	rustIgnore    = regexp.MustCompile(`#\[\s*ignore\b[^\]]*\]|` + ignoreIf)
+	rustIgnoreIf  = regexp.MustCompile(ignoreIf)
 	rustFnAfter   = regexp.MustCompile(`\bfn\s+(\w+)`)
 	rustAllow     = regexp.MustCompile(`#!?\[\s*(?:allow|expect)\s*\(([^)]*)\)`)
 	goSkip        = regexp.MustCompile(`\b(?:t|tb|b|f)\.Skip(?:f|Now)?\s*\(`)
@@ -374,20 +379,27 @@ func checkExceptions(files map[string][]byte) []string {
 	return problems
 }
 
-// draftExceptions writes an entry for each exception that exceptions.toml
-// does not list yet, for a person to fill in (repocheck -draft-exceptions).
-func draftExceptions(files map[string][]byte) (string, error) {
+// listedExceptions returns the places that exceptions.toml lists.
+func listedExceptions(files map[string][]byte) (map[exceptionKey]bool, error) {
 	var doc struct {
 		Exception []exception `toml:"exception"`
 	}
-	if data, ok := files[exceptionsFile]; ok {
-		if _, err := toml.Decode(string(data), &doc); err != nil {
-			return "", err
-		}
+	if _, err := toml.Decode(string(files[exceptionsFile]), &doc); err != nil {
+		return nil, err
 	}
 	listed := map[exceptionKey]bool{}
 	for _, e := range doc.Exception {
 		listed[exceptionKey{e.Kind, e.File, e.What}] = true
+	}
+	return listed, nil
+}
+
+// draftExceptions writes an entry for each exception that exceptions.toml
+// does not list yet, for a person to fill in (repocheck -draft-exceptions).
+func draftExceptions(files map[string][]byte) (string, error) {
+	listed, err := listedExceptions(files)
+	if err != nil {
+		return "", err
 	}
 	found, err := scanExceptions(files)
 	if err != nil {

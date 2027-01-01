@@ -99,6 +99,46 @@ review = 2027-06-01
 
 [[exception]]
 kind = "rust-ignore"
+file = "ffi/src/engine/phone/tests.rs"
+what = "a_phone_takes_files_and_keeps_them_for_the_person"
+reason = "left out of Miri alone: three phones on a real network take over half a day there, and the group counts real seconds; it reaches no unsafe code of ours that another test does not reach under Miri"
+runs = "CI: the cbb (Rust) job (ci.yml); nightly under AddressSanitizer (nightly.yml)"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-ignore"
+file = "member/tests/cli_commands.rs"
+what = "paste_write_error"
+reason = "left out of macOS alone, which has no /dev/full"
+runs = "CI on Linux: the cbb (Rust) job (ci.yml)"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-ignore"
+file = "member/tests/cli_commands.rs"
+what = "update_settings_rootless"
+reason = "left out of all systems but Linux: an install without root is for Linux only"
+runs = "CI on Linux: the cbb (Rust) job (ci.yml)"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-ignore"
+file = "member/tests/cli_commands.rs"
+what = "update_from_a_mirror_that_does_not_answer"
+reason = "left out of all systems but Linux: an install without root is for Linux only"
+runs = "CI on Linux: the cbb (Rust) job (ci.yml)"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-ignore"
+file = "member/tests/cli_commands.rs"
+what = "update_auto_in_a_rootless_install"
+reason = "left out of all systems but Linux: an install without root is for Linux only"
+runs = "CI on Linux: the cbb (Rust) job (ci.yml)"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-ignore"
 file = "core/src/secret.rs"
 what = "timing_ct_eq"
 reason = "a timing measurement, which a shared runner would make flaky in a pull request"
@@ -109,6 +149,22 @@ review = 2027-06-01
 kind = "rust-ignore"
 file = "core/src/secret.rs"
 what = "timing_control_catches_an_early_exit"
+reason = "a timing measurement, which a shared runner would make flaky in a pull request"
+runs = "nightly (nightly.yml): cargo test --release -p cbb-core --lib -- --ignored timing"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-ignore"
+file = "core/src/secret.rs"
+what = "timing_control_catches_one_byte"
+reason = "a timing measurement, which a shared runner would make flaky in a pull request"
+runs = "nightly (nightly.yml): cargo test --release -p cbb-core --lib -- --ignored timing"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-ignore"
+file = "core/src/secret.rs"
+what = "timing_control_finds_nothing_in_the_same_bytes"
 reason = "a timing measurement, which a shared runner would make flaky in a pull request"
 runs = "nightly (nightly.yml): cargo test --release -p cbb-core --lib -- --ignored timing"
 review = 2027-06-01

@@ -1,10 +1,10 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: ba9b21c22c64 -->
+<!-- source: df42c7c84fb7 -->
 # 通过互联网
 
 写给希望设备在离开本地网络后继续同步的人。在本页中，你会在设备上开启**互联网**，并选择它们会合的服务器。
 
-> 在 0.6.3 版中，群组通过互联网的方式不同，该版本无法与本页介绍的版本互通。它的步骤见[其专属指南](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/guide/over-the-internet.md)。
+> 在 0.6.3 版中，群组通过互联网的方式不同，该版本无法与本页介绍的版本互通。它的步骤见[其专属指南](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/README.md)。
 
 在本地网络中，你的设备直接相连。通过互联网时，它们在一台**服务器**处会合：服务器会转发你的设备彼此发送的内容，并为休眠中的设备最多暂存一小时。服务器无法读取其中的任何内容。见[工作原理](how-it-works.md#over-the-internet-the-server)和[隐私：谁能看到什么](privacy.md)。
 

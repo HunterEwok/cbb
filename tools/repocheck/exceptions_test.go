@@ -32,6 +32,7 @@ func TestScanExceptions(t *testing.T) {
 		"a/x_test.go": []byte("package a\n\nfunc TestOne(t *testing.T) {\n\tif x {\n\t\tt.Skip(\"no x\")\n\t}\n\tt.Skipf(\"%s\", y)\n}\n" +
 			"\nfunc bench(r *runner) { r.Skip(\"a bench case, not a test\") }\n"),
 		"a/lib.rs": []byte("#[test]\n#[ignore = \"slow\"]\nfn slow_one() {}\n" +
+			"#[cfg_attr(miri, ignore = \"slow [there]\")]\nfn slow_there() {}\n#[cfg_attr(miri, doc = \"a, ignore\")]\nfn runs() {}\n" +
 			"#[allow(clippy::too_many_arguments, reason = \"one act\")]\nfn f() {}\n#![allow(dead_code, clippy::panic)]\n"),
 		"a/s.sh":             []byte("# shellcheck disable=SC2086 # words\necho $x\n# a work" + "around for the old shell\n"),
 		"a/leak.go":          []byte("var o = []goleak.Option{\n\tgoleak.IgnoreAnyFunction(\"x.y.func1\"),\n\tgoleak.IgnoreTopFunction( \"x.z\"),\n}\n"),
@@ -59,6 +60,7 @@ func TestScanExceptions(t *testing.T) {
 	want := map[exceptionKey]int{
 		{"go-skip", "a/x_test.go", "TestOne"}:                           2,
 		{"rust-ignore", "a/lib.rs", "slow_one"}:                         1,
+		{"rust-ignore", "a/lib.rs", "slow_there"}:                       1,
 		{"rust-allow", "a/lib.rs", "clippy::too_many_arguments"}:        1,
 		{"rust-allow", "a/lib.rs", "dead_code"}:                         1,
 		{"rust-allow", "a/lib.rs", "clippy::panic"}:                     1,

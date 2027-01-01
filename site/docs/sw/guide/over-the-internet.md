@@ -1,10 +1,10 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: ba9b21c22c64 -->
+<!-- source: df42c7c84fb7 -->
 # Kupitia intaneti
 
 Kwa yeyote anayetaka vifaa vyake viendelee kusawazisha nje ya mtandao wake wa karibu. Kwenye ukurasa huu, unawasha **Intaneti** kwenye vifaa vyako na unachagua seva ambako vinakutana.
 
-> Kwa toleo la 0.6.3 kikundi hutumia intaneti kwa njia nyingine, na toleo hilo haliwezi kukutana na toleo lililo kwenye ukurasa huu. Hatua zake ziko katika [mwongozo wake wenyewe](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/guide/over-the-internet.md).
+> Kwa toleo la 0.6.3 kikundi hutumia intaneti kwa njia nyingine, na toleo hilo haliwezi kukutana na toleo lililo kwenye ukurasa huu. Hatua zake ziko katika [mwongozo wake wenyewe](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/README.md).
 
 Kwenye mtandao wa karibu, vifaa vyako huunganishwa moja kwa moja. Kupitia intaneti, hukutana kwenye **seva**: hiyo hupitisha kile ambacho vifaa vyako hutumiana, na hukihifadhi hadi saa moja kwa kifaa kilicholala. Seva haiwezi kusoma chochote kati ya hivyo. Tazama [Jinsi inavyofanya kazi](how-it-works.md#over-the-internet-the-server) na [Faragha: nani anaona nini](privacy.md).
 

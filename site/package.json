@@ -7,6 +7,9 @@
     "lighthouse": "13.6.0",
     "roughjs": "4.6.6"
   },
+  "overrides": {
+    "glob": "15.0.14"
+  },
   "scripts": {
     "validate": "html-validate --config .htmlvalidate.json \"out/**/*.html\"",
     "lighthouse": "cd .. && go run ./tools/site lighthouse",

@@ -5,7 +5,6 @@
 //! answer from another thread, one that comes twice, and one after its end.
 
 use std::sync::Condvar;
-use std::time::Duration;
 
 use cbb_core::bus::node::Signer as _;
 use cbb_core::bus::owner::OwnerKey;
@@ -34,8 +33,8 @@ struct Inside {
 const WHY: &[u8] = b"KeyMint 4";
 
 impl Fake {
-    fn at(ctx: *mut core::ffi::c_void) -> &'static Fake {
-        // SAFETY: ctx is the Phone of the test, which lives for the process.
+    fn at<'a>(ctx: *mut core::ffi::c_void) -> &'a Fake {
+        // SAFETY: ctx is the Phone of the test, which outlives its engine.
         &unsafe { &*ctx.cast::<Phone>() }.chip
     }
 
@@ -51,11 +50,11 @@ impl Fake {
         self.0.lock().unwrap().keys.len()
     }
 
-    /// Waits until the person sees a question; its request.
-    fn asks(&self) -> u64 {
+    /// Waits until the person sees a question; its request, or None without one.
+    fn asks(&self) -> Option<u64> {
         let inside = self.0.lock().unwrap();
-        let seen = self.1.wait_timeout_while(inside, Duration::from_secs(60), |i| i.asked.is_empty()).unwrap();
-        seen.0.asked.first().expect("a question").0
+        let seen = self.1.wait_timeout_while(inside, PATIENCE, |i| i.asked.is_empty()).unwrap();
+        seen.0.asked.first().map(|(request, _)| *request)
     }
 }
 
@@ -125,7 +124,7 @@ unsafe extern "C" fn keep_only(
     Fake::at(ctx).set(|i| i.keys.retain(|(r, _)| kept.contains(&r.as_slice())));
 }
 
-fn host(phone: &'static Phone) -> Host {
+fn host(phone: &Phone) -> Host {
     Host {
         chip_make: Some(make),
         chip_sign: Some(sign),
@@ -135,7 +134,7 @@ fn host(phone: &'static Phone) -> Host {
     }
 }
 
-fn open(phone: &'static Phone, cfg: &api::EngineConfig) -> Calls {
+fn open(phone: &Phone, cfg: &api::EngineConfig) -> Calls {
     let (e, a) = Engine::open(&cfg.encode_to_vec(), host(phone));
     assert!(matches!(response(&a), R::Done(_)));
     Calls { e: e.unwrap(), id: 0 }
@@ -155,15 +154,15 @@ fn change(minutes: u64) -> Op {
     Op::GroupLifetimes(api::GroupLifetimes { copy_ms: Some(minutes * 60_000), ..Default::default() })
 }
 
-fn new(tag: &str) -> (&'static Phone, api::EngineConfig, String) {
+fn new(tag: &str) -> (Phone, api::EngineConfig, String) {
     let d = dir(tag);
-    (Box::leak(Box::default()), api::EngineConfig { no_mdns: true, ..config(&d) }, d)
+    (Phone::default(), api::EngineConfig { no_mdns: true, ..config(&d) }, d)
 }
 
 #[test]
-fn the_key_is_born_in_the_chip_and_signs_there() {
-    let (phone, cfg, d) = new("chip");
-    let mut c = open(phone, &cfg);
+fn a_key_of_the_chip_without_a_group_goes() {
+    let (phone, cfg, d) = new("chip-refused");
+    let mut c = open(&phone, &cfg);
     for (makes, says, code, why) in [
         (4, 0, "owner/chip", "KeyMint 4"),
         (0, 1, "owner/declined", ""),
@@ -173,10 +172,16 @@ fn the_key_is_born_in_the_chip_and_signs_there() {
         phone.chip.set(|i| (i.makes, i.says) = (makes, says));
         let e = create(&mut c).unwrap_err();
         assert!(e.code == code && e.details.contains(why), "{e:?}");
-        assert_eq!(phone.chip.keys(), 0, "a key without a group goes: {code}");
+        assert_eq!(phone.chip.keys(), 0, "{code}");
     }
-    phone.chip.set(|i| (i.makes, i.says) = (0, 0));
-    phone.chip.purposes();
+    c.done();
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+#[test]
+fn the_key_is_born_in_the_chip_and_signs_there() {
+    let (phone, cfg, d) = new("chip");
+    let mut c = open(&phone, &cfg);
     let (process, _) = create(&mut c).unwrap();
     assert_eq!(phone.chip.purposes(), [0]);
     saved(&mut c, process);
@@ -189,7 +194,7 @@ fn the_key_is_born_in_the_chip_and_signs_there() {
     assert!(e.code == "owner/chip" && e.details.contains("KeyMint 4"), "{e:?}");
     phone.chip.set(|i| i.says = 0);
     c.done();
-    let mut c = open(phone, &cfg);
+    let mut c = open(&phone, &cfg);
     assert_eq!((owner_key(&mut c).as_str(), phone.chip.keys()), ("chip", 1));
     c.ok(change(5));
     c.done();
@@ -201,7 +206,7 @@ fn a_chip_that_makes_no_such_keys_leaves_the_key_sealed() {
     for (tag, makes, says) in [("chip-old", 3, 0), ("chip-no", 0, 3)] {
         let (phone, cfg, d) = new(tag);
         phone.chip.set(|i| (i.makes, i.says) = (makes, says));
-        let mut c = open(phone, &cfg);
+        let mut c = open(&phone, &cfg);
         let (process, _) = create(&mut c).unwrap();
         saved(&mut c, process);
         assert_eq!((owner_key(&mut c).as_str(), phone.chip.keys()), ("sealed", 0));
@@ -213,7 +218,7 @@ fn a_chip_that_makes_no_such_keys_leaves_the_key_sealed() {
 #[test]
 fn the_question_goes_with_the_engine() {
     let (phone, cfg, d) = new("chip-close");
-    let mut c = open(phone, &cfg);
+    let mut c = open(&phone, &cfg);
     let (process, _) = create(&mut c).unwrap();
     saved(&mut c, process);
     phone.chip.purposes();
@@ -223,7 +228,9 @@ fn the_question_goes_with_the_engine() {
         let req = api::Request { api: cbb_engine::API, id: 1, op: Some(change(3)), ..Default::default() };
         let asks = s.spawn(move || response(&c.e.call(&req.encode_to_vec())));
         let request = phone.chip.asks();
+        // First of all: without it the thread above waits for ever.
         c.e.close();
+        let request = request.expect("a question");
         let R::Error(e) = asks.join().unwrap() else { panic!("a change without its signature") };
         assert!(["owner/declined", "engine/closed"].contains(&e.code.as_str()), "{e:?}");
         request

@@ -9,9 +9,11 @@
 use std::path::Path;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicI32, AtomicU8, AtomicUsize, Ordering};
+use std::time::Duration;
 
 use cbb_api::v1::{self as api, request::Op, response::Result as R};
 use cbb_core::bus::group::Recovery;
+use cbb_core::bus::memory::Room;
 use cbb_core::sheet::yubikey::Which;
 use cbb_engine::cpb::disk::{Disk, KeyStore};
 use cbb_member::piv::recovery::{self, fake::Yubi};
@@ -43,6 +45,9 @@ fn config(dir: &str) -> api::EngineConfig {
         ..Default::default()
     }
 }
+
+/// How long a test waits for the engine, which Miri runs far more slowly.
+const PATIENCE: Duration = Duration::from_secs(if cfg!(miri) { 3600 } else { 60 });
 
 struct Calls {
     e: Engine,
@@ -82,7 +87,13 @@ impl Calls {
         }
     }
 
-    fn done(self) {
+    fn done(self) {}
+}
+
+/// The engine's threads call the [`Phone`] of a test, so they end before it
+/// goes, also when the test fails.
+impl Drop for Calls {
+    fn drop(&mut self) {
         self.e.close();
     }
 }
@@ -140,7 +151,7 @@ const WRONG: i32 = 100;
 const UNSEALED: i32 = 101;
 
 impl Phone {
-    fn host(&'static self) -> Host {
+    fn host(&self) -> Host {
         Host {
             ctx: core::ptr::from_ref(self).cast_mut().cast(),
             owner: Some(owner),
@@ -149,7 +160,7 @@ impl Phone {
         }
     }
 
-    fn open(&'static self, cfg: &api::EngineConfig) -> Calls {
+    fn open(&self, cfg: &api::EngineConfig) -> Calls {
         let (e, a) = Engine::open(&cfg.encode_to_vec(), self.host());
         assert!(matches!(response(&a), R::Done(_)));
         Calls { e: e.unwrap(), id: 0 }
@@ -164,7 +175,7 @@ unsafe extern "C" fn owner(
     out: *mut u8,
     out_len: *mut usize,
 ) -> i32 {
-    // SAFETY: ctx is the Phone of the test, which lives for the process.
+    // SAFETY: ctx is the Phone of the test, which outlives its engine.
     let phone = unsafe { &*ctx.cast::<Phone>() };
     // SAFETY: the engine gives len readable bytes, and room for 512.
     let (bytes, out) = unsafe { (core::slice::from_raw_parts(bytes, len), core::slice::from_raw_parts_mut(out, 512)) };
@@ -209,32 +220,46 @@ fn answer(process: &str, answer: api::process_answer::Answer) -> Op {
     Op::ProcessAnswer(api::ProcessAnswer { process: process.into(), answer: Some(answer), ..Default::default() })
 }
 
-#[test]
-fn an_app_makes_a_group_that_stays_once_its_key_is_kept() {
-    use api::process_answer::Answer as A;
-    let d = dir("create");
-    let phone: &Phone = Box::leak(Box::default());
+/// The app answers `says` for its part of the owner's key, and there is no group.
+fn refused(tag: &str, answers: &[(i32, &str, &str)]) {
+    let d = dir(tag);
+    let phone = Phone::default();
     // It opens no port on the machine of the test.
     let cfg = api::EngineConfig { no_mdns: true, ..config(&d) };
     let mut c = phone.open(&cfg);
     assert!(c.hello().capabilities.iter().any(|c| c == "group.create"));
-    // The person says no, the key is gone, the app fails, what it sealed does
-    // not open as it was, or it seals nothing.
-    for (says, code, why) in [
-        (1, "owner/declined", ""),
-        (2, "records/key_lost", ""),
-        (3, "records/key", "the app answered 3"),
-        (WRONG, "records/key", "does not open again as it was"),
-        (UNSEALED, "records/key", "the app did not seal the key"),
-    ] {
+    for &(says, code, why) in answers {
         phone.says.store(says, Ordering::Relaxed);
         let e = create(&mut c).unwrap_err();
         assert_eq!(e.code, code);
         assert!(e.details.contains(why), "{e:?}");
         assert!(!c.hello().in_group);
     }
-    phone.says.store(0, Ordering::Relaxed);
+    c.done();
+    let _ = std::fs::remove_dir_all(&d);
+}
 
+/// The person says no, the key is gone, or the app fails.
+#[test]
+fn an_app_that_does_not_seal_the_key_makes_no_group() {
+    let app = (3, "records/key", "the app answered 3");
+    refused("refused", &[(1, "owner/declined", ""), (2, "records/key_lost", ""), app]);
+}
+
+/// What the app sealed does not open as it was, or it seals nothing.
+#[test]
+fn an_app_that_seals_the_key_wrongly_makes_no_group() {
+    let wrong = (WRONG, "records/key", "does not open again as it was");
+    refused("wrong", &[wrong, (UNSEALED, "records/key", "the app did not seal the key")]);
+}
+
+#[test]
+fn an_app_makes_a_group_that_stays_once_its_key_is_kept() {
+    use api::process_answer::Answer as A;
+    let d = dir("create");
+    let phone = Phone::default();
+    let cfg = api::EngineConfig { no_mdns: true, ..config(&d) };
+    let mut c = phone.open(&cfg);
     // The app goes away while the key shows: there is no group.
     create(&mut c).unwrap();
     assert!(!c.hello().in_group);
@@ -264,7 +289,7 @@ fn an_app_makes_a_group_that_stays_once_its_key_is_kept() {
     // this group still opens.
     assert_eq!(create(&mut c).unwrap_err().code, "group/already");
     let (sealed, mut out, mut len) = (phone.sealed.lock().unwrap().clone(), [0; 512], 0);
-    let ctx = core::ptr::from_ref(phone).cast_mut().cast();
+    let ctx = core::ptr::from_ref(&phone).cast_mut().cast();
     // SAFETY: as the engine calls it.
     let did = unsafe { owner(ctx, 1, sealed.as_ptr(), sealed.len(), out.as_mut_ptr(), &mut len) };
     assert_eq!((did, &out[..len]), (0, phone.key.lock().unwrap().as_slice()));
@@ -283,7 +308,7 @@ fn an_app_makes_a_group_that_stays_once_its_key_is_kept() {
 fn a_yubikey_that_left_leaves_the_recovery_key_on_the_screen() {
     use api::process_answer::{Answer as A, Card};
     let d = dir("sealed");
-    let phone: &Phone = Box::leak(Box::default());
+    let phone = Phone::default();
     let cfg = api::EngineConfig { no_mdns: true, ..config(&d) };
     let mut c = phone.open(&cfg);
     let (process, shown) = create(&mut c).unwrap();
@@ -310,7 +335,7 @@ fn a_computer_opens_the_yubikey_a_phone_sealed_and_a_phone_a_computers() {
     use api::process_answer::{Answer as A, Card};
     const PIN: &str = "123456";
     let d = dir("yubikey");
-    let phone: &Phone = Box::leak(Box::default());
+    let phone = Phone::default();
     *phone.card.lock().unwrap() = Some(Yubi::new([5, 7, 2]));
     let mut c = phone.open(&api::EngineConfig { no_mdns: true, ..config(&d) });
     let (process, shown) = create(&mut c).unwrap();
@@ -360,9 +385,9 @@ fn a_computer_opens_the_yubikey_a_phone_sealed_and_a_phone_a_computers() {
 }
 
 /// The YubiKey in a computer's reader.
-struct Reader(&'static Mutex<Option<Yubi>>);
+struct Reader<'a>(&'a Mutex<Option<Yubi>>);
 
-impl cbb_member::piv::Card for Reader {
+impl cbb_member::piv::Card for Reader<'_> {
     fn transmit(&mut self, apdu: &[u8]) -> cbb_member::error::Result<Vec<u8>> {
         Ok(self.0.lock().unwrap().as_mut().unwrap().handle(apdu))
     }
@@ -378,7 +403,14 @@ fn a_new_group_is_on_the_local_network_at_once() {
     assert_eq!(app.exchanges(true), None, "on the network in no group");
     let started = app.start(saved(&d));
     assert_eq!(app.exchanges(true), Some(true), "not on the network, or not on the screen");
+    let (near, own) = (app.near().as_ref().unwrap().ends(), app.own.clone());
+    started.as_ref().unwrap().lan.as_ref().unwrap().close();
     drop((app, started));
+    let end = std::time::Instant::now() + PATIENCE;
+    while !(near() && own.is_last()) {
+        assert!(std::time::Instant::now() < end, "a thread of the network goes on");
+        std::thread::sleep(Duration::from_millis(1));
+    }
     let _ = std::fs::remove_dir_all(&d);
 }
 
@@ -386,7 +418,7 @@ fn a_new_group_is_on_the_local_network_at_once() {
 #[test]
 fn an_app_that_keeps_its_keys_in_files_makes_no_group() {
     let d = dir("files");
-    let phone: &Phone = Box::leak(Box::default());
+    let phone = Phone::default();
     let cfg = api::EngineConfig { keys_in_file: true, folder_key: Vec::new(), ..config(&d) };
     let mut c = phone.open(&cfg);
     assert!(!c.hello().capabilities.iter().any(|c| c == "group.create"));
@@ -401,7 +433,7 @@ fn an_app_that_keeps_its_keys_in_files_makes_no_group() {
 #[test]
 fn a_debug_build_on_an_emulator_makes_a_group_with_its_key_in_a_file() {
     let d = dir("emulator");
-    let phone: &Phone = Box::leak(Box::default());
+    let phone = Phone::default();
     for (keys_in_file, says) in [(true, api::KeyLevel::KeyFiles), (false, api::KeyLevel::KeyHardware)] {
         let cfg = api::EngineConfig { keys_in_file, emulator: keys_in_file, no_mdns: true, ..config(&d) };
         assert!(!cfg.folder_key.is_empty());
@@ -425,7 +457,7 @@ fn an_app_with_a_key_for_a_group_may_make_one() {
         may
     };
     assert!(!creates(Calls::open(config(&d))));
-    let phone: &Phone = Box::leak(Box::default());
+    let phone = Phone::default();
     assert!(creates(phone.open(&config(&d))));
     let _ = std::fs::remove_dir_all(&d);
 }
@@ -494,7 +526,7 @@ unsafe extern "C" fn transmit(
     room: usize,
     out_len: *mut usize,
 ) -> i32 {
-    // SAFETY: ctx is the Phone of the test, which lives for the process.
+    // SAFETY: ctx is the Phone of the test, which outlives its engine.
     let phone = unsafe { &*ctx.cast::<Phone>() };
     let Some(answer) = phone.card.lock().unwrap().as_mut().map(|card| {
         // SAFETY: the engine gives len readable bytes.
@@ -715,6 +747,7 @@ fn a_phone_keeps_its_largest_copy() {
 /// one that shows received files takes them and keeps them over a new start until the
 /// person has them; one that does not is asked for nothing.
 #[test]
+#[cfg_attr(miri, ignore = "takes over half a day there, and the group counts real seconds")]
 fn a_phone_takes_files_and_keeps_them_for_the_person() {
     use cbb_core::bus::records::{RecordName, Records as _};
     let g = group::Group::new();
@@ -755,7 +788,7 @@ fn a_phone_takes_files_and_keeps_them_for_the_person() {
             c.ok(Op::HostFound(api::HostFound { key: format!("phone {j}"), addrs, ..Default::default() }));
         }
     }
-    let until = std::time::Instant::now() + std::time::Duration::from_secs(60);
+    let until = std::time::Instant::now() + PATIENCE;
     let picture: Vec<u8> = (0..700_000_u32).map(|n| (n % 251) as u8).collect();
     let photo = Path::new(&dirs[2]).join("photo");
     std::fs::write(&photo, &picture).unwrap();
@@ -767,7 +800,7 @@ fn a_phone_takes_files_and_keeps_them_for_the_person() {
         match two.call(Op::ClipSendMedia(send)) {
             // They do not know each other yet.
             Err(e) if not_yet.contains(&e.code.as_str()) && std::time::Instant::now() < until => {
-                std::thread::sleep(std::time::Duration::from_millis(20));
+                std::thread::sleep(Duration::from_millis(20));
             }
             answer => break answer.map(drop).map_err(|e| e.code),
         }
@@ -811,7 +844,11 @@ fn a_phone_takes_files_and_keeps_them_for_the_person() {
 fn an_app_whose_group_is_over_erases_it() {
     use cbb_core::bus::records::Records as _;
     let d = dir("over");
-    let mut g = group::Group::with(&[group::ONE]);
+    let mut memory = group::Group::new().parts(group::ONE).memory(Room::group(4)).unwrap();
+    let mut g = group::Group::new();
+    g.spare[group::ONE].push(&mut memory);
+    g.start(group::ONE).unwrap();
+    g.settle();
     let closure = g.closure();
     g.give(group::ONE, &closure);
     g.settle();
@@ -825,10 +862,10 @@ fn an_app_whose_group_is_over_erases_it() {
     std::fs::write(Path::new(&d).join("arrangement.json"), "{}").unwrap();
     for start in ["the first", "the next"] {
         let mut c = Calls::open(config(&d));
-        let end = std::time::Instant::now() + std::time::Duration::from_secs(60);
+        let end = std::time::Instant::now() + PATIENCE;
         while c.hello().in_group {
             assert!(std::time::Instant::now() < end, "never erased");
-            std::thread::sleep(std::time::Duration::from_millis(1));
+            std::thread::sleep(Duration::from_millis(1));
         }
         let R::EngineStatus(s) = c.ok(Op::EngineStatus(Default::default())) else { panic!("no status") };
         assert_eq!(s.why.iter().map(|w| w.code.as_str()).collect::<Vec<_>>(), ["group_closed"], "{start} start");

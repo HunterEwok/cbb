@@ -5,7 +5,7 @@ For anyone who wants their devices to keep syncing outside their local network. 
 **Internet** on your devices and choose the server where they meet.
 
 > With release 0.6.3 a group goes over the internet in another way, and that release cannot meet the version on
-> this page. Its steps are in [its own guide](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/guide/over-the-internet.md).
+> this page. Its steps are in [its own guide](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/README.md).
 
 On the local network, your devices connect directly. Over the internet, they meet at a **server**: it passes on what
 your devices send each other, and keeps it up to an hour for a device that sleeps. The server cannot read any of it. See
