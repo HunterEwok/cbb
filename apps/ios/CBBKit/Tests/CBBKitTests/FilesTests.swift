@@ -217,7 +217,7 @@ final class FilesTests: XCTestCase {
         XCTAssertEqual(opened.tops.map(\.hasDirectoryPath), [false, true, false])
         XCTAssertEqual(opened.tops[0].path, opened.into.appendingPathComponent("b.txt").path)
         // A file outside is never offered.
-        opened.opened([{ var p = part("x"); p.file = dir.appendingPathComponent("secret").path; return p }()])
+        opened.opened([{ var p = part("x"); p.file = root.appendingPathComponent("another/files/x").path; return p }()])
         XCTAssertEqual(opened.tops, [])
 
         _ = try OpenedFiles(in: root)
@@ -226,5 +226,32 @@ final class FilesTests: XCTestCase {
         XCTAssertEqual(names(root).count, 1)
         OpenedFiles.closeAll(in: root)
         XCTAssertFalse(fm.fileExists(atPath: root.path))
+    }
+
+    /// The files that wait in the engine open in the folder made for them,
+    /// wait on until the person has them, and are gone then.
+    func testFilesThatWait() throws {
+        var c = Cbb_Api_V1_EngineConfig()
+        c.dir = dir.path
+        c.fake.scenario = "member"
+        let e = try Engine.open(c, host: ToolsHost(log: { _ in }))
+        func waiting() throws -> [Cbb_Api_V1_Files] {
+            try e.ask(.clipFiles(.init()), "clip.files") { if case let .clipFiles(r) = $0 { r.files } else { nil } }
+        }
+        let files = try XCTUnwrap(waiting().first)
+        var opened = try OpenedFiles(in: dir.appendingPathComponent("opened"))
+        var m = Cbb_Api_V1_ClipMedia()
+        (m.copy, m.into) = (files.id, opened.into.path)
+        opened.opened(try e.ask(.clipMedia(m), "clip.media") { if case let .clipMedia(r) = $0 { r.parts } else { nil } })
+        // A folder of another device may come as its files alone.
+        XCTAssertEqual(opened.tops.map(\.lastPathComponent), ["Trip"])
+        XCTAssertTrue(files.parts.allSatisfy { $0.path.hasPrefix("Trip/") })
+        opened.close()
+        XCTAssertTrue(try waiting().contains(files))
+        var t = Cbb_Api_V1_ClipFilesTook()
+        t.id = files.id
+        _ = try e.call(.clipFilesTook(t))
+        XCTAssertFalse(try waiting().contains(files))
+        XCTAssertThrowsError(try e.call(.clipFilesTook(t))) { XCTAssertEqual(($0 as? Engine.Failure)?.code, "clip/gone") }
     }
 }
