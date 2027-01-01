@@ -23,7 +23,7 @@ struct QRScanner: View {
         let access = AVCaptureDevice.authorizationStatus(for: .video)
         guard access != .denied, access != .restricted else { return false }
         return !AVCaptureDevice.DiscoverySession(deviceTypes: [.builtInWideAngleCamera, .external],
-                                          mediaType: .video, position: .unspecified).devices.isEmpty
+                                                 mediaType: .video, position: .unspecified).devices.isEmpty
     }
 
     var body: some View {
@@ -52,82 +52,114 @@ private struct CameraPicture: NSViewRepresentable {
         context.coordinator.preview?.frame = view.bounds
     }
 
-    static func dismantleNSView(_ view: NSView, coordinator: Coordinator) {
+    static func dismantleNSView(_ view: NSView, coordinator: QRReader) {
         coordinator.stop()
     }
 
-    func makeCoordinator() -> Coordinator { Coordinator(found: found, refused: refused) }
+    func makeCoordinator() -> QRReader { QRReader(camera: MacCamera(), found: found, refused: refused) }
+}
 
-    final class Coordinator: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, @unchecked Sendable {
-        let found: @MainActor (String) -> Void
-        let refused: @MainActor () -> Void
-        let session = AVCaptureSession()
-        let queue = DispatchQueue(label: "cbb.qr")
-        var preview: AVCaptureVideoPreviewLayer?
-        /// Every fifth frame is read: enough for a code held up, light on the CPU.
-        private var frame = 0
-        /// The picture is gone. Read and written on the queue: the person's
-        /// yes to the camera may come after it.
-        private var stopped = false
+/// The camera as the reader uses it; the tests have one of their own.
+protocol QRCamera: Sendable {
+    /// The layer that shows the picture.
+    @MainActor func picture() -> CALayer
+    /// Whether the person allows the camera; the first time the system asks.
+    func ask(_ answer: @escaping @Sendable (Bool) -> Void)
+    /// Turns the camera on; its frames come on the queue.
+    func start(_ frames: AVCaptureVideoDataOutputSampleBufferDelegate, on queue: DispatchQueue)
+    /// Turns the camera off and returns when nothing draws any more.
+    func stop()
+}
 
-        init(found: @escaping @MainActor (String) -> Void, refused: @escaping @MainActor () -> Void) {
-            self.found = found
-            self.refused = refused
-        }
+/// The Mac's own camera.
+final class MacCamera: QRCamera, @unchecked Sendable {
+    private let session = AVCaptureSession()
 
-        /// Asks for the camera the first time (NSCameraUsageDescription),
-        /// then shows it in view.
-        func start(in view: NSView) {
-            let layer = AVCaptureVideoPreviewLayer(session: session)
-            layer.videoGravity = .resizeAspectFill
-            layer.frame = view.bounds
-            view.layer?.addSublayer(layer)
-            preview = layer
-            AVCaptureDevice.requestAccess(for: .video) { [weak self] granted in
-                guard let self else { return }
-                guard granted else {
-                    let refused = self.refused
-                    Task { @MainActor in refused() }
-                    return
-                }
-                self.queue.async { self.configure() }
+    @MainActor func picture() -> CALayer {
+        let layer = AVCaptureVideoPreviewLayer(session: session)
+        layer.videoGravity = .resizeAspectFill
+        return layer
+    }
+
+    func ask(_ answer: @escaping @Sendable (Bool) -> Void) {
+        AVCaptureDevice.requestAccess(for: .video, completionHandler: answer)
+    }
+
+    func start(_ frames: AVCaptureVideoDataOutputSampleBufferDelegate, on queue: DispatchQueue) {
+        guard let device = AVCaptureDevice.default(for: .video),
+              let input = try? AVCaptureDeviceInput(device: device), session.canAddInput(input) else { return }
+        session.beginConfiguration()
+        session.addInput(input)
+        let output = AVCaptureVideoDataOutput()
+        output.alwaysDiscardsLateVideoFrames = true
+        output.setSampleBufferDelegate(frames, queue: queue)
+        if session.canAddOutput(output) { session.addOutput(output) }
+        session.commitConfiguration()
+        session.startRunning()
+    }
+
+    func stop() { session.stopRunning() }
+}
+
+/// Shows the camera in a view and reads the codes in its frames.
+final class QRReader: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, @unchecked Sendable {
+    private let camera: any QRCamera
+    private let found: @MainActor (String) -> Void
+    private let refused: @MainActor () -> Void
+    let queue = DispatchQueue(label: "cbb.qr")
+    private(set) var preview: CALayer?
+    /// Every fifth frame is read: enough for a code held up, light on the CPU.
+    private var frame = 0
+    /// The picture is gone. Read and written on the queue: the person's
+    /// yes to the camera may come after it.
+    private var stopped = false
+
+    init(camera: any QRCamera, found: @escaping @MainActor (String) -> Void, refused: @escaping @MainActor () -> Void) {
+        self.camera = camera
+        self.found = found
+        self.refused = refused
+    }
+
+    /// Asks for the camera the first time (NSCameraUsageDescription),
+    /// then shows it in view.
+    @MainActor func start(in view: NSView) {
+        let layer = camera.picture()
+        layer.frame = view.bounds
+        view.layer?.addSublayer(layer)
+        preview = layer
+        camera.ask { [weak self] granted in
+            guard let self else { return }
+            guard granted else {
+                let refused = self.refused
+                Task { @MainActor in refused() }
+                return
+            }
+            self.queue.async {
+                if !self.stopped { self.camera.start(self, on: self.queue) }
             }
         }
+    }
 
-        private func configure() {
-            guard !stopped, let device = AVCaptureDevice.default(for: .video),
-                  let input = try? AVCaptureDeviceInput(device: device), session.canAddInput(input) else { return }
-            session.beginConfiguration()
-            session.addInput(input)
-            let output = AVCaptureVideoDataOutput()
-            output.alwaysDiscardsLateVideoFrames = true
-            output.setSampleBufferDelegate(self, queue: queue)
-            if session.canAddOutput(output) { session.addOutput(output) }
-            session.commitConfiguration()
-            session.startRunning()
+    /// The session draws into the layer until it stops, which takes a
+    /// moment on the queue: the layer is kept until then, and let go on
+    /// the main thread, where views live.
+    func stop() {
+        queue.async {
+            self.stopped = true
+            self.camera.stop()
+            DispatchQueue.main.async { self.preview = nil }
         }
+    }
 
-        /// The session draws into the layer until it stops, which takes a
-        /// moment on the queue: the layer is kept until then, and let go on
-        /// the main thread, where views live.
-        func stop() {
-            queue.async {
-                self.stopped = true
-                self.session.stopRunning()
-                DispatchQueue.main.async { self.preview = nil }
-            }
-        }
-
-        func captureOutput(_ output: AVCaptureOutput, didOutput sample: CMSampleBuffer, from connection: AVCaptureConnection) {
-            frame += 1
-            guard frame % 5 == 0, let pixels = CMSampleBufferGetImageBuffer(sample) else { return }
-            let request = VNDetectBarcodesRequest()
-            request.symbologies = [.qr]
-            try? VNImageRequestHandler(cvPixelBuffer: pixels).perform([request])
-            for text in (request.results ?? []).compactMap(\.payloadStringValue) {
-                let found = found
-                Task { @MainActor in found(text) }
-            }
+    func captureOutput(_ output: AVCaptureOutput, didOutput sample: CMSampleBuffer, from connection: AVCaptureConnection) {
+        frame += 1
+        guard frame % 5 == 0, let pixels = CMSampleBufferGetImageBuffer(sample) else { return }
+        let request = VNDetectBarcodesRequest()
+        request.symbologies = [.qr]
+        try? VNImageRequestHandler(cvPixelBuffer: pixels).perform([request])
+        for text in (request.results ?? []).compactMap(\.payloadStringValue) {
+            let found = found
+            Task { @MainActor in found(text) }
         }
     }
 }
