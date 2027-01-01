@@ -61,7 +61,7 @@ struct KeysInFile: View {
 
     var body: some View {
         Section {
-            Button { press(name) } label: { Text("Continue") }
+            Button { press(name) } label: { Text.hairSpaced(Text("Continue")) }
                 .disabled(!can)
                 .accessibilityIdentifier(name)
         } header: {

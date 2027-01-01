@@ -34,7 +34,7 @@ struct LeaveQuestion {
         switch leave.step {
         case .close: Text("Close the group")
         case .behind: Text("Leave without closing")
-        case .leave where !leave.closed: Text("Leave")
+        case .leave where !leave.closed: Text.hairSpaced(Text("Leave"))
         default: Text("Leave the group")
         }
     }

@@ -68,7 +68,7 @@ struct JoiningView: View {
             }
             if screen.hasWait { waits }
             if at.strange { network }
-            if let again { button(again, accent: true) { invites ? Text("New invitation") : Text("Try again") } }
+            if let again { button(again, accent: true) { invites ? Text.hairSpaced(Text("New invitation")) : Text("Try again") } }
             if screen.button(JN.newDigits) != nil { button(JN.newDigits, accent: true) { Text("Show new digits") } }
             if takes { field }
         }
@@ -118,7 +118,7 @@ struct JoiningView: View {
         }
         guard adds else { return Text("Add the device on the group's main device.") }
         return at.camera ? Text("Scan the code the new device shows: on it, choose Join a group.")
-            : Text("On the new device, choose Join a group, then type the digits that it shows.")
+            : Text.hairSpaced(Text("On the new device, choose Join a group, then type the digits that it shows."))
     }
 
     private var goesToMain: some View {

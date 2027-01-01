@@ -35,6 +35,7 @@ targets:
       - ../ios/CBB/Theme
       # Why the device does not sync: the reasons' screen, shared with the
       # phone.
+      - ../ios/CBB/Views/HairSpaced.swift
       - ../ios/CBB/Views/WhyView.swift
       # What a new device says about itself, shared with the phone.
       - ../ios/CBB/Views/DeviceSays.swift
