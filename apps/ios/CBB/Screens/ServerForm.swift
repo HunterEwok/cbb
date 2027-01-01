@@ -26,6 +26,7 @@ struct ServerForm: View {
     var body: some View {
         Form {
             Group {
+                if screen.waits == .engine { Section { EngineAway(screen: screen) } }
                 now
                 if let problem {
                     Section {
@@ -123,7 +124,7 @@ struct ServerForm: View {
             LabeledContent { Text(verbatim: at.next.project ? "cbb.tools" : at.next.address).textSelection(.enabled) } label: { Text("New server") }
             Text("Every device of the group moves to this server. One that is off now moves once it meets the group on the local network, or while the earlier server still runs.")
                 .fixedSize(horizontal: false, vertical: true)
-            if screen.hasWait {
+            if screen.hasWait, screen.waits != .engine {
                 HStack(spacing: Tokens.spacingSmall) {
                     ProgressView().controlSize(.small)
                     screen.waits == .server ? Text("Connecting to the server…") : MoveView.waiting(screen.wait.what)

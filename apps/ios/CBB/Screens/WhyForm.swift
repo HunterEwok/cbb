@@ -27,6 +27,7 @@ struct WhyForm: View {
 
     var body: some View {
         Form {
+            if screen?.waits == .engine { Section { EngineAway(screen: screen) }.listRowBackground(palette.surface) }
             WhyList(reasons: screen?.why.reasons.map { WhyReason($0.why) }, details: details, button: button, advice: advice)
                 .listRowBackground(palette.surface)
             if let problem {
@@ -51,7 +52,7 @@ struct WhyForm: View {
             Button(role: name == Name.leave ? .destructive : nil) {
                 if [Name.server, Name.restore, Name.update, Name.leave].contains(name) { go(name) } else { press(name) }
             } label: { title(name) }
-                .buttonStyle(.borderless)
+                .buttonStyle(.bordered)
                 .disabled(screen?.can(name) != true)
                 .accessibilityIdentifier(name)
         )

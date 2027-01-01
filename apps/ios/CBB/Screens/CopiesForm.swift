@@ -21,6 +21,7 @@ struct CopiesForm: View {
 
     var body: some View {
         Form {
+            if screen.waits == .engine { Section { EngineAway(screen: screen) }.listRowBackground(palette.surface) }
             Section {
                 if copies.devices.isEmpty {
                     Text("No other computer or phone is in the group.").foregroundStyle(palette.textDim)
@@ -57,7 +58,7 @@ struct CopiesForm: View {
             press(name, .device(to))
         }) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: r.device.name).font(.system(.body, design: .monospaced))
+                Text(verbatim: r.device.name)
                 state(r).font(.footnote).foregroundStyle(palette.textDim)
             }
         }

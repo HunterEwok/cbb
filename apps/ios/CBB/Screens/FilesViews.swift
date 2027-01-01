@@ -234,7 +234,7 @@ struct SendFilesView: View {
                 }
             }
             if screen.waits == .engine {
-                Section { Text("CBB does not answer. This goes on by itself once it is back.").foregroundStyle(palette.textDim) }
+                Section { EngineAway(screen: screen) }
             }
         }
         .formStyle(.grouped)
@@ -247,7 +247,7 @@ struct SendFilesView: View {
             press(Name.device, .device(to))
         } label: {
             HStack {
-                Text(verbatim: r.device.name).font(.system(.body, design: .monospaced))
+                Text(verbatim: r.device.name)
                 Spacer()
                 switch r.why {
                 case "offline": Text("offline").foregroundStyle(palette.textDim)

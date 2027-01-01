@@ -72,3 +72,19 @@ extension SharedScreen {
         return commandText(device.stays ? "stays" : String(problem.code.dropFirst("command/".count)), on: about, bundle)
     }
 }
+
+/// Why nothing can be pressed while the engine is out of reach: in a form a
+/// section of its own.
+struct EngineAway: View {
+    let screen: SharedScreen?
+    @Environment(\.palette) private var palette
+
+    var body: some View {
+        if screen?.waits == .engine {
+            MoveView.waiting(.engine)
+                .foregroundStyle(palette.textDim)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("\(screen?.name ?? "").away")
+        }
+    }
+}

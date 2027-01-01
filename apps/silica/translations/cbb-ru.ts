@@ -890,7 +890,7 @@
     </message>
     <message>
         <source>This quick action is off on %1. Its user turns it on there.</source>
-        <translation>На %1 это быстрое действие выключено. Его пользователь включает его там.</translation>
+        <translation>На %1 это быстрое действие выключено. Включить его можно только там.</translation>
     </message>
     <message>
         <source>This text is too long.</source>
@@ -984,7 +984,7 @@
     </message>
     <message>
         <source>This wasn't me</source>
-        <translation>Это был не я</translation>
+        <translation>Это не я</translation>
     </message>
 </context>
 <context>

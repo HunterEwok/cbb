@@ -423,7 +423,7 @@
     <string name="refused_action_key_in_file">%1$s выполняет это быстрое действие только для устройств с аппаратными ключами.</string>
     <string name="refused_action_missing">На %1$s нет такого быстрого действия.</string>
     <string name="refused_action_not_for_you">%1$s выполняет это быстрое действие только для других устройств.</string>
-    <string name="refused_action_off">На %1$s это быстрое действие выключено. Его пользователь включает его там.</string>
+    <string name="refused_action_off">На %1$s это быстрое действие выключено. Включить его можно только там.</string>
     <string name="refused_app_closed">Откройте приложение CBB на %1$s. На Mac также разрешите его в Системных настройках, раздел «Конфиденциальность и безопасность», «Универсальный доступ».</string>
     <string name="refused_busy">%1$s не ответил вовремя. Попробуйте снова.</string>
     <string name="refused_console_off">На %1$s открыта только текстовая консоль, а вставка в консоли там выключена.</string>
@@ -460,7 +460,7 @@
     <string name="root">главное устройство</string>
     <string name="root_changed_body">%1$s теперь главное устройство группы вместо %2$s.</string>
     <string name="root_changed_here">Этот телефон теперь главное устройство группы. Остальные устройства узнают об этом, как только подключатся.</string>
-    <string name="root_changed_not_me">Это был не я</string>
+    <string name="root_changed_not_me">Это не я</string>
     <string name="root_changed_not_me_body">Только ключ восстановления меняет главное устройство, и ничто это не отменяет. Выйдите из группы на каждом своём устройстве, затем создайте новую группу и добавьте их в неё.</string>
     <string name="root_changed_not_me_title">У кого-то есть ключ восстановления группы</string>
     <string name="root_changed_ok">OK</string>

@@ -39,6 +39,7 @@ struct DeviceCard<Files: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.spacingMedium) {
+            EngineAway(screen: screen)
             muted
             if card.hasWaits { waits }
             if let problem {
@@ -93,6 +94,7 @@ struct DeviceCard<Files: View>: View {
                     }
                 } icon: { Image(systemName: "speaker.slash.fill") }
                     .foregroundStyle(palette.danger)
+                    .layoutPriority(1)
                 Spacer(minLength: Tokens.spacingSmall)
                 if screen.button(Name.unmute) != nil {
                     Button { press(Name.unmute, nil) } label: { Text("Unmute") }
@@ -234,6 +236,7 @@ struct DeviceCard<Files: View>: View {
         Button(action: act) {
             Label { title } icon: { Image(systemName: symbol) }
                 .foregroundStyle(danger ? palette.danger : palette.accent)
+                .padding(.vertical, 6)
                 .frame(maxWidth: .infinity, minHeight: Self.height, alignment: .leading)
                 .padding(.horizontal, Tokens.spacingMedium)
                 .contentShape(Rectangle())
