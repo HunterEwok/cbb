@@ -298,7 +298,9 @@ each notice above the device list (under alerts on macOS and the tray app):
 
 Dismissable notices show a **Hide** button that sends `dismiss` over the member or control socket
 without administrator elevation; non-dismissable notices have no button and stay until the
-condition clears. Unknown notice kinds are ignored. The Apple apps show every notice that stays,
+condition clears. Unknown notice kinds are ignored. Of the two on the used
+recovery key the iPhone, iPad and Mac show the text; no app erases that key from a YubiKey yet, `cbb recovery -destroy`
+does. The Apple apps show every notice that stays,
 and of the dismissable ones one at a time, with a close button: a closed notice never shows again
 on that device (its ID kept in `ClosedNotices`).
 

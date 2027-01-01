@@ -415,6 +415,52 @@
         }
       }
     },
+    "%@ has the new copy of the group.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لدى %@ النسخة الجديدة من المجموعة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ tiene la nueva copia del grupo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ל-%@ יש העותק החדש של הקבוצה."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ के पास समूह की नई कॉपी है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Новая копия группы есть на устройстве «%@»."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ina nakala mpya ya kikundi."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 已有群组的新副本。"
+          }
+        }
+      }
+    },
     "%@ is locked, or no one is at it. Unlock it and try again.": {
       "localizations": {
         "ar": {
@@ -6759,6 +6805,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "请将恢复密钥与此设备分开保管：如果设备丢失，只有该密钥能将群组转移到另一台设备。"
+          }
+        }
+      }
+    },
+    "Keep the recovery key you used: no other phone or computer of the group has the new copy of the group yet.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "احتفظ بمفتاح الاسترداد الذي استخدمته: لا يوجد بعد هاتف أو حاسوب آخر في المجموعة لديه النسخة الجديدة منها."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conserva la clave de recuperación que usaste: ningún otro teléfono u ordenador del grupo tiene todavía la nueva copia del grupo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שמרו את מפתח השחזור שבו השתמשתם: לאף טלפון או מחשב אחר בקבוצה עדיין אין העותק החדש של הקבוצה."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस्तेमाल की गई रिकवरी कुंजी सँभालकर रखें: समूह के किसी और फ़ोन या कंप्यूटर के पास अभी समूह की नई कॉपी नहीं है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохраните использованный ключ восстановления: новой копии группы ещё нет ни на одном другом телефоне или компьютере группы."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tunza ufunguo wa urejeshaji uliotumia: hakuna simu au kompyuta nyingine ya kikundi iliyo na nakala mpya ya kikundi bado."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请保留用过的恢复密钥：群组中还没有其他手机或电脑拥有群组的新副本。"
           }
         }
       }
@@ -17021,6 +17113,98 @@
         }
       }
     },
+    "The recovery key you used is not needed any more. Destroy its sheet.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم تعد هناك حاجة إلى مفتاح الاسترداد الذي استخدمته. أتلف ورقته."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La clave de recuperación que usaste ya no hace falta. Destruye su hoja."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מפתח השחזור שבו השתמשתם כבר לא נחוץ. השמידו את הדף שלו."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस्तेमाल की गई रिकवरी कुंजी की अब ज़रूरत नहीं है। उसकी शीट नष्ट कर दें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Использованный ключ восстановления больше не нужен. Уничтожьте его лист."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ufunguo wa urejeshaji uliotumia hauhitajiki tena. Haribu karatasi yake."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用过的恢复密钥已不再需要。请销毁它的恢复单。"
+          }
+        }
+      }
+    },
+    "The recovery key you used is not needed any more. It is still on the YubiKey %@.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم تعد هناك حاجة إلى مفتاح الاسترداد الذي استخدمته. وهو لا يزال على YubiKey %@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La clave de recuperación que usaste ya no hace falta. Sigue en la YubiKey %@."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מפתח השחזור שבו השתמשתם כבר לא נחוץ. הוא עדיין ב-YubiKey %@."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस्तेमाल की गई रिकवरी कुंजी की अब ज़रूरत नहीं है। वह अब भी YubiKey %@ पर है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Использованный ключ восстановления больше не нужен. Он всё ещё на YubiKey %@."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ufunguo wa urejeshaji uliotumia hauhitajiki tena. Bado uko kwenye YubiKey %@."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用过的恢复密钥已不再需要。它仍在 YubiKey %@ 上。"
+          }
+        }
+      }
+    },
     "The saved group of this device is damaged.": {
       "localizations": {
         "ar": {
@@ -19270,7 +19454,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "这不是 CBB 的恢复密钥，或其中有误。请与纸张上的内容核对。"
+            "value": "这不是 CBB 的恢复密钥，或其中有误。请与恢复单核对。"
           }
         }
       }
@@ -20742,7 +20926,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "输入纸张上的恢复密钥，或粘贴其二维码的文本。密钥仅在此次更改期间保留在本设备上。"
+            "value": "输入恢复单上的恢复密钥，或粘贴其二维码的文本。密钥仅在此次更改期间保留在本设备上。"
           }
         }
       }
@@ -21248,7 +21432,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "改用纸张"
+            "value": "改用恢复单"
           }
         }
       }

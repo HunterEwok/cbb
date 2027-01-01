@@ -434,6 +434,8 @@
   "Yes. Turn on Internet on your devices, and they meet at a server that cannot read your copies: the project's at cbb.tools, or one of your own. Images and files need the local network or a server of your own.": "Да. Включите «Интернет» на своих устройствах, и они будут встречаться на сервере, который не может прочитать ваши копии: сервере проекта на cbb.tools или вашем собственном. Для изображений и файлов нужна локальная сеть или свой сервер.",
   "Remove it from the group on the main device. If the lost phone was the main device itself, the recovery key you kept when you made the group moves the group to another device of yours.": "Удалите его из группы на главном устройстве. Если потерянный телефон сам был главным устройством, ключ восстановления, который вы сохранили при создании группы, позволит перенести группу на другое ваше устройство.",
   "A server of your own": "Свой сервер",
+  "The shared screens": "Общие экраны",
+  "The logic of the apps' screens in one place: how it works, its names and examples, and how to add a screen.": "Логика экранов приложений в одном месте: как она работает, её имена и примеры и как добавить экран.",
   "HTTP/2 in the core": "HTTP/2 в ядре",
   "Run the server where the devices of your group meet over the internet, give the group its link, and move it.": "Запустите сервер, где устройства вашей группы встречаются через интернет, дайте группе его ссылку и перенесите его, когда понадобится.",
   "Sync outside the local network too, over `cbb.tools` or a server of your own.": "Синхронизация и вне локальной сети: через `cbb.tools` или свой сервер.",

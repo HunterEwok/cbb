@@ -434,6 +434,8 @@
   "Yes. Turn on Internet on your devices, and they meet at a server that cannot read your copies: the project's at cbb.tools, or one of your own. Images and files need the local network or a server of your own.": "हाँ। अपने डिवाइसों पर इंटरनेट चालू करें, और वे ऐसे सर्वर पर मिलते हैं जो आपकी कॉपियाँ नहीं पढ़ सकता: cbb.tools पर प्रोजेक्ट का, या आपका अपना। तस्वीरों और फ़ाइलों के लिए लोकल नेटवर्क या आपका अपना सर्वर चाहिए।",
   "Remove it from the group on the main device. If the lost phone was the main device itself, the recovery key you kept when you made the group moves the group to another device of yours.": "मुख्य डिवाइस पर उसे समूह से हटा दें। अगर खोया हुआ फ़ोन खुद मुख्य डिवाइस था, तो समूह बनाते समय आपने जो रिकवरी कुंजी रखी थी वह समूह को आपके दूसरे डिवाइस पर ले जाती है।",
   "A server of your own": "अपना सर्वर",
+  "The shared screens": "साझा स्क्रीन",
+  "The logic of the apps' screens in one place: how it works, its names and examples, and how to add a screen.": "ऐप्स की स्क्रीनों का तर्क एक ही जगह: यह कैसे काम करता है, इसके नाम और उदाहरण, और नई स्क्रीन कैसे जोड़ें।",
   "HTTP/2 in the core": "कोर में HTTP/2",
   "Run the server where the devices of your group meet over the internet, give the group its link, and move it.": "वह सर्वर चलाएँ जहाँ आपके समूह के डिवाइस इंटरनेट से मिलते हैं, समूह को उसका लिंक दें और उसे दूसरी जगह ले जाएँ।",
   "Sync outside the local network too, over `cbb.tools` or a server of your own.": "लोकल नेटवर्क के बाहर भी सिंक करें, `cbb.tools` या अपने सर्वर से।",

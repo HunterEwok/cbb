@@ -55,3 +55,21 @@ func cardText(_ failure: RecoveryCard.Failure, _ bundle: Bundle) -> String {
     #endif
     }
 }
+
+/// What becomes of the recovery key that moved the group here (docs/apps.md,
+/// "Notices"), for the iPhone app and the Mac app. Nil for a notice of
+/// something else.
+func usedKeyText(_ kind: String, _ args: [String: String], _ bundle: Bundle) -> String? {
+    switch kind {
+    case "last_recovery_key":
+        return String(localized: "Keep the recovery key you used: no other phone or computer of the group has the new copy of the group yet.", bundle: bundle)
+    case "former_recovery_key":
+        let has = args["name"].map { String(localized: "\($0) has the new copy of the group.", bundle: bundle) + " " } ?? ""
+        guard let card = args["yubikey"] else {
+            return has + String(localized: "The recovery key you used is not needed any more. Destroy its sheet.", bundle: bundle)
+        }
+        return has + String(localized: "The recovery key you used is not needed any more. It is still on the YubiKey \(card).", bundle: bundle)
+    default:
+        return nil
+    }
+}

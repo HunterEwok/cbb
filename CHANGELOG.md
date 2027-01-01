@@ -236,6 +236,7 @@ All notable changes to cbb are documented in this file. The format follows
   then the group's new recovery key, for a sheet or a YubiKey. They take the key of an earlier move too when that main
   device is lost as well. A step that fails says why and can be tried again, and the screen goes on when the service
   on the Mac stopped and is back. **Restore a group** on the iPhone and iPad takes a YubiKey too.
+  After the move a notice says how long to keep the recovery key that was used, and when it is no longer needed.
 - The logic of the apps' screens begins to move to one place, the crate `screens/`
   ([docs/screens.md](docs/screens.md)): the apps draw what it says, and every screen and button has one name in
   all of them.

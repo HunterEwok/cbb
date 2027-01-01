@@ -434,6 +434,8 @@
   "Yes. Turn on Internet on your devices, and they meet at a server that cannot read your copies: the project's at cbb.tools, or one of your own. Images and files need the local network or a server of your own.": "Ndiyo. Washa Intaneti kwenye vifaa vyako, navyo vitakutana kwenye seva isiyoweza kusoma nakala zako: ya mradi kwenye cbb.tools, au yako mwenyewe. Picha na faili zinahitaji mtandao wa karibu au seva yako mwenyewe.",
   "Remove it from the group on the main device. If the lost phone was the main device itself, the recovery key you kept when you made the group moves the group to another device of yours.": "Kiondoe kwenye kikundi kupitia kifaa kikuu. Ikiwa simu iliyopotea ndiyo iliyokuwa kifaa kikuu chenyewe, ufunguo wa urejeshaji uliouhifadhi ulipounda kikundi unahamishia kikundi kwenye kifaa chako kingine.",
   "A server of your own": "Seva yako mwenyewe",
+  "The shared screens": "Skrini za pamoja",
+  "The logic of the apps' screens in one place: how it works, its names and examples, and how to add a screen.": "Mantiki ya skrini za programu mahali pamoja: jinsi inavyofanya kazi, majina na mifano yake, na jinsi ya kuongeza skrini.",
   "HTTP/2 in the core": "HTTP/2 kwenye kiini",
   "Run the server where the devices of your group meet over the internet, give the group its link, and move it.": "Endesha seva ambako vifaa vya kikundi chako hukutana kupitia intaneti, kipe kikundi kiungo chake na uihamishe.",
   "Sync outside the local network too, over `cbb.tools` or a server of your own.": "Sawazisha nje ya mtandao wa karibu pia, kupitia `cbb.tools` au seva yako mwenyewe.",
