@@ -1082,7 +1082,7 @@ jobs:
           printf '[Service]\nIPAddressDeny=\nIPAddressAllow=\n' | sudo tee /etc/systemd/system/cbb.service.d/small.conf >/dev/null
           systemd-analyze verify /etc/systemd/system/cbb.service
           sudo rm -rf /etc/systemd/system/cbb.service /etc/systemd/system/cbb.service.d
-          for u in cbb-bug cbb-digest; do
+          for u in cbb-bug cbb-digest cbb-wake; do
             sudo install -m 0755 "target/release/$u" "/usr/local/bin/$u"
             systemd-analyze verify "packaging/linux/$u.service"
             systemd-analyze security --offline=true "packaging/linux/$u.service" --threshold=20

@@ -42,6 +42,7 @@ and storage location. What passes between two devices is sealed by the
 | The key of the group owner's keys on Aurora OS | HMAC-SHA256 under a secret `K` of OP-TEE: `nonce ‖ s ‖ HMAC(K, "cbb owner check" ‖ nonce ‖ s)` with `s = key ⊕ HMAC(K, "cbb owner seal" ‖ nonce)`; the nonce is 32 random bytes, the key too | RFC 2104 | `apps/silica/src/ownerseal.h` |
 | Hardware key attestation | Android Key Attestation, TPM 2.0 quotes and credential activation | Android, TCG | [Protocol](protocol.md), section 17 |
 | The push platforms | ES256 JWT for APNs, RS256 OAuth assertion for FCM, RFC 8291 P-256 ECDH for UnifiedPush with a VAPID signature (ES256 JWT) | RFC 7515, RFC 8291, RFC 8292 | `member/src/pushd` |
+| The address at which a closed phone is woken | AES-256-GCM under a key from HKDF-SHA256 of the service's 32 random bytes; the version byte is the associated data | NIST SP 800-38D, RFC 5869 | [Waking a closed phone](wake.md#the-address) |
 | Copy and file identity, fingerprints | SHA-256 | FIPS 180-4 | [Protocol](protocol.md) |
 
 ## Libraries
@@ -49,7 +50,7 @@ and storage location. What passes between two devices is sealed by the
 | Implementation | Libraries |
 |---|---|
 | `cbb-helper` and release tools (Go) | Go standard library (`crypto/tls`, `crypto/ecdsa`, `crypto/ecdh`, `crypto/hkdf`, `crypto/sha256`, `crypto/hpke`), `github.com/cloudflare/circl` (`sign/slhdsa` for SLH-DSA-SHA2-128s), and `go-tpm` for TPM 2.0 |
-| `cbb`, `cbb-bug`, `cbb-digest`, and the phones' core (Rust) | RustCrypto (`p256`, `p384`, `sha2`, `hmac`, `hkdf`, `x25519-dalek`, `chacha20`, `chacha20poly1305`, `aes`, `aes-gcm`, `des`, `rsa`, `crypto-bigint`, `ml-kem`, `ml-dsa` (in the bus, [On the bus](bus.md)), `slh-dsa`, `x509-cert`, `subtle`, `zeroize`), `hpke` (X-Wing KEM in `core/src/seal.rs`), `rustls` with custom RustCrypto provider (`core/src/tls/provider.rs`), and `member/src/third_party/pcsclite` (plus system PC/SC on macOS and Windows) for YubiKey PIV |
+| `cbb`, `cbb-bug`, `cbb-digest`, `cbb-wake`, and the phones' core (Rust) | RustCrypto (`p256`, `p384`, `sha2`, `hmac`, `hkdf`, `x25519-dalek`, `chacha20`, `chacha20poly1305`, `aes`, `aes-gcm`, `des`, `rsa`, `crypto-bigint`, `ml-kem`, `ml-dsa` (in the bus, [On the bus](bus.md)), `slh-dsa`, `x509-cert`, `subtle`, `zeroize`), `hpke` (X-Wing KEM in `core/src/seal.rs`), `rustls` with custom RustCrypto provider (`core/src/tls/provider.rs`), and `member/src/third_party/pcsclite` (plus system PC/SC on macOS and Windows) for YubiKey PIV |
 | iPhone kit (`apps/ios/CBBKit`) | `swift-crypto` (CryptoKit on Apple platforms, BoringSSL on Linux), Security framework (Keychain and Secure Enclave), Network.framework, and the Rust core through `ffi/` |
 | Android kit (`apps/android/kit`) | `java.security`, `javax.crypto`, Android Keystore (StrongBox/TEE), and the Rust core through `ffi/` (JNA) |
 | Aurora OS and Sailfish OS app (`apps/silica`) | OP-TEE via PKCS#11 (`libckteec`) and QCA (`qca-aurora-pkcs11`) on Aurora OS 5, file keys on Aurora OS 4 and Sailfish OS, and the Rust core through `ffi/` |
@@ -74,6 +75,7 @@ shared mistake:
 | Recovery key | ML-DSA-87, made from 32 random bytes | The host, at the group's creation | Those bytes on a printed recovery sheet or sealed in a retired PIV slot on a YubiKey; not stored on devices | Until the next move; the person destroys it once another device has the new copy of the group |
 | Release root keys | Hybrid ECDSA P-256 + SLH-DSA-SHA2-128s (`root-1`, `root-2`) | Maintainer | Two offline YubiKey 5C NFC devices (PIV slot 82, PIN + touch always; SLH-DSA half encrypted to each YubiKey) | Until replaced in a release |
 | Release, status, and channel keys | Hybrid ECDSA P-256 + SLH-DSA-SHA2-128s | Maintainer | YubiKey PIV slot 83 or Mac Secure Enclave (never CI); channel key on `cbb.tools` renews `stable.json` only | Listed in `keys.json`; `keys.json` and `release.json` valid at most 100 days, `stable.json` at most 8 days |
+| Key of the addresses of closed phones | 32 random bytes | `cbb-wake`, at its first start | A file of its own user on `cbb.tools` | Until the file is gone; each phone then asks for a new address |
 | Bug report robot key | X-Wing (32-byte secret, 1,216-byte public key) | Maintainer (`cbb-bug keygen`) | Secret on the maintainer's host and, encrypted by `systemd-creds`, for the collector on `cbb.tools`; public key in `core/src/bug.rs` (`ROBOT_KEY_B64`) | Until replaced in a release |
 
 For exact lifetimes, see [Limits and lifetimes](reference/limits.md#keys-and-signed-files). For

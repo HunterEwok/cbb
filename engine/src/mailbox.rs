@@ -11,7 +11,7 @@
 
 mod keeper;
 mod link;
-mod trust;
+pub mod trust;
 mod wire;
 
 use std::sync::Arc;

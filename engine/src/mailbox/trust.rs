@@ -52,6 +52,22 @@ fn of_system() -> Result<Arc<dyn ServerCertVerifier>> {
     files::verifier(files::of_system(files::BUNDLES, files::DIRS)?)
 }
 
+/// The CAs of the system as the TLS of another client takes them, where the
+/// system keeps them in files.
+#[cfg(not(any(target_vendor = "apple", windows)))]
+pub fn roots() -> Result<cbb_core::tls::rustls::RootCertStore> {
+    let all = match std::env::var_os("SSL_CERT_FILE") {
+        Some(p) => files::read(p.as_ref())?,
+        None => files::of_system(files::BUNDLES, files::DIRS)?,
+    };
+    let mut roots = cbb_core::tls::rustls::RootCertStore::empty();
+    roots.add_parsable_certificates(all);
+    if roots.is_empty() {
+        return Err(Error::msg(cbb_core::en!("this device has no CA certificates")));
+    }
+    Ok(roots)
+}
+
 mod files {
     use std::path::Path;
     use std::sync::Arc;

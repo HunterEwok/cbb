@@ -11,8 +11,8 @@
 #   release-programs.sh rust|go|all|server GOOS GOARCH
 #
 # rust: the programs of packaging/build.sh's folder (cbb;
-# cbbw.exe on Windows; the bug report receiver cbb-bug and the collector
-# cbb-digest on Linux; cbb-owner-key, in Swift, on a Mac). go: the Go program beside cbb
+# cbbw.exe on Windows; the bug report receiver cbb-bug, the collector
+# cbb-digest and cbb-wake, which wakes closed phones, on Linux; cbb-owner-key, in Swift, on a Mac). go: the Go program beside cbb
 # (cbb-helper), none on MIPS, where cbb runs alone. server: cbb-mailbox, which
 # has an archive of its own (packaging/mailbox/archive.sh); none on Windows and
 # MIPS.
@@ -26,9 +26,9 @@ mips | mipsle) rust=cbb go= ;;
 *)
 	rust=cbb go=cbb-helper
 	[ "$os" != windows ] || rust="cbb cbbw"
-	# cbb-bug, the project's receiver of bug reports, and cbb-digest, its
-	# collector, run on a Linux server.
-	[ "$os" != linux ] || rust="cbb cbb-bug cbb-digest"
+	# The project's servers: cbb-bug, the receiver of bug reports, cbb-digest,
+	# its collector, and cbb-wake, which wakes closed phones.
+	[ "$os" != linux ] || rust="cbb cbb-bug cbb-digest cbb-wake"
 	# A Mac's owner key in the Secure Enclave (packaging/macos/owner-key.sh).
 	[ "$os" != darwin ] || rust="cbb cbb-owner-key"
 	;;

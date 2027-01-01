@@ -2042,3 +2042,9 @@ apps/desktop/join_test.go TestReadAppJoin: the file with the state of a joining 
 member/src/group_cli.rs pair_and_invite_ask_the_service_what_their_usage_says: both commands follow the service while they run; member/src/invite_cli/tests.rs a_wrong_use_asks_the_service_nothing and the_main_device_shows_the_fingerprint_and_asks keep what it checked
 apps/android/app/src/test/kotlin/tools/cbb/ChipOwnerKeyTest.kt oneConfirmationServesFor30Seconds: the chip asks for each signature; asksForEachSignature tests it, and OwnerKeysTest.kt oneConfirmationServesFor30SecondsOnAndroid10 the 30 seconds where they stay
 apps/android/app/src/test/kotlin/tools/cbb/ChipOwnerKeyTest.kt asksAgainWhenTold: the chip asks each time, so nobody tells it to ask again; asksForEachSignature tests that and a person who declines
+member/src/pushd/apns.rs the_payload_fits_apples_limit_and_shows_nothing_of_the_body: a push has no body any more; a_loud_push_shows_one_phrase_and_a_silent_one_nothing tests the payload
+member/src/pushd/fcm.rs a_message_is_data_only_and_fits_fcms_limit: a push has no body any more; a_message_is_data_only tests the message
+member/src/pushd/unifiedpush.rs the_message_is_parts_of_a_kind_and_a_length: the message is one byte
+member/src/pushd/unifiedpush.rs one_group_never_spends_an_address_for_the_others: the budgets go by who asks; one_asker_never_spends_an_address_for_the_others tests it
+member/src/pushd/unifiedpush.rs one_names_429_closes_neither_the_address_nor_another_groups_host: the budgets go by who asks; one_names_429_closes_neither_the_address_nor_another_askers_host tests it
+member/src/pushd/unifiedpush.rs full_tables_make_room_from_the_group_with_most_entries: the budgets go by who asks; full_tables_make_room_from_the_asker_with_most_entries tests it
