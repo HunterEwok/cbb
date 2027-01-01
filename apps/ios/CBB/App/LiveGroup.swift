@@ -157,6 +157,11 @@ final class LiveGroup: GroupController {
     /// carry.
     private(set) var watchWire: AppWire?
 
+    func wakes(by push: Cbb_Api_V1_HostPush) async throws {
+        // One that opens later hears it then.
+        if engine != nil { try await call(.hostPush(push)) }
+    }
+
     /// How long the button waits for a computer to connect before it says
     /// none is, in milliseconds.
     static let connectWaitMS: UInt32 = 5000
@@ -500,6 +505,7 @@ final class LiveGroup: GroupController {
     private func joined() {
         if !inGroup { inGroup = true }
         over = nil
+        PushSetup.shared.joined()
         Task {
             await tellAbilities()
             await refresh()
@@ -1228,6 +1234,7 @@ final class LiveGroup: GroupController {
         background = false
         Task {
             _ = try? await call(.hostResume(.init()))
+            PushSetup.shared.again()
             await tellAbilities()
             await refresh()
             await sendShared()

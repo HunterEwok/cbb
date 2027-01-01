@@ -138,12 +138,12 @@ final class EngineTests: XCTestCase {
         XCTAssertThrowsError(try ToolsSigns().sign()) { XCTAssertTrue($0 is Engine.Failure) }
     }
 
-    /// The app hears from the core that push does not work yet
-    /// (docs/bus.md, "Not built").
-    func testPushIsNotWrittenYet() {
-        XCTAssertThrowsError(try Push.register(Tools.engine, token: Data([1]), env: Push.Env.apns)) {
-            XCTAssertEqual(($0 as? Engine.Failure)?.code, "engine/not_written")
-        }
+    /// In no group nobody would wake the phone: the engine takes its token
+    /// and asks no service.
+    func testAnEngineOfNoGroupAsksForNoAddress() throws {
+        var push = Cbb_Api_V1_HostPush()
+        push.apple = Data([1])
+        XCTAssertNoThrow(try Tools.engine.call(.hostPush(push)))
     }
 
     /// The process's shared engine of no group opens once and stays.

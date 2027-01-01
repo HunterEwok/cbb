@@ -71,7 +71,8 @@ All notable changes to cbb are documented in this file. The format follows
   stays here, and the log says so.
 - What is for one phone alone wakes it while its app is closed ([docs/bus-exchange.md](docs/bus-exchange.md#waking-a-device)):
   files, a switch, or a code that its person has to confirm. It waits 5 minutes for the phone, and goes once. The push says
-  nothing of what it is for. A copy for everybody wakes nobody. The app gives its push token to the engine by `host.push`
+  nothing of what it is for. A copy for everybody wakes nobody. The iPhone app does it, and its Settings say when
+  it cannot be set up. An app gives its push token to the engine by `host.push`
   ([docs/api.md](docs/api.md#what-the-host-tells)), in place of the operations `host.push.*` of 0.6.
 - The copies of a group stand in the order of one time that its devices agree on: the date of a device
   may be wrong.

@@ -57,6 +57,8 @@ protocol GroupController: AnyObject {
     /// The connection of the phone's engine with its watch's, which the two
     /// apps carry; nil without an engine.
     var watchWire: AppWire? { get }
+    /// Tells the engine how iOS wakes this phone (host.push).
+    func wakes(by push: Cbb_Api_V1_HostPush) async throws
     /// The group's ID, hex; nil without a group.
     var groupID: String? { get }
     /// Whether the watch near this phone may act with the phone's rights:
@@ -175,6 +177,7 @@ extension GroupController {
     func opened(mayRead: Bool) async throws -> AppModel.SyncResult? { nil }
     func copyReceived(_ id: String) async throws -> AppModel.SyncResult? { nil }
     var watchWire: AppWire? { nil }
+    func wakes(by push: Cbb_Api_V1_HostPush) async throws {}
     var groupID: String? { hasGroup ? "67726f7570" : nil }
     func setSync(_ on: Bool, forMS: Int64) throws {}
     func setMuted(_ id: String, _ on: Bool, forMS: Int64) async throws {}

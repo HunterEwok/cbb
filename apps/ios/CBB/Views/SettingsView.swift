@@ -461,9 +461,18 @@ struct NotificationSettings: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var phase
     @State private var status: UNAuthorizationStatus?
+    @ObservedObject private var push = PushSetup.shared
 
     var body: some View {
         Group {
+            if let status, Self.allows(status), let problem = push.problem {
+                Section {
+                    Text(verbatim: problem).foregroundStyle(palette.textDim).textSelection(.enabled)
+                } header: {
+                    Text("Notifications")
+                }
+                .listRowBackground(palette.surface)
+            }
             if let status, !Self.allows(status) {
                 Section {
                     Button { Task { await turnOn(status) } } label: { Text("Turn on notifications") }
@@ -473,7 +482,7 @@ struct NotificationSettings: View {
                 } footer: {
                     // What turning them on tells, before it is on.
                     if PushSetup.accessGroup != nil {
-                        Text("A sealed notice goes through Apple's push service; only this device opens it, and neither Apple nor CBB's service sees your copies. They learn this device's push token, the address of the device that sends it and when.")
+                        Text("Your devices wake this device when they need it. The push says nothing about your copies or your group. Apple and CBB's service learn this device's push token, the address of the device that asks and when.")
                     }
                 }
                 .listRowBackground(palette.surface)

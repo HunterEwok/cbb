@@ -674,14 +674,12 @@ snapshot, posting local notifications for each enabled event kind (all enabled b
   switches—devices joined or removed, admin changes, main-device changes
   (`takeover`), and the group's server unreachable for 2 minutes (`Notifier.serverGrace = .seconds(120)`), under
   **Advanced settings**, **Notify me when**. Push follows iOS's permission: on once notifications are
-  allowed (release builds carrying the app group), off, which takes the phone off the push list,
-  once they are turned off in iOS's settings. With push on, a group peer wakes a phone it is
-  not connected to; a connected phone gets no push. A copy comes as a silent push
-  (`push/send` `silent`): the app takes it in the background (`AppDelegate`, up to 20 seconds for
-  a peer) and shows nothing. Of the events only those the person must know show: the main device
-  changed, and this phone removed (`pusher::shown`); the others are silent. A
-  shown push says one phrase, which the app holds in its own language. A copy's notification goes
-  once the group's copy lifetime has passed, the next time
+  allowed (release builds, which carry the keychain group for push), and off once they are turned off in iOS's settings.
+  The app tells the engine the token that iOS gives it at each start (`PushSetup`, [`host.push`](api.md#what-the-host-tells)),
+  and the engine gets the address by which a device of the group [wakes the phone](bus-exchange.md#waking-a-device). When
+  that fails, **Notifications** in Settings says so. A push makes the app run its group for up to 20 seconds
+  (`AppDelegate`); a silent one shows nothing, a loud one shows a phrase that the app holds in its own language.
+  A copy's notification goes once the group's copy lifetime has passed, the next time
   the app runs (`Notifier.clearCopies`); Android's goes by itself (`setTimeoutAfter`).
   Otherwise, `BackgroundRefresh` requests iOS `BGAppRefreshTask` (`tools.cbb.refresh`),
   waiting up to 20 seconds for an online peer plus 3 seconds for records without touching the
