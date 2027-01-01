@@ -222,10 +222,11 @@ private fun OwnCode(screen: Screen, at: JoiningScreen, go: (String) -> Unit) {
         align = TextAlign.Center,
     )
     if (code.expires_ms > 0) {
-        var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+        val clock = LocalClock.current
+        var now by remember { mutableLongStateOf(clock()) }
         LaunchedEffect(code.expires_ms) {
             while (true) {
-                now = System.currentTimeMillis()
+                now = clock()
                 delay(1_000)
             }
         }

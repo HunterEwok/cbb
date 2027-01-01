@@ -194,6 +194,9 @@ internal fun Question(
  */
 internal val LocalUsesCamera = staticCompositionLocalOf { true }
 
+/** The time of now, which a picture of a screen with a code holds still. */
+internal val LocalClock = staticCompositionLocalOf<() -> Long> { System::currentTimeMillis }
+
 /** Whether the device has a camera that reads codes. A TV has none. */
 internal fun hasCamera(context: Context): Boolean =
     !Tv.isTv(context) && context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)

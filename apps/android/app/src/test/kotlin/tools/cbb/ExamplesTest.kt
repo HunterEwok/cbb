@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -83,6 +84,9 @@ class ExamplesTest(private val file: String, private val lang: String) {
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}-{1}")
         fun cases() = files.keys.flatMap { listOf(arrayOf(it, "en"), arrayOf(it, "ru")) }
 
+        /** When the codes of the examples end (expiresMs). */
+        private const val CODES_END = 1_798_790_400_000
+
         /** Buttons that stand elsewhere: in the bar of the page, in a menu, on the tiles and the cards of the devices. */
         private val ELSEWHERE = setOf(MV.cancel, CR.cancel, FL.close, FL.send, DC.actionsOff, HM.mute)
 
@@ -114,7 +118,10 @@ class ExamplesTest(private val file: String, private val lang: String) {
         var at by mutableIntStateOf(0)
         compose.setContent {
             AppTheme("terminal", Appearance.DARK) {
-                AppBackground { key(at) { Shown(examples[at]) } }
+                // The codes of the examples are good for nine minutes more.
+                CompositionLocalProvider(LocalClock provides { CODES_END - 9 * 60_000 }) {
+                    AppBackground { key(at) { Shown(examples[at]) } }
+                }
             }
         }
         val wrong = mutableListOf<String>()
@@ -122,11 +129,15 @@ class ExamplesTest(private val file: String, private val lang: String) {
             at = i
             compose.waitForIdle()
             val which = "$file-$lang-%02d".format(i + 1)
-            if (out != null) picture(which)
+            if (out != null && !nothing(example.screen)) picture(which)
             wrong += looked(example, names).map { "$which: $it" }
         }
         assertTrue(wrong.joinToString("\n"), wrong.isEmpty())
     }
+
+    /** No files came, none go: the app shows the devices alone, as the iPhone's does, so there is nothing to look at. */
+    private fun nothing(screen: Screen): Boolean =
+        screen.problem == null && screen.files?.let { it.came.isEmpty() && it.coming.isEmpty() && it.going.isEmpty() && it.opened == null } == true
 
     // RoborazziTaskType.Record writes the picture whatever the task: an
     // experimental option of Roborazzi's.
