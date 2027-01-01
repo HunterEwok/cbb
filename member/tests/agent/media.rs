@@ -540,3 +540,19 @@ fn saves_where_the_desktop_keeps_downloads() {
     let dir: PathBuf = s.dir.join("home/\u{417}\u{430}\u{433}/CBB");
     assert_eq!(names(&dir), ["a"]);
 }
+
+/// Without a folder for copies, files of the group are refused, and the
+/// agent goes on.
+#[test]
+fn takes_no_files_without_a_cache_folder() {
+    let mut s = Session::new();
+    let _x = x11::start(&mut s);
+    s.unset("XDG_CACHE_HOME");
+    s.unset("HOME");
+    let a = s.agent();
+    let mut w = s.service.watch(0);
+    announce(&mut w, 1, "instead of a file");
+    fetched(&s, "instead of a file", &[(json!({"path": "a.txt", "size": 2}), b"hi")]);
+    Client::new(&s).holds("instead of a file");
+    a.says("this clipboard takes no files");
+}
