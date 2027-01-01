@@ -2810,6 +2810,13 @@ jobs:
               cp "$f" "target/own-programs/$(basename "$f")-0"
               echo "target/own-programs/$(basename "$f")-0" >>target/own-tests.txt
             done
+      - name: the keys helper's keyboard against the kernel
+        run: |
+          sudo modprobe uinput
+          tests=$(jq -r 'select(.profile.test == true and .executable != null and (.target.kind | index("lib"))) | .executable' target/own-build.json)
+          sudo env CBB_TEST_UINPUT=1 LLVM_PROFILE_FILE="$LLVM_PROFILE_FILE" "$tests" --exact uinput::tests::the_kernel_presses_the_keys | tee "$RUNNER_TEMP/uinput.log"
+          grep -q '1 passed' "$RUNNER_TEMP/uinput.log"
+          sudo find target -user root -exec chown "$(id -u)" {} +
       - name: the Rust cbb, cbb-helper, and the Go tests' binaries
         run: |
           # testhooks: the tests below steer it through its hooks, CBB_TEST_* (never a release's build).
@@ -3040,7 +3047,7 @@ jobs:
       - name: apt packages for the next step
         uses: ./.github/actions/apt # zizmor: ignore[self-repository]
         with:
-          packages: xvfb xclip sway wl-clipboard foot dbus swtpm
+          packages: xvfb xclip swtpm
           cache: rust-tests
           no-recommends: "true"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2

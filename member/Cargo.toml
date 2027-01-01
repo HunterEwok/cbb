@@ -44,6 +44,12 @@ required-features = ["windowless"]
 name = "helper_faults"
 required-features = ["testhooks"]
 
+# The session's agent: its hooks name the keys helper's socket and shorten the
+# wait for a display.
+[[test]]
+name = "agent"
+required-features = ["testhooks"]
+
 [features]
 default = ["web"]
 # Builds cbbw as well; for Windows.

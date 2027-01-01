@@ -11,7 +11,7 @@ mod vectors;
 mod wl;
 
 /// What tells a test that it runs on its own.
-const ALONE: &str = "CBB_A_TEST_ALONE";
+const ALONE: &str = "A_TEST_ALONE";
 
 /// Whether the test runs in a process of its own with these variables. If
 /// not, it runs the test so, by its full name: the environment is the whole
