@@ -439,11 +439,11 @@ func decodeKeys(data []byte) (Keys, error) {
 	}
 	// The keys are the only plain bytes of a body: in base64's one form. A
 	// release key's use is left out, never written empty; each key names
-	// its algorithm.
+	// its algorithm and holds its bytes, those of an unknown one too.
 	var raw struct {
 		Keys []struct {
 			Alg *int    `json:"alg"`
-			Key string  `json:"key"`
+			Key *string `json:"key"`
 			Use *string `json:"use"`
 		} `json:"keys"`
 	}
@@ -454,7 +454,10 @@ func decodeKeys(data []byte) (Keys, error) {
 		if key.Alg == nil {
 			return k, errors.New("release: a key names no algorithm")
 		}
-		if _, err := strict.DecodeBase64(key.Key); err != nil {
+		if key.Key == nil {
+			return k, errors.New("release: a key has no bytes")
+		}
+		if _, err := strict.DecodeBase64(*key.Key); err != nil {
 			return k, fmt.Errorf("release: a key: %w", err)
 		}
 		if key.Use != nil && *key.Use == "" {
