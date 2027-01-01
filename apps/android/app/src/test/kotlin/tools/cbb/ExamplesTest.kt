@@ -84,9 +84,6 @@ class ExamplesTest(private val file: String, private val lang: String) {
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}-{1}")
         fun cases() = files.keys.flatMap { listOf(arrayOf(it, "en"), arrayOf(it, "ru")) }
 
-        /** When the codes of the examples end (expiresMs). */
-        private const val CODES_END = 1_798_790_400_000
-
         /** Buttons that stand elsewhere: in the bar of the page, in a menu, on the tiles and the cards of the devices. */
         private val ELSEWHERE = setOf(MV.cancel, CR.cancel, FL.close, FL.send, DC.actionsOff, HM.mute)
 
@@ -119,7 +116,7 @@ class ExamplesTest(private val file: String, private val lang: String) {
         compose.setContent {
             AppTheme("terminal", Appearance.DARK) {
                 // The codes of the examples are good for nine minutes more.
-                CompositionLocalProvider(LocalClock provides { CODES_END - 9 * 60_000 }) {
+                CompositionLocalProvider(LocalClock provides Examples.clock) {
                     AppBackground { key(at) { Shown(examples[at]) } }
                 }
             }

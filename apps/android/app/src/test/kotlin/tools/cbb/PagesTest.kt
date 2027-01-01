@@ -8,6 +8,7 @@ import android.app.UiModeManager
 import android.content.Context
 import android.content.pm.PackageManager
 import android.content.res.Configuration
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -131,7 +132,7 @@ class PagesTest(private val form: String, private val lang: String, private val 
 
     @Test
     fun pages() {
-        compose.setContent { Root(model) }
+        compose.setContent { CompositionLocalProvider(LocalClock provides Examples.clock) { Root(model) } }
         look("start")
         joins("join", joining("jn", JoiningScreen.Step.SHOW), R.string.join_group)
         if (form != "tv") {
@@ -160,7 +161,7 @@ class PagesTest(private val form: String, private val lang: String, private val 
         home(mark)
         shadowOf(context.getSystemService(KeyguardManager::class.java)).setIsDeviceSecure(true)
         model.entry.comes(0)
-        compose.setContent { Root(model) }
+        compose.setContent { CompositionLocalProvider(LocalClock provides Examples.clock) { Root(model) } }
         val link = "cbb://server?a=example.org"
         model.link = link
         compose.waitForIdle()
@@ -174,7 +175,7 @@ class PagesTest(private val form: String, private val lang: String, private val 
     @Test
     fun settings() {
         home(mark)
-        compose.setContent { Root(model) }
+        compose.setContent { CompositionLocalProvider(LocalClock provides Examples.clock) { Root(model) } }
         compose.waitForIdle()
         if (form == "phone") {
             compose.onNodeWithContentDescription(str(R.string.more)).performClick()

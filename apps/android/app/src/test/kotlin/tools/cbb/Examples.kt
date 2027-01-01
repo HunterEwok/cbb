@@ -16,6 +16,9 @@ internal data class Example(val screen: Screen, val key: RecoverySheet?)
 
 /** The examples of the shared screens (screens/examples, docs/screens.md). */
 internal object Examples {
+    /** A clock that stands nine minutes before the codes of the examples end (expiresMs). */
+    val clock = { 1_798_790_400_000 - 9 * 60_000 }
+
     private val json = Moshi.Builder().add(WireJsonAdapterFactory()).build()
 
     private inline fun <reified T> message(of: Any?): T = json.adapter(T::class.java).fromJsonValue(of)!!
