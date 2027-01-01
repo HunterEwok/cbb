@@ -286,6 +286,239 @@ public nonisolated struct Cbb_Api_V1_HostWire: Sendable {
   public init() {}
 }
 
+/// Event: what the engine has for the app to do about a request.
+public nonisolated struct Cbb_Api_V1_HostRequest: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var request: UInt64 = 0
+
+  public var does: Cbb_Api_V1_HostRequest.OneOf_Does? = nil
+
+  /// Sends it, once.
+  public var send: Cbb_Api_V1_HostRequest.Send {
+    get {
+      if case .send(let v)? = does {return v}
+      return Cbb_Api_V1_HostRequest.Send()
+    }
+    set {does = .send(newValue)}
+  }
+
+  /// Nobody waits for its answer any more: the app cancels it.
+  public var over: Bool {
+    get {
+      if case .over(let v)? = does {return v}
+      return false
+    }
+    set {does = .over(newValue)}
+  }
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public nonisolated enum OneOf_Does: Equatable, Sendable {
+    /// Sends it, once.
+    case send(Cbb_Api_V1_HostRequest.Send)
+    /// Nobody waits for its answer any more: the app cancels it.
+    case over(Bool)
+
+  }
+
+  public nonisolated struct Send: Sendable {
+    // SwiftProtobuf.Message conformance is added in an extension below. See the
+    // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+    // methods supported on all messages.
+
+    /// With https, and with everything that is in the path.
+    public var url: String = String()
+
+    public var method: String = String()
+
+    public var fields: [Cbb_Api_V1_HostRequest.Field] = []
+
+    public var body: Data = Data()
+
+    public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+    public init() {}
+  }
+
+  public nonisolated struct Field: Sendable {
+    // SwiftProtobuf.Message conformance is added in an extension below. See the
+    // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+    // methods supported on all messages.
+
+    public var name: String = String()
+
+    public var value: String = String()
+
+    public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+    public init() {}
+  }
+
+  public init() {}
+}
+
+/// host.request.server: the certificates of the server that the app reached for
+/// this request, the server's own first, before anything goes there. REFUSED
+/// server/another when it is not the right one: the app ends the connection.
+public nonisolated struct Cbb_Api_V1_HostRequestServer: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var request: UInt64 = 0
+
+  public var certificates: [Data] = []
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// host.request.answer: how a request goes on. REFUSED host/request when nobody
+/// waits for it any more: the app cancels it.
+public nonisolated struct Cbb_Api_V1_HostRequestAnswer: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var request: UInt64 = 0
+
+  public var says: Cbb_Api_V1_HostRequestAnswer.OneOf_Says? = nil
+
+  /// The system took some of the body.
+  public var sent: Bool {
+    get {
+      if case .sent(let v)? = says {return v}
+      return false
+    }
+    set {says = .sent(newValue)}
+  }
+
+  public var head: Cbb_Api_V1_HostRequestAnswer.Head {
+    get {
+      if case .head(let v)? = says {return v}
+      return Cbb_Api_V1_HostRequestAnswer.Head()
+    }
+    set {says = .head(newValue)}
+  }
+
+  /// What came of the answer, in order and as it comes.
+  public var bytes: Data {
+    get {
+      if case .bytes(let v)? = says {return v}
+      return Data()
+    }
+    set {says = .bytes(newValue)}
+  }
+
+  public var end: Cbb_Api_V1_HostRequestAnswer.End {
+    get {
+      if case .end(let v)? = says {return v}
+      return Cbb_Api_V1_HostRequestAnswer.End()
+    }
+    set {says = .end(newValue)}
+  }
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public nonisolated enum OneOf_Says: Equatable, Sendable {
+    /// The system took some of the body.
+    case sent(Bool)
+    case head(Cbb_Api_V1_HostRequestAnswer.Head)
+    /// What came of the answer, in order and as it comes.
+    case bytes(Data)
+    case end(Cbb_Api_V1_HostRequestAnswer.End)
+
+  }
+
+  public nonisolated enum Why: SwiftProtobuf.Enum, Swift.CaseIterable {
+    public typealias RawValue = Int
+
+    /// The answer is whole.
+    case done // = 0
+
+    /// No connection came about.
+    case unreachable // = 1
+
+    /// It broke off.
+    case cut // = 2
+
+    /// The system takes no such server, whatever the engine says: one with a
+    /// certificate of its own.
+    case system // = 3
+    case UNRECOGNIZED(Int)
+
+    public init() {
+      self = .done
+    }
+
+    public init?(rawValue: Int) {
+      switch rawValue {
+      case 0: self = .done
+      case 1: self = .unreachable
+      case 2: self = .cut
+      case 3: self = .system
+      default: self = .UNRECOGNIZED(rawValue)
+      }
+    }
+
+    public var rawValue: Int {
+      switch self {
+      case .done: return 0
+      case .unreachable: return 1
+      case .cut: return 2
+      case .system: return 3
+      case .UNRECOGNIZED(let i): return i
+      }
+    }
+
+    // The compiler won't synthesize support with the UNRECOGNIZED case.
+    public static let allCases: [Cbb_Api_V1_HostRequestAnswer.Why] = [
+      .done,
+      .unreachable,
+      .cut,
+      .system,
+    ]
+
+  }
+
+  public nonisolated struct Head: Sendable {
+    // SwiftProtobuf.Message conformance is added in an extension below. See the
+    // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+    // methods supported on all messages.
+
+    public var status: UInt32 = 0
+
+    /// The field of this name, or empty.
+    public var retryAfter: String = String()
+
+    public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+    public init() {}
+  }
+
+  /// Nothing follows.
+  public nonisolated struct End: Sendable {
+    // SwiftProtobuf.Message conformance is added in an extension below. See the
+    // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+    // methods supported on all messages.
+
+    public var why: Cbb_Api_V1_HostRequestAnswer.Why = .done
+
+    /// What the system says of it.
+    public var details: String = String()
+
+    public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+    public init() {}
+  }
+
+  public init() {}
+}
+
 /// host.wait: wait until a device connects (background refresh).
 public nonisolated struct Cbb_Api_V1_HostWait: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
@@ -1395,6 +1628,358 @@ nonisolated extension Cbb_Api_V1_HostWire: SwiftProtobuf.Message, SwiftProtobuf.
   public static func ==(lhs: Cbb_Api_V1_HostWire, rhs: Cbb_Api_V1_HostWire) -> Bool {
     if lhs.wire != rhs.wire {return false}
     if lhs.says != rhs.says {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Cbb_Api_V1_HostRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".HostRequest"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}request\0\u{1}send\0\u{1}over\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularUInt64Field(value: &self.request) }()
+      case 2: try {
+        var v: Cbb_Api_V1_HostRequest.Send?
+        var hadOneofValue = false
+        if let current = self.does {
+          hadOneofValue = true
+          if case .send(let m) = current {v = m; self.does = nil}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.does = .send(v)
+        }
+      }()
+      case 3: try {
+        var v: Bool?
+        try decoder.decodeSingularBoolField(value: &v)
+        if let v = v {
+          if self.does != nil {try decoder.handleConflictingOneOf()}
+          self.does = .over(v)
+        }
+      }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    if self.request != 0 {
+      try visitor.visitSingularUInt64Field(value: self.request, fieldNumber: 1)
+    }
+    switch self.does {
+    case .send?: try {
+      guard case .send(let v)? = self.does else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+    }()
+    case .over?: try {
+      guard case .over(let v)? = self.does else { preconditionFailure() }
+      try visitor.visitSingularBoolField(value: v, fieldNumber: 3)
+    }()
+    case nil: break
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Cbb_Api_V1_HostRequest, rhs: Cbb_Api_V1_HostRequest) -> Bool {
+    if lhs.request != rhs.request {return false}
+    if lhs.does != rhs.does {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Cbb_Api_V1_HostRequest.Send: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = Cbb_Api_V1_HostRequest.protoMessageName + ".Send"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}url\0\u{1}method\0\u{1}fields\0\u{1}body\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.url) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.method) }()
+      case 3: try { try decoder.decodeRepeatedMessageField(value: &self.fields) }()
+      case 4: try { try decoder.decodeSingularBytesField(value: &self.body) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.url.isEmpty {
+      try visitor.visitSingularStringField(value: self.url, fieldNumber: 1)
+    }
+    if !self.method.isEmpty {
+      try visitor.visitSingularStringField(value: self.method, fieldNumber: 2)
+    }
+    if !self.fields.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.fields, fieldNumber: 3)
+    }
+    if !self.body.isEmpty {
+      try visitor.visitSingularBytesField(value: self.body, fieldNumber: 4)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Cbb_Api_V1_HostRequest.Send, rhs: Cbb_Api_V1_HostRequest.Send) -> Bool {
+    if lhs.url != rhs.url {return false}
+    if lhs.method != rhs.method {return false}
+    if lhs.fields != rhs.fields {return false}
+    if lhs.body != rhs.body {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Cbb_Api_V1_HostRequest.Field: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = Cbb_Api_V1_HostRequest.protoMessageName + ".Field"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}name\0\u{1}value\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.name) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.value) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.name.isEmpty {
+      try visitor.visitSingularStringField(value: self.name, fieldNumber: 1)
+    }
+    if !self.value.isEmpty {
+      try visitor.visitSingularStringField(value: self.value, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Cbb_Api_V1_HostRequest.Field, rhs: Cbb_Api_V1_HostRequest.Field) -> Bool {
+    if lhs.name != rhs.name {return false}
+    if lhs.value != rhs.value {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Cbb_Api_V1_HostRequestServer: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".HostRequestServer"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}request\0\u{1}certificates\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularUInt64Field(value: &self.request) }()
+      case 2: try { try decoder.decodeRepeatedBytesField(value: &self.certificates) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.request != 0 {
+      try visitor.visitSingularUInt64Field(value: self.request, fieldNumber: 1)
+    }
+    if !self.certificates.isEmpty {
+      try visitor.visitRepeatedBytesField(value: self.certificates, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Cbb_Api_V1_HostRequestServer, rhs: Cbb_Api_V1_HostRequestServer) -> Bool {
+    if lhs.request != rhs.request {return false}
+    if lhs.certificates != rhs.certificates {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Cbb_Api_V1_HostRequestAnswer: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".HostRequestAnswer"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}request\0\u{1}sent\0\u{1}head\0\u{1}bytes\0\u{1}end\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularUInt64Field(value: &self.request) }()
+      case 2: try {
+        var v: Bool?
+        try decoder.decodeSingularBoolField(value: &v)
+        if let v = v {
+          if self.says != nil {try decoder.handleConflictingOneOf()}
+          self.says = .sent(v)
+        }
+      }()
+      case 3: try {
+        var v: Cbb_Api_V1_HostRequestAnswer.Head?
+        var hadOneofValue = false
+        if let current = self.says {
+          hadOneofValue = true
+          if case .head(let m) = current {v = m; self.says = nil}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.says = .head(v)
+        }
+      }()
+      case 4: try {
+        var v: Data?
+        try decoder.decodeSingularBytesField(value: &v)
+        if let v = v {
+          if self.says != nil {try decoder.handleConflictingOneOf()}
+          self.says = .bytes(v)
+        }
+      }()
+      case 5: try {
+        var v: Cbb_Api_V1_HostRequestAnswer.End?
+        var hadOneofValue = false
+        if let current = self.says {
+          hadOneofValue = true
+          if case .end(let m) = current {v = m; self.says = nil}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.says = .end(v)
+        }
+      }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    if self.request != 0 {
+      try visitor.visitSingularUInt64Field(value: self.request, fieldNumber: 1)
+    }
+    switch self.says {
+    case .sent?: try {
+      guard case .sent(let v)? = self.says else { preconditionFailure() }
+      try visitor.visitSingularBoolField(value: v, fieldNumber: 2)
+    }()
+    case .head?: try {
+      guard case .head(let v)? = self.says else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
+    }()
+    case .bytes?: try {
+      guard case .bytes(let v)? = self.says else { preconditionFailure() }
+      try visitor.visitSingularBytesField(value: v, fieldNumber: 4)
+    }()
+    case .end?: try {
+      guard case .end(let v)? = self.says else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
+    }()
+    case nil: break
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Cbb_Api_V1_HostRequestAnswer, rhs: Cbb_Api_V1_HostRequestAnswer) -> Bool {
+    if lhs.request != rhs.request {return false}
+    if lhs.says != rhs.says {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Cbb_Api_V1_HostRequestAnswer.Why: SwiftProtobuf._ProtoNameProviding {
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0WHY_DONE\0\u{1}WHY_UNREACHABLE\0\u{1}WHY_CUT\0\u{1}WHY_SYSTEM\0")
+}
+
+nonisolated extension Cbb_Api_V1_HostRequestAnswer.Head: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = Cbb_Api_V1_HostRequestAnswer.protoMessageName + ".Head"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}status\0\u{3}retry_after\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularUInt32Field(value: &self.status) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.retryAfter) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.status != 0 {
+      try visitor.visitSingularUInt32Field(value: self.status, fieldNumber: 1)
+    }
+    if !self.retryAfter.isEmpty {
+      try visitor.visitSingularStringField(value: self.retryAfter, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Cbb_Api_V1_HostRequestAnswer.Head, rhs: Cbb_Api_V1_HostRequestAnswer.Head) -> Bool {
+    if lhs.status != rhs.status {return false}
+    if lhs.retryAfter != rhs.retryAfter {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Cbb_Api_V1_HostRequestAnswer.End: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = Cbb_Api_V1_HostRequestAnswer.protoMessageName + ".End"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}why\0\u{1}details\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularEnumField(value: &self.why) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.details) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.why != .done {
+      try visitor.visitSingularEnumField(value: self.why, fieldNumber: 1)
+    }
+    if !self.details.isEmpty {
+      try visitor.visitSingularStringField(value: self.details, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Cbb_Api_V1_HostRequestAnswer.End, rhs: Cbb_Api_V1_HostRequestAnswer.End) -> Bool {
+    if lhs.why != rhs.why {return false}
+    if lhs.details != rhs.details {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
