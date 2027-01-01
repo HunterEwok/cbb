@@ -50,6 +50,7 @@ fn a_device_joins_by_the_code_it_shows() {
     let mut home = Home::new();
     let (new, shown) = home.new_device("Phone", None);
     home.run();
+    assert_eq!(home.devices[new].member.standing().group, (0, 0), "it holds the state of no group");
     home.take(Came::Link(&shown.link));
     let (id, name) = home.asks();
     assert_eq!((id, name.as_str()), (home.devices[new].id(), "Phone"));
