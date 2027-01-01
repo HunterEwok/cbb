@@ -31,6 +31,7 @@ GROUP = ["-p", "cbb-core", "--all-features", "--test", "bus"]
 INVITE = ["-p", "cbb-core", "--all-features", "--test", "invite"]
 OWNER_CHIP = ["-p", "cbb-core", "--all-features", "--test", "owner_chip"]
 JOINING = ["-p", "cbb-core", "--all-features", "--test", "joining"]
+MOVING = ["-p", "cbb-core", "--all-features", "--test", "moving"]
 
 PLANTED = [
     ("copy 1: the time of the former secret starts anew", [CORE], {}, [
@@ -264,6 +265,33 @@ PLANTED = [
         ("core/src/bus/node.rs",
          "self.unsaved = done.is_err() && operation == StoreOperation::Write;",
          "self.unsaved = false;"),
+    ]),
+    ("bus rc.3 14: a refused change is said to go on", [MOVING], {}, [
+        ("core/src/bus/group.rs", "Err(e @ Error::Record { .. }) if self.node.holds_change() =>", "Err(e @ Error::Record { .. }) =>"),
+    ]),
+    ("bus rc.3 15: any record counts as the certificate", [MOVING], {}, [
+        ("core/src/bus/node.rs", "self.left.certificate &= !(certifies && operation == StoreOperation::Write);",
+         "let _ = certifies;\n                self.left.certificate = false;"),
+    ]),
+    ("bus rc.3 16: a certificate is made twice", [MOVING], {}, [
+        ("core/src/bus/node.rs", "self.left.certificate &= !(certifies && operation == StoreOperation::Write);",
+         "let _ = certifies;"),
+    ]),
+    ("bus rc.3 17: the end of a former host is an error", [MOVING], {}, [
+        ("core/src/bus/node.rs", "            Err(Status::Stopped) => Ok(()),\n            // The session goes",
+         "            // The session goes"),
+    ]),
+    ("bus rc.3 18: a disk that works again waits as before", [TROUBLES], {}, [
+        ("core/src/bus/node.rs", "                self.finish_wait = 0;\n", ""),
+    ]),
+    ("bus rc.3 19: a closure hides why it has to wait", [TROUBLES], {}, [
+        ("core/src/bus/group.rs", "Err(e) => Err(late.unwrap_or(e)),",
+         "Err(e) => {\n                let _ = late;\n                Err(e)\n            }"),
+    ]),
+    ("bus rc.3 20: the app does not hear that its group closed", [TROUBLES], {}, [
+        ("core/src/bus/node.rs",
+         "                self.nobody_joins();\n                self.happened.push_back(Happened::Group);\n",
+         "                self.nobody_joins();\n"),
     ]),
     ("early 1: an announcement that came too early is lost", [GROUP], {}, [
         ("core/src/bus/node.rs", "self.keep_early(from, &message);", "let _ = &from;"),
