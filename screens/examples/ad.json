@@ -6316,6 +6316,148 @@
       ]
     },
     {
+      "name": "the rights of an admin go while the screen asks for a code",
+      "rows": [
+        "AD24"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "group": {
+                  "role": "ADMIN",
+                  "root": {
+                    "id": "AQEBAQ==",
+                    "name": "Mac"
+                  }
+                },
+                "revision": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "camera": "FIRST",
+              "screen": "AD"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "1",
+              "processOpen": {
+                "addDevice": {}
+              }
+            }
+          ],
+          "screen": {
+            "joining": {
+              "admin": true,
+              "main": "Mac",
+              "step": "WAITS"
+            },
+            "name": "AD",
+            "version": "1",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "1",
+              "processOpen": {
+                "process": "p1",
+                "state": {
+                  "needCode": {},
+                  "process": "p1",
+                  "version": "1"
+                }
+              }
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "2",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "2",
+              "processState": {
+                "needCode": {},
+                "process": "p1",
+                "version": "1"
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "AD2"
+              }
+            ],
+            "joining": {
+              "admin": true,
+              "camera": true,
+              "main": "Mac",
+              "step": "TAKE"
+            },
+            "name": "AD",
+            "version": "2"
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "process": {
+                "failed": {
+                  "error": {
+                    "code": "rights/not_admin",
+                    "kind": "REFUSED",
+                    "message": "Only the main device or an admin can do this."
+                  }
+                },
+                "process": "p1",
+                "version": "2"
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "AD8"
+              }
+            ],
+            "joining": {
+              "admin": true,
+              "main": "Mac",
+              "step": "OVER"
+            },
+            "name": "AD",
+            "problem": {
+              "code": "rights/not_admin",
+              "kind": "REFUSED",
+              "message": "Only the main device or an admin can do this."
+            },
+            "version": "3"
+          }
+        }
+      ]
+    },
+    {
       "name": "an admin opens the screen again while the main device asks",
       "rows": [
         "AD15"

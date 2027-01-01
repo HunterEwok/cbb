@@ -219,6 +219,7 @@ main device sends invitations.
 | AD21 | Main device: close that question | HM; the notice stays until the 5 minutes are over |
 | AD22 | The code of the paired watch is scanned, or its digits typed, or "Add Apple Watch" pressed in SE, on a phone that is the main device | "Waiting for the watch…", then human confirmation at once, as AD3: whoever gave the code has answered already |
 | AD23 | The code of a watch that is not this phone's own, or the phone is not the main device | One line with the reason; the screen stays |
+| AD24 | Admin: its rights are taken while the screen is open | One line that only the main device and admins add devices; the camera and the field go |
 
 ### IN. Send an invitation
 

@@ -150,6 +150,8 @@ The host answers with one of these:
   asks on. After the host said that it has the code it means that the host started again: the person looks there.
 - **One code at a time** for an admin, and one open at the host. Ten minutes after an admin gave a code it is
   over, also when the admin did not ask how it stands.
+- **Without its rights** a former admin brings nothing: the process that asks its person for a code ends as soon as the
+  new settings are there, and until then the host refuses.
 - **The code is in memory alone**, and what comes with it: at the admin until it went out, at the host until the joining
   begins. No
   record, log or error has it.

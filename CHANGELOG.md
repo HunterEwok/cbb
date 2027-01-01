@@ -748,6 +748,8 @@ All notable changes to cbb are documented in this file. The format follows
   before.
 
 ### Fixed
+- An admin whose rights are taken while it asks for the code of a new device says so at once: the question stayed open,
+  though the main device would have refused the code.
 - With the internet off a device sends nothing to a server: what it copied still went to the mailboxes of devices in
   other networks, sealed as always. Those see now that it is away.
 - On the iPhone and iPad a button that cannot be pressed looks so: it is paler, as on the Mac. Its name stays

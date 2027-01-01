@@ -538,6 +538,19 @@ fn only_an_admin_takes_a_code_to_the_host() {
     assert_eq!(admin.open_process(Kind::AdmitRequest(AdmitRequest::default())).unwrap_err().code, "rights/not_root");
 }
 
+/// An admin whose rights are taken while it asks its person for a code: the
+/// question ends at once, as nobody would take the code.
+#[test]
+fn the_question_for_a_code_ends_with_the_rights() {
+    let (host, admin) = with_admin("question");
+    let (adds, state) = admin.open_process(Kind::AddDevice(AddDevice::default())).unwrap();
+    assert!(matches!(state, State::NeedCode(_)), "{state:?}");
+    make_admin(&host, &admin, false);
+    let over = |s: &State| if let State::Failed(f) = s { Some(f.clone()) } else { None };
+    let (_, f) = admin.follow(&adds, "the end", over);
+    assert_eq!((f.error.unwrap().code.as_str(), f.retry), ("rights/not_admin", false));
+}
+
 /// Digits that no device has; the right ones go after them.
 #[test]
 fn an_admin_hears_of_wrong_digits() {

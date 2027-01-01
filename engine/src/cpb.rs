@@ -618,6 +618,7 @@ impl Inner {
                 }
             }
             Event::Standing | Event::Devices | Event::Settings => {
+                self.rights(m);
                 self.gives(m);
                 self.emit(E::GroupChanged(self.snapshot(m)));
             }
