@@ -221,9 +221,12 @@ struct AccentButtonStyle: ButtonStyle {
         let shape = RoundedRectangle(cornerRadius: style.radiusButton, style: .continuous)
         let label = configuration.label
             .font(.title3.weight(.semibold))
+            .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity, minHeight: 64)
-            .foregroundStyle(palette.onAccent)
-            .opacity(isEnabled ? 1 : 0.5)
+            // On the pale button that cannot be pressed the text's own color
+            // stays readable, in the light and in the dark.
+            .foregroundStyle(isEnabled ? palette.onAccent : palette.text)
+            .opacity(isEnabled ? 1 : 0.6)
         #if compiler(>=6.2)
         if #available(iOS 26, watchOS 26, macOS 26, *), style.material.isGlass {
             return AnyView(label.glassEffect(.regular.tint(palette.accent.opacity(isEnabled ? 1 : 0.4)).interactive(), in: shape))

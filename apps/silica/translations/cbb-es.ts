@@ -1050,7 +1050,7 @@
     </message>
     <message>
         <source>On the new device, open CBB, choose Join with an invitation and scan the code or paste its text. It works once, until %1.</source>
-        <translation>En el dispositivo nuevo, abre CBB, elige Unirse con una invitación y escanea el código o pega su texto. Sirve una vez, hasta las %1.</translation>
+        <translation>En el dispositivo nuevo, abre CBB, elige «Unirse con una invitación» y escanea el código o pega su texto. Sirve una vez, hasta las %1.</translation>
     </message>
     <message>
         <source>Opening the invitation on the group's server…</source>

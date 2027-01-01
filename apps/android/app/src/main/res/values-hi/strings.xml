@@ -21,7 +21,7 @@
     <string name="actions_off_title">%1$s पर त्वरित क्रियाएँ बंद करें?</string>
     <string name="add">जोड़ें</string>
     <string name="add_code_field">नए डिवाइस के अंक या कोड</string>
-    <string name="add_code_hint">नए डिवाइस पर ‘समूह में शामिल हों’ चुनें, फिर वहाँ यह कोड स्कैन करें। अगर वह अंक दिखाए, तो उन्हें यहाँ टाइप करें।</string>
+    <string name="add_code_hint">नए डिवाइस पर “समूह से जुड़ें” चुनें, फिर वहाँ यह कोड स्कैन करें। अगर वह अंक दिखाए, तो उन्हें यहाँ टाइप करें।</string>
     <string name="add_device">डिवाइस जोड़ें</string>
     <string name="add_scan_hint">नए डिवाइस पर दिख रहा कोड स्कैन करें: उस पर “समूह से जुड़ें” चुनें।</string>
     <string name="admin">एडमिन</string>

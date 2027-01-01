@@ -10972,7 +10972,7 @@
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "नए डिवाइस पर ‘समूह में शामिल हों’ चुनें, फिर वहाँ यह कोड स्कैन करें। अगर वह अंक दिखाए, तो उन्हें यहाँ टाइप करें।"
+            "value": "नए डिवाइस पर “समूह से जुड़ें” चुनें, फिर वहाँ यह कोड स्कैन करें। अगर वह अंक दिखाए, तो उन्हें यहाँ टाइप करें।"
           }
         },
         "ru": {
@@ -11006,7 +11006,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En el dispositivo nuevo, elige Unirse a un grupo y escribe aquí los dígitos que muestre."
+            "value": "En el dispositivo nuevo, elige «Unirse a un grupo» y escribe aquí los dígitos que muestre."
           }
         },
         "he": {
@@ -11052,7 +11052,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En el dispositivo nuevo, abre CBB, elige Unirse con una invitación y escanea el código o pega su texto. Muéstralo o envíalo solo a quien se une."
+            "value": "En el dispositivo nuevo, abre CBB, elige «Unirse con una invitación» y escanea el código o pega su texto. Muéstralo o envíalo solo a quien se une."
           }
         },
         "he": {
@@ -13720,7 +13720,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Escanea el código que muestra el dispositivo nuevo: en él, elige Unirse a un grupo."
+            "value": "Escanea el código que muestra el dispositivo nuevo: en él, elige «Unirse a un grupo»."
           }
         },
         "he": {
