@@ -626,6 +626,11 @@ impl Keeper {
                     d.online = true;
                     d.near = b.near;
                     d.last_seen_ms = 0;
+                    // What needs the device online stays with it.
+                    let mut actions = b.actions.clone();
+                    actions.retain(|a| NEEDS_ONLINE.contains(&a.as_str()) || d.actions.contains(a));
+                    actions.extend(d.actions.iter().filter(|a| !b.actions.contains(a)).cloned());
+                    d.actions = actions;
                 } else {
                     st.lost.remove(&d.id);
                 }
@@ -760,6 +765,9 @@ fn capabilities(me: Option<&api::Device>, host: &api::HostAbilities) -> api::Cap
     }
 }
 
+/// The actions on another device that go to it at once.
+const NEEDS_ONLINE: [&str; 5] = ["mute", "unmute", "paste", "actions", "send_files"];
+
 /// The actions of a device a screen offers, in pairs by its state.
 fn offered(d: &api::Device) -> Vec<&'static str> {
     let muted = d.standing.as_ref().is_some_and(|s| s.muted);
@@ -771,8 +779,11 @@ fn offered(d: &api::Device) -> Vec<&'static str> {
     if d.kind == api::DeviceKind::Computer as i32 {
         out.extend(["paste", "actions"]);
     }
+    if [api::DeviceKind::Computer, api::DeviceKind::Phone].iter().any(|k| d.kind == *k as i32) {
+        out.push("send_files");
+    }
     out.push(if d.admin { "take_admin" } else { "make_admin" });
-    out.extend(["keep_copy", "drop_copy"].into_iter().filter(|a| d.actions.iter().any(|b| a == b)));
+    out.extend(["keep_copy", "drop_copy", "ask_again"].into_iter().filter(|a| d.actions.iter().any(|b| a == b)));
     out
 }
 
@@ -787,16 +798,17 @@ fn can(state: &api::AppState) -> api::Can {
             let actions = offered(d)
                 .into_iter()
                 .map(|a| {
-                    let allowed = !waiting && d.actions.iter().any(|x| x == a);
+                    let may = d.actions.iter().any(|x| x == a);
+                    let allowed = may && !waiting;
                     let why = if allowed {
                         ""
-                    } else if waiting {
+                    } else if may {
                         "waiting"
                     } else if a == "make_admin" && d.key == api::KeyLevel::KeyFiles as i32 {
                         "file_key"
-                    } else if !d.online && matches!(a, "mute" | "unmute" | "paste" | "actions") {
+                    } else if !d.online && NEEDS_ONLINE.contains(&a) {
                         "offline"
-                    } else if matches!(a, "paste" | "actions") {
+                    } else if matches!(a, "paste" | "actions" | "send_files") {
                         "off"
                     } else {
                         "rights"

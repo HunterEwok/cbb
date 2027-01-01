@@ -112,8 +112,10 @@ describe('the phone in the fake group', () => {
     assert.strictEqual(m.keyLevel, 'hardware');
     assert.strictEqual(m.awayOn, false);
     assert.strictEqual(m.awayStatus, 'off');
-    // A member may only mute itself.
-    assert.deepStrictEqual(m.devices.find((d) => d.self).may, ['mute']);
+    // A member mutes another device that is online, and changes nothing of
+    // the group.
+    assert.deepStrictEqual(m.devices.find((d) => d.self).may, []);
+    assert.deepStrictEqual(mac.may, ['mute', 'actions', 'send_files']);
     await m.open(folder(), 'Again');
     assert.strictEqual(m.devices[0].name, 'Phone');
   });
@@ -382,7 +384,7 @@ describe('the phone on a scripted engine', () => {
     assert.strictEqual(m.muted, true);
     assert.strictEqual(m.mutedUntil, 9);
     assert.deepStrictEqual(m.peers, ['Desk', '03030303']);
-    assert.deepStrictEqual(m.mutedPeers, [MAC]);
+    assert.deepStrictEqual(m.devices.filter((d) => d.muted).map((d) => d.id), [MAC]);
     assert.deepStrictEqual(m.devices[2].may, ['make_admin']);
     assert.strictEqual(m.devices[1].name, 'Desk');
     assert.strictEqual(m.devices[1].keys, 'proven');

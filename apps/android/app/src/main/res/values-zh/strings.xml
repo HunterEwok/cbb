@@ -60,8 +60,8 @@
     <string name="bug_fixed_in">版本 %1$s 已修复此问题：请更新 CBB。</string>
     <string name="bug_text">抱歉！允许我们发送一份简短的报告，以便修复这个问题吗？报告只包含出错的内容、CBB 和系统的版本、设备型号以及 CBB 自己的记录。其中没有你的文本、文件、密钥、设备名称和地址。报告是匿名的。</string>
     <string name="bug_title">哎呀，出问题了</string>
-    <string name="camera_denied">未允许使用相机。请在应用设置中允许相机以进行扫描，或粘贴 cbb pair 二维码的文本。</string>
-    <string name="camera_failed">相机未启动。请改为粘贴 cbb pair 二维码的文本。</string>
+    <string name="camera_denied">未允许使用相机。请在应用设置中允许相机以进行扫描，或粘贴二维码的文本。</string>
+    <string name="camera_failed">相机未启动。请改为粘贴二维码的文本。</string>
     <string name="cancel">取消</string>
     <string name="change_root">把群组移到这部手机</string>
     <string name="change_root_cannot_undo">此操作无法撤销。由指纹或屏幕锁确认，群组的设备一连接就会跟随这部手机。</string>
@@ -135,7 +135,7 @@
     <string name="error_no_screen_lock">请先为这部手机设置屏幕锁定：群组的密钥需要它。</string>
     <string name="error_not_admin">只有主设备或管理员才能执行此操作。</string>
     <string name="error_not_authenticated">指纹、面容或屏幕锁定未确认，因此没有任何更改。</string>
-    <string name="error_not_confirmed">电脑已加入但未确认。请在它上面查看 cbb status。</string>
+    <string name="error_not_confirmed">电脑已加入但未确认。请在它上面查看是否已在群组中。</string>
     <string name="error_not_finished">操作未完成。请重新开始。</string>
     <string name="error_not_root">只有群组的主设备可以执行此操作。</string>
     <string name="error_not_yet">CBB 目前还无法执行此操作。</string>
@@ -197,7 +197,7 @@
     <string name="invite_admitted">设备已加入群组；连接后会出现在列表中。</string>
     <string name="invite_ask_body">有设备（%1$s）使用了邀请。只有当该设备显示相同的指纹时才接纳它：</string>
     <string name="invite_ask_title">接纳 %1$s？</string>
-    <string name="invite_body">在新手机上打开 CBB，点按“通过邀请加入”并扫描二维码。在电脑上用该文件运行 cbb pair -invite。只能使用一次，有效期一小时，且需此应用保持打开。</string>
+    <string name="invite_body">在新设备上打开 CBB，选择“通过邀请加入”，然后扫描二维码或粘贴其文本。只能使用一次，有效期一小时，且需此应用保持打开。</string>
     <string name="invite_cancel">取消邀请</string>
     <string name="invite_decline">不是这个</string>
     <string name="invite_on_main">请从群组的主设备发送邀请。</string>
@@ -313,10 +313,10 @@
     <string name="lost_phone_note">请将恢复密钥与此设备分开保管：如果设备丢失，只有该密钥能将群组转移到另一台设备。</string>
     <string name="lost_phone_title">手机丢失？</string>
     <string name="mac_address">MAC 地址</string>
-    <string name="made_admin">它现在是管理员：可用 cbb pair 发起添加设备，由您在主设备上逐一确认。</string>
+    <string name="made_admin">它现在是管理员：可发起添加设备，由您在主设备上逐一确认。</string>
     <string name="make_admin">设为管理员</string>
     <string name="make_admin_file_body">它的密钥在文件中：任何复制该文件的人都能以这位管理员的身份行事。</string>
-    <string name="make_admin_hardware_body">之后它就可以用 cbb pair 发起添加设备；您在主设备上逐一确认。它的密钥存放在硬件中，永远不会离开硬件。</string>
+    <string name="make_admin_hardware_body">之后它就可以发起添加设备；您在主设备上逐一确认。它的密钥存放在硬件中，永远不会离开硬件。</string>
     <string name="make_admin_phone_body">之后它可以发起添加设备；您在主设备上逐一确认。</string>
     <string name="make_admin_title">让 %1$s 成为管理员？</string>
     <string name="menu">菜单</string>
@@ -382,7 +382,6 @@
     <string name="push_problem">无法设置应用关闭时的通知。</string>
     <string name="push_switch">应用关闭时通知我</string>
     <string name="quick_actions">快捷操作…</string>
-    <string name="quick_actions_none">%1$s 没有开启任何快捷操作。由它的用户在那里用 sudo cbb action enable 开启。</string>
     <string name="quick_actions_note">电脑定义每个操作的内容，并且只为其用户允许的设备运行。</string>
     <string name="quick_actions_title">%1$s 上的快捷操作</string>
     <string name="reason_action">运行快捷操作</string>
@@ -408,7 +407,7 @@
     <string name="recovery_kept">我已保存</string>
     <string name="recovery_leave_unsaved">不保存并离开</string>
     <string name="recovery_made">创建于 %1$s。</string>
-    <string name="recovery_page_how">要把群组移到群组中的另一台设备：在手机上，在设置中选择“把群组移到这部手机”并扫描二维码；在电脑上，运行 cbb recovery 并输入密钥。</string>
+    <string name="recovery_page_how">要把群组移到群组中的另一台设备，请在该设备的设置中选择移动群组，然后扫描二维码或输入密钥。</string>
     <string name="recovery_page_keep">请把这张纸保存在安全的地方，与手机分开。任何拿到它并拥有群组中一台设备的人都能把你的群组移到那台设备。</string>
     <string name="recovery_page_title">CBB 恢复密钥</string>
     <string name="recovery_print">打印或存为 PDF</string>
@@ -424,7 +423,7 @@
     <string name="refused_action_key_in_file">%1$s 只为密钥存放在硬件中的设备执行这个快捷操作。</string>
     <string name="refused_action_missing">%1$s 上没有这个快捷操作。</string>
     <string name="refused_action_not_for_you">%1$s 只为其他设备执行这个快捷操作。</string>
-    <string name="refused_action_off">%1$s 上的这个快捷操作已关闭。由那台设备的用户用 sudo cbb action enable 打开。</string>
+    <string name="refused_action_off">%1$s 上的这个快捷操作已关闭。由那台设备的用户在那里打开。</string>
     <string name="refused_app_closed">请在 %1$s 上打开 CBB 应用。如果是 Mac，还要在“系统设置”>“隐私与安全性”>“辅助功能”中允许它。</string>
     <string name="refused_busy">%1$s 没有及时回应。请重试。</string>
     <string name="refused_console_off">%1$s 上只打开了文本控制台，而那里关闭了向控制台粘贴。</string>

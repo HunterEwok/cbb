@@ -1,0 +1,593 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 HunterEwok
+
+// The shared logic of the apps' screens (docs/screens.md): what goes into
+// it and what comes out. It stands between an app and its engine: the app
+// hands it each press and each word of the engine, sends the engine the
+// requests that come out, and draws the screens. Screens and buttons have the
+// names of the rows in docs/scenario.md.
+syntax = "proto3";
+
+package cbb.api.v1;
+
+import "cbb/api/v1/away.proto";
+import "cbb/api/v1/clip.proto";
+import "cbb/api/v1/common.proto";
+import "cbb/api/v1/devices.proto";
+import "cbb/api/v1/engine.proto";
+import "cbb/api/v1/envelope.proto";
+import "cbb/api/v1/group.proto";
+import "cbb/api/v1/process.proto";
+import "cbb/api/v1/state.proto";
+
+message ScreenInput {
+  oneof input {
+    ScreenOpen open = 1;
+    ScreenPress press = 2;
+    ScreenClose close = 3;
+    // The engine's answer to a request of ScreenOutput, by its id.
+    Response answer = 4;
+    // An event of the engine.
+    Event event = 5;
+    // The engine is out of reach, as when the service stops. The requests
+    // under way get no answer.
+    EngineGone engine_gone = 6;
+    // It is there again.
+    EngineBack engine_back = 7;
+  }
+
+  message EngineGone {}
+  message EngineBack {}
+}
+
+// The person opens a screen. One that is open begins anew.
+message ScreenOpen {
+  // As docs/scenario.md names it: "MV".
+  string screen = 1;
+  // What this device reads codes with (AD, JN, JI).
+  Camera camera = 2;
+  // The name of this device in the group that it makes or joins (CR, JN, JI).
+  string name = 3;
+  // The new device that the notice asks_to_join is about, by its argument
+  // request (AD). Without it AD asks about the one that waits, if any.
+  string request = 4;
+  // The files that another app shared (SF). Their device is not chosen yet.
+  ScreenFiles files = 5;
+  // The device that the screen is about (DC, PS).
+  bytes device = 6;
+  // The notices that the person closed here, as NoticesScreen.closed gave
+  // them (NT).
+  repeated string closed = 7;
+  // The person agreed once that this device syncs over the internet, as
+  // HomeScreen.agreed gave it (HM).
+  bool agreed = 8;
+  // The link of a server that the system or the camera gave (SV).
+  string link = 9 [(cbb.api.v1.secret) = true];
+
+  enum Camera {
+    // None.
+    CAMERA_UNSPECIFIED = 0;
+    // One that the person turns on: a computer shows its own code first.
+    THERE = 1;
+    // One that is on at once: of a phone or a tablet.
+    FIRST = 2;
+  }
+}
+
+// Files that the app holds for one device.
+message ScreenFiles {
+  // The app's own name for them, which the screens give back. The app erases
+  // the files once no screen has it.
+  string lot = 1;
+  // Each with the file it is in, never with its bytes.
+  repeated MediaPart parts = 2;
+  bytes device = 3;
+}
+
+message ScreenPress {
+  string screen = 1;
+  // The screen that the person saw (Screen.version). A yes to a list that
+  // has changed since is no yes to the new one.
+  uint64 version = 2;
+  // The button, as Button.name.
+  string button = 3;
+  // What the person gave with it.
+  oneof with {
+    ProcessAnswer.Sheet sheet = 4;
+    ProcessAnswer.Card card = 5;
+    DeviceChoice device = 6;
+    // The code of the other device, its digits, or an invitation, as it was
+    // typed or read.
+    string code = 7 [(cbb.api.v1.secret) = true];
+    // The files to open, and the folder that the app has for them (FL1).
+    ClipMedia media = 8;
+    // The files for a device (FL10).
+    ScreenFiles files = 9;
+    // FilesScreen.Going.number (FL9).
+    uint64 going = 10;
+    // The new name of the device (DC1).
+    string name = 11;
+    // For how long, in milliseconds; 0 until the person turns it back (DC2,
+    // HM5).
+    uint64 for_ms = 12;
+    // DeviceScreen.Action.id (DC5).
+    string action = 13;
+    Paste paste = 14;
+    Mute mute = 15;
+    // On NT.
+    OfNotice notice = 16;
+  }
+
+  message DeviceChoice {
+    bytes device = 1;
+    // The device stays in the group.
+    bool stays = 2;
+  }
+
+  // What goes to the place where the person writes on the device: the text
+  // (PS1), or else the files (PS3).
+  message Paste {
+    string text = 1 [(cbb.api.v1.secret) = true];
+    repeated MediaPart parts = 2;
+    // The text is a secret.
+    bool secret = 3;
+    // Press Enter after it.
+    bool enter = 4;
+  }
+
+  // The tile of a device is muted or not (HM11).
+  message Mute {
+    bytes device = 1;
+    bool on = 2;
+    uint64 for_ms = 3;
+  }
+
+  message OfNotice {
+    // Notice.id.
+    string id = 1;
+    // The YubiKey with the key that goes (NT12.erase).
+    ProcessAnswer.Card card = 2;
+  }
+}
+
+// The person left the screen.
+message ScreenClose {
+  string screen = 1;
+}
+
+message ScreenOutput {
+  // For the engine, in this order. Each answer comes back as an input.
+  repeated Request requests = 1;
+  // The screens that changed, each whole.
+  repeated Screen screens = 2;
+  // A defect of the logic itself, for the log and the bug report. The
+  // screens begin anew with nothing open.
+  Error bug = 3;
+}
+
+message Screen {
+  string name = 1;
+  // Grows with each change.
+  uint64 version = 2;
+  // What the person can press here. A button that is not listed is not shown.
+  repeated Button buttons = 3;
+  // Why the last step did not work.
+  Error problem = 4;
+  // What the screen waits for; absent when it waits for the person.
+  Wait wait = 5;
+  // A button with confirm that the person has pressed already, by what they
+  // gave before: the app has them confirm it at once. When they do not, the
+  // button is there to press. It comes once.
+  string now = 6;
+  oneof content {
+    MoveScreen move = 10;
+    JoiningScreen joining = 11;
+    CreateScreen create = 12;
+    LeaveScreen leave = 13;
+    FilesScreen files = 14;
+    SendScreen send = 15;
+    DeviceScreen device = 16;
+    PasteScreen paste = 17;
+    CopiesScreen copies = 18;
+    NoticesScreen notices = 19;
+    HomeScreen home = 20;
+    WhyScreen why = 21;
+    ServerScreen server = 22;
+  }
+
+  message Button {
+    string name = 1;
+    bool can = 2;
+    // The app has the person confirm it with their face, finger or code
+    // before it hands the press on, and keeps what that opened until the
+    // requests of the press are answered.
+    bool confirm = 3;
+  }
+
+  message Wait {
+    What what = 1;
+
+    enum What {
+      WHAT_UNSPECIFIED = 0;
+      // The engine answers in a moment.
+      MOMENT = 1;
+      // The engine looks for a copy of the group.
+      COPY = 2;
+      // The person touches the YubiKey.
+      CARD = 3;
+      // This device becomes the main device.
+      MOVE = 4;
+      // The engine is out of reach.
+      ENGINE = 5;
+      // This device looks for the other one.
+      LOOKS = 6;
+      // The new device gets all that it needs.
+      ADDS = 7;
+      // This device reaches the server of the group.
+      SERVER = 8;
+      // CBB has to be open on the main device.
+      MAIN_AWAY = 9;
+      // The main device looks for the new one.
+      MAIN_LOOKS = 10;
+      // The person at the main device decides.
+      MAIN_ASKS = 11;
+      // This device leaves the group. This wait and the next cover every other
+      // screen.
+      LEAVES = 12;
+      // The group ends for every device.
+      CLOSES = 13;
+      // The other device does it, or says why not.
+      DEVICE = 14;
+    }
+  }
+}
+
+// MV: the group moves to this device, or comes back on it.
+message MoveScreen {
+  Step step = 1;
+  // This device was in no group when the screen opened (MV9).
+  bool restores = 2;
+  // On DEVICES: the devices of the copy.
+  repeated Row devices = 3;
+  // When the main device made the copy, in Unix milliseconds; 0 when nobody
+  // knows.
+  uint64 made_ms = 4;
+  // The name of the device that had it.
+  string from = 5;
+  // A device that was removed since may be in the list again.
+  bool older = 6;
+  // No other device answered, so nobody knows whether the group changed since.
+  bool alone = 7;
+  // The person gave the key of an earlier move too (MV10).
+  bool again = 8;
+  // The new recovery key is kept or left already, so the move is next.
+  bool kept = 9;
+  // On NEW_KEY: the new recovery key. It comes once for each time that the
+  // step begins; while the screen waits it is absent.
+  ProcessState.ShowRecovery key = 10 [(cbb.api.v1.secret) = true];
+
+  enum Step {
+    STEP_UNSPECIFIED = 0;
+    // The screen has nothing of the engine yet.
+    BEGIN = 1;
+    // The device has no hardware for the keys: may they lie in a file?
+    KEYS_IN_FILE = 2;
+    KEY = 3;
+    DEVICES = 4;
+    NEW_KEY = 5;
+    DONE = 6;
+  }
+
+  message Row {
+    DeviceRef device = 1;
+    bool stays = 2;
+    // This device, which stays.
+    bool me = 3;
+    // The main device until now.
+    bool main = 4;
+  }
+}
+
+// AD, JN, JI and IN: a device joins the group, as it sees that itself (JN, JI)
+// and as the device that lets it in does (AD, IN).
+message JoiningScreen {
+  Step step = 1;
+  // On TAKE: the camera is on.
+  bool camera = 2;
+  // This device is an admin: the code goes to the main device (AD13).
+  bool admin = 3;
+  // The name of the main device, for an admin.
+  string main = 4;
+  // The new device, as far as its name is known here.
+  string name = 5;
+  // On SHOW: this device's code, with digits on JN, or the invitation on IN.
+  ProcessState.ShowCode code = 6;
+  // On ASKS: the new device.
+  ProcessState.Confirm asks = 7;
+  // On FINGERPRINT: that of this device's key, for the one who invited it.
+  string fingerprint = 8;
+  // On SHOW of IN: the invitation has the secret path of the group's own
+  // server in it (IN1).
+  bool secret_path = 9;
+  // This computer is on a network where no new device finds it until the
+  // person trusts that network (AD12).
+  bool strange = 10;
+
+  enum Step {
+    STEP_UNSPECIFIED = 0;
+    // Nothing but what the screen waits for.
+    WAITS = 1;
+    // The person gives the code of the other device, or the invitation.
+    TAKE = 2;
+    // This device shows its own.
+    SHOW = 3;
+    // An invitation was read: does the person join by it?
+    INVITATION = 4;
+    // The code goes to the main device once the person confirmed that.
+    SEND = 5;
+    // Does the person let the new device in?
+    ASKS = 6;
+    FINGERPRINT = 7;
+    // The device is in the group.
+    DONE = 8;
+    // It ended without one.
+    OVER = 9;
+    // There is nothing more to do here: the app leaves the screen.
+    CLOSED = 10;
+  }
+}
+
+// CR: this device makes a group and is its main device.
+message CreateScreen {
+  Step step = 1;
+  // On KEY: the recovery key of the group. It comes once.
+  ProcessState.ShowRecovery key = 2 [(cbb.api.v1.secret) = true];
+
+  enum Step {
+    STEP_UNSPECIFIED = 0;
+    // The person confirms it, and the engine makes the keys.
+    BEGIN = 1;
+    // The device has no hardware for the keys: may they lie in a file?
+    KEYS_IN_FILE = 2;
+    KEY = 3;
+    // The group is made, and this device is in it.
+    DONE = 4;
+    // There is no group: the app leaves the screen and says why on ST.
+    OVER = 5;
+  }
+}
+
+// LV: this device leaves the group, or ends it as its main device.
+message LeaveScreen {
+  Step step = 1;
+  // On CLOSE and BEHIND: the names of the other devices.
+  repeated string others = 2;
+  // On LEAVE: the group is closed, and this is its main device (LV3).
+  bool closed = 3;
+  // On BEHIND: somebody kept the recovery key of the group.
+  bool recovery = 4;
+
+  enum Step {
+    STEP_UNSPECIFIED = 0;
+    // Does this device leave the group?
+    LEAVE = 1;
+    // Does the group end for every device?
+    CLOSE = 2;
+    // The group cannot be closed: does this device leave it to the others?
+    BEHIND = 3;
+    // This device is in no group.
+    LEFT = 4;
+    // The group is closed, and this device is still in it.
+    CLOSED = 5;
+  }
+}
+
+// FL: the files that came for the person, and those on their way. It is open
+// for as long as the app runs, and Home shows it.
+message FilesScreen {
+  // Those that wait here, the oldest first.
+  repeated Came came = 1;
+  // Those on their way to this device.
+  repeated FilesMoving coming = 2;
+  // Those on their way to other devices, and those that did not go.
+  repeated Going going = 3;
+  // Those of `came` that are open.
+  Opened opened = 4;
+
+  message Came {
+    // Files.id.
+    bytes id = 1;
+    DeviceRef origin = 2;
+    Sum sum = 3;
+    uint64 time_ms = 4;
+  }
+
+  // What a person reads of some files.
+  message Sum {
+    // The names at the top, files and folders.
+    repeated string names = 1;
+    // How many files, those in the folders too.
+    uint32 files = 2;
+    // Their bytes.
+    uint64 size = 3;
+  }
+
+  message Going {
+    // Names them for FL9; 0 for those that another program or a paste sends.
+    uint64 number = 1;
+    // ScreenFiles.lot.
+    string lot = 2;
+    DeviceRef device = 3;
+    Sum sum = 4;
+    // The bytes that are there, of total. total is 0 until the first are on
+    // their way.
+    uint64 done = 5;
+    uint64 total = 6;
+    // Why they did not go; the person sends them again or not (FL9).
+    Error problem = 7;
+  }
+
+  message Opened {
+    bytes id = 1;
+    // Each with the file it is in.
+    repeated MediaPart parts = 2;
+  }
+}
+
+// SF: the person chooses the device that gets the files another app shared.
+message SendScreen {
+  Step step = 1;
+  // ScreenFiles.lot.
+  string lot = 2;
+  FilesScreen.Sum sum = 3;
+  // The devices that may get files.
+  repeated Row devices = 4;
+
+  enum Step {
+    STEP_UNSPECIFIED = 0;
+    CHOOSE = 1;
+    // They are on their way, and FL shows them: the app leaves the screen.
+    GOES = 2;
+  }
+
+  message Row {
+    DeviceRef device = 1;
+    bool can = 2;
+    // Why not now, as Allowed.why.
+    string why = 3;
+  }
+}
+
+// DC: one device, and what this one may do to it.
+message DeviceScreen {
+  Device device = 1;
+  // The device left the group: the app leaves the screen.
+  bool left = 2;
+  // What waits for the device, if anything does.
+  Pending waits = 3;
+  // Why a button cannot be pressed, as Allowed.why.
+  repeated Grey grey = 4;
+  // The quick actions (DC5).
+  repeated Action actions = 5;
+  // The button whose work the device did; empty for one whose outcome the
+  // screen shows itself.
+  string done = 6;
+  // `problem` is about a cancel: what was cancelled stays (DC21).
+  bool stays = 7;
+  // This device is the main one or an admin.
+  bool manages = 8;
+
+  message Grey {
+    string button = 1;
+    string why = 2;
+  }
+
+  message Action {
+    string id = 1;
+    // The app asks the person once more.
+    bool twice = 2;
+  }
+}
+
+// PS: a text or files go to the place where the person writes on a device.
+message PasteScreen {
+  DeviceRef device = 1;
+  // It is there: the app leaves the screen.
+  bool done = 2;
+}
+
+// GC: which devices keep a copy of the group, on the main device.
+message CopiesScreen {
+  repeated Row devices = 1;
+  // No other device has the present copy: with this one the group is lost.
+  bool alone = 2;
+  // Somebody kept the recovery key. Without one no device keeps a copy.
+  bool recovery = 3;
+
+  message Row {
+    DeviceRef device = 1;
+    State state = 2;
+    // The main device lets it keep one.
+    bool keeps = 3;
+    bool can = 4;
+  }
+
+  enum State {
+    STATE_UNSPECIFIED = 0;
+    NONE = 1;
+    OLD = 2;
+    PRESENT = 3;
+  }
+}
+
+// NT: the notices that Home shows now. It is open for as long as this device
+// is in a group.
+message NoticesScreen {
+  repeated Row notices = 1;
+  // Those that the person closed here, for the app to keep.
+  repeated string closed = 2;
+
+  message Row {
+    Notice notice = 1;
+    // The name of the device that it is about, if it is about one.
+    string device = 2;
+    // The buttons that it has.
+    repeated string buttons = 3;
+  }
+}
+
+// HM: how the exchange of this device stands. It is open for as long as this
+// device is in a group; the tiles come from AppState.
+message HomeScreen {
+  Mark mark = 1;
+  // CBB is on.
+  bool on = 2;
+  // Until when it is off, in Unix milliseconds; 0 until the person turns it
+  // on.
+  uint64 off_until_ms = 3;
+  bool internet = 4;
+  // The person presses HM9.on for the first time: do they agree (HM8)?
+  bool asks = 5;
+  // They agreed once, for the app to keep.
+  bool agreed = 6;
+
+  enum Mark {
+    MARK_UNSPECIFIED = 0;
+    GOOD = 1;
+    // Only the local network.
+    LOCAL = 2;
+    OFF = 3;
+    TROUBLE = 4;
+  }
+}
+
+// WH: why this device does not sync.
+message WhyScreen {
+  // The one that stops the most first.
+  repeated Row reasons = 1;
+  // The last reason went: the app leaves the screen.
+  bool over = 2;
+
+  message Row {
+    Why why = 1;
+    // What helps; empty where a text says it all.
+    string button = 2;
+  }
+}
+
+// SV: the server of the group.
+message ServerScreen {
+  Endpoint server = 1;
+  // Only the main device changes it.
+  bool main = 2;
+  // The server that the group goes to once the person says yes (SV4).
+  Next next = 3;
+  // The group is there.
+  bool changed = 4;
+
+  message Next {
+    string address = 1;
+    // The project's own one.
+    bool project = 2;
+  }
+}

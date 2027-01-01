@@ -202,6 +202,22 @@ fn online_rule_a_short_drop_shows_nothing() {
     assert_eq!(app.count(), n, "a drop shorter than the delay showed: {:#?}", app.since(n));
 }
 
+/// What a device offers while it is online goes when it shows offline, and
+/// not before: a button does not blink with its connection.
+#[test]
+fn online_rule_the_actions_stay_and_go_with_it() {
+    let app = App::new("root", "ios");
+    let sends = |s: &api::AppState| device(s, &MAC).unwrap().actions.iter().any(|a| a == "send_files");
+    assert!(sends(&app.last()));
+    let n = app.count();
+    app.fake.set_online(&MAC, false);
+    app.until(|s| device(s, &MAC).is_some_and(|d| !d.online));
+    for s in app.since(n) {
+        assert_eq!(sends(&s), device(&s, &MAC).unwrap().online);
+    }
+    assert_eq!(allowed(&app.last(), &MAC, "send_files"), Some((false, "offline".into())));
+}
+
 #[test]
 fn dc9_take_admin_waits_for_the_answer_then_shows_no_admin() {
     let app = App::new("root", "ios");
@@ -412,6 +428,8 @@ fn can_names_why_not() {
     let s = app.last();
     assert_eq!(allowed(&s, &MAC, "remove"), Some((false, "rights".into())));
     assert_eq!(allowed(&s, &MAC, "paste"), Some((false, "off".into())));
+    assert_eq!(allowed(&s, &MAC, "send_files"), Some((true, String::new())));
+    assert_eq!(allowed(&s, &OFFICE, "send_files"), Some((false, "offline".into())));
     let group = &s.can.as_ref().unwrap().group;
     assert!(group.iter().any(|a| a.action == "add_device" && !a.allowed));
     let root = App::new("root", "ios");

@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: ecca94da4c7e -->
+<!-- source: c3839d337f94 -->
 # Acciones rápidas
 
 Para cualquiera que quiera bloquear, suspender, reiniciar, apagar o ejecutar un programa fijo en un ordenador desde un teléfono u otro ordenador del grupo.
@@ -95,7 +95,7 @@ sudo cbb action remove backup
 
   **Resultado:** `cbb` imprime si la acción se ejecutó o por qué la rechazó el destino.
 
-- **Desde el dispositivo principal o un teléfono administrador:**
+- **Desde un teléfono:**
   1. Abre **CBB** y toca en **Inicio** el ordenador de destino que esté en línea.
   2. En **Acciones rápidas**, toca la acción que quieras ejecutar.
   3. Confirma con tu cara, huella, código o (en Aurora OS) tu PIN de administrador. `reboot` y `shutdown` piden una segunda confirmación.
@@ -117,7 +117,7 @@ sudo cbb action remove backup
   sudo cbb action off -all           # every computer in the group
   ```
 
-- **A distancia desde el dispositivo principal o un teléfono administrador:** Abre la página del dispositivo en **Inicio** y toca **Desactivar todo**.
+- **A distancia desde un teléfono:** Abre la página del dispositivo en **Inicio** y toca **Desactivar todo**.
 
 **Resultado:** Todas las acciones rápidas de los ordenadores afectados se desactivan de inmediato. Solo el propio usuario de cada ordenador puede volver a activarlas localmente.
 

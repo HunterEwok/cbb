@@ -88,6 +88,10 @@ permanent vector.
   same. The exchange itself is tested in Rust between the four devices of the ready-made group
   (`core/tests/bus.rs`, `ffi/src/engine/phone/tests.rs`).
 
+- **The shared screens**: `cargo test -p cbb-screens` runs the examples in `screens/examples`, and looks for each secret
+  of theirs in every output but the one that hands it on. `ScreenLogicTests` of the Swift kit drives the same library
+  through its C functions.
+
 ## Service and system tests
 
 - **Go service tests (`internal/service`)**: Start the built `cbb` with `cbb-helper` beside it as the
@@ -413,11 +417,13 @@ Every app is verified across all eight project languages (`zh`, `en`, `es`, `ru`
   audit is never weakened for it. On iPhone and iPad, `ReadersUITests`
   also tests Home's legacy-group and member notice cards in English and Arabic using `-showcase
   -showcaseAlerts -showcaseNoDevices` (a group with no device tiles, since the audit counts text
-  running past the screen edge as clipped), confirming that **Hide** hides only dismissible notices. Text and iPhone button
+  running past the screen edge as clipped), confirming that only a dismissable notice has a close button and that it hides no other. Text and iPhone button
   contrast is verified directly on captured screenshots (at least 4.5:1 between darkest and lightest
   pixels) because Xcode's built-in audit reports false contrast failures on high-contrast elements.
   Every UI test launches the debug build with `-noEntry`: nobody is there to pass the entry by
   face, finger or passcode, so the app opens as on a phone with no passcode.
+  The unit tests run inside the app, started with `-noEntry -noIsland`: a Live Activity left by
+  them makes iOS start the app once more, without arguments, just as the first UI test starts it.
   CI exports all `.xcresult` screenshots (`ios-screens-iPhone`, `ios-screens-iPad`, `mac-windows`),
   embeds English, failed-audit, and lost-tap screenshots in failed job logs (`.github/pictures.py`),
   and records failed iPhone test activities (`.github/activities.py`).
@@ -425,6 +431,12 @@ Every app is verified across all eight project languages (`zh`, `en`, `es`, `ru`
   (`apps/ios/CBB/App/Showcase.swift`, local fixture only) to verify the sidebar, detail card beside
   tiles, arrow keys, Escape (sent via `XCUIKeyboardKey.simulatorEscape`, `U+241B`), Settings,
   Command-1, portrait layout, Arabic right-to-left card placement, and largest-text clipping.
+  On both, `-showcaseConnection` with `local`, `off` or `trouble` sets the state of the connection
+  mark, which a test reads in each state, light and dark.
+- **The shared screens (`ExamplesUITests`, iPhone and Mac)**: Launches a debug build with `-screenExamples` and the
+  path of a file in `screens/examples` ([The shared screens](screens.md#the-examples)), goes through its screens in
+  English and Russian, checks each button and takes a picture of each. On the iPhone and iPad it also goes
+  through the steps at the largest text in Spanish and, in the dark, in Hindi, and no text is cut.
 - **iPhone Home (`PhoneHomeUITests`, skipped on iPad)**: Launches the same `-showcase` group with
   the tiles in every language and opens a device's card in English, attaching each screen
   (`phone-home-<language>`, `phone-card-en`) for the App Store's iPhone screenshots. It also checks
@@ -433,7 +445,8 @@ Every app is verified across all eight project languages (`zh`, `en`, `es`, `ru`
   drawn as a symbol (`RoundSwitch`) names itself by an accessibility label, since the audit also
   counts a text it only holds for VoiceOver.
 - **Apple Watch (`-showcase`)**: The watch app's debug build launched with `-showcase` lists the
-  same made-up group without a paired iPhone, for the App Store's watch screenshots.
+  same made-up group without a paired iPhone, for the App Store's watch screenshots;
+  `-showcaseConnection` works as on the iPhone.
 - **Android store pictures (`StoreScreenshotsTest`, `TvStoreScreenshotsTest`,
   `TabletStoreScreenshotsTest`, only with `CBB_STORE_SCREENSHOTS` set)**: Draws
   Home, a device's details and Settings on a phone, a TV and a tablet with the same made-up group (`AppModel.showcase`, which

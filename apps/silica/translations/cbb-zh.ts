@@ -889,8 +889,8 @@
         <translation>此手机的安全芯片没有回应。请重试。</translation>
     </message>
     <message>
-        <source>This quick action is off on %1. Its user turns it on there with sudo cbb action enable.</source>
-        <translation>%1 上的这个快捷操作已关闭。由那台设备的用户用 sudo cbb action enable 打开。</translation>
+        <source>This quick action is off on %1. Its user turns it on there.</source>
+        <translation>%1 上的这个快捷操作已关闭。由那台设备的用户在那里打开。</translation>
     </message>
     <message>
         <source>This text is too long.</source>
@@ -1049,8 +1049,8 @@
         <translation>不是这个</translation>
     </message>
     <message>
-        <source>On a new phone, open CBB, tap Join with an invitation and scan the code. On a computer, run cbb pair -invite - and paste its text. It works once, until %1.</source>
-        <translation>在新手机上打开 CBB，点按“通过邀请加入”并扫描二维码。在电脑上运行 cbb pair -invite - 并粘贴其文本。只能使用一次，有效期至 %1。</translation>
+        <source>On the new device, open CBB, choose Join with an invitation and scan the code or paste its text. It works once, until %1.</source>
+        <translation>在新设备上打开 CBB，选择“通过邀请加入”，然后扫描二维码或粘贴其文本。只能使用一次，有效期至 %1。</translation>
     </message>
     <message>
         <source>Opening the invitation on the group's server…</source>

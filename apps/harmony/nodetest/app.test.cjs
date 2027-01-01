@@ -121,11 +121,19 @@ describe('the app on the fake engine', () => {
     assert.strictEqual(a.member.running, false);
     assert.strictEqual(a.isAdmin(), false);
     assert.strictEqual(a.isRoot(), false);
-    // Not an admin: an admin's change is refused at once.
+    // In no group there is nothing to change.
     assert.strictEqual(await a.manage('remove', MAC), false);
-    assert.match(a.error, /^error_not_admin/);
+    assert.match(a.error, /^why_not_in_group_t/);
     a.startInvite(60);
     assert.strictEqual(a.invite.state, 'idle');
+  });
+
+  it('mutes another device as a member, and changes nothing of the group', async () => {
+    const a = await started('member');
+    assert.strictEqual(a.isAdmin(), false);
+    assert.strictEqual(await a.manage('mute', MAC, '', 60), true, a.error);
+    assert.strictEqual(await a.manage('remove', MAC), false);
+    assert.match(a.error, /^error_not_admin/);
   });
 
   it('joins by its own code and digits', async () => {

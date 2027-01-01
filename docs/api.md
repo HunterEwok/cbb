@@ -124,13 +124,15 @@ YubiKey, the camera and the bug reports.
 ### Files on a phone
 
 An app that has a screen for received files says `media.receive` in `EngineConfig.host`. Without that the
-sender hears that this device takes no files (`command/no_files`), so none lie here unseen.
+sender hears that this device takes no files (`command/no_files`), so none lie here unseen. Each device tells
+the others whether it takes files: a screen offers to send some only where `Device.actions` has `send_files`.
 
 - **They wait sealed** in the folder `received` of the app's folder until the person has them, also over a new
   start and after the device left its group ([Files and long texts](bus-exchange.md#files-and-long-texts)). Of a lot
   that did not come whole nothing stays: the next start removes it.
 - **The app hears of a lot** by the event `clip_files_arrived`, and of all that wait by `clip.files`, which it
   asks at its start.
+- **How far files are** ([How far files are](bus-exchange.md#how-far-files-are)): `clip_files_moving` and `clip.files`.
 - **`clip.media`** with the ID of a lot saves its files, open, into a new folder of the app, which the app removes.
   `clip.files_took` removes the lot, once the person has the files or does not want them.
 - **How large** a lot may be is `max_copy` on the local network and `max_copy_away` over the internet, 100 MiB and
@@ -298,20 +300,21 @@ Field numbers of `Request.op` and `Response.result` are grouped by section:
 | 110–119 | processes: pairing, joining, invitations, a new group, a new main device | `process.proto` |
 | 120–129 | the computer's own functions: remote paste, keyboard, TV remotes | `computer.proto` |
 | 130–139 | the app's state: `state.watch`, `state.get`, `intent.cancel` | `state.proto` |
+| — | the shared logic of the screens, between an app and its engine; no request of the API ([The shared screens](screens.md)) | `screen.proto` |
 | 200–299 | host: what the app's platform code does for the engine; screens never call it | `host.proto` |
 
 ### Processes
 
-A process (pairing, joining, an invitation, creating a group, changing the main device) is
-opened with `process.open`, moves through `ProcessState` states sent as the event `process`,
-takes the person's answers with `process.answer`, and ends `done`, `failed` or `closed`. An
-engine without an event stream answers `process.next`. Before the person joins by a remote invitation,
-`process.read_invite` says whether its text is one; any device joins by an invitation. Changing the main
-device shows a preview of who stays; leaving devices out (`leave_out`) shows it again, and
-`confirm` accepts the list with the `version` it showed. The process then shows a new recovery key, and the change
-is written once that is `saved` or skipped ([Moving the group](bus-owner.md#moving-the-group)). An answer to
-a `confirm` state (a device that used an invitation) carries that state's `version` too; one for another version is
-refused with `process/stale`, so a late answer never admits the next device.
+A process (pairing, joining, an invitation, creating a group, changing the main device) is opened with `process.open`,
+moves through `ProcessState` states sent as the event `process`, takes the person's answers with `process.answer`, and
+ends `done`, `failed` or `closed`. An engine without an event stream answers `process.next`. Of a process that shows or
+asks for a recovery key (`create_group`, `change_root`) the event tells only the end: the app asks `process.next` after
+each answer. An event may overtake an answer: the higher `version` is the later state. Before the person joins by a remote
+invitation, `process.read_invite` says whether its text is one; any device joins by an invitation. Changing the main
+device shows a preview of who stays; leaving devices out (`leave_out`) shows it again, and `confirm` accepts the list with
+the `version` it showed. The process then shows a new recovery key, and the change is written once that is `saved` or
+skipped ([Moving the group](bus-owner.md#moving-the-group)). An answer to a `confirm` state carries that state's
+`version` too, and for another one is refused with `process/stale`: a late answer never admits the next device.
 
 [Joining](bus-joining.md) has two processes. On the new device `join` with `own_code` shows its QR code and eight
 digits (`show_code`), and with `qr` it takes the code of the main device. With `invite` and the consent to the internet it
@@ -369,7 +372,7 @@ the state differs from the last one sent:
 |---|---|
 | Revisions | `revision` grows by one with each change; changes closer than 100 ms make one revision. With nothing changing, no revision comes. |
 | Epoch | `epoch` is a new random number when the engine starts and when the main device changes (MV6, MV8): pending actions end, one notice `root_changed` names the new main device and the old one (NT1), and a client draws the whole state anew. |
-| Online | A device shows offline once every way to it has been gone for 5 seconds, online at once; `last_seen_ms` is 0 while it is online. |
+| Online | A device shows offline once every way to it has been gone for 5 seconds, online at once; `last_seen_ms` is 0 while it is online, and what it offers online (`Device.actions`) stays until then. |
 | Internet | A change of the connection shows once it lasts a second; turning it on or off shows at once. |
 
 ### Actions that wait

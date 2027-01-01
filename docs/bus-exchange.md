@@ -293,6 +293,24 @@ named by its SHA-256, and the receiver asks for it.
   [key of the records](bus.md#records-on-a-disk) is. When the hardware does not have that key any more, the lots go,
   the log says so, and the next ones come under a new key.
 
+### How far files are
+
+The app hears it by the event `clip_files_moving`: all files that are on their way, each with its ID, the other
+device, and how many bytes of how many are there. The event comes at once when files begin or end, and at most twice
+a second between that. `clip.files` has the same list for an app that began later. Files that are all there and saved
+are not in the list any more: the answer of `clip.send_media`, or `clip_files_arrived`, says how it went. Both
+devices count the same bytes, those that the receiver has (`engine/src/cpb/progress.rs`):
+
+- **The receiver** counts what it wrote. **The sender** counts what the receiver said with `took`, never more than
+  went and never less than before: a receiver that claims too much moves nothing. What came inside an answer, and the
+  last packet, count as they go, because nobody confirms them.
+- **The same content** in several files goes once and counts once.
+- **The last byte** is missing in the list until the receiver says with `done` that it saved all files.
+- **A break** changes nothing: the number waits where it was, and goes on from there.
+- **On a computer** the service tells of files that go to another device only to the programs of the user who sends
+  them, and of files that come to every program that sees `clip.files`. A paste of what was copied here is told to
+  nobody, because the service does not know whose it is.
+
 ## Releases
 
 One device that got a [signed release](protocol.md#16-signed-releases) from a server has it for the others, so the

@@ -465,7 +465,7 @@ static QString refusal(const QString &why, const QString &name)
     if (why == QLatin1String("copy_missing"))
         return tr("The images or files did not reach %1. Try again.").arg(d);
     if (why == QLatin1String("action_off"))
-        return tr("This quick action is off on %1. Its user turns it on there with sudo cbb action enable.").arg(d);
+        return tr("This quick action is off on %1. Its user turns it on there.").arg(d);
     if (why == QLatin1String("action_missing"))
         return tr("%1 has no such quick action.").arg(d);
     if (why == QLatin1String("action_not_for_you"))
@@ -490,7 +490,16 @@ static QString refusal(const QString &why, const QString &name)
 void App::runAdmin(const QString &action, const QString &device, std::function<void(cbb_api_v1_Request &, Api::Arena &)> build,
                    std::function<void(const Api::Response &)> done)
 {
-    if (!m_node.admin() || !m_node.running()) {
+    if (!m_node.running()) {
+        show(Errors::shown({QCoreApplication::translate("Errors", "This device is in no group."), QStringLiteral("manage: no group")}));
+        emit managed(action, device, false);
+        return;
+    }
+    // A command to another device, which any device may send; the rest
+    // changes the group.
+    static const QStringList commands = {QStringLiteral("mute"), QStringLiteral("unmute"), QStringLiteral("sync_off"), QStringLiteral("sync_on"),
+                                         QStringLiteral("paste")};
+    if (!m_node.admin() && !commands.contains(action)) {
         show(Errors::shown({QCoreApplication::translate("Errors", "Only the main device or an admin can do this."),
                             QStringLiteral("manage: not an admin or no group")}));
         emit managed(action, device, false);

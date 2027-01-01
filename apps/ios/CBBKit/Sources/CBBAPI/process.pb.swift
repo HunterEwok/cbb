@@ -1136,9 +1136,12 @@ public nonisolated struct Cbb_Api_V1_ProcessState: Sendable {
       /// "stays" or "out".
       public var outcome: String = String()
 
-      /// The main device in this copy of the group. Screens begin with it
-      /// left out (leave_out), since most often it is the lost one.
+      /// The main device in this copy of the group. It stays unless the person
+      /// takes it out, so a screen names it: often it is the lost one.
       public var main: Bool = false
+
+      /// This device, which stays.
+      public var me: Bool = false
 
       public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -3022,7 +3025,7 @@ nonisolated extension Cbb_Api_V1_ProcessState.Preview: SwiftProtobuf.Message, Sw
 
 nonisolated extension Cbb_Api_V1_ProcessState.Preview.Row: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = Cbb_Api_V1_ProcessState.Preview.protoMessageName + ".Row"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}device\0\u{1}os\0\u{1}outcome\0\u{1}main\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}device\0\u{1}os\0\u{1}outcome\0\u{1}main\0\u{1}me\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -3034,6 +3037,7 @@ nonisolated extension Cbb_Api_V1_ProcessState.Preview.Row: SwiftProtobuf.Message
       case 2: try { try decoder.decodeSingularStringField(value: &self.os) }()
       case 3: try { try decoder.decodeSingularStringField(value: &self.outcome) }()
       case 4: try { try decoder.decodeSingularBoolField(value: &self.main) }()
+      case 5: try { try decoder.decodeSingularBoolField(value: &self.me) }()
       default: break
       }
     }
@@ -3056,6 +3060,9 @@ nonisolated extension Cbb_Api_V1_ProcessState.Preview.Row: SwiftProtobuf.Message
     if self.main != false {
       try visitor.visitSingularBoolField(value: self.main, fieldNumber: 4)
     }
+    if self.me != false {
+      try visitor.visitSingularBoolField(value: self.me, fieldNumber: 5)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -3064,6 +3071,7 @@ nonisolated extension Cbb_Api_V1_ProcessState.Preview.Row: SwiftProtobuf.Message
     if lhs.os != rhs.os {return false}
     if lhs.outcome != rhs.outcome {return false}
     if lhs.main != rhs.main {return false}
+    if lhs.me != rhs.me {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

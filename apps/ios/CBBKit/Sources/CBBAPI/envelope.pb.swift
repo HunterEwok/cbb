@@ -1552,6 +1552,16 @@ public nonisolated struct Cbb_Api_V1_Event: Sendable {
     set {event = .clipFilesArrived(newValue)}
   }
 
+  /// Files are on their way, go on or ended: at once at the beginning and the
+  /// end, and at most twice a second between them.
+  public var clipFilesMoving: Cbb_Api_V1_ClipFilesMoving {
+    get {
+      if case .clipFilesMoving(let v)? = event {return v}
+      return Cbb_Api_V1_ClipFilesMoving()
+    }
+    set {event = .clipFilesMoving(newValue)}
+  }
+
   public var groupChanged: Cbb_Api_V1_GroupSnapshotResult {
     get {
       if case .groupChanged(let v)? = event {return v}
@@ -1639,6 +1649,9 @@ public nonisolated struct Cbb_Api_V1_Event: Sendable {
     case clipStanding(Cbb_Api_V1_Standing)
     /// Files of another device are here whole.
     case clipFilesArrived(Cbb_Api_V1_Files)
+    /// Files are on their way, go on or ended: at once at the beginning and the
+    /// end, and at most twice a second between them.
+    case clipFilesMoving(Cbb_Api_V1_ClipFilesMoving)
     case groupChanged(Cbb_Api_V1_GroupSnapshotResult)
     case groupNotice(Cbb_Api_V1_Notice)
     case groupRootChanged(Cbb_Api_V1_Event.RootChanged)
@@ -4565,7 +4578,7 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
 
 nonisolated extension Cbb_Api_V1_Event: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Event"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}engine_log\0\u{3}engine_bug\0\u{4}\u{12}clip_arrived\0\u{3}clip_standing\0\u{4}\u{2}clip_files_arrived\0\u{4}%group_changed\0\u{3}group_notice\0\u{3}group_root_changed\0\u{3}group_halted\0\u{3}group_join_request\0\u{2}.process\0\u{4}\u{14}state_changed\0\u{b}clip_secret_undelivered\0\u{c}\u{16}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}engine_log\0\u{3}engine_bug\0\u{4}\u{12}clip_arrived\0\u{3}clip_standing\0\u{4}\u{2}clip_files_arrived\0\u{3}clip_files_moving\0\u{4}$group_changed\0\u{3}group_notice\0\u{3}group_root_changed\0\u{3}group_halted\0\u{3}group_join_request\0\u{2}.process\0\u{4}\u{14}state_changed\0\u{b}clip_secret_undelivered\0\u{c}\u{16}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -4631,6 +4644,19 @@ nonisolated extension Cbb_Api_V1_Event: SwiftProtobuf.Message, SwiftProtobuf._Me
         if let v = v {
           if hadOneofValue {try decoder.handleConflictingOneOf()}
           self.event = .clipFilesArrived(v)
+        }
+      }()
+      case 24: try {
+        var v: Cbb_Api_V1_ClipFilesMoving?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .clipFilesMoving(let m) = current {v = m; self.event = nil}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .clipFilesMoving(v)
         }
       }()
       case 60: try {
@@ -4754,6 +4780,10 @@ nonisolated extension Cbb_Api_V1_Event: SwiftProtobuf.Message, SwiftProtobuf._Me
     case .clipFilesArrived?: try {
       guard case .clipFilesArrived(let v)? = self.event else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 23)
+    }()
+    case .clipFilesMoving?: try {
+      guard case .clipFilesMoving(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 24)
     }()
     case .groupChanged?: try {
       guard case .groupChanged(let v)? = self.event else { preconditionFailure() }

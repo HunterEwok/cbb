@@ -3,6 +3,7 @@
 import AppKit
 import CBBAPI
 import CBBModel
+import CBBScreens
 import os
 import SwiftUI
 import UserNotifications
@@ -17,9 +18,6 @@ private let log = MacModel.log
 final class MacModel: ObservableObject {
     @Published private(set) var status: Status?
     @Published private(set) var devices: [Device] = []
-    /// Whether a device's card waits: an action waits for it, as the app's
-    /// state says.
-    func isWaiting(_ d: Device) -> Bool { waiting.contains(d.id) }
     /// The devices and collections, this Mac among them, in the user's
     /// order as the service keeps it (docs/apps.md, "What the member
     /// shows"), and whether the user changed it.
@@ -29,38 +27,23 @@ final class MacModel: ObservableObject {
     @Published private(set) var problem: String?
     /// The outcome of the last action, for a line under it.
     @Published var message: String?
-    /// The devices an action waits for, as the app's state says: their card
-    /// says "Waiting for … to confirm" and sends nothing again meanwhile
-    /// (docs/apps.md, "Waiting for a device"); the service refuses a second
-    /// action too.
-    @Published private(set) var waiting: Set<String> = []
-    /// The action that waits for each device, by hex ID: its intent, and
-    /// whether it may be cancelled or its cancel runs (DC15, DC20).
-    struct Waiting: Equatable {
-        let id: String
-        let canCancel: Bool
-        let cancelling: Bool
-    }
-    @Published private(set) var waitingFor: [String: Waiting] = [:]
     @Published private(set) var busy = false
-    /// How far a device that joins is, on the sheets that add one and join a
-    /// group, and the line that says what went wrong.
-    @Published private(set) var joining = Joining()
-    @Published private(set) var joiningWhy: String?
-    /// What follows it, while one of the sheets shows.
-    private(set) var joiningRun: JoiningRun?
-    /// The Join a group sheet, and the code it begins with: a link the
-    /// system opened in the app.
-    @Published var joiningShown = false
-    var joiningCode = ""
-    /// The window asks before Internet turns on; the menu bar's item sets it
-    /// and opens the window.
-    @Published var askingAway = false
-    /// The question whether this Mac may keep a new group's keys in a file.
-    @Published var askingKeysInFile = false
-    /// The person said yes to Internet once on this Mac (HM8): later it
-    /// turns on without the question.
-    @AppStorage("InternetConsented") var internetConsented = false
+    /// The screen of a device that joins that is open, a sheet on the window
+    /// (docs/scenario.md, AD, IN, JN and JI).
+    @Published var joins: Joins? {
+        didSet { if joins?.screen == Screens.AD.name || joins?.screen == Screens.IN.name { highlightAdd = false } }
+    }
+    /// The one that a link opens; out of a group its notice shows first.
+    @Published var linked: Joins?
+    /// The server's screen, a sheet on the window, as a link opens it.
+    @Published var server: ServerOpens?
+
+    /// What SV opens with.
+    struct ServerOpens: Identifiable {
+        let id = UUID()
+        var link = ""
+    }
+
     /// Settings, a sheet on the window, which the menu bar item opens too.
     @Published var settingsShown = false
     /// The group was just made here: "+" is highlighted until its first
@@ -71,37 +54,26 @@ final class MacModel: ObservableObject {
     @Published var windowAsked = false
 
     nonisolated static let log = Logger(subsystem: "tools.cbb.mac", category: "app")
-    /// The Add a device sheet, which File, Add a Device (Command-N) opens
-    /// too.
-    @Published var addingShown = false {
-        didSet { if addingShown { highlightAdd = false } }
-    }
     /// Edit, Find (Command-F) asks the window to put the cursor in its
     /// search; the window sets it back.
     @Published var findAsked = false
     /// The bug report the window asks about (BugSheet), in release mode.
     @Published private(set) var bug: BugOffer?
     private var askingBug = false
-    /// Whether a remote invitation is open (InviteSheet), and its state.
-    @Published private(set) var inviting = false
-    @Published private(set) var invitation: Invitation?
-    /// Whether a join by invitation is under way (JoinInviteSheet), and
-    /// this Mac's key fingerprint once the service shows it.
-    @Published private(set) var joiningByInvite = false
-    @Published private(set) var joinFingerprint: String?
-    /// The recovery sheet of a group made here (NewGroupSheet), until the
-    /// user kept it.
+    /// The screen CR is open: the window shows CreateSheet.
+    @Published private(set) var creates = false
+    /// The recovery key of the group being made, shown once until the user
+    /// says it is kept.
     @Published private(set) var newSheet: NewSheet?
     /// Whether macOS lets the app press keys for remote paste.
     @Published private(set) var pasteAllowed = Injector.allowed
 
-    /// The processes open now, by what they are: closing a sheet closes its
-    /// process.
-    private var processes: [Flow: String] = [:]
-    private enum Flow { case invite, join, newGroup }
-
     private let defaults: UserDefaults
     private let engine = ServiceEngine()
+    /// The shared logic of the screens (docs/screens.md), which talks to the
+    /// service through this app, and its screens.
+    private let logic: ScreenLogic
+    let screens: ScreenStore
     private let pasteTarget = PasteTarget()
     private var started = false
     /// What engine.hello said last; the state's revisions come without it.
@@ -111,6 +83,22 @@ final class MacModel: ObservableObject {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        let engine = engine
+        logic = ScreenLogic(log: { Self.log.error("\($0, privacy: .public)") }, send: { op in
+            // The service opens no file that a program names.
+            if case let .clipSendMedia(files) = op { return try await FileSender().send(files) }
+            do { return try await engine.call(op) } catch is ServiceEngine.Cancelled {
+                throw ApiFailure(code: "owner/declined", kind: .refused, message: "You did not confirm it, so nothing changed.")
+            }
+        })
+        screens = ScreenStore(logic)
+        screens.changed = { [weak self] screen in
+            if screen.joining.step == .done { Task { await self?.joiningDone(screen) } }
+            if screen.name == Screens.CR.name { self?.changedCreate(screen) }
+            if screen.name == Screens.LV.name { self?.changedLeave(screen) }
+            self?.screens.keep(screen, defaults)
+        }
+        screens.broke = { [weak self] in self?.screensBroke($0) }
     }
 
     var inGroup: Bool { status?.group.isEmpty == false }
@@ -118,7 +106,6 @@ final class MacModel: ObservableObject {
     var others: [Device] { devices.filter { !$0.isSelf } }
     var isAdmin: Bool { this?.admin == true || this?.root == true }
     var isRoot: Bool { this?.root == true }
-    var awayOn: Bool { status?.away != nil }
 
     /// The menu bar's image, a template from the asset catalog (drawn by
     /// tools/icon): the plain glyph without a group or with a problem, the
@@ -139,11 +126,27 @@ final class MacModel: ObservableObject {
         // Each revision of the app's state comes as the service sends it;
         // nothing asks on a timer. A stream that begins again reads the
         // whole state, which may have changed meanwhile.
+        // The main queue keeps their order, which tasks do not.
+        let here = { (work: @escaping @MainActor () -> Void) in DispatchQueue.main.async { MainActor.assumeIsolated(work) } }
         engine.events(connected: { [weak self] in
-            Task { @MainActor in await self?.refresh() }
+            here {
+                Task {
+                    // The screens go on with the state of now.
+                    await self?.refresh()
+                    self?.logic.engineBack()
+                    await self?.openFiles()
+                }
+            }
+        }, lost: { [weak self] in
+            here { self?.logic.engineGone() }
         }, take: { [weak self] e in
-            guard case let .stateChanged(s)? = e.event else { return }
-            Task { @MainActor in self?.take(s) }
+            here {
+                switch e.event {
+                case let .stateChanged(s)?: self?.take(s)
+                case .process?, .clipFilesArrived?, .clipFilesMoving?: self?.logic.event(e)
+                default: break
+                }
+            }
         })
         // Back from System Settings: show the leave to press keys at once.
         NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
@@ -172,6 +175,9 @@ final class MacModel: ObservableObject {
         if let at = shown, at.epoch == s.epoch, at.revision >= s.revision { return }
         guard let hello else { return }
         shown = (s.epoch, s.revision)
+        var event = ApiEvent()
+        event.stateChanged = s
+        logic.event(event)
         var st = s.engine
         st.why = s.why
         st.standing = s.standing
@@ -180,10 +186,7 @@ final class MacModel: ObservableObject {
         let notices = inGroup ? s.notices : []
         show(status: Status(hello: hello, status: st, group: inGroup ? s.group : .init(), away: inGroup ? s.internet : .init(), notices: notices),
              devices: list, view: inGroup ? s.view : .init())
-        waiting = Set(s.pending.map(\.device.hex))
-        waitingFor = Dictionary(s.pending.map {
-            ($0.device.hex, Waiting(id: $0.id, canCancel: $0.canCancel, cancelling: $0.stage == .cancelling))
-        }, uniquingKeysWith: { a, _ in a })
+        Task { await screens.stay(inGroup: inGroup, defaults) }
         Refusals.notify(notices, names: Dictionary(list.map { ($0.id.hex, $0.displayName.isEmpty ? $0.name : $0.displayName) }, uniquingKeysWith: { a, _ in a }))
         if st.bug, bug == nil, !askingBug { Task { await askBug() } }
     }
@@ -259,7 +262,7 @@ final class MacModel: ObservableObject {
     /// What a failed action's message may depend on: why it does not sync,
     /// and sync over the internet here.
     private var situation: String {
-        "\(status?.why.map(\.code) ?? [])|\(status?.away?.connected as Bool?)"
+        "\(status?.why.map(\.code) ?? [])|\(status?.away as Bool?)"
     }
 
     /// Shows the member's tiles, and the devices in them: each as the list
@@ -353,55 +356,68 @@ final class MacModel: ObservableObject {
         var id: String { qr }
     }
 
-    /// Begins a new group with this Mac as its main device: the window shows
-    /// the recovery sheet (NewGroupSheet) until sheetKept made the group. A
-    /// Mac without hardware for the group's keys keeps them in a file, only
-    /// with the person's yes (askingKeysInFile), which is `keysInFile` here.
-    func createGroup(keysInFile: Bool = false) async {
-        await act { [self] in
-            var c = Cbb_Api_V1_ProcessOpen()
-            var group = Cbb_Api_V1_ProcessOpen.CreateGroup()
-            group.keysInFile = keysInFile
-            c.kind = .createGroup(group)
-            let opened: Cbb_Api_V1_ProcessOpenResult
-            do {
-                opened = try await engine.ask(.processOpen(c), "process.open") { if case let .processOpen(o) = $0 { o } else { nil } }
-            } catch let f as ApiFailure where f.code == "group/keys_in_file" && !keysInFile {
-                askingKeysInFile = true
-                return ""
-            }
-            processes[.newGroup] = opened.process
-            if case let .showRecovery(r)? = opened.state.state {
-                newSheet = NewSheet(lines: r.text, qr: r.qr)
-            }
-            return ""
+    // MARK: Making a group (docs/scenario.md, CR)
+
+    /// Opens CR: the window shows CreateSheet until the group is made, or none
+    /// is.
+    func createGroup() {
+        guard !creates, !busy else { return }
+        (creates, message) = (true, nil)
+        Task { await screens.open(Screens.CR.name) }
+    }
+
+    /// The key goes to a YubiKey: its sheet stays to be printed too.
+    private var seals = false
+
+    private func changedCreate(_ screen: SharedScreen) {
+        if screen.create.hasKey { newSheet = NewSheet(lines: screen.create.key.text, qr: screen.create.key.qr) }
+        switch screen.create.step {
+        case .done: if !seals { created() }
+        case .over: createEnded(problem(of: screen))
+        default: break
         }
     }
+
+    private func created() {
+        highlightAdd = true
+        createEnded(String(localized: "The group is made: this device is its main device. Add a device with the + button."))
+    }
+
+    /// The screen goes, and with it the recovery key; `text` says how it ended.
+    private func createEnded(_ text: String?) {
+        (creates, newSheet, message) = (false, nil, text)
+        Task {
+            await screens.close(Screens.CR.name)
+            await refresh()
+        }
+    }
+
+    /// The user left CR before there was a recovery key.
+    func createLeft() { createEnded(nil) }
 
     /// The user kept the recovery sheet, or with kept false goes on without
     /// one, and the group is made. The sheet stays after an error, since
     /// there is no group yet and the answer can be given again.
     func sheetKept(_ kept: Bool) async {
-        guard !busy, let p = processes[.newGroup] else { return }
-        await act { [self] in
-            do {
-                try await answer(p, kept ? .saved(true) : .skip(true))
-            } catch let f as ApiFailure where f.code == "process/unknown" {
-                // The service started again meanwhile: the key on the sheet
-                // is no group's.
-                endNewGroup()
-                throw f
-            }
-            endNewGroup()
-            await close(p)
-            highlightAdd = true
-            return String(localized: "The group is made: this device is its main device. Add a device with the + button.")
-        }
+        guard !busy else { return }
+        if screens.screens[Screens.CR.name]?.create.step == .done { return created() }
+        (busy, message) = (true, nil)
+        defer { busy = false }
+        await screens.press(kept ? Screens.CR.keySaved : Screens.CR.keySkip, on: Screens.CR.name)
     }
 
-    private func endNewGroup() {
-        processes[.newGroup] = nil
-        newSheet = nil
+    /// Writes the recovery key of the group being made to a YubiKey, which
+    /// makes the group; true once it did.
+    func sealNewKey(pin: String) async -> Bool {
+        guard !busy else { return false }
+        (busy, seals, message) = (true, true, nil)
+        defer { (busy, seals) = (false, false) }
+        var card = Cbb_Api_V1_ProcessAnswer.Card()
+        card.pin = pin
+        await screens.press(Screens.CR.keyCard, on: Screens.CR.name, with: .card(card))
+        guard screens.screens[Screens.CR.name]?.create.step == .done else { return false }
+        message = String(localized: "The recovery key is on the YubiKey. The YubiKey and the sheet hold the same key: keep both, in different places.")
+        return true
     }
 
     /// Installs the newest signed release the group passed around, as cbb
@@ -417,70 +433,88 @@ final class MacModel: ObservableObject {
         if updated { AppUpdate.openAnew(quietly: false) }
     }
 
-    /// Moves the group to this Mac with its recovery key, typed from the
-    /// sheet or its QR code's text; this Mac is the group's main device at
-    /// once. The devices in leave (their IDs) leave the group in the same
-    /// act; with card, secret is the PIN of the YubiKey that holds the key.
-    func recover(_ secret: String, leave: [String] = [], card: Bool = false) async {
-        let secret = secret.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !secret.isEmpty else { return }
-        await act { [self] in
-            var o = Cbb_Api_V1_ProcessOpen()
-            o.kind = .changeRoot(.init())
-            let opened = try await engine.ask(.processOpen(o), "process.open") { if case let .processOpen(r) = $0 { r } else { nil } }
-            let p = opened.process
-            do {
-                var out = Cbb_Api_V1_ProcessAnswer.LeaveOut()
-                out.devices = leave.compactMap { Data(hex: $0) }
-                try await answer(p, .leaveOut(out))
-                if card {
-                    var c = Cbb_Api_V1_ProcessAnswer.Card()
-                    c.pin = secret
-                    try await answer(p, .card(c))
-                } else {
-                    var s = Cbb_Api_V1_ProcessAnswer.Sheet()
-                    s.sheet = .text(secret)
-                    try await answer(p, .sheet(s))
-                }
-                _ = try await follow(p, version: opened.state.version) { _ in }
-            } catch {
-                await close(p)
-                throw error
-            }
-            return String(localized: "This device is the group's main device now.")
+    // MARK: Moving the group here (docs/scenario.md, MV)
+
+    /// Why the last step of a screen of the shared logic did not work. The
+    /// cause is in the log already.
+    func problem(of screen: SharedScreen) -> String? {
+        screen.hasProblem ? Self.told(screen.failure, screen.deviceText(.main)) : nil
+    }
+
+    // MARK: Files for another device (docs/scenario.md, FL)
+
+    /// FL is open for as long as the app runs.
+    private func openFiles() async {
+        if screens.screens[Screens.FL.name] == nil { await screens.open(Screens.FL.name) }
+    }
+
+    /// Sends the files and folders at urls to a device (FL10).
+    func send(_ urls: [URL], to id: String) async {
+        message = nil
+        do {
+            var files = Cbb_Api_V1_ScreenFiles()
+            files.parts = try await Task.detached(priority: .userInitiated) { try FileTree(urls).parts }.value
+            files.device = Data(hex: id) ?? Data()
+            await screens.press(Screens.FL.send, on: Screens.FL.name, with: .files(files))
+        } catch {
+            message = Self.describe(error)
         }
     }
 
-    /// Restores the group with its recovery key on this Mac in no group:
-    /// the service finds a device of the group on the local network
-    /// and takes the group from it; this Mac becomes its main device and
-    /// every device stays. The key is the sheet's text, or the YubiKey's
-    /// PIN when card.
-    func restore(_ secret: String, card: Bool = false) async {
-        let secret = secret.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !secret.isEmpty, !inGroup else { return }
-        await act { [self] in
-            var o = Cbb_Api_V1_ProcessOpen()
-            o.kind = .changeRoot(.init())
-            let opened = try await engine.ask(.processOpen(o), "process.open") { if case let .processOpen(r) = $0 { r } else { nil } }
-            let p = opened.process
-            do {
-                if card {
-                    var c = Cbb_Api_V1_ProcessAnswer.Card()
-                    c.pin = secret
-                    try await answer(p, .card(c))
-                } else {
-                    var s = Cbb_Api_V1_ProcessAnswer.Sheet()
-                    s.sheet = .text(secret)
-                    try await answer(p, .sheet(s))
-                }
-                _ = try await follow(p, version: opened.state.version) { _ in }
-            } catch {
-                await close(p)
-                throw error
-            }
-            return String(localized: "The group is restored: this device is its main device, and every device stays.")
+    /// Why files did not go to this device.
+    func problem(of error: Cbb_Api_V1_Error, on device: String) -> String {
+        guard error.code.hasPrefix("command/") else { return Self.told(ApiFailure(error)) }
+        return Self.told(ApiFailure(error), commandText(String(error.code.dropFirst("command/".count)), on: device, .main))
+    }
+
+    /// The service's settings, after it took the change.
+    func settings(_ change: Cbb_Api_V1_SettingsSet?) async throws -> Cbb_Api_V1_Settings {
+        try await engine.ask(change.map { .settingsSet($0) } ?? .settingsGet(.init()), "settings") { if case let .settings(s) = $0 { s } else { nil } }
+    }
+
+    /// The same for an error of the shared logic, which logs it itself.
+    private static func told(_ why: ApiFailure, _ given: String? = nil) -> String {
+        let (text, detail) = summary(why)
+        return showsErrorDetails ? (given ?? text) + "\n\n" + detail : given ?? text
+    }
+
+    /// A defect of the shared logic closed its screens: what shows them goes,
+    /// and the person reads why.
+    private func screensBroke(_ why: ApiFailure) {
+        (joins, covering) = (nil, nil)
+        if creates { createEnded(nil) }
+        message = Self.told(why)
+        Task {
+            await openFiles()
+            await screens.stay(inGroup: inGroup, defaults)
         }
+    }
+
+    /// Presses a button under the new recovery key.
+    func pressMove(_ button: String, with: Cbb_Api_V1_ScreenPress.OneOf_With? = nil) async {
+        guard !busy else { return }
+        (busy, message) = (true, nil)
+        defer { busy = false }
+        await screens.press(button, on: Screens.MV.name, with: with)
+    }
+
+    /// Writes the new recovery key to a YubiKey, which moves the group; true
+    /// once it did.
+    func sealMovedKey(pin: String) async -> Bool {
+        var card = Cbb_Api_V1_ProcessAnswer.Card()
+        card.pin = pin
+        await pressMove(Screens.MV.newKeyCard, with: .card(card))
+        guard screens.screens[Screens.MV.name]?.move.step == .done else { return false }
+        message = String(localized: "The recovery key is on the YubiKey. The YubiKey and the sheet hold the same key: keep both, in different places.")
+        return true
+    }
+
+    /// The group is on this Mac, and the user is done with the new key.
+    func moveEnded(restored: Bool) async {
+        await refresh()
+        message = restored
+            ? String(localized: "The group is restored: this device is its main device. Check the list of devices. Keep the recovery key you used until another phone or computer of the group has the new copy, then destroy it.")
+            : String(localized: "This device is the group's main device now. Check the list of devices. Keep the recovery key you used until another phone or computer of the group has the new copy, then destroy it.")
     }
 
     /// Sets how long a copy and a secret live in the group, in
@@ -500,50 +534,12 @@ final class MacModel: ObservableObject {
         await change(.groupKeyLevel(k), done: String(localized: "Saved. Every device of the group follows it."))
     }
 
-    /// Renames a device in its record, as the root or an admin.
-    func rename(_ id: String, to name: String) async {
-        guard !waiting.contains(id) else { return }
-        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !name.isEmpty, let device = Data(hex: id) else { return }
-        var r = Cbb_Api_V1_DevicesDisplayName()
-        (r.device, r.name) = (device, name)
-        await change(.devicesDisplayName(r), done: String(localized: "Renamed."))
+    /// Lets the devices that admins bring in without the question here, or not.
+    func setAdminsAlone(_ on: Bool) async {
+        var a = Cbb_Api_V1_AdminsAlone()
+        a.on = on
+        await change(.adminsAlone(a), done: String(localized: "Saved. Every device of the group follows it."))
     }
-
-    func remove(_ id: String) async {
-        guard let device = Data(hex: id) else { return }
-        var r = Cbb_Api_V1_MembersRemove()
-        r.device = device
-        await change(.membersRemove(r), done: String(localized: "Removed from the group."))
-    }
-
-    /// Makes a device an admin, on the main device.
-    func makeAdmin(_ id: String) async {
-        guard !waiting.contains(id) else { return }
-        guard let device = Data(hex: id) else { return }
-        var a = Cbb_Api_V1_AdminsMake()
-        a.device = device
-        await change(.adminsMake(a), done: String(localized: "It is an admin now."))
-    }
-
-    /// On the main device: takes an admin's rights back; the device stays
-    /// in the group as a member (cbb admin -revoke).
-    func takeAdmin(_ id: String) async {
-        guard !waiting.contains(id) else { return }
-        guard let device = Data(hex: id) else { return }
-        var a = Cbb_Api_V1_AdminsTake()
-        a.device = device
-        await change(.adminsTake(a), done: String(localized: "It is no admin any more: it stays in the group."))
-    }
-
-    /// The other devices for which the group ends when this Mac closes it, as
-    /// the service named them when it refused to leave; empty otherwise.
-    /// LeaveDialog asks about them.
-    @Published var closesFor: [String] = []
-
-    /// The key that closes the group is gone from this Mac for good:
-    /// LeaveDialog asks whether to leave the group to the others.
-    @Published var keysGone = false
 
     /// The group is closed and this Mac still in it, so that the devices that
     /// were off learn it.
@@ -558,216 +554,111 @@ final class MacModel: ObservableObject {
     /// screen; nil otherwise.
     @Published private(set) var covering: String?
 
-    /// Takes this Mac out of its group: its keys and the group's
-    /// files go, its settings stay, and it may join again. The main device
-    /// of a group with other devices closes the group instead, after the
-    /// person saw them (closesFor), and stays in it. Where the key for that
-    /// is gone, keysGone asks once more.
-    func leave(_ how: Leaving = .leave) async {
-        closesFor = []
-        keysGone = false
-        covering = how == .close ? String(localized: "Closing the group…") : String(localized: "Leaving the group…")
-        defer { covering = nil }
-        var left = false
-        // Out of the group, Settings close and the window shows Start. With
-        // the group closed they close too: the window says it.
-        defer { if left { settingsShown = false } }
-        left = await act { [self] in
-            do {
-                let r = try await engine.call(.groupLeave(how.request))
-                if case let .groupLeave(done)? = r, done.closed {
-                    return String(localized: "The group is closed. Keep this device on until the others have all been on, then leave the group.")
-                }
-                return String(localized: "Left the group. This device can join a group again.")
-            } catch let f as ApiFailure where f.code == "group/root_leaves" && how != .close {
-                closesFor = f.error.details.split(separator: "\n").map(String.init)
-                throw ServiceEngine.Cancelled()
-            } catch where how.keysGone(error) {
-                keysGone = true
-                throw ServiceEngine.Cancelled()
-            }
+    /// Presses the button of a question of LV (docs/scenario.md); returns once
+    /// the service answered. Out of the group the window shows Start. The main
+    /// device that closed the group stays in it.
+    func leave(_ button: String) async {
+        guard !busy else { return }
+        busy = true
+        defer { busy = false }
+        await screens.press(button, on: Screens.LV.name)
+        await leaving?.value
+    }
+
+    /// What follows once the service did it.
+    private var leaving: Task<Void, Never>?
+
+    private func changedLeave(_ screen: SharedScreen) {
+        let text: String
+        switch screen.leave.step {
+        case .left: text = String(localized: "Left the group. This device can join a group again.")
+        case .closed: text = String(localized: "The group is closed. Keep this device on until the others have all been on, then leave the group.")
+        default:
+            if let text = LeaveQuestion.covering(screen, .main) { covering = text } else if !screen.hasWait { covering = nil }
+            return
         }
-    }
-
-    /// Takes the networks this Mac is on now as ones where the group is.
-    /// True once it did.
-    @discardableResult
-    func homeNetwork() async -> Bool {
-        await change(.networkHome(.init()), done: String(localized: "This network is trusted now."))
-    }
-
-    /// Turns sync on or off: this Mac's with id nil, or on an admin another
-    /// device's, which the service sends it as a signed command.
-    func setSync(_ on: Bool, on id: String? = nil) async {
-        guard let id, let device = Data(hex: id) else { return await turnSync(on) }
-        var c = Cbb_Api_V1_CommandSend()
-        c.device = device
-        c.command = on ? .syncOn(.init()) : .syncOff(.init())
-        await send(c, done: String(localized: "Sync is set."))
-    }
-
-    /// Turns sync over the internet on or off; on comes after the user's yes
-    /// to the warning the app showed.
-    func setAway(_ on: Bool) async {
-        var a = Cbb_Api_V1_AwaySet()
-        (a.on, a.consent) = (on, on)
-        await change(.awaySet(a), done: on ? String(localized: "Sync over the internet is on.") : String(localized: "Sync over the internet is off."))
+        leaving = Task {
+            await refresh()
+            // Out of the group, Settings close and the window shows Start. With
+            // the group closed they close too: the window says it.
+            (message, settingsShown, covering) = (text, false, nil)
+            await screens.close(screen.name)
+        }
     }
 
     /// Whether sync is off on this Mac now, and until when, nil for until
     /// it is turned on again.
     var syncOff: Bool { status?.syncOff == true }
     var syncOffUntil: Date? { Self.date(ms: status?.syncUntilMS) }
-    /// How this Mac's exchange stands, in one symbol.
-    var connection: Connection { Connection(syncOff: syncOff, reasons: status?.why ?? [], internet: awayOn) }
-    /// Whether an admin muted this Mac, and until when.
-    var muted: Bool { status?.muted == true }
-    var mutedUntil: Date? { Self.date(ms: status?.mutedUntilMS) }
-
     /// Whether a device's tile shows it muted, as the app's state shows it
     /// at once; for this Mac, its sync turned off.
     func shownMuted(_ d: Device) -> Bool { d.isSelf ? syncOff : d.muted }
 
-    /// Whether this Mac may mute the device from its tile: another device,
-    /// as an admin; its own tile has no corner (HM12 is gone).
-    func mayMute(_ d: Device) -> Bool { !d.isSelf && isAdmin }
-
-    /// Cancels the action that waits for d (DC20): the waiting ends at
-    /// once, the card says Cancelling… and the engine sends the reverse
-    /// once the device's outcome is known.
-    func cancelWaiting(_ d: Device) async {
-        guard let w = waitingFor[d.id], w.canCancel, !w.cancelling else { return }
-        var c = Cbb_Api_V1_IntentCancel()
-        c.id = w.id
-        do { try await engine.call(.intentCancel(c)) } catch { message = Self.describe(error) }
-    }
+    /// Whether the device's tile has the mute button: another device that
+    /// the service lets this Mac mute or unmute now. Its own has none: its
+    /// sync is the window's CBB switch.
+    func mayMute(_ d: Device) -> Bool { !d.isSelf && (d.may("mute") || d.may("unmute")) }
 
     nonisolated static func date(ms: Int64?) -> Date? {
         guard let ms, ms > 0 else { return nil }
         return Date(timeIntervalSince1970: TimeInterval(ms) / 1000)
     }
 
-    /// Turns this Mac's sync on, or off for forMS milliseconds, 0 for until
-    /// turned on again: the clipboard is then this Mac's own. Any user of
-    /// the Mac may. Off stops sync over the internet too, whose own switch
-    /// keeps its position.
-    func turnSync(_ on: Bool, forMS: Int64 = 0) async {
-        var s = Cbb_Api_V1_ClipSync()
-        s.on = on
-        if !on, forMS > 0 { s.forMs = UInt64(forMS) }
-        await change(.clipSync(s), done: on
-            ? String(localized: "Sync is on here: copies go to the group and come from it.")
-            : String(localized: "Sync is off here: the clipboard is this device's own."))
-    }
-
-    /// On an admin: mutes a device for the whole group, for forMS
-    /// milliseconds, 0 for until it is unmuted; its copies then stay
-    /// its own. An admin mutes this Mac itself without the system's prompt.
-    func mute(_ id: String, forMS: Int64 = 0) async {
-        guard let device = Data(hex: id) else { return }
-        var m = Cbb_Api_V1_CommandSend.Mute()
-        m.forMs = UInt64(max(0, forMS))
-        var c = Cbb_Api_V1_CommandSend()
-        c.device = device
-        c.command = .mute(m)
-        await send(c, done: String(localized: "Muted: its copies do not reach the group."))
-    }
-
-    func unmute(_ id: String) async {
-        guard let device = Data(hex: id) else { return }
-        var c = Cbb_Api_V1_CommandSend()
-        c.device = device
-        c.command = .unmute(.init())
-        await send(c, done: String(localized: "Unmuted: its copies reach the group again."))
-    }
-
-    /// Adds a device to the group of this Mac, its main device, or joins one,
-    /// as `kind` says, while the sheet shows; the service asks for the
-    /// person's yes once. True once the device is in the group.
-    @discardableResult func join(_ kind: Cbb_Api_V1_ProcessOpen.OneOf_Kind) async -> Bool {
-        // The sheet before this one still closes its process.
-        while joiningRun != nil {
-            if Task.isCancelled { return false }
-            try? await Task.sleep(for: .milliseconds(50))
-        }
+    /// Opens the screen in the shared logic, and gives it the code of a link.
+    /// The service asks for the person's yes itself.
+    func openJoining(_ it: Joins) async {
         message = nil
-        let run = JoiningRun(ask: { [engine] in try await engine.call($0) }, changed: { [weak self] in self?.show($0) })
-        joiningRun = run
-        defer { joiningRun = nil }
-        show(Joining())
-        guard await run.run(kind), case let .done(name) = joining.step else { return false }
-        if case .addDevice = kind {
-            message = String(localized: "\(name) joined the group.")
-        } else {
-            message = String(localized: "Joined the group.")
-        }
+        var open = Cbb_Api_V1_ScreenOpen()
+        (open.screen, open.request) = (it.screen, it.request)
+        open.camera = QRScanner.available ? .there : .unspecified
+        await screens.open(open)
+        await giveCode(of: it)
+    }
+
+    /// Hands the code of a link to the open screen.
+    func giveCode(of it: Joins) async {
+        if let code = it.code { await screens.press(it.codeButton, on: it.screen, with: .code(code)) }
+    }
+
+    /// The device is in the group: this Mac, or one that it let in.
+    private func joiningDone(_ screen: SharedScreen) async {
+        let name = screen.joining.name
+        joins = nil
         await refresh()
-        return true
+        message = switch screen.name {
+        case Screens.AD.name where !name.isEmpty: String(localized: "\(name) joined the group.")
+        case Screens.AD.name, Screens.IN.name: String(localized: "The device joined the group; it appears in the list once it connects.")
+        default: String(localized: "Joined the group.")
+        }
     }
 
-    private func show(_ j: Joining) {
-        joining = j
-        // describe writes each one to the log.
-        joiningWhy = if let why = j.why, !(why is ServiceEngine.Cancelled) { Self.describe(why) } else { nil }
-    }
-
-    /// A cbb:// link the system opened in the app: the code of a group's
-    /// main device joins by it, as when it is scanned, on a Mac in no group.
+    /// A cbb:// link the system opened in the app (docs/apps.md, "Links").
     func open(_ url: URL) {
-        guard case let .pair(code)? = Joining.code(url.absoluteString) else {
+        let text = url.absoluteString.trimmingCharacters(in: .whitespacesAndNewlines)
+        if isServerLink(text) {
+            showWindow()
+            guard inGroup else {
+                message = String(localized: "This is the link of a server. Open it on your group's main device.")
+                return
+            }
+            server = ServerOpens(link: text)
+            return
+        }
+        guard let screen = JoiningLink.screen(text) else {
             Self.log.notice("a link this app does not open: \(url.scheme ?? "", privacy: .public)")
             return
         }
         showWindow()
-        guard !inGroup else {
+        if screen == Screens.AD.name {
+            guard inGroup, isAdmin else {
+                message = String(localized: "Add the device on the group's main device.")
+                return
+            }
+        } else if inGroup {
             message = String(localized: "This device is in a group already. Leave it first to join another.")
             return
         }
-        if joiningShown, let joiningRun {
-            joiningRun.go(Joining.join(code))
-        } else {
-            joiningCode = code
-            joiningShown = true
-        }
-    }
-
-    /// Joins a group far away by an invitation (docs/protocol.md, section
-    /// 12), with the user's yes to sync over the internet, which the sheet
-    /// asked: the window shows this Mac's key fingerprint, which whoever
-    /// invited it compares. cancelJoin gives up.
-    func joinInvite(_ text: String) async {
-        guard !joiningByInvite, !busy else { return }
-        let invitation = text.filter { !$0.isWhitespace }
-        guard invitation.hasPrefix("cbb://join#") else {
-            message = String(localized: "This is not a CBB invitation.")
-            return
-        }
-        joiningByInvite = true
-        defer {
-            processes[.join] = nil
-            joinFingerprint = nil
-            joiningByInvite = false
-        }
-        await act { [self] in
-            var j = Cbb_Api_V1_ProcessOpen.Join()
-            j.code = .invite(invitation)
-            j.consent = true
-            var o = Cbb_Api_V1_ProcessOpen()
-            o.kind = .join(j)
-            let opened = try await engine.ask(.processOpen(o), "process.open") { if case let .processOpen(r) = $0 { r } else { nil } }
-            processes[.join] = opened.process
-            let end = try await follow(opened.process, first: opened.state) { [weak self] st in
-                if case let .showFingerprint(f) = st, self?.joinFingerprint != f.fingerprint { self?.joinFingerprint = f.fingerprint }
-            }
-            if case .closed = end { return "" }
-            return String(localized: "Joined the group.")
-        }
-    }
-
-    /// Gives up the join by invitation.
-    func cancelJoin() {
-        guard let p = processes[.join] else { return }
-        Task { await close(p) }
+        linked = Joins(screen: screen, code: text)
     }
 
     func showWindow() { windowAsked = true }
@@ -801,169 +692,7 @@ final class MacModel: ObservableObject {
         }
     }
 
-    /// Hides the group's notice on this Mac, as a phone's user hides it.
-    func dismiss(_ notice: Cbb_Api_V1_Notice) async {
-        var d = Cbb_Api_V1_GroupDismiss()
-        d.id = notice.id
-        await change(.groupDismiss(d), done: "")
-    }
-
-    /// A remote invitation as the sheet shows it: its text, when it ends,
-    /// and the device that asks to join.
-    struct Invitation: Equatable {
-        struct Joining: Equatable {
-            let name: String
-            let kind: Cbb_Api_V1_DeviceKind
-            let fingerprint: String
-        }
-
-        var invite: String
-        var ends: Date
-        var joining: Joining?
-    }
-
-    /// Opens a remote invitation for a device far away (docs/protocol.md,
-    /// section 12) on the group's server, valid for an hour; the user answers
-    /// about the device that uses it (answerInvite), and cancelInvite ends
-    /// it.
-    func invite() async {
-        guard !inviting, !busy else { return }
-        inviting = true
-        defer {
-            processes[.invite] = nil
-            invitation = nil
-            inviting = false
-        }
-        await act { [self] in
-            var i = Cbb_Api_V1_ProcessOpen.Invite()
-            i.expiresS = 3600
-            var o = Cbb_Api_V1_ProcessOpen()
-            o.kind = .invite(i)
-            let opened = try await engine.ask(.processOpen(o), "process.open") { if case let .processOpen(r) = $0 { r } else { nil } }
-            processes[.invite] = opened.process
-            let end = try await follow(opened.process, first: opened.state) { [weak self] st in
-                guard let self else { return }
-                switch st {
-                case let .showCode(c):
-                    let ends = Self.date(ms: Int64(clamping: c.expiresMs)) ?? Date().addingTimeInterval(3600)
-                    let inv = Invitation(invite: c.invite.isEmpty ? c.qr : c.invite, ends: ends, joining: nil)
-                    if invitation != inv { invitation = inv }
-                case let .confirm(c):
-                    invitation?.joining = Invitation.Joining(name: c.name, kind: c.kind, fingerprint: c.fingerprint)
-                case .connecting:
-                    invitation?.joining = nil
-                default:
-                    break
-                }
-            }
-            if case .closed = end { return "" }
-            return String(localized: "The device joined the group; it appears in the list once it connects.")
-        }
-    }
-
-    /// The user's answer about the device that used the invitation: yes
-    /// admits it.
-    func answerInvite(_ yes: Bool) {
-        guard let p = processes[.invite] else { return }
-        Task {
-            do {
-                try await answer(p, .confirm(yes))
-            } catch {
-                message = Self.describe(error)
-            }
-        }
-    }
-
-    /// Ends the invitation.
-    func cancelInvite() {
-        guard let p = processes[.invite] else { return }
-        Task { await close(p) }
-    }
-
-    // MARK: Processes
-
-    /// Answers the process p.
-    /// The version of each process's state that the user was last shown.
-    private var shownVersions: [String: UInt64] = [:]
-
-    private func answer(_ p: String, _ a: Cbb_Api_V1_ProcessAnswer.OneOf_Answer) async throws {
-        var r = Cbb_Api_V1_ProcessAnswer()
-        r.process = p
-        r.answer = a
-        // The version of the state the user answers, so that a late answer
-        // never answers a later question.
-        r.version = shownVersions[p] ?? 0
-        try await engine.call(.processAnswer(r))
-    }
-
-    /// Closes the process p; one that ended already is gone.
-    private func close(_ p: String) async {
-        var c = Cbb_Api_V1_ProcessClose()
-        c.process = p
-        _ = try? await engine.call(.processClose(c))
-    }
-
-    /// Follows the process p from its state first (or from version) until
-    /// it ends, handing each state to `seen`: its last state, Done or
-    /// Closed; a Failed one that does not try again throws its error.
-    private func follow(_ p: String, first: Cbb_Api_V1_ProcessState? = nil, version: UInt64 = 0,
-                        _ seen: @escaping @MainActor (Cbb_Api_V1_ProcessState.OneOf_State) -> Void) async throws -> Cbb_Api_V1_ProcessState.OneOf_State {
-        var at = first?.version ?? version
-        var state = first?.state
-        var stateVersion = at
-        while true {
-            if let s = state {
-                shownVersions[p] = stateVersion
-                seen(s)
-                switch s {
-                case .done, .closed: return s
-                case let .failed(f) where !f.retry: throw ApiFailure(f.error)
-                default: break
-                }
-            }
-            var n = Cbb_Api_V1_ProcessNext()
-            (n.process, n.version, n.timeoutMs) = (p, at, 30_000)
-            let next = try await engine.ask(.processNext(n), "process.next") { if case let .processState(s) = $0 { s } else { nil } }
-            // The same version again: the wait ran out with nothing new.
-            state = next.version > at ? next.state : nil
-            stateVersion = next.version
-            at = max(at, next.version)
-        }
-    }
-
     // MARK: Actions
-
-    /// Sends op, which changes something, and says done.
-    /// A device refused a command (docs/protocol.md, section 15): why is
-    /// the catalogue's word the app gives advice for (docs/reference/errors.md,
-    /// "Refused commands"), "refused" when the device gave none; reason is
-    /// the device's own text, for the log; device is its name.
-    struct CommandRefused: Error {
-        let why: String
-        let reason: String
-        let device: String
-    }
-
-    /// Sends a command to another device; one it refused or that did not
-    /// reach it is the message.
-    private func send(_ c: Cbb_Api_V1_CommandSend, done: String) async {
-        let name = devices.first { $0.id == c.device.hex }?.name ?? ""
-        await act { [self] in
-            _ = try await refusing(name) { try await engine.call(.commandSend(c)) }
-            return done
-        }
-    }
-
-    /// Runs work, with the service's refusal of a command for device
-    /// (the error code command/<word>) as CommandRefused.
-    @discardableResult
-    private func refusing<T>(_ device: String, _ work: () async throws -> T) async throws -> T {
-        do {
-            return try await work()
-        } catch let f as ApiFailure where f.code.hasPrefix("command/") {
-            throw CommandRefused(why: String(f.code.dropFirst("command/".count)), reason: f.error.details, device: device)
-        }
-    }
 
     /// True once the service took the change.
     @discardableResult
@@ -1020,40 +749,14 @@ final class MacModel: ObservableObject {
         return details ? text + "\n\n" + detail : text
     }
 
-    /// What to do about a command a device refused, by the catalogue's
-    /// word (docs/reference/errors.md, "Refused commands"); the device's own
-    /// text goes to the log and the error details.
-    nonisolated static func refusal(_ why: String, on device: String) -> String {
-        let d = device.isEmpty ? String(localized: "The device") : device
-        switch why {
-        case "paste_off": return String(localized: "Remote paste is off on \(d). Turn it on there: Settings, Advanced, Paste from other devices.")
-        case "enter_off": return String(localized: "\(d) does not take Enter or line breaks. Send one line, or allow Enter there: Settings, Advanced, Paste from other devices.")
-        case "console_off": return String(localized: "Only a text console is open on \(d), and pasting into consoles is off there.")
-        case "app_closed": return String(localized: "Open the CBB app on \(d). On a Mac, also allow it in System Settings, Privacy & Security, Accessibility.")
-        case "no_target", "no_user": return String(localized: "Nothing on \(d) can paste now: no one is signed in, or CBB does not run there.")
-        case "locked": return String(localized: "\(d) is locked, or no one is at it. Unlock it and try again.")
-        case "busy", "late": return String(localized: "\(d) did not answer in time. Try again.")
-        case "too_many": return String(localized: "Too many at once for \(d). Wait a moment and try again.")
-        case "copy_missing": return String(localized: "The images or files did not reach \(d). Try again.")
-        case "action_off": return String(localized: "This quick action is off on \(d). Its user turns it on there with sudo cbb action enable.")
-        case "action_missing": return String(localized: "\(d) has no such quick action.")
-        case "action_not_for_you": return String(localized: "\(d) runs this quick action only for other devices.")
-        case "action_key_in_file": return String(localized: "\(d) runs this quick action only for devices whose keys are in hardware.")
-        case "no_files": return String(localized: "\(d) does not take files.")
-        case "too_large": return String(localized: "That is more than \(d) takes at once. Send less.")
-        case "no_room": return String(localized: "\(d) has no room for more files: those that came before are not taken yet.")
-        case "sync_off": return String(localized: "Sync is off on \(d). Turn it on there and try again.")
-        case "no_command": return String(localized: "\(d) does not have this command.")
-        case "no_answer": return String(localized: "No answer from \(d). It may have done it: look before you try again.")
-        default: return String(localized: "\(d) refused it.")
-        }
-    }
-
     /// The app's own text for an engine's error, by its code and kind.
     nonisolated static func ownText(_ f: ApiFailure) -> String {
+        if let text = moveText(f, .main) { return text }
+        if let text = filesText(f, .main) { return text }
+        if let text = serverText(f, .main) { return text }
         if f.code == "host/authorize" { return String(localized: "macOS did not confirm it.") }
-        if f.code == "join/not_invite" { return String(localized: "This is not a CBB invitation.") }
-        if let text = joiningText(f.code) { return text }
+        if let text = joiningText(f, .main) { return text }
+        if f.code == "process/closed" { return String(localized: "Another program began to add a device, or to join a group.") }
         if f.code == "rights/not_root" { return String(localized: "Only the group's main device can do this.") }
         if f.code == "rights/admins" { return String(localized: "The group has 16 admins, and it can have no more.") }
         if f.code.hasPrefix("rights/") { return String(localized: "Only the main device or an admin can do this.") }
@@ -1065,6 +768,9 @@ final class MacModel: ObservableObject {
         case "clip/too_long": return String(localized: "This text is too long.")
         case "clip/over_limit": return String(localized: "Not sent: this text is too large for the free server. More goes through a server of your own.")
         case "clip/no_files": return String(localized: "Not sent: images and files do not go through the free server. They go inside one network or through a server of your own.")
+        case "clip/too_large": return String(localized: "The files are more than this device sends at once. Send fewer.")
+        case "clip/files": return String(localized: "The files could not be read. Try again.")
+        case "clip/gone": return String(localized: "These files are no longer on this device.")
         case "process/unknown": return String(localized: "This was not finished. Start it again.")
         case "records/newer": return String(localized: "A newer version of CBB saved this group. Update CBB on this device.")
         case "records/older": return String(localized: "An earlier version of CBB made this group.")
@@ -1091,53 +797,27 @@ final class MacModel: ObservableObject {
         }
     }
 
-    /// What a device that joins shows for the error `code`.
-    nonisolated static func joiningText(_ code: String) -> String? {
-        switch code {
-        case "join/not_code": String(localized: "This is not a code of CBB.")
-        case "join/newer": String(localized: "This code is of a newer version of CBB. Update CBB on this device.")
-        case "join/digits": String(localized: "These are not the digits of a new device. Type all that it shows.")
-        case "join/own_code": String(localized: "This is the code of a new device. Scan it with a device that is in the group.")
-        case "join/group_code": String(localized: "This is the code of a group. Scan it with the new device.")
-        case "join/digits_wrong": String(localized: "Other digits were typed on the main device. Show new digits here.")
-        case "join/digits_late": String(localized: "These digits are over. Show new digits here.")
-        case "join/digits_tried": String(localized: "Wrong digits were typed too often. Show new digits here.")
-        case "join/wrong_digits": String(localized: "These are not the digits of the new device. Show new digits on it, and type them here.")
-        case "join/refused": String(localized: "The person at the main device did not let this device in.")
-        case "join/invite_over": String(localized: "This invitation is no longer valid. Ask for a new one.")
-        case "join/invite_late": String(localized: "The time of this invitation is over. Ask for a new one.")
-        case "join/invite_used": String(localized: "Another device used this invitation first. Tell the person who invited you, and ask for a new one.")
-        case "join/invite_refused": String(localized: "The device was not let in, and the invitation is no longer valid. Make a new one.")
-        case "join/invite_ended": String(localized: "The invitation is no longer valid: this device uses another server now, or none. Make a new one.")
-        case "away/off": String(localized: "Sync over the internet is off on this device. Turn it on to invite from another network.")
-        case "away/not_yet": String(localized: "This device has not reached the group's server yet. Try again in a moment.")
-        case "server/another": String(localized: "Another server answered in place of the group's. Try again from another network.")
-        case "server/old_http": String(localized: "The server does not support HTTP/2. If it is your own, turn on HTTP/2 in the web server in front of it.")
-        case "server/full", "share/full", "mailbox/full", "mailbox/busy": String(localized: "The group's server has no room now. Try again later.")
-        case let c where c.hasPrefix("server/"): String(localized: "The group's server did not answer. Check that this device is online, then try again.")
-        case "join/lost": String(localized: "The main device is out of reach. Add this device once more.")
-        case "join/no_answer": String(localized: "The main device did not answer. Show a new code on it, then try again.")
-        case "join/late": String(localized: "No device joined in time. Add the device again.")
-        case "join/tried": String(localized: "The code was wrong too often. Add the device again.")
-        case "join/not_saved": String(localized: "This device could not save the request of the new one. Check its disk, then add the device again.")
-        case "join/unfinished": String(localized: "The device is in the group, but it did not get all it needs. Remove it, and add it again.")
-        case "join/strange_network": String(localized: "This computer is on a network that is none of the group's. New devices there cannot find it.")
-        case "join/no_network": String(localized: "This device is on no local network where others reach it. Connect it to the network of the other device.")
-        case "process/closed": String(localized: "Another program began to add a device, or to join a group.")
-        default: nil
+    /// Why the files that a person picked do not go.
+    nonisolated static func treeText(_ f: FileTree.Failure) -> String {
+        switch f {
+        case .nothing: String(localized: "There are no files to send.")
+        case .tooLarge: String(localized: "The files are larger than 1 GB together.")
+        case .tooMany: String(localized: "These are more than 10,000 files. Send fewer at once.")
+        case .longPath: String(localized: "The names of the files and folders are too long.")
+        case .unread: String(localized: "The files could not be read. Try again.")
         }
     }
 
     nonisolated static func summary(_ error: Error) -> (String, String) {
         switch error {
         case Control.Failure.notRunning(let why):
-            return (String(localized: "The CBB service is not running on this device. Install it, or start it with sudo launchctl kickstart system/tools.cbb."), why)
+            return (String(localized: "The CBB service is not running on this device. Restart the device. If that does not help, install CBB again."), why)
         case Control.Failure.denied:
             return (String(localized: "No permission to use the service: add your user to the _cbb group and log in again."), "EACCES")
         case Control.Failure.refused(let text, let detail):
             return (text, detail ?? String(reflecting: error))
-        case let r as CommandRefused:
-            return (refusal(r.why, on: r.device), "\(r.why): \(r.reason)")
+        case let f as FileTree.Failure:
+            return (treeText(f), String(reflecting: f))
         case let f as ApiFailure:
             // The app's own words by the error's code, as the iPhone's: the
             // service's English goes to the details (docs/api.md, "Errors

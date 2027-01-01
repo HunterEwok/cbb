@@ -221,9 +221,12 @@ struct AccentButtonStyle: ButtonStyle {
         let shape = RoundedRectangle(cornerRadius: style.radiusButton, style: .continuous)
         let label = configuration.label
             .font(.title3.weight(.semibold))
+            .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity, minHeight: 64)
-            .foregroundStyle(palette.onAccent)
-            .opacity(isEnabled ? 1 : 0.5)
+            // On the pale button that cannot be pressed the text's own color
+            // stays readable, in the light and in the dark.
+            .foregroundStyle(isEnabled ? palette.onAccent : palette.text)
+            .opacity(isEnabled ? 1 : 0.6)
         #if compiler(>=6.2)
         if #available(iOS 26, watchOS 26, macOS 26, *), style.material.isGlass {
             return AnyView(label.glassEffect(.regular.tint(palette.accent.opacity(isEnabled ? 1 : 0.4)).interactive(), in: shape))
@@ -239,6 +242,7 @@ struct AccentButtonStyle: ButtonStyle {
 struct GlassButtonStyle: ButtonStyle {
     @Environment(\.palette) private var palette
     @Environment(\.themeStyle) private var style
+    @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
         let shape = RoundedRectangle(cornerRadius: style.radiusButton, style: .continuous)
@@ -248,6 +252,7 @@ struct GlassButtonStyle: ButtonStyle {
             .frame(maxWidth: .infinity, minHeight: 52)
             .padding(.horizontal, Tokens.spacingMedium)
             .foregroundStyle(palette.accent)
+            .opacity(isEnabled ? 1 : 0.5)
         guard style.material.isGlass else {
             return AnyView(label
                 .background(palette.surface.opacity(configuration.isPressed ? 0.7 : 1), in: shape)
@@ -255,11 +260,19 @@ struct GlassButtonStyle: ButtonStyle {
         }
         #if compiler(>=6.2)
         if #available(iOS 26, watchOS 26, macOS 26, *) {
-            return AnyView(label.glassEffect(.regular.interactive(), in: shape))
+            return AnyView(label.glassEffect(.regular.interactive(isEnabled), in: shape))
         }
         #endif
         return AnyView(label.background(.ultraThinMaterial.opacity(configuration.isPressed ? 0.6 : 1), in: shape))
     }
+}
+
+/// The label of a toolbar's button, paler while it cannot be pressed: the
+/// app's own color for text keeps the system from showing that.
+struct DimsWhenDisabled: ViewModifier {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func body(content: Content) -> some View { content.opacity(isEnabled ? 1 : 0.4) }
 }
 
 /// A small way in with no background, such as Restore a group on Start:

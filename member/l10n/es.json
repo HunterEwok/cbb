@@ -899,6 +899,7 @@
  "the clipboard holds a hidden text; add -hidden to paste it": "el portapapeles contiene un texto oculto; añade -hidden para pegarlo",
  "cbb: left out {} links and special files; only files and folders are sent": "cbb: se omitieron {} enlaces y archivos especiales; solo se envían archivos y carpetas",
  "Delivered to {}.": "Entregado a {}.",
+ "Sent {}% of {}": "Enviado: {} % de {}",
  "the files are {}; CBB carries at most 1 GiB": "los archivos ocupan {}; CBB transporta como máximo 1 GiB",
  "Nobody is signed in at that computer, and this runs in the session of its user.": "Nadie ha iniciado sesión en ese ordenador, y esto se ejecuta en la sesión de su usuario.",
  "That device does not take files.": "Ese dispositivo no acepta archivos.",

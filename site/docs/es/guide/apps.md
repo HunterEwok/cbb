@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 88966cdc4a75 -->
+<!-- source: f64cfa2b10f8 -->
 # Las apps
 
 Para cualquiera que use las apps de Connect Beyond Borders en un teléfono, una tableta, un reloj, un televisor o un ordenador. Para instalar el servicio en segundo plano en ordenadores, routers y servidores, consulta [Instalación](install.md). Para los detalles técnicos, consulta [Especificación de las apps](../apps.md).
@@ -89,10 +89,26 @@ La página de un dispositivo tiene los botones que tu teléfono puede usar en é
 - **Sincronizar** o **Silenciar / Quitar silencio:** Activar o desactivar la sincronización en un ordenador conectado, o silenciar cualquier dispositivo durante 15 minutos, 1 hora, 8 horas o hasta que se le quite el silencio (también puedes silenciar directamente desde el botón de la esquina de un mosaico de dispositivo).
 - **Pegar:** Enviar texto, imágenes o archivos directamente a la app activa de un ordenador que tenga activado el pegado remoto ([Pegado remoto](remote-paste.md)).
 - **Acciones rápidas:** Ejecutar acciones permitidas como bloquear o suspender un ordenador ([Acciones rápidas](quick-actions.md)).
-- **Hacerlo administrador** (solo dispositivo principal): Un ordenador administrador [empieza a añadir dispositivos con `cbb pair`](without-app.md#3-add-a-second-admin-and-keep-your-recovery-sheet-safe) y tú confirmas cada uno en el dispositivo principal. Las apps añaden dispositivos solo en el dispositivo principal. Los Mac con chip de Apple o chip T2 guardan sus claves en el Secure Enclave, y los PC con Linux y Windows con TPM las guardan en el TPM. Quien copie las claves de un dispositivo que las guarda en un archivo puede actuar como este administrador, y la app avisa de ello primero ([Claves y atestación](keys.md#admins-and-attestation)).
+- **Hacerlo administrador** (solo dispositivo principal): Permitir que otro teléfono u ordenador [empiece a añadir dispositivos](#add-a-device-on-an-admin). Tú confirmas cada uno en el dispositivo principal. Los Mac con chip de Apple o chip T2 guardan sus claves en el Secure Enclave, y los PC con Linux y Windows con TPM las guardan en el TPM. Quien copie las claves de un dispositivo que las guarda en un archivo puede actuar como este administrador, y la app avisa de ello primero ([Claves y atestación](keys.md#admins-and-attestation)).
 - **Renombrar** y **Quitar** (solo dispositivo principal): Dar otro nombre a un dispositivo o quitarlo del grupo.
 
 Cada acción que cambia el grupo pide tu cara, huella, código o (en Aurora OS 5) tu PIN de administrador. El elemento seguro del teléfono verifica el PIN, y siete PIN incorrectos bloquean de forma permanente el almacén de claves que protege. El teléfono ya no puede cambiar el grupo. Como el bloqueo se mantiene aunque el teléfono abandone el grupo, este solo puede volver a ser dispositivo principal después de reinstalar **CBB**.
+
+### Añadir un dispositivo en un administrador
+
+Cuando no tienes a mano el dispositivo principal, un administrador empieza a añadir el dispositivo y tú lo confirmas en el dispositivo principal:
+
+1. En el dispositivo nuevo, elige **Unirse a un grupo**. Muestra un código QR y ocho dígitos.
+2. En el administrador, elige **Añadir un dispositivo**, escanea el código o escribe los dígitos y confirma con tu cara, huella o código. Para ello, el teléfono necesita un bloqueo de pantalla.
+3. En el dispositivo principal, abre **CBB**. **Inicio** dice **NOMBRE pide unirse al grupo. Reenviado por ADMINISTRADOR.** Toca **Responder**, comprueba que es el dispositivo que estás añadiendo y toca **Añadir**.
+
+**Resultado:** El dispositivo nuevo, el administrador y el dispositivo principal indican que se ha unido.
+
+- El código vale 5 minutos. Si el dispositivo principal estuvo apagado más tiempo, empieza de nuevo.
+- El dispositivo principal y el nuevo tienen que estar en la misma red local. El administrador solo transmite el código.
+- Si aparece una pregunta que no iniciaste tú, toca **No añadir** y comprueba si el administrador sigue en tu poder.
+- **Sin la pregunta:** activa **Ajustes > Ajustes avanzados > Añadir sin preguntar** en el dispositivo principal. Entonces pregunta una vez por cada administrador, cuyo dispositivo puede abrir desde ese momento la clave del grupo.
+- Lo hacen las apps para iPhone, iPad y Mac. En otros ordenadores lo hace `cbb pair` ([Sin la app](without-app.md#3-add-a-second-admin-and-keep-your-recovery-sheet-safe)).
 
 ### Un segundo teléfono y un teléfono perdido
 

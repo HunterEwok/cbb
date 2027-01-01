@@ -47,6 +47,10 @@ type Job = Box<dyn FnOnce(&mut Member<'_>, u64) + Send>;
 /// Gets each thing that happened, on the group's thread.
 pub type Told = Box<dyn Fn(&Member<'_>, u64, Event) + Send>;
 
+/// Looks at the device after each thing it did, on its thread, and gives when it
+/// wants to look again at the latest.
+pub type Looks = Box<dyn Fn(&Member<'_>, u64) -> Option<u64> + Send>;
+
 /// Gets the error the group stopped by, on its thread.
 pub type Broke = Box<dyn Fn(&api::Error) + Send>;
 
@@ -161,8 +165,15 @@ fn panicked(panic: &Box<dyn std::any::Any + Send>) -> api::Error {
 
 impl Running {
     /// Starts the device from its records, on a thread of its own.
-    pub fn start(start: Start, about: About, shelf: Shelf, told: Told, broke: Broke) -> Result<Running, api::Error> {
-        Running::begin(start, None, about, shelf, told, broke).map(|(running, _)| running)
+    pub fn start(
+        start: Start,
+        about: About,
+        shelf: Shelf,
+        looks: Looks,
+        told: Told,
+        broke: Broke,
+    ) -> Result<Running, api::Error> {
+        Running::begin(start, None, about, shelf, looks, told, broke).map(|(running, _)| running)
     }
 
     /// The same for a device that joins a group: with it comes what it shows.
@@ -171,6 +182,7 @@ impl Running {
         joins: Option<Joins>,
         about: About,
         shelf: Shelf,
+        looks: Looks,
         told: Told,
         broke: Broke,
     ) -> Result<(Running, Option<Shown>), api::Error> {
@@ -179,7 +191,7 @@ impl Running {
         let (ready, started) = channel();
         let end = broken.clone();
         let run = move || {
-            let ran = catch_unwind(AssertUnwindSafe(|| run(start, joins, about, &shelf, &told, &ready)));
+            let ran = catch_unwind(AssertUnwindSafe(|| run(start, joins, about, &shelf, (&looks, &told), &ready)));
             let e = match ran {
                 Ok(Ok(())) => return,
                 Ok(Err(e)) => bus_error(&e),
@@ -252,7 +264,7 @@ fn run(
     joins: Option<Joins>,
     about: About,
     shelf: &Shelf,
-    told: &Told,
+    (looks, told): (&Looks, &Told),
     ready: &Ready,
 ) -> Result<(), cbb_core::bus::error::Error> {
     let Start { parts, room, times, clock, door, key, .. } = start;
@@ -279,6 +291,7 @@ fn run(
         while let Some(e) = m.event() {
             told(&m, now, e);
         }
+        let due = [due, looks(&m, now)].into_iter().flatten().min();
         let due = due.map(|at| Duration::from_millis(at.saturating_sub(clock())));
         let asked = match [due, shelf.tidy(m.current())].into_iter().flatten().min() {
             Some(wait) => door.asked.recv_timeout(wait),

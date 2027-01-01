@@ -114,6 +114,7 @@ the main device invites it. **Internet** has to be on there.
    - **Phone:** choose **Join with an invitation**, then scan its QR code or paste its text. On iPhone and Android you can
      also open its file.
    - **Mac app and tray app:** choose **Join with an invitation** and paste its text.
+     The Mac app opens its file too.
    - **Terminal:** run `sudo cbb pair -invite cbb.cbbinvite`.
 
    **Result:** The new device shows a fingerprint, six groups of five digits.

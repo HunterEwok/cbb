@@ -889,8 +889,8 @@
         <translation>Chipu ya usalama ya simu hii haikujibu. Jaribu tena.</translation>
     </message>
     <message>
-        <source>This quick action is off on %1. Its user turns it on there with sudo cbb action enable.</source>
-        <translation>Kitendo hiki cha haraka kimezimwa kwenye %1. Mtumiaji wake hukiwasha huko kwa sudo cbb action enable.</translation>
+        <source>This quick action is off on %1. Its user turns it on there.</source>
+        <translation>Kitendo hiki cha haraka kimezimwa kwenye %1. Mtumiaji wake hukiwasha huko.</translation>
     </message>
     <message>
         <source>This text is too long.</source>
@@ -1049,8 +1049,8 @@
         <translation>Si hiki</translation>
     </message>
     <message>
-        <source>On a new phone, open CBB, tap Join with an invitation and scan the code. On a computer, run cbb pair -invite - and paste its text. It works once, until %1.</source>
-        <translation>Kwenye simu mpya, fungua CBB, gusa Jiunge kwa mwaliko na uchanganue msimbo. Kwenye kompyuta, endesha cbb pair -invite - na ubandike maandishi yake. Unafanya kazi mara moja, hadi %1.</translation>
+        <source>On the new device, open CBB, choose Join with an invitation and scan the code or paste its text. It works once, until %1.</source>
+        <translation>Kwenye kifaa kipya, fungua CBB, chagua Jiunge kwa mwaliko, kisha uchanganue msimbo au ubandike maandishi yake. Unafanya kazi mara moja, hadi %1.</translation>
     </message>
     <message>
         <source>Opening the invitation on the group's server…</source>

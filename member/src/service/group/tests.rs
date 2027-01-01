@@ -621,12 +621,12 @@ fn a_computer_in_no_group_says_how_to_be_in_one() {
 
 /// The secret path of the server below.
 #[cfg(not(windows))]
-const SECRET: &str = "0123456789abcdefghjkmnpqrs";
+pub(in crate::service) const SECRET: &str = "0123456789abcdefghjkmnpqrs";
 
 /// A server of the person's own with a secret path, for `w`, with its address
 /// and its link. Windows runs none.
 #[cfg(not(windows))]
-fn own_server(w: &World) -> (cbb_mailbox::server::Server, String, String) {
+pub(in crate::service) fn own_server(w: &World) -> (cbb_mailbox::server::Server, String, String) {
     use cbb_core::mailbox::address::{Address, SecretPath};
     use cbb_mailbox::server as mailbox;
     let dir = w.dir.join("mailboxes");

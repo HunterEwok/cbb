@@ -889,8 +889,8 @@
         <translation>Чип безопасности этого телефона не ответил. Попробуйте снова.</translation>
     </message>
     <message>
-        <source>This quick action is off on %1. Its user turns it on there with sudo cbb action enable.</source>
-        <translation>На %1 это быстрое действие выключено. Его пользователь включает его там командой sudo cbb action enable.</translation>
+        <source>This quick action is off on %1. Its user turns it on there.</source>
+        <translation>На %1 это быстрое действие выключено. Включить его можно только там.</translation>
     </message>
     <message>
         <source>This text is too long.</source>
@@ -984,7 +984,7 @@
     </message>
     <message>
         <source>This wasn't me</source>
-        <translation>Это был не я</translation>
+        <translation>Это не я</translation>
     </message>
 </context>
 <context>
@@ -1049,8 +1049,8 @@
         <translation>Не этот</translation>
     </message>
     <message>
-        <source>On a new phone, open CBB, tap Join with an invitation and scan the code. On a computer, run cbb pair -invite - and paste its text. It works once, until %1.</source>
-        <translation>На новом телефоне откройте CBB, нажмите «Вступить по приглашению» и отсканируйте код. На компьютере выполните cbb pair -invite - и вставьте его текст. Приглашение работает один раз, до %1.</translation>
+        <source>On the new device, open CBB, choose Join with an invitation and scan the code or paste its text. It works once, until %1.</source>
+        <translation>На новом устройстве откройте CBB, выберите «Вступить по приглашению» и отсканируйте код или вставьте его текст. Приглашение работает один раз, до %1.</translation>
     </message>
     <message>
         <source>Opening the invitation on the group's server…</source>
@@ -2223,7 +2223,7 @@
     </message>
     <message>
         <source>Key location unknown</source>
-        <translation>Где ключи, неизвестно</translation>
+        <translation>Место ключей неизвестно</translation>
     </message>
     <message>
         <source>Keys in a file</source>

@@ -1070,7 +1070,8 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
 
     /** Sends a command to device; one it refused or that did not reach it throws. */
     private suspend fun command(reason: Int, device: String, c: CommandSend) {
-        admin(reason) { answered(device) { call(Request(command_send = c.copy(device = device.decodeHex()))) } }
+        if (!hasGroup) throw Failure(Failure.Kind.UNREACHABLE)
+        asking(reason) { answered(device) { call(Request(command_send = c.copy(device = device.decodeHex()))) } }
     }
 
     /** Runs a call that device answers: its refusal (the code command/<word>, with the catalogue's word) throws [CommandRefused]. */

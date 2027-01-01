@@ -239,6 +239,9 @@ typedef struct _cbb_api_v1_Event {
         cbb_api_v1_Standing clip_standing;
         /* Files of another device are here whole. */
         cbb_api_v1_Files clip_files_arrived;
+        /* Files are on their way, go on or ended: at once at the beginning and the
+     end, and at most twice a second between them. */
+        cbb_api_v1_ClipFilesMoving clip_files_moving;
         cbb_api_v1_GroupSnapshotResult group_changed;
         cbb_api_v1_Notice group_notice;
         cbb_api_v1_Event_RootChanged group_root_changed;
@@ -448,6 +451,7 @@ extern "C" {
 #define cbb_api_v1_Event_clip_arrived_tag        20
 #define cbb_api_v1_Event_clip_standing_tag       21
 #define cbb_api_v1_Event_clip_files_arrived_tag  23
+#define cbb_api_v1_Event_clip_files_moving_tag   24
 #define cbb_api_v1_Event_group_changed_tag       60
 #define cbb_api_v1_Event_group_notice_tag        61
 #define cbb_api_v1_Event_group_root_changed_tag  62
@@ -796,6 +800,7 @@ X(a, STATIC,   ONEOF,    MESSAGE,  (event,engine_bug,event.engine_bug),   2) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (event,clip_arrived,event.clip_arrived),  20) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (event,clip_standing,event.clip_standing),  21) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (event,clip_files_arrived,event.clip_files_arrived),  23) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (event,clip_files_moving,event.clip_files_moving),  24) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (event,group_changed,event.group_changed),  60) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (event,group_notice,event.group_notice),  61) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (event,group_root_changed,event.group_root_changed),  62) \
@@ -809,6 +814,7 @@ X(a, STATIC,   ONEOF,    MESSAGE,  (event,state_changed,event.state_changed), 13
 #define cbb_api_v1_Event_event_clip_arrived_MSGTYPE cbb_api_v1_Copy
 #define cbb_api_v1_Event_event_clip_standing_MSGTYPE cbb_api_v1_Standing
 #define cbb_api_v1_Event_event_clip_files_arrived_MSGTYPE cbb_api_v1_Files
+#define cbb_api_v1_Event_event_clip_files_moving_MSGTYPE cbb_api_v1_ClipFilesMoving
 #define cbb_api_v1_Event_event_group_changed_MSGTYPE cbb_api_v1_GroupSnapshotResult
 #define cbb_api_v1_Event_event_group_notice_MSGTYPE cbb_api_v1_Notice
 #define cbb_api_v1_Event_event_group_root_changed_MSGTYPE cbb_api_v1_Event_RootChanged

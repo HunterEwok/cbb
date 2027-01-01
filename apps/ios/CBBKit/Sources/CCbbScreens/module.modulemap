@@ -1,0 +1,8 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// The shared logic of the apps' screens (screens/, docs/screens.md) as a C
+// module. Its functions are in libcbb_ffi.a, which the phone's kit links, and in
+// libcbb_screens.a, which the Mac app links (ffi/bind.sh builds both).
+module CCbbScreens [system] {
+    header "cbb_screens_shim.h"
+    export *
+}

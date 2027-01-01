@@ -366,7 +366,7 @@ internal fun Summary(model: AppModel) {
         away.error?.let { NoteText(it) }
     }
     model.awayNote?.let { NoteText(it) }
-    // An admin's mute of this phone, which an admin ends.
+    // Another device muted this phone; any device ends the mute, this one too (its card).
     model.devices.firstOrNull { it.isSelf }?.muted?.let { m ->
         Text(
             m.until?.let { stringResource(R.string.muted_self_until, shortTime(it, date = true)) } ?: stringResource(R.string.muted_self),

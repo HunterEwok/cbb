@@ -55,6 +55,8 @@ cpb = { workspace = true }
 ml-dsa = { workspace = true }
 # A CA for the server that the tests of the mailboxes talk to.
 cbb-core = { path = "../core", features = ["std", "testkit"] }
+# The screens, which tests run over the engine on the bus.
+cbb-screens = { path = "../screens" }
 
 # Windows runs no server.
 [target.'cfg(not(windows))'.dev-dependencies]

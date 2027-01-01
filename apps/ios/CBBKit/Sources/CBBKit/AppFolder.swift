@@ -16,15 +16,16 @@ public enum AppFolder {
     /// it the protection that opens them once the phone was first unlocked
     /// (the background sync reads them while it is locked). A file system
     /// without protection classes, as a Mac's for the tests, keeps only the
-    /// exclusion.
-    public static func protect(_ dir: URL) {
+    /// exclusion. Without whileLocked they close each time the phone is
+    /// locked, and one that is open then can still be written to its end.
+    public static func protect(_ dir: URL, whileLocked: Bool = true) {
         #if canImport(Darwin)
         var values = URLResourceValues()
         values.isExcludedFromBackup = true
         var d = dir
         try? d.setResourceValues(values)
         #if os(iOS) || os(watchOS)
-        try? FileManager.default.setAttributes([.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication],
+        try? FileManager.default.setAttributes([.protectionKey: whileLocked ? FileProtectionType.completeUntilFirstUserAuthentication : .completeUnlessOpen],
                                                ofItemAtPath: dir.path)
         #endif
         #endif

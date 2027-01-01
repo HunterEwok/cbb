@@ -1,0 +1,6886 @@
+{
+  "comment": "MV, the group moves to this device. Written as Protobuf's JSON (docs/screens.md, \"Examples\"). Keys and PINs are made up.",
+  "secrets": [
+    "RECO VERY KEYO FTHE EXAM PLES",
+    "NEWK EYOF THEE XAMP",
+    "LESI NFOU RROW SOFF",
+    "OURG ROUP SABC DEFG",
+    "HIJK LMNO PQRS TUVW",
+    "cbb://recovery#new-key-of-the-examples",
+    "483920",
+    "cbb://recovery#key-of-the-examples"
+  ],
+  "begins": {
+    "a member opens the screen": [
+      {
+        "event": {
+          "stateChanged": {
+            "group": {
+              "role": "MEMBER"
+            },
+            "revision": "1"
+          }
+        }
+      },
+      {
+        "open": {
+          "screen": "MV"
+        }
+      },
+      {
+        "answer": {
+          "id": "1",
+          "processOpen": {
+            "process": "p1",
+            "state": {
+              "needKey": {},
+              "process": "p1",
+              "version": "1"
+            }
+          }
+        }
+      }
+    ],
+    "the devices are shown": [
+      {
+        "event": {
+          "stateChanged": {
+            "group": {
+              "role": "MEMBER"
+            },
+            "revision": "1"
+          }
+        }
+      },
+      {
+        "open": {
+          "screen": "MV"
+        }
+      },
+      {
+        "answer": {
+          "id": "1",
+          "processOpen": {
+            "process": "p1",
+            "state": {
+              "needKey": {},
+              "process": "p1",
+              "version": "1"
+            }
+          }
+        }
+      },
+      {
+        "press": {
+          "button": "MV1.sheet",
+          "screen": "MV",
+          "sheet": {
+            "text": "RECO VERY KEYO FTHE EXAM PLES"
+          },
+          "version": "2"
+        }
+      },
+      {
+        "answer": {
+          "done": {},
+          "id": "2"
+        }
+      },
+      {
+        "answer": {
+          "id": "3",
+          "processState": {
+            "preview": {
+              "from": "Office PC",
+              "madeMs": "1798789200000",
+              "rows": [
+                {
+                  "device": {
+                    "id": "AQEBAQ==",
+                    "name": "Mac"
+                  },
+                  "main": true,
+                  "outcome": "stays"
+                },
+                {
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "iPhone"
+                  },
+                  "me": true,
+                  "outcome": "stays"
+                },
+                {
+                  "device": {
+                    "id": "AwMDAw==",
+                    "name": "Office PC"
+                  },
+                  "outcome": "stays"
+                }
+              ]
+            },
+            "process": "p1",
+            "version": "3"
+          }
+        }
+      }
+    ],
+    "the new key is shown": [
+      {
+        "event": {
+          "stateChanged": {
+            "group": {
+              "role": "MEMBER"
+            },
+            "revision": "1"
+          }
+        }
+      },
+      {
+        "open": {
+          "screen": "MV"
+        }
+      },
+      {
+        "answer": {
+          "id": "1",
+          "processOpen": {
+            "process": "p1",
+            "state": {
+              "needKey": {},
+              "process": "p1",
+              "version": "1"
+            }
+          }
+        }
+      },
+      {
+        "press": {
+          "button": "MV1.sheet",
+          "screen": "MV",
+          "sheet": {
+            "text": "RECO VERY KEYO FTHE EXAM PLES"
+          },
+          "version": "2"
+        }
+      },
+      {
+        "answer": {
+          "done": {},
+          "id": "2"
+        }
+      },
+      {
+        "answer": {
+          "id": "3",
+          "processState": {
+            "preview": {
+              "from": "Office PC",
+              "madeMs": "1798789200000",
+              "rows": [
+                {
+                  "device": {
+                    "id": "AQEBAQ==",
+                    "name": "Mac"
+                  },
+                  "main": true,
+                  "outcome": "stays"
+                },
+                {
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "iPhone"
+                  },
+                  "me": true,
+                  "outcome": "stays"
+                },
+                {
+                  "device": {
+                    "id": "AwMDAw==",
+                    "name": "Office PC"
+                  },
+                  "outcome": "stays"
+                }
+              ]
+            },
+            "process": "p1",
+            "version": "3"
+          }
+        }
+      },
+      {
+        "press": {
+          "button": "MV5",
+          "screen": "MV",
+          "version": "4"
+        }
+      },
+      {
+        "answer": {
+          "done": {},
+          "id": "4"
+        }
+      },
+      {
+        "answer": {
+          "id": "5",
+          "processState": {
+            "process": "p1",
+            "showRecovery": {
+              "qr": "cbb://recovery#new-key-of-the-examples",
+              "text": [
+                "NEWK EYOF THEE XAMP",
+                "LESI NFOU RROW SOFF",
+                "OURG ROUP SABC DEFG",
+                "HIJK LMNO PQRS TUVW"
+              ]
+            },
+            "version": "5"
+          }
+        }
+      }
+    ]
+  },
+  "examples": [
+    {
+      "name": "a member moves the group here",
+      "rows": [
+        "MV1",
+        "MV3",
+        "MV4",
+        "MV5",
+        "MV6"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "group": {
+                  "role": "MEMBER"
+                },
+                "revision": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "screen": "MV"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "1",
+              "processOpen": {
+                "changeRoot": {}
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "MV0.retry"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "step": "BEGIN"
+            },
+            "name": "MV",
+            "version": "1",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "1",
+              "processOpen": {
+                "process": "p1",
+                "state": {
+                  "needKey": {},
+                  "process": "p1",
+                  "version": "1"
+                }
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "MV1.sheet"
+              },
+              {
+                "can": true,
+                "name": "MV1.card"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "step": "KEY"
+            },
+            "name": "MV",
+            "version": "2"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "MV1.sheet",
+              "screen": "MV",
+              "sheet": {
+                "text": "RECO VERY KEYO FTHE EXAM PLES"
+              },
+              "version": "2"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "2",
+              "processAnswer": {
+                "process": "p1",
+                "sheet": {
+                  "text": "RECO VERY KEYO FTHE EXAM PLES"
+                },
+                "version": "1"
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "MV1.sheet"
+              },
+              {
+                "name": "MV1.card"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "step": "KEY"
+            },
+            "name": "MV",
+            "version": "3",
+            "wait": {
+              "what": "COPY"
+            }
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "process": {
+                "connecting": {},
+                "process": "p1",
+                "version": "2"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "done": {},
+              "id": "2"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "3",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "3",
+              "processState": {
+                "preview": {
+                  "from": "Office PC",
+                  "madeMs": "1798789200000",
+                  "rows": [
+                    {
+                      "device": {
+                        "id": "AQEBAQ==",
+                        "name": "Mac"
+                      },
+                      "main": true,
+                      "outcome": "stays"
+                    },
+                    {
+                      "device": {
+                        "id": "AgICAg==",
+                        "name": "iPhone"
+                      },
+                      "me": true,
+                      "outcome": "stays"
+                    },
+                    {
+                      "device": {
+                        "id": "AwMDAw==",
+                        "name": "Office PC"
+                      },
+                      "outcome": "stays"
+                    }
+                  ]
+                },
+                "process": "p1",
+                "version": "3"
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "MV4"
+              },
+              {
+                "can": true,
+                "name": "MV5"
+              },
+              {
+                "can": true,
+                "name": "MV10.sheet"
+              },
+              {
+                "can": true,
+                "name": "MV10.card"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "devices": [
+                {
+                  "device": {
+                    "id": "AQEBAQ==",
+                    "name": "Mac"
+                  },
+                  "main": true,
+                  "stays": true
+                },
+                {
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "iPhone"
+                  },
+                  "me": true,
+                  "stays": true
+                },
+                {
+                  "device": {
+                    "id": "AwMDAw==",
+                    "name": "Office PC"
+                  },
+                  "stays": true
+                }
+              ],
+              "from": "Office PC",
+              "madeMs": "1798789200000",
+              "step": "DEVICES"
+            },
+            "name": "MV",
+            "version": "4"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "MV4",
+              "device": {
+                "device": "AQEBAQ=="
+              },
+              "screen": "MV",
+              "version": "4"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "4",
+              "processAnswer": {
+                "leaveOut": {
+                  "devices": [
+                    "AQEBAQ=="
+                  ]
+                },
+                "process": "p1",
+                "version": "3"
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "MV4"
+              },
+              {
+                "name": "MV5"
+              },
+              {
+                "name": "MV10.sheet"
+              },
+              {
+                "name": "MV10.card"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "devices": [
+                {
+                  "device": {
+                    "id": "AQEBAQ==",
+                    "name": "Mac"
+                  },
+                  "main": true
+                },
+                {
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "iPhone"
+                  },
+                  "me": true,
+                  "stays": true
+                },
+                {
+                  "device": {
+                    "id": "AwMDAw==",
+                    "name": "Office PC"
+                  },
+                  "stays": true
+                }
+              ],
+              "from": "Office PC",
+              "madeMs": "1798789200000",
+              "step": "DEVICES"
+            },
+            "name": "MV",
+            "version": "5"
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "done": {},
+              "id": "4"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "5",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "5",
+              "processState": {
+                "preview": {
+                  "from": "Office PC",
+                  "madeMs": "1798789200000",
+                  "rows": [
+                    {
+                      "device": {
+                        "id": "AQEBAQ==",
+                        "name": "Mac"
+                      },
+                      "main": true,
+                      "outcome": "out"
+                    },
+                    {
+                      "device": {
+                        "id": "AgICAg==",
+                        "name": "iPhone"
+                      },
+                      "me": true,
+                      "outcome": "stays"
+                    },
+                    {
+                      "device": {
+                        "id": "AwMDAw==",
+                        "name": "Office PC"
+                      },
+                      "outcome": "stays"
+                    }
+                  ]
+                },
+                "process": "p1",
+                "version": "5"
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "MV4"
+              },
+              {
+                "can": true,
+                "name": "MV5"
+              },
+              {
+                "can": true,
+                "name": "MV10.sheet"
+              },
+              {
+                "can": true,
+                "name": "MV10.card"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "devices": [
+                {
+                  "device": {
+                    "id": "AQEBAQ==",
+                    "name": "Mac"
+                  },
+                  "main": true
+                },
+                {
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "iPhone"
+                  },
+                  "me": true,
+                  "stays": true
+                },
+                {
+                  "device": {
+                    "id": "AwMDAw==",
+                    "name": "Office PC"
+                  },
+                  "stays": true
+                }
+              ],
+              "from": "Office PC",
+              "madeMs": "1798789200000",
+              "step": "DEVICES"
+            },
+            "name": "MV",
+            "version": "6"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "MV5",
+              "screen": "MV",
+              "version": "6"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "6",
+              "processAnswer": {
+                "confirm": true,
+                "process": "p1",
+                "version": "5"
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "MV4"
+              },
+              {
+                "name": "MV5"
+              },
+              {
+                "name": "MV10.sheet"
+              },
+              {
+                "name": "MV10.card"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "devices": [
+                {
+                  "device": {
+                    "id": "AQEBAQ==",
+                    "name": "Mac"
+                  },
+                  "main": true
+                },
+                {
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "iPhone"
+                  },
+                  "me": true,
+                  "stays": true
+                },
+                {
+                  "device": {
+                    "id": "AwMDAw==",
+                    "name": "Office PC"
+                  },
+                  "stays": true
+                }
+              ],
+              "from": "Office PC",
+              "madeMs": "1798789200000",
+              "step": "DEVICES"
+            },
+            "name": "MV",
+            "version": "7",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "done": {},
+              "id": "6"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "7",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "7",
+              "processState": {
+                "process": "p1",
+                "showRecovery": {
+                  "qr": "cbb://recovery#new-key-of-the-examples",
+                  "text": [
+                    "NEWK EYOF THEE XAMP",
+                    "LESI NFOU RROW SOFF",
+                    "OURG ROUP SABC DEFG",
+                    "HIJK LMNO PQRS TUVW"
+                  ]
+                },
+                "version": "7"
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "confirm": true,
+                "name": "MV6.saved"
+              },
+              {
+                "can": true,
+                "confirm": true,
+                "name": "MV6.card"
+              },
+              {
+                "can": true,
+                "confirm": true,
+                "name": "MV6.skip"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "key": {
+                "qr": "cbb://recovery#new-key-of-the-examples",
+                "text": [
+                  "NEWK EYOF THEE XAMP",
+                  "LESI NFOU RROW SOFF",
+                  "OURG ROUP SABC DEFG",
+                  "HIJK LMNO PQRS TUVW"
+                ]
+              },
+              "step": "NEW_KEY"
+            },
+            "name": "MV",
+            "version": "8"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "MV6.saved",
+              "screen": "MV",
+              "version": "8"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "8",
+              "processAnswer": {
+                "process": "p1",
+                "saved": true,
+                "version": "7"
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "confirm": true,
+                "name": "MV6.saved"
+              },
+              {
+                "confirm": true,
+                "name": "MV6.card"
+              },
+              {
+                "confirm": true,
+                "name": "MV6.skip"
+              },
+              {
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "step": "NEW_KEY"
+            },
+            "name": "MV",
+            "version": "9",
+            "wait": {
+              "what": "MOVE"
+            }
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "process": {
+                "connecting": {},
+                "process": "p1",
+                "version": "8"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "done": {},
+              "id": "8"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "9",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "9",
+              "processState": {
+                "done": {
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "iPhone"
+                  }
+                },
+                "process": "p1",
+                "version": "9"
+              }
+            }
+          },
+          "screen": {
+            "move": {
+              "step": "DONE"
+            },
+            "name": "MV",
+            "version": "10"
+          }
+        },
+        {
+          "in": {
+            "close": {
+              "screen": "MV"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "10",
+              "processClose": {
+                "process": "p1"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a device in no group restores it",
+      "rows": [
+        "MV9"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "revision": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "screen": "MV"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "1",
+              "processOpen": {
+                "changeRoot": {}
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "MV0.retry"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "restores": true,
+              "step": "BEGIN"
+            },
+            "name": "MV",
+            "version": "1",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "1",
+              "processOpen": {
+                "process": "p1",
+                "state": {
+                  "needKey": {},
+                  "process": "p1",
+                  "version": "1"
+                }
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "MV1.sheet"
+              },
+              {
+                "can": true,
+                "name": "MV1.card"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "restores": true,
+              "step": "KEY"
+            },
+            "name": "MV",
+            "version": "2"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "MV1.sheet",
+              "screen": "MV",
+              "sheet": {
+                "text": "RECO VERY KEYO FTHE EXAM PLES"
+              },
+              "version": "2"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "2",
+              "processAnswer": {
+                "process": "p1",
+                "sheet": {
+                  "text": "RECO VERY KEYO FTHE EXAM PLES"
+                },
+                "version": "1"
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "MV1.sheet"
+              },
+              {
+                "name": "MV1.card"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "restores": true,
+              "step": "KEY"
+            },
+            "name": "MV",
+            "version": "3",
+            "wait": {
+              "what": "COPY"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "done": {},
+              "id": "2"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "3",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "3",
+              "processState": {
+                "preview": {
+                  "from": "Office PC",
+                  "madeMs": "1798789200000",
+                  "rows": [
+                    {
+                      "device": {
+                        "id": "AQEBAQ==",
+                        "name": "Mac"
+                      },
+                      "main": true,
+                      "outcome": "stays"
+                    },
+                    {
+                      "device": {
+                        "id": "AgICAg==",
+                        "name": "iPhone"
+                      },
+                      "me": true,
+                      "outcome": "stays"
+                    },
+                    {
+                      "device": {
+                        "id": "AwMDAw==",
+                        "name": "Office PC"
+                      },
+                      "outcome": "stays"
+                    }
+                  ]
+                },
+                "process": "p1",
+                "version": "3"
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "MV4"
+              },
+              {
+                "can": true,
+                "name": "MV5"
+              },
+              {
+                "can": true,
+                "name": "MV10.sheet"
+              },
+              {
+                "can": true,
+                "name": "MV10.card"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "devices": [
+                {
+                  "device": {
+                    "id": "AQEBAQ==",
+                    "name": "Mac"
+                  },
+                  "main": true,
+                  "stays": true
+                },
+                {
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "iPhone"
+                  },
+                  "me": true,
+                  "stays": true
+                },
+                {
+                  "device": {
+                    "id": "AwMDAw==",
+                    "name": "Office PC"
+                  },
+                  "stays": true
+                }
+              ],
+              "from": "Office PC",
+              "madeMs": "1798789200000",
+              "restores": true,
+              "step": "DEVICES"
+            },
+            "name": "MV",
+            "version": "4"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "MV5",
+              "screen": "MV",
+              "version": "4"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "4",
+              "processAnswer": {
+                "confirm": true,
+                "process": "p1",
+                "version": "3"
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "MV4"
+              },
+              {
+                "name": "MV5"
+              },
+              {
+                "name": "MV10.sheet"
+              },
+              {
+                "name": "MV10.card"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "devices": [
+                {
+                  "device": {
+                    "id": "AQEBAQ==",
+                    "name": "Mac"
+                  },
+                  "main": true,
+                  "stays": true
+                },
+                {
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "iPhone"
+                  },
+                  "me": true,
+                  "stays": true
+                },
+                {
+                  "device": {
+                    "id": "AwMDAw==",
+                    "name": "Office PC"
+                  },
+                  "stays": true
+                }
+              ],
+              "from": "Office PC",
+              "madeMs": "1798789200000",
+              "restores": true,
+              "step": "DEVICES"
+            },
+            "name": "MV",
+            "version": "5",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "done": {},
+              "id": "4"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "5",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "5",
+              "processState": {
+                "process": "p1",
+                "showRecovery": {
+                  "qr": "cbb://recovery#new-key-of-the-examples",
+                  "text": [
+                    "NEWK EYOF THEE XAMP",
+                    "LESI NFOU RROW SOFF",
+                    "OURG ROUP SABC DEFG",
+                    "HIJK LMNO PQRS TUVW"
+                  ]
+                },
+                "version": "5"
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "confirm": true,
+                "name": "MV6.saved"
+              },
+              {
+                "can": true,
+                "confirm": true,
+                "name": "MV6.card"
+              },
+              {
+                "can": true,
+                "confirm": true,
+                "name": "MV6.skip"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "key": {
+                "qr": "cbb://recovery#new-key-of-the-examples",
+                "text": [
+                  "NEWK EYOF THEE XAMP",
+                  "LESI NFOU RROW SOFF",
+                  "OURG ROUP SABC DEFG",
+                  "HIJK LMNO PQRS TUVW"
+                ]
+              },
+              "restores": true,
+              "step": "NEW_KEY"
+            },
+            "name": "MV",
+            "version": "6"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "MV6.skip",
+              "screen": "MV",
+              "version": "6"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "6",
+              "processAnswer": {
+                "process": "p1",
+                "skip": true,
+                "version": "5"
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "confirm": true,
+                "name": "MV6.saved"
+              },
+              {
+                "confirm": true,
+                "name": "MV6.card"
+              },
+              {
+                "confirm": true,
+                "name": "MV6.skip"
+              },
+              {
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "restores": true,
+              "step": "NEW_KEY"
+            },
+            "name": "MV",
+            "version": "7",
+            "wait": {
+              "what": "MOVE"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "done": {},
+              "id": "6"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "7",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "7",
+              "processState": {
+                "done": {},
+                "process": "p1",
+                "version": "7"
+              }
+            }
+          },
+          "screen": {
+            "move": {
+              "restores": true,
+              "step": "DONE"
+            },
+            "name": "MV",
+            "version": "8"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a QR code and a YubiKey for the key, a YubiKey for the new one",
+      "rows": [
+        "MV1",
+        "MV6"
+      ],
+      "begin": "a member opens the screen",
+      "steps": [
+        {
+          "in": {
+            "press": {
+              "button": "MV1.sheet",
+              "screen": "MV",
+              "sheet": {
+                "qr": "cbb://recovery#key-of-the-examples"
+              },
+              "version": "2"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "2",
+              "processAnswer": {
+                "process": "p1",
+                "sheet": {
+                  "qr": "cbb://recovery#key-of-the-examples"
+                },
+                "version": "1"
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "MV1.sheet"
+              },
+              {
+                "name": "MV1.card"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "step": "KEY"
+            },
+            "name": "MV",
+            "version": "3",
+            "wait": {
+              "what": "COPY"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "error": {
+                "code": "recovery/sheet",
+                "kind": "REFUSED",
+                "message": "This is no recovery key."
+              },
+              "id": "2"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "3",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "3",
+              "processState": {
+                "needKey": {},
+                "process": "p1",
+                "version": "3"
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "MV1.sheet"
+              },
+              {
+                "can": true,
+                "name": "MV1.card"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "step": "KEY"
+            },
+            "name": "MV",
+            "problem": {
+              "code": "recovery/sheet",
+              "kind": "REFUSED",
+              "message": "This is no recovery key."
+            },
+            "version": "4"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "MV1.card",
+              "card": {
+                "pin": "483920"
+              },
+              "screen": "MV",
+              "version": "4"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "4",
+              "processAnswer": {
+                "card": {
+                  "pin": "483920"
+                },
+                "process": "p1",
+                "version": "3"
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "MV1.sheet"
+              },
+              {
+                "name": "MV1.card"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "step": "KEY"
+            },
+            "name": "MV",
+            "version": "5",
+            "wait": {
+              "what": "CARD"
+            }
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "process": {
+                "process": "p1",
+                "touchCard": {},
+                "version": "4"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "process": {
+                "connecting": {},
+                "process": "p1",
+                "version": "5"
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "name": "MV1.sheet"
+              },
+              {
+                "name": "MV1.card"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "step": "KEY"
+            },
+            "name": "MV",
+            "version": "6",
+            "wait": {
+              "what": "COPY"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "done": {},
+              "id": "4"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "5",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "5",
+              "processState": {
+                "preview": {
+                  "from": "Office PC",
+                  "madeMs": "1798789200000",
+                  "rows": [
+                    {
+                      "device": {
+                        "id": "AQEBAQ==",
+                        "name": "Mac"
+                      },
+                      "main": true,
+                      "outcome": "stays"
+                    },
+                    {
+                      "device": {
+                        "id": "AgICAg==",
+                        "name": "iPhone"
+                      },
+                      "me": true,
+                      "outcome": "stays"
+                    },
+                    {
+                      "device": {
+                        "id": "AwMDAw==",
+                        "name": "Office PC"
+                      },
+                      "outcome": "stays"
+                    }
+                  ]
+                },
+                "process": "p1",
+                "version": "6"
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "MV4"
+              },
+              {
+                "can": true,
+                "name": "MV5"
+              },
+              {
+                "can": true,
+                "name": "MV10.sheet"
+              },
+              {
+                "can": true,
+                "name": "MV10.card"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "devices": [
+                {
+                  "device": {
+                    "id": "AQEBAQ==",
+                    "name": "Mac"
+                  },
+                  "main": true,
+                  "stays": true
+                },
+                {
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "iPhone"
+                  },
+                  "me": true,
+                  "stays": true
+                },
+                {
+                  "device": {
+                    "id": "AwMDAw==",
+                    "name": "Office PC"
+                  },
+                  "stays": true
+                }
+              ],
+              "from": "Office PC",
+              "madeMs": "1798789200000",
+              "step": "DEVICES"
+            },
+            "name": "MV",
+            "version": "7"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "MV5",
+              "screen": "MV",
+              "version": "7"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "6",
+              "processAnswer": {
+                "confirm": true,
+                "process": "p1",
+                "version": "6"
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "MV4"
+              },
+              {
+                "name": "MV5"
+              },
+              {
+                "name": "MV10.sheet"
+              },
+              {
+                "name": "MV10.card"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "devices": [
+                {
+                  "device": {
+                    "id": "AQEBAQ==",
+                    "name": "Mac"
+                  },
+                  "main": true,
+                  "stays": true
+                },
+                {
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "iPhone"
+                  },
+                  "me": true,
+                  "stays": true
+                },
+                {
+                  "device": {
+                    "id": "AwMDAw==",
+                    "name": "Office PC"
+                  },
+                  "stays": true
+                }
+              ],
+              "from": "Office PC",
+              "madeMs": "1798789200000",
+              "step": "DEVICES"
+            },
+            "name": "MV",
+            "version": "8",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "done": {},
+              "id": "6"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "7",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "7",
+              "processState": {
+                "process": "p1",
+                "showRecovery": {
+                  "qr": "cbb://recovery#new-key-of-the-examples",
+                  "text": [
+                    "NEWK EYOF THEE XAMP",
+                    "LESI NFOU RROW SOFF",
+                    "OURG ROUP SABC DEFG",
+                    "HIJK LMNO PQRS TUVW"
+                  ]
+                },
+                "version": "7"
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "confirm": true,
+                "name": "MV6.saved"
+              },
+              {
+                "can": true,
+                "confirm": true,
+                "name": "MV6.card"
+              },
+              {
+                "can": true,
+                "confirm": true,
+                "name": "MV6.skip"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "key": {
+                "qr": "cbb://recovery#new-key-of-the-examples",
+                "text": [
+                  "NEWK EYOF THEE XAMP",
+                  "LESI NFOU RROW SOFF",
+                  "OURG ROUP SABC DEFG",
+                  "HIJK LMNO PQRS TUVW"
+                ]
+              },
+              "step": "NEW_KEY"
+            },
+            "name": "MV",
+            "version": "9"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "MV6.card",
+              "card": {
+                "pin": "483920"
+              },
+              "screen": "MV",
+              "version": "9"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "8",
+              "processAnswer": {
+                "card": {
+                  "pin": "483920"
+                },
+                "process": "p1",
+                "version": "7"
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "confirm": true,
+                "name": "MV6.saved"
+              },
+              {
+                "confirm": true,
+                "name": "MV6.card"
+              },
+              {
+                "confirm": true,
+                "name": "MV6.skip"
+              },
+              {
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "step": "NEW_KEY"
+            },
+            "name": "MV",
+            "version": "10",
+            "wait": {
+              "what": "CARD"
+            }
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "process": {
+                "process": "p1",
+                "touchCard": {},
+                "version": "8"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "process": {
+                "connecting": {},
+                "process": "p1",
+                "version": "9"
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "confirm": true,
+                "name": "MV6.saved"
+              },
+              {
+                "confirm": true,
+                "name": "MV6.card"
+              },
+              {
+                "confirm": true,
+                "name": "MV6.skip"
+              },
+              {
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "step": "NEW_KEY"
+            },
+            "name": "MV",
+            "version": "11",
+            "wait": {
+              "what": "MOVE"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "done": {},
+              "id": "8"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "9",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "9",
+              "processState": {
+                "done": {},
+                "process": "p1",
+                "version": "10"
+              }
+            }
+          },
+          "screen": {
+            "move": {
+              "step": "DONE"
+            },
+            "name": "MV",
+            "version": "12"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the key does not open the group",
+      "rows": [
+        "MV2"
+      ],
+      "begin": "a member opens the screen",
+      "steps": [
+        {
+          "in": {
+            "press": {
+              "button": "MV1.sheet",
+              "screen": "MV",
+              "sheet": {
+                "text": "RECO VERY KEYO FTHE EXAM PLES"
+              },
+              "version": "2"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "2",
+              "processAnswer": {
+                "process": "p1",
+                "sheet": {
+                  "text": "RECO VERY KEYO FTHE EXAM PLES"
+                },
+                "version": "1"
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "MV1.sheet"
+              },
+              {
+                "name": "MV1.card"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "step": "KEY"
+            },
+            "name": "MV",
+            "version": "3",
+            "wait": {
+              "what": "COPY"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "error": {
+                "code": "move/key",
+                "kind": "REFUSED",
+                "message": "This recovery key does not open this group."
+              },
+              "id": "2"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "3",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "3",
+              "processState": {
+                "needKey": {},
+                "process": "p1",
+                "version": "3"
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "MV1.sheet"
+              },
+              {
+                "can": true,
+                "name": "MV1.card"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "step": "KEY"
+            },
+            "name": "MV",
+            "problem": {
+              "code": "move/key",
+              "kind": "REFUSED",
+              "message": "This recovery key does not open this group."
+            },
+            "version": "4"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "MV1.sheet",
+              "screen": "MV",
+              "sheet": {
+                "text": "RECO VERY KEYO FTHE EXAM PLES"
+              },
+              "version": "4"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "4",
+              "processAnswer": {
+                "process": "p1",
+                "sheet": {
+                  "text": "RECO VERY KEYO FTHE EXAM PLES"
+                },
+                "version": "3"
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "MV1.sheet"
+              },
+              {
+                "name": "MV1.card"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "step": "KEY"
+            },
+            "name": "MV",
+            "version": "5",
+            "wait": {
+              "what": "COPY"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "done": {},
+              "id": "4"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "5",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "5",
+              "processState": {
+                "preview": {
+                  "from": "Office PC",
+                  "madeMs": "1798789200000",
+                  "rows": [
+                    {
+                      "device": {
+                        "id": "AQEBAQ==",
+                        "name": "Mac"
+                      },
+                      "main": true,
+                      "outcome": "stays"
+                    },
+                    {
+                      "device": {
+                        "id": "AgICAg==",
+                        "name": "iPhone"
+                      },
+                      "me": true,
+                      "outcome": "stays"
+                    },
+                    {
+                      "device": {
+                        "id": "AwMDAw==",
+                        "name": "Office PC"
+                      },
+                      "outcome": "stays"
+                    }
+                  ]
+                },
+                "process": "p1",
+                "version": "5"
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "MV4"
+              },
+              {
+                "can": true,
+                "name": "MV5"
+              },
+              {
+                "can": true,
+                "name": "MV10.sheet"
+              },
+              {
+                "can": true,
+                "name": "MV10.card"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "devices": [
+                {
+                  "device": {
+                    "id": "AQEBAQ==",
+                    "name": "Mac"
+                  },
+                  "main": true,
+                  "stays": true
+                },
+                {
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "iPhone"
+                  },
+                  "me": true,
+                  "stays": true
+                },
+                {
+                  "device": {
+                    "id": "AwMDAw==",
+                    "name": "Office PC"
+                  },
+                  "stays": true
+                }
+              ],
+              "from": "Office PC",
+              "madeMs": "1798789200000",
+              "step": "DEVICES"
+            },
+            "name": "MV",
+            "version": "6"
+          }
+        }
+      ]
+    },
+    {
+      "name": "no device nearby has a copy",
+      "rows": [
+        "MV3"
+      ],
+      "begin": "a member opens the screen",
+      "steps": [
+        {
+          "in": {
+            "press": {
+              "button": "MV1.sheet",
+              "screen": "MV",
+              "sheet": {
+                "text": "RECO VERY KEYO FTHE EXAM PLES"
+              },
+              "version": "2"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "2",
+              "processAnswer": {
+                "process": "p1",
+                "sheet": {
+                  "text": "RECO VERY KEYO FTHE EXAM PLES"
+                },
+                "version": "1"
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "MV1.sheet"
+              },
+              {
+                "name": "MV1.card"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "step": "KEY"
+            },
+            "name": "MV",
+            "version": "3",
+            "wait": {
+              "what": "COPY"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "error": {
+                "code": "move/no_copy",
+                "kind": "REFUSED",
+                "message": "CBB found no copy of the group for this recovery key."
+              },
+              "id": "2"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "3",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "3",
+              "processState": {
+                "needKey": {},
+                "process": "p1",
+                "version": "3"
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "MV1.sheet"
+              },
+              {
+                "can": true,
+                "name": "MV1.card"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "step": "KEY"
+            },
+            "name": "MV",
+            "problem": {
+              "code": "move/no_copy",
+              "kind": "REFUSED",
+              "message": "CBB found no copy of the group for this recovery key."
+            },
+            "version": "4"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the copy is old and nobody else answered",
+      "rows": [
+        "MV3"
+      ],
+      "begin": "a member opens the screen",
+      "steps": [
+        {
+          "in": {
+            "press": {
+              "button": "MV1.sheet",
+              "screen": "MV",
+              "sheet": {
+                "text": "RECO VERY KEYO FTHE EXAM PLES"
+              },
+              "version": "2"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "2",
+              "processAnswer": {
+                "process": "p1",
+                "sheet": {
+                  "text": "RECO VERY KEYO FTHE EXAM PLES"
+                },
+                "version": "1"
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "MV1.sheet"
+              },
+              {
+                "name": "MV1.card"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "step": "KEY"
+            },
+            "name": "MV",
+            "version": "3",
+            "wait": {
+              "what": "COPY"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "done": {},
+              "id": "2"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "3",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "3",
+              "processState": {
+                "preview": {
+                  "alone": true,
+                  "from": "Office PC",
+                  "madeMs": "1798789200000",
+                  "older": true,
+                  "rows": [
+                    {
+                      "device": {
+                        "id": "AQEBAQ==",
+                        "name": "Mac"
+                      },
+                      "main": true,
+                      "outcome": "stays"
+                    },
+                    {
+                      "device": {
+                        "id": "AgICAg==",
+                        "name": "iPhone"
+                      },
+                      "me": true,
+                      "outcome": "stays"
+                    },
+                    {
+                      "device": {
+                        "id": "AwMDAw==",
+                        "name": "Office PC"
+                      },
+                      "outcome": "stays"
+                    }
+                  ]
+                },
+                "process": "p1",
+                "version": "3"
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "MV4"
+              },
+              {
+                "can": true,
+                "name": "MV5"
+              },
+              {
+                "can": true,
+                "name": "MV10.sheet"
+              },
+              {
+                "can": true,
+                "name": "MV10.card"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "alone": true,
+              "devices": [
+                {
+                  "device": {
+                    "id": "AQEBAQ==",
+                    "name": "Mac"
+                  },
+                  "main": true,
+                  "stays": true
+                },
+                {
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "iPhone"
+                  },
+                  "me": true,
+                  "stays": true
+                },
+                {
+                  "device": {
+                    "id": "AwMDAw==",
+                    "name": "Office PC"
+                  },
+                  "stays": true
+                }
+              ],
+              "from": "Office PC",
+              "madeMs": "1798789200000",
+              "older": true,
+              "step": "DEVICES"
+            },
+            "name": "MV",
+            "version": "4"
+          }
+        }
+      ]
+    },
+    {
+      "name": "two devices are unticked at once, one comes back",
+      "rows": [
+        "MV4"
+      ],
+      "begin": "the devices are shown",
+      "steps": [
+        {
+          "in": {
+            "press": {
+              "button": "MV4",
+              "device": {
+                "device": "AQEBAQ=="
+              },
+              "screen": "MV",
+              "version": "4"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "4",
+              "processAnswer": {
+                "leaveOut": {
+                  "devices": [
+                    "AQEBAQ=="
+                  ]
+                },
+                "process": "p1",
+                "version": "3"
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "MV4"
+              },
+              {
+                "name": "MV5"
+              },
+              {
+                "name": "MV10.sheet"
+              },
+              {
+                "name": "MV10.card"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "devices": [
+                {
+                  "device": {
+                    "id": "AQEBAQ==",
+                    "name": "Mac"
+                  },
+                  "main": true
+                },
+                {
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "iPhone"
+                  },
+                  "me": true,
+                  "stays": true
+                },
+                {
+                  "device": {
+                    "id": "AwMDAw==",
+                    "name": "Office PC"
+                  },
+                  "stays": true
+                }
+              ],
+              "from": "Office PC",
+              "madeMs": "1798789200000",
+              "step": "DEVICES"
+            },
+            "name": "MV",
+            "version": "5"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "MV4",
+              "device": {
+                "device": "AwMDAw=="
+              },
+              "screen": "MV",
+              "version": "5"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "MV4"
+              },
+              {
+                "name": "MV5"
+              },
+              {
+                "name": "MV10.sheet"
+              },
+              {
+                "name": "MV10.card"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "devices": [
+                {
+                  "device": {
+                    "id": "AQEBAQ==",
+                    "name": "Mac"
+                  },
+                  "main": true
+                },
+                {
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "iPhone"
+                  },
+                  "me": true,
+                  "stays": true
+                },
+                {
+                  "device": {
+                    "id": "AwMDAw==",
+                    "name": "Office PC"
+                  }
+                }
+              ],
+              "from": "Office PC",
+              "madeMs": "1798789200000",
+              "step": "DEVICES"
+            },
+            "name": "MV",
+            "version": "6"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "MV4",
+              "device": {
+                "device": "AQEBAQ==",
+                "stays": true
+              },
+              "screen": "MV",
+              "version": "6"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "MV4"
+              },
+              {
+                "name": "MV5"
+              },
+              {
+                "name": "MV10.sheet"
+              },
+              {
+                "name": "MV10.card"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "devices": [
+                {
+                  "device": {
+                    "id": "AQEBAQ==",
+                    "name": "Mac"
+                  },
+                  "main": true,
+                  "stays": true
+                },
+                {
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "iPhone"
+                  },
+                  "me": true,
+                  "stays": true
+                },
+                {
+                  "device": {
+                    "id": "AwMDAw==",
+                    "name": "Office PC"
+                  }
+                }
+              ],
+              "from": "Office PC",
+              "madeMs": "1798789200000",
+              "step": "DEVICES"
+            },
+            "name": "MV",
+            "version": "7"
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "done": {},
+              "id": "4"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "5",
+              "processAnswer": {
+                "leaveOut": {
+                  "devices": [
+                    "AwMDAw=="
+                  ]
+                },
+                "process": "p1",
+                "version": "3"
+              }
+            }
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "done": {},
+              "id": "5"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "6",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "6",
+              "processState": {
+                "preview": {
+                  "from": "Office PC",
+                  "madeMs": "1798789200000",
+                  "rows": [
+                    {
+                      "device": {
+                        "id": "AQEBAQ==",
+                        "name": "Mac"
+                      },
+                      "main": true,
+                      "outcome": "stays"
+                    },
+                    {
+                      "device": {
+                        "id": "AgICAg==",
+                        "name": "iPhone"
+                      },
+                      "me": true,
+                      "outcome": "stays"
+                    },
+                    {
+                      "device": {
+                        "id": "AwMDAw==",
+                        "name": "Office PC"
+                      },
+                      "outcome": "out"
+                    }
+                  ]
+                },
+                "process": "p1",
+                "version": "5"
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "MV4"
+              },
+              {
+                "can": true,
+                "name": "MV5"
+              },
+              {
+                "can": true,
+                "name": "MV10.sheet"
+              },
+              {
+                "can": true,
+                "name": "MV10.card"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "devices": [
+                {
+                  "device": {
+                    "id": "AQEBAQ==",
+                    "name": "Mac"
+                  },
+                  "main": true,
+                  "stays": true
+                },
+                {
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "iPhone"
+                  },
+                  "me": true,
+                  "stays": true
+                },
+                {
+                  "device": {
+                    "id": "AwMDAw==",
+                    "name": "Office PC"
+                  }
+                }
+              ],
+              "from": "Office PC",
+              "madeMs": "1798789200000",
+              "step": "DEVICES"
+            },
+            "name": "MV",
+            "version": "8"
+          }
+        }
+      ]
+    },
+    {
+      "name": "this device and one that is not in the list have no choice",
+      "rows": [
+        "MV4"
+      ],
+      "begin": "the devices are shown",
+      "steps": [
+        {
+          "in": {
+            "press": {
+              "button": "MV4",
+              "device": {
+                "device": "AgICAg=="
+              },
+              "screen": "MV",
+              "version": "4"
+            }
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "MV4",
+              "device": {
+                "device": "CQkJCQ=="
+              },
+              "screen": "MV",
+              "version": "4"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "the key of an earlier move",
+      "rows": [
+        "MV10"
+      ],
+      "begin": "the devices are shown",
+      "steps": [
+        {
+          "in": {
+            "press": {
+              "button": "MV10.sheet",
+              "screen": "MV",
+              "sheet": {
+                "text": "RECO VERY KEYO FTHE EXAM PLES"
+              },
+              "version": "4"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "4",
+              "processAnswer": {
+                "process": "p1",
+                "sheet": {
+                  "text": "RECO VERY KEYO FTHE EXAM PLES"
+                },
+                "version": "3"
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "MV4"
+              },
+              {
+                "name": "MV5"
+              },
+              {
+                "name": "MV10.sheet"
+              },
+              {
+                "name": "MV10.card"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "devices": [
+                {
+                  "device": {
+                    "id": "AQEBAQ==",
+                    "name": "Mac"
+                  },
+                  "main": true,
+                  "stays": true
+                },
+                {
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "iPhone"
+                  },
+                  "me": true,
+                  "stays": true
+                },
+                {
+                  "device": {
+                    "id": "AwMDAw==",
+                    "name": "Office PC"
+                  },
+                  "stays": true
+                }
+              ],
+              "from": "Office PC",
+              "madeMs": "1798789200000",
+              "step": "DEVICES"
+            },
+            "name": "MV",
+            "version": "5",
+            "wait": {
+              "what": "COPY"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "error": {
+                "code": "move/same_key",
+                "kind": "REFUSED",
+                "message": "This is the same recovery key."
+              },
+              "id": "4"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "5",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "5",
+              "processState": {
+                "preview": {
+                  "from": "Office PC",
+                  "madeMs": "1798789200000",
+                  "rows": [
+                    {
+                      "device": {
+                        "id": "AQEBAQ==",
+                        "name": "Mac"
+                      },
+                      "main": true,
+                      "outcome": "stays"
+                    },
+                    {
+                      "device": {
+                        "id": "AgICAg==",
+                        "name": "iPhone"
+                      },
+                      "me": true,
+                      "outcome": "stays"
+                    },
+                    {
+                      "device": {
+                        "id": "AwMDAw==",
+                        "name": "Office PC"
+                      },
+                      "outcome": "stays"
+                    }
+                  ]
+                },
+                "process": "p1",
+                "version": "5"
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "MV4"
+              },
+              {
+                "can": true,
+                "name": "MV5"
+              },
+              {
+                "can": true,
+                "name": "MV10.sheet"
+              },
+              {
+                "can": true,
+                "name": "MV10.card"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "devices": [
+                {
+                  "device": {
+                    "id": "AQEBAQ==",
+                    "name": "Mac"
+                  },
+                  "main": true,
+                  "stays": true
+                },
+                {
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "iPhone"
+                  },
+                  "me": true,
+                  "stays": true
+                },
+                {
+                  "device": {
+                    "id": "AwMDAw==",
+                    "name": "Office PC"
+                  },
+                  "stays": true
+                }
+              ],
+              "from": "Office PC",
+              "madeMs": "1798789200000",
+              "step": "DEVICES"
+            },
+            "name": "MV",
+            "problem": {
+              "code": "move/same_key",
+              "kind": "REFUSED",
+              "message": "This is the same recovery key."
+            },
+            "version": "6"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "MV10.card",
+              "card": {
+                "pin": "483920"
+              },
+              "screen": "MV",
+              "version": "6"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "6",
+              "processAnswer": {
+                "card": {
+                  "pin": "483920"
+                },
+                "process": "p1",
+                "version": "5"
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "MV4"
+              },
+              {
+                "name": "MV5"
+              },
+              {
+                "name": "MV10.sheet"
+              },
+              {
+                "name": "MV10.card"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "devices": [
+                {
+                  "device": {
+                    "id": "AQEBAQ==",
+                    "name": "Mac"
+                  },
+                  "main": true,
+                  "stays": true
+                },
+                {
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "iPhone"
+                  },
+                  "me": true,
+                  "stays": true
+                },
+                {
+                  "device": {
+                    "id": "AwMDAw==",
+                    "name": "Office PC"
+                  },
+                  "stays": true
+                }
+              ],
+              "from": "Office PC",
+              "madeMs": "1798789200000",
+              "step": "DEVICES"
+            },
+            "name": "MV",
+            "version": "7",
+            "wait": {
+              "what": "CARD"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "done": {},
+              "id": "6"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "7",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "7",
+              "processState": {
+                "preview": {
+                  "again": true,
+                  "from": "Office PC",
+                  "madeMs": "1798789200000",
+                  "rows": [
+                    {
+                      "device": {
+                        "id": "AQEBAQ==",
+                        "name": "Mac"
+                      },
+                      "main": true,
+                      "outcome": "stays"
+                    },
+                    {
+                      "device": {
+                        "id": "AgICAg==",
+                        "name": "iPhone"
+                      },
+                      "me": true,
+                      "outcome": "stays"
+                    },
+                    {
+                      "device": {
+                        "id": "AwMDAw==",
+                        "name": "Office PC"
+                      },
+                      "outcome": "stays"
+                    }
+                  ]
+                },
+                "process": "p1",
+                "version": "7"
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "MV4"
+              },
+              {
+                "can": true,
+                "name": "MV5"
+              },
+              {
+                "can": true,
+                "name": "MV10.sheet"
+              },
+              {
+                "can": true,
+                "name": "MV10.card"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "again": true,
+              "devices": [
+                {
+                  "device": {
+                    "id": "AQEBAQ==",
+                    "name": "Mac"
+                  },
+                  "main": true,
+                  "stays": true
+                },
+                {
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "iPhone"
+                  },
+                  "me": true,
+                  "stays": true
+                },
+                {
+                  "device": {
+                    "id": "AwMDAw==",
+                    "name": "Office PC"
+                  },
+                  "stays": true
+                }
+              ],
+              "from": "Office PC",
+              "madeMs": "1798789200000",
+              "step": "DEVICES"
+            },
+            "name": "MV",
+            "version": "8"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a yes to a list that has changed is none",
+      "rows": [
+        "MV5"
+      ],
+      "begin": "the devices are shown",
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "process": {
+                "preview": {
+                  "from": "Office PC",
+                  "madeMs": "1798789200000",
+                  "rows": [
+                    {
+                      "device": {
+                        "id": "AQEBAQ==",
+                        "name": "Mac"
+                      },
+                      "main": true,
+                      "outcome": "stays"
+                    },
+                    {
+                      "device": {
+                        "id": "AgICAg==",
+                        "name": "iPhone"
+                      },
+                      "me": true,
+                      "outcome": "stays"
+                    },
+                    {
+                      "device": {
+                        "id": "AwMDAw==",
+                        "name": "Office PC"
+                      },
+                      "outcome": "out"
+                    }
+                  ]
+                },
+                "process": "p1",
+                "version": "4"
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "MV4"
+              },
+              {
+                "can": true,
+                "name": "MV5"
+              },
+              {
+                "can": true,
+                "name": "MV10.sheet"
+              },
+              {
+                "can": true,
+                "name": "MV10.card"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "devices": [
+                {
+                  "device": {
+                    "id": "AQEBAQ==",
+                    "name": "Mac"
+                  },
+                  "main": true,
+                  "stays": true
+                },
+                {
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "iPhone"
+                  },
+                  "me": true,
+                  "stays": true
+                },
+                {
+                  "device": {
+                    "id": "AwMDAw==",
+                    "name": "Office PC"
+                  }
+                }
+              ],
+              "from": "Office PC",
+              "madeMs": "1798789200000",
+              "step": "DEVICES"
+            },
+            "name": "MV",
+            "version": "5"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "MV5",
+              "screen": "MV",
+              "version": "4"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "MV4"
+              },
+              {
+                "can": true,
+                "name": "MV5"
+              },
+              {
+                "can": true,
+                "name": "MV10.sheet"
+              },
+              {
+                "can": true,
+                "name": "MV10.card"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "devices": [
+                {
+                  "device": {
+                    "id": "AQEBAQ==",
+                    "name": "Mac"
+                  },
+                  "main": true,
+                  "stays": true
+                },
+                {
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "iPhone"
+                  },
+                  "me": true,
+                  "stays": true
+                },
+                {
+                  "device": {
+                    "id": "AwMDAw==",
+                    "name": "Office PC"
+                  }
+                }
+              ],
+              "from": "Office PC",
+              "madeMs": "1798789200000",
+              "step": "DEVICES"
+            },
+            "name": "MV",
+            "problem": {
+              "code": "process/stale",
+              "kind": "REFUSED",
+              "message": "The list has changed. Look at it again."
+            },
+            "version": "6"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "MV5",
+              "screen": "MV",
+              "version": "6"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "4",
+              "processAnswer": {
+                "confirm": true,
+                "process": "p1",
+                "version": "4"
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "MV4"
+              },
+              {
+                "name": "MV5"
+              },
+              {
+                "name": "MV10.sheet"
+              },
+              {
+                "name": "MV10.card"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "devices": [
+                {
+                  "device": {
+                    "id": "AQEBAQ==",
+                    "name": "Mac"
+                  },
+                  "main": true,
+                  "stays": true
+                },
+                {
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "iPhone"
+                  },
+                  "me": true,
+                  "stays": true
+                },
+                {
+                  "device": {
+                    "id": "AwMDAw==",
+                    "name": "Office PC"
+                  }
+                }
+              ],
+              "from": "Office PC",
+              "madeMs": "1798789200000",
+              "step": "DEVICES"
+            },
+            "name": "MV",
+            "version": "7",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "the group changed while the new key was kept",
+      "rows": [
+        "MV6"
+      ],
+      "begin": "the new key is shown",
+      "steps": [
+        {
+          "in": {
+            "press": {
+              "button": "MV6.saved",
+              "screen": "MV",
+              "version": "6"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "6",
+              "processAnswer": {
+                "process": "p1",
+                "saved": true,
+                "version": "5"
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "confirm": true,
+                "name": "MV6.saved"
+              },
+              {
+                "confirm": true,
+                "name": "MV6.card"
+              },
+              {
+                "confirm": true,
+                "name": "MV6.skip"
+              },
+              {
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "step": "NEW_KEY"
+            },
+            "name": "MV",
+            "version": "7",
+            "wait": {
+              "what": "MOVE"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "error": {
+                "code": "move/changed",
+                "kind": "REFUSED",
+                "message": "The group has changed. Look at its devices again."
+              },
+              "id": "6"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "7",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "7",
+              "processState": {
+                "preview": {
+                  "from": "Office PC",
+                  "madeMs": "1798789200000",
+                  "rows": [
+                    {
+                      "device": {
+                        "id": "AQEBAQ==",
+                        "name": "Mac"
+                      },
+                      "main": true,
+                      "outcome": "stays"
+                    },
+                    {
+                      "device": {
+                        "id": "AgICAg==",
+                        "name": "iPhone"
+                      },
+                      "me": true,
+                      "outcome": "stays"
+                    },
+                    {
+                      "device": {
+                        "id": "AwMDAw==",
+                        "name": "Office PC"
+                      },
+                      "outcome": "stays"
+                    }
+                  ]
+                },
+                "process": "p1",
+                "version": "7"
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "MV4"
+              },
+              {
+                "can": true,
+                "confirm": true,
+                "name": "MV6.again"
+              },
+              {
+                "can": true,
+                "name": "MV10.sheet"
+              },
+              {
+                "can": true,
+                "name": "MV10.card"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "devices": [
+                {
+                  "device": {
+                    "id": "AQEBAQ==",
+                    "name": "Mac"
+                  },
+                  "main": true,
+                  "stays": true
+                },
+                {
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "iPhone"
+                  },
+                  "me": true,
+                  "stays": true
+                },
+                {
+                  "device": {
+                    "id": "AwMDAw==",
+                    "name": "Office PC"
+                  },
+                  "stays": true
+                }
+              ],
+              "from": "Office PC",
+              "kept": true,
+              "madeMs": "1798789200000",
+              "step": "DEVICES"
+            },
+            "name": "MV",
+            "problem": {
+              "code": "move/changed",
+              "kind": "REFUSED",
+              "message": "The group has changed. Look at its devices again."
+            },
+            "version": "8"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "MV6.again",
+              "screen": "MV",
+              "version": "8"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "8",
+              "processAnswer": {
+                "confirm": true,
+                "process": "p1",
+                "version": "7"
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "MV4"
+              },
+              {
+                "confirm": true,
+                "name": "MV6.again"
+              },
+              {
+                "name": "MV10.sheet"
+              },
+              {
+                "name": "MV10.card"
+              },
+              {
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "devices": [
+                {
+                  "device": {
+                    "id": "AQEBAQ==",
+                    "name": "Mac"
+                  },
+                  "main": true,
+                  "stays": true
+                },
+                {
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "iPhone"
+                  },
+                  "me": true,
+                  "stays": true
+                },
+                {
+                  "device": {
+                    "id": "AwMDAw==",
+                    "name": "Office PC"
+                  },
+                  "stays": true
+                }
+              ],
+              "from": "Office PC",
+              "kept": true,
+              "madeMs": "1798789200000",
+              "step": "DEVICES"
+            },
+            "name": "MV",
+            "version": "9",
+            "wait": {
+              "what": "MOVE"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "done": {},
+              "id": "8"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "9",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "9",
+              "processState": {
+                "done": {},
+                "process": "p1",
+                "version": "9"
+              }
+            }
+          },
+          "screen": {
+            "move": {
+              "step": "DONE"
+            },
+            "name": "MV",
+            "version": "10"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the person does not confirm the move",
+      "rows": [
+        "MV6"
+      ],
+      "begin": "the new key is shown",
+      "steps": [
+        {
+          "in": {
+            "press": {
+              "button": "MV6.saved",
+              "screen": "MV",
+              "version": "6"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "6",
+              "processAnswer": {
+                "process": "p1",
+                "saved": true,
+                "version": "5"
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "confirm": true,
+                "name": "MV6.saved"
+              },
+              {
+                "confirm": true,
+                "name": "MV6.card"
+              },
+              {
+                "confirm": true,
+                "name": "MV6.skip"
+              },
+              {
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "step": "NEW_KEY"
+            },
+            "name": "MV",
+            "version": "7",
+            "wait": {
+              "what": "MOVE"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "error": {
+                "code": "owner/declined",
+                "kind": "REFUSED",
+                "message": "You did not confirm it, so nothing changed."
+              },
+              "id": "6"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "7",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "7",
+              "processState": {
+                "preview": {
+                  "from": "Office PC",
+                  "madeMs": "1798789200000",
+                  "rows": [
+                    {
+                      "device": {
+                        "id": "AQEBAQ==",
+                        "name": "Mac"
+                      },
+                      "main": true,
+                      "outcome": "stays"
+                    },
+                    {
+                      "device": {
+                        "id": "AgICAg==",
+                        "name": "iPhone"
+                      },
+                      "me": true,
+                      "outcome": "stays"
+                    },
+                    {
+                      "device": {
+                        "id": "AwMDAw==",
+                        "name": "Office PC"
+                      },
+                      "outcome": "stays"
+                    }
+                  ]
+                },
+                "process": "p1",
+                "version": "7"
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "MV4"
+              },
+              {
+                "can": true,
+                "confirm": true,
+                "name": "MV6.again"
+              },
+              {
+                "can": true,
+                "name": "MV10.sheet"
+              },
+              {
+                "can": true,
+                "name": "MV10.card"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "devices": [
+                {
+                  "device": {
+                    "id": "AQEBAQ==",
+                    "name": "Mac"
+                  },
+                  "main": true,
+                  "stays": true
+                },
+                {
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "iPhone"
+                  },
+                  "me": true,
+                  "stays": true
+                },
+                {
+                  "device": {
+                    "id": "AwMDAw==",
+                    "name": "Office PC"
+                  },
+                  "stays": true
+                }
+              ],
+              "from": "Office PC",
+              "kept": true,
+              "madeMs": "1798789200000",
+              "step": "DEVICES"
+            },
+            "name": "MV",
+            "problem": {
+              "code": "owner/declined",
+              "kind": "REFUSED",
+              "message": "You did not confirm it, so nothing changed."
+            },
+            "version": "8"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the new key does not go to the YubiKey",
+      "rows": [
+        "MV6"
+      ],
+      "begin": "the new key is shown",
+      "steps": [
+        {
+          "in": {
+            "press": {
+              "button": "MV6.card",
+              "card": {
+                "pin": "483920"
+              },
+              "screen": "MV",
+              "version": "6"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "6",
+              "processAnswer": {
+                "card": {
+                  "pin": "483920"
+                },
+                "process": "p1",
+                "version": "5"
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "confirm": true,
+                "name": "MV6.saved"
+              },
+              {
+                "confirm": true,
+                "name": "MV6.card"
+              },
+              {
+                "confirm": true,
+                "name": "MV6.skip"
+              },
+              {
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "step": "NEW_KEY"
+            },
+            "name": "MV",
+            "version": "7",
+            "wait": {
+              "what": "CARD"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "error": {
+                "code": "recovery/card",
+                "kind": "REFUSED",
+                "message": "wrong PIN for the YubiKey; 2 attempts left before it is blocked"
+              },
+              "id": "6"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "7",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "7",
+              "processState": {
+                "process": "p1",
+                "showRecovery": {
+                  "qr": "cbb://recovery#new-key-of-the-examples",
+                  "text": [
+                    "NEWK EYOF THEE XAMP",
+                    "LESI NFOU RROW SOFF",
+                    "OURG ROUP SABC DEFG",
+                    "HIJK LMNO PQRS TUVW"
+                  ]
+                },
+                "version": "7"
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "confirm": true,
+                "name": "MV6.saved"
+              },
+              {
+                "can": true,
+                "confirm": true,
+                "name": "MV6.card"
+              },
+              {
+                "can": true,
+                "confirm": true,
+                "name": "MV6.skip"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "key": {
+                "qr": "cbb://recovery#new-key-of-the-examples",
+                "text": [
+                  "NEWK EYOF THEE XAMP",
+                  "LESI NFOU RROW SOFF",
+                  "OURG ROUP SABC DEFG",
+                  "HIJK LMNO PQRS TUVW"
+                ]
+              },
+              "step": "NEW_KEY"
+            },
+            "name": "MV",
+            "problem": {
+              "code": "recovery/card",
+              "kind": "REFUSED",
+              "message": "wrong PIN for the YubiKey; 2 attempts left before it is blocked"
+            },
+            "version": "8"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "MV6.saved",
+              "screen": "MV",
+              "version": "8"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "8",
+              "processAnswer": {
+                "process": "p1",
+                "saved": true,
+                "version": "7"
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "confirm": true,
+                "name": "MV6.saved"
+              },
+              {
+                "confirm": true,
+                "name": "MV6.card"
+              },
+              {
+                "confirm": true,
+                "name": "MV6.skip"
+              },
+              {
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "step": "NEW_KEY"
+            },
+            "name": "MV",
+            "version": "9",
+            "wait": {
+              "what": "MOVE"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "done": {},
+              "id": "8"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "9",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "9",
+              "processState": {
+                "done": {},
+                "process": "p1",
+                "version": "9"
+              }
+            }
+          },
+          "screen": {
+            "move": {
+              "step": "DONE"
+            },
+            "name": "MV",
+            "version": "10"
+          }
+        }
+      ]
+    },
+    {
+      "name": "cancel at the devices",
+      "rows": [
+        "MV7"
+      ],
+      "begin": "the devices are shown",
+      "steps": [
+        {
+          "in": {
+            "press": {
+              "button": "MV7",
+              "screen": "MV",
+              "version": "4"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "4",
+              "processClose": {
+                "process": "p1"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "cancel at the new key",
+      "rows": [
+        "MV7"
+      ],
+      "begin": "the new key is shown",
+      "steps": [
+        {
+          "in": {
+            "press": {
+              "button": "MV7",
+              "screen": "MV",
+              "version": "6"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "6",
+              "processClose": {
+                "process": "p1"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "cancel while the process begins",
+      "rows": [
+        "MV7"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "group": {
+                  "role": "MEMBER"
+                },
+                "revision": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "screen": "MV"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "1",
+              "processOpen": {
+                "changeRoot": {}
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "MV0.retry"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "step": "BEGIN"
+            },
+            "name": "MV",
+            "version": "1",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "close": {
+              "screen": "MV"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "1",
+              "processOpen": {
+                "process": "p1",
+                "state": {
+                  "needKey": {},
+                  "process": "p1",
+                  "version": "1"
+                }
+              }
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "2",
+              "processClose": {
+                "process": "p1"
+              }
+            }
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "done": {},
+              "id": "2"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "cancel is off while the group moves",
+      "rows": [
+        "MV7"
+      ],
+      "begin": "the new key is shown",
+      "steps": [
+        {
+          "in": {
+            "press": {
+              "button": "MV6.saved",
+              "screen": "MV",
+              "version": "6"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "6",
+              "processAnswer": {
+                "process": "p1",
+                "saved": true,
+                "version": "5"
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "confirm": true,
+                "name": "MV6.saved"
+              },
+              {
+                "confirm": true,
+                "name": "MV6.card"
+              },
+              {
+                "confirm": true,
+                "name": "MV6.skip"
+              },
+              {
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "step": "NEW_KEY"
+            },
+            "name": "MV",
+            "version": "7",
+            "wait": {
+              "what": "MOVE"
+            }
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "MV7",
+              "screen": "MV",
+              "version": "7"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "no hardware for the keys",
+      "rows": [
+        "MV0"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "revision": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "screen": "MV"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "1",
+              "processOpen": {
+                "changeRoot": {}
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "MV0.retry"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "restores": true,
+              "step": "BEGIN"
+            },
+            "name": "MV",
+            "version": "1",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "error": {
+                "code": "group/keys_in_file",
+                "kind": "REFUSED",
+                "message": "This device has no hardware for the keys of a group."
+              },
+              "id": "1"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "MV0.file"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "restores": true,
+              "step": "KEYS_IN_FILE"
+            },
+            "name": "MV",
+            "version": "2"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "MV0.file",
+              "screen": "MV",
+              "version": "2"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "2",
+              "processOpen": {
+                "changeRoot": {
+                  "keysInFile": true
+                }
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "MV0.retry"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "restores": true,
+              "step": "BEGIN"
+            },
+            "name": "MV",
+            "version": "3",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "2",
+              "processOpen": {
+                "process": "p1",
+                "state": {
+                  "needKey": {},
+                  "process": "p1",
+                  "version": "1"
+                }
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "MV1.sheet"
+              },
+              {
+                "can": true,
+                "name": "MV1.card"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "restores": true,
+              "step": "KEY"
+            },
+            "name": "MV",
+            "version": "4"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the process does not begin",
+      "rows": [
+        "MV0"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "group": {
+                  "role": "ROOT"
+                },
+                "revision": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "screen": "MV"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "1",
+              "processOpen": {
+                "changeRoot": {}
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "MV0.retry"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "step": "BEGIN"
+            },
+            "name": "MV",
+            "version": "1",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "error": {
+                "code": "move/host",
+                "kind": "REFUSED",
+                "message": "This device is the group's main device already."
+              },
+              "id": "1"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "MV0.retry"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "step": "BEGIN"
+            },
+            "name": "MV",
+            "problem": {
+              "code": "move/host",
+              "kind": "REFUSED",
+              "message": "This device is the group's main device already."
+            },
+            "version": "2"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "MV0.retry",
+              "screen": "MV",
+              "version": "2"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "2",
+              "processOpen": {
+                "changeRoot": {}
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "MV0.retry"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "step": "BEGIN"
+            },
+            "name": "MV",
+            "version": "3",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "the engine goes and is back with the process",
+      "rows": [
+        "MV0"
+      ],
+      "begin": "the devices are shown",
+      "steps": [
+        {
+          "in": {
+            "engineGone": {}
+          },
+          "screen": {
+            "buttons": [
+              {
+                "name": "MV4"
+              },
+              {
+                "name": "MV5"
+              },
+              {
+                "name": "MV10.sheet"
+              },
+              {
+                "name": "MV10.card"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "devices": [
+                {
+                  "device": {
+                    "id": "AQEBAQ==",
+                    "name": "Mac"
+                  },
+                  "main": true,
+                  "stays": true
+                },
+                {
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "iPhone"
+                  },
+                  "me": true,
+                  "stays": true
+                },
+                {
+                  "device": {
+                    "id": "AwMDAw==",
+                    "name": "Office PC"
+                  },
+                  "stays": true
+                }
+              ],
+              "from": "Office PC",
+              "madeMs": "1798789200000",
+              "step": "DEVICES"
+            },
+            "name": "MV",
+            "version": "5",
+            "wait": {
+              "what": "ENGINE"
+            }
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "MV1.sheet",
+              "screen": "MV",
+              "sheet": {
+                "text": "RECO VERY KEYO FTHE EXAM PLES"
+              },
+              "version": "5"
+            }
+          }
+        },
+        {
+          "in": {
+            "engineBack": {}
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "4",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "MV4"
+              },
+              {
+                "name": "MV5"
+              },
+              {
+                "name": "MV10.sheet"
+              },
+              {
+                "name": "MV10.card"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "devices": [
+                {
+                  "device": {
+                    "id": "AQEBAQ==",
+                    "name": "Mac"
+                  },
+                  "main": true,
+                  "stays": true
+                },
+                {
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "iPhone"
+                  },
+                  "me": true,
+                  "stays": true
+                },
+                {
+                  "device": {
+                    "id": "AwMDAw==",
+                    "name": "Office PC"
+                  },
+                  "stays": true
+                }
+              ],
+              "from": "Office PC",
+              "madeMs": "1798789200000",
+              "step": "DEVICES"
+            },
+            "name": "MV",
+            "version": "6",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "4",
+              "processState": {
+                "preview": {
+                  "from": "Office PC",
+                  "madeMs": "1798789200000",
+                  "rows": [
+                    {
+                      "device": {
+                        "id": "AQEBAQ==",
+                        "name": "Mac"
+                      },
+                      "main": true,
+                      "outcome": "stays"
+                    },
+                    {
+                      "device": {
+                        "id": "AgICAg==",
+                        "name": "iPhone"
+                      },
+                      "me": true,
+                      "outcome": "stays"
+                    },
+                    {
+                      "device": {
+                        "id": "AwMDAw==",
+                        "name": "Office PC"
+                      },
+                      "outcome": "stays"
+                    }
+                  ]
+                },
+                "process": "p1",
+                "version": "3"
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "MV4"
+              },
+              {
+                "can": true,
+                "name": "MV5"
+              },
+              {
+                "can": true,
+                "name": "MV10.sheet"
+              },
+              {
+                "can": true,
+                "name": "MV10.card"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "devices": [
+                {
+                  "device": {
+                    "id": "AQEBAQ==",
+                    "name": "Mac"
+                  },
+                  "main": true,
+                  "stays": true
+                },
+                {
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "iPhone"
+                  },
+                  "me": true,
+                  "stays": true
+                },
+                {
+                  "device": {
+                    "id": "AwMDAw==",
+                    "name": "Office PC"
+                  },
+                  "stays": true
+                }
+              ],
+              "from": "Office PC",
+              "madeMs": "1798789200000",
+              "step": "DEVICES"
+            },
+            "name": "MV",
+            "version": "7"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the engine starts anew at the devices",
+      "rows": [
+        "MV0"
+      ],
+      "begin": "the devices are shown",
+      "steps": [
+        {
+          "in": {
+            "engineGone": {}
+          },
+          "screen": {
+            "buttons": [
+              {
+                "name": "MV4"
+              },
+              {
+                "name": "MV5"
+              },
+              {
+                "name": "MV10.sheet"
+              },
+              {
+                "name": "MV10.card"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "devices": [
+                {
+                  "device": {
+                    "id": "AQEBAQ==",
+                    "name": "Mac"
+                  },
+                  "main": true,
+                  "stays": true
+                },
+                {
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "iPhone"
+                  },
+                  "me": true,
+                  "stays": true
+                },
+                {
+                  "device": {
+                    "id": "AwMDAw==",
+                    "name": "Office PC"
+                  },
+                  "stays": true
+                }
+              ],
+              "from": "Office PC",
+              "madeMs": "1798789200000",
+              "step": "DEVICES"
+            },
+            "name": "MV",
+            "version": "5",
+            "wait": {
+              "what": "ENGINE"
+            }
+          }
+        },
+        {
+          "in": {
+            "engineBack": {}
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "4",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "MV4"
+              },
+              {
+                "name": "MV5"
+              },
+              {
+                "name": "MV10.sheet"
+              },
+              {
+                "name": "MV10.card"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "devices": [
+                {
+                  "device": {
+                    "id": "AQEBAQ==",
+                    "name": "Mac"
+                  },
+                  "main": true,
+                  "stays": true
+                },
+                {
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "iPhone"
+                  },
+                  "me": true,
+                  "stays": true
+                },
+                {
+                  "device": {
+                    "id": "AwMDAw==",
+                    "name": "Office PC"
+                  },
+                  "stays": true
+                }
+              ],
+              "from": "Office PC",
+              "madeMs": "1798789200000",
+              "step": "DEVICES"
+            },
+            "name": "MV",
+            "version": "6",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "error": {
+                "code": "process/unknown",
+                "kind": "REFUSED",
+                "message": "There is no such process."
+              },
+              "id": "4"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "5",
+              "processOpen": {
+                "changeRoot": {}
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "MV0.retry"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "step": "BEGIN"
+            },
+            "name": "MV",
+            "problem": {
+              "code": "move/interrupted",
+              "kind": "REFUSED",
+              "message": "This was interrupted, and the group did not move. Begin again."
+            },
+            "version": "7",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "5",
+              "processOpen": {
+                "process": "p2",
+                "state": {
+                  "needKey": {},
+                  "process": "p2",
+                  "version": "1"
+                }
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "MV1.sheet"
+              },
+              {
+                "can": true,
+                "name": "MV1.card"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "step": "KEY"
+            },
+            "name": "MV",
+            "problem": {
+              "code": "move/interrupted",
+              "kind": "REFUSED",
+              "message": "This was interrupted, and the group did not move. Begin again."
+            },
+            "version": "8"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the engine starts anew in the move, which did not happen",
+      "rows": [
+        "MV0",
+        "MV6"
+      ],
+      "begin": "the new key is shown",
+      "steps": [
+        {
+          "in": {
+            "press": {
+              "button": "MV6.saved",
+              "screen": "MV",
+              "version": "6"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "6",
+              "processAnswer": {
+                "process": "p1",
+                "saved": true,
+                "version": "5"
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "confirm": true,
+                "name": "MV6.saved"
+              },
+              {
+                "confirm": true,
+                "name": "MV6.card"
+              },
+              {
+                "confirm": true,
+                "name": "MV6.skip"
+              },
+              {
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "step": "NEW_KEY"
+            },
+            "name": "MV",
+            "version": "7",
+            "wait": {
+              "what": "MOVE"
+            }
+          }
+        },
+        {
+          "in": {
+            "engineGone": {}
+          },
+          "screen": {
+            "buttons": [
+              {
+                "confirm": true,
+                "name": "MV6.saved"
+              },
+              {
+                "confirm": true,
+                "name": "MV6.card"
+              },
+              {
+                "confirm": true,
+                "name": "MV6.skip"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "step": "NEW_KEY"
+            },
+            "name": "MV",
+            "version": "8",
+            "wait": {
+              "what": "ENGINE"
+            }
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "group": {
+                  "role": "MEMBER"
+                },
+                "revision": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "engineBack": {}
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "7",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "confirm": true,
+                "name": "MV6.saved"
+              },
+              {
+                "confirm": true,
+                "name": "MV6.card"
+              },
+              {
+                "confirm": true,
+                "name": "MV6.skip"
+              },
+              {
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "step": "NEW_KEY"
+            },
+            "name": "MV",
+            "version": "9",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "error": {
+                "code": "process/unknown",
+                "kind": "REFUSED",
+                "message": "There is no such process."
+              },
+              "id": "7"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "8",
+              "processOpen": {
+                "changeRoot": {}
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "MV0.retry"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "step": "BEGIN"
+            },
+            "name": "MV",
+            "problem": {
+              "code": "move/interrupted",
+              "kind": "REFUSED",
+              "message": "This was interrupted, and the group did not move. Begin again."
+            },
+            "version": "10",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "8",
+              "processOpen": {
+                "process": "p2",
+                "state": {
+                  "needKey": {},
+                  "process": "p2",
+                  "version": "1"
+                }
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "MV1.sheet"
+              },
+              {
+                "can": true,
+                "name": "MV1.card"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "step": "KEY"
+            },
+            "name": "MV",
+            "problem": {
+              "code": "move/interrupted",
+              "kind": "REFUSED",
+              "message": "This was interrupted, and the group did not move. Begin again."
+            },
+            "version": "11"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the engine starts anew after the move",
+      "rows": [
+        "MV0",
+        "MV6"
+      ],
+      "begin": "the new key is shown",
+      "steps": [
+        {
+          "in": {
+            "press": {
+              "button": "MV6.saved",
+              "screen": "MV",
+              "version": "6"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "6",
+              "processAnswer": {
+                "process": "p1",
+                "saved": true,
+                "version": "5"
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "confirm": true,
+                "name": "MV6.saved"
+              },
+              {
+                "confirm": true,
+                "name": "MV6.card"
+              },
+              {
+                "confirm": true,
+                "name": "MV6.skip"
+              },
+              {
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "step": "NEW_KEY"
+            },
+            "name": "MV",
+            "version": "7",
+            "wait": {
+              "what": "MOVE"
+            }
+          }
+        },
+        {
+          "in": {
+            "engineGone": {}
+          },
+          "screen": {
+            "buttons": [
+              {
+                "confirm": true,
+                "name": "MV6.saved"
+              },
+              {
+                "confirm": true,
+                "name": "MV6.card"
+              },
+              {
+                "confirm": true,
+                "name": "MV6.skip"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "step": "NEW_KEY"
+            },
+            "name": "MV",
+            "version": "8",
+            "wait": {
+              "what": "ENGINE"
+            }
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "group": {
+                  "role": "ROOT"
+                },
+                "revision": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "engineBack": {}
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "7",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "confirm": true,
+                "name": "MV6.saved"
+              },
+              {
+                "confirm": true,
+                "name": "MV6.card"
+              },
+              {
+                "confirm": true,
+                "name": "MV6.skip"
+              },
+              {
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "step": "NEW_KEY"
+            },
+            "name": "MV",
+            "version": "9",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "error": {
+                "code": "process/unknown",
+                "kind": "REFUSED",
+                "message": "There is no such process."
+              },
+              "id": "7"
+            }
+          },
+          "screen": {
+            "move": {
+              "step": "DONE"
+            },
+            "name": "MV",
+            "version": "10"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the engine still moves the group when it is back",
+      "rows": [
+        "MV0",
+        "MV6"
+      ],
+      "begin": "the new key is shown",
+      "steps": [
+        {
+          "in": {
+            "press": {
+              "button": "MV6.saved",
+              "screen": "MV",
+              "version": "6"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "6",
+              "processAnswer": {
+                "process": "p1",
+                "saved": true,
+                "version": "5"
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "confirm": true,
+                "name": "MV6.saved"
+              },
+              {
+                "confirm": true,
+                "name": "MV6.card"
+              },
+              {
+                "confirm": true,
+                "name": "MV6.skip"
+              },
+              {
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "step": "NEW_KEY"
+            },
+            "name": "MV",
+            "version": "7",
+            "wait": {
+              "what": "MOVE"
+            }
+          }
+        },
+        {
+          "in": {
+            "engineGone": {}
+          },
+          "screen": {
+            "buttons": [
+              {
+                "confirm": true,
+                "name": "MV6.saved"
+              },
+              {
+                "confirm": true,
+                "name": "MV6.card"
+              },
+              {
+                "confirm": true,
+                "name": "MV6.skip"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "step": "NEW_KEY"
+            },
+            "name": "MV",
+            "version": "8",
+            "wait": {
+              "what": "ENGINE"
+            }
+          }
+        },
+        {
+          "in": {
+            "engineBack": {}
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "7",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "confirm": true,
+                "name": "MV6.saved"
+              },
+              {
+                "confirm": true,
+                "name": "MV6.card"
+              },
+              {
+                "confirm": true,
+                "name": "MV6.skip"
+              },
+              {
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "step": "NEW_KEY"
+            },
+            "name": "MV",
+            "version": "9",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "7",
+              "processState": {
+                "connecting": {},
+                "process": "p1",
+                "version": "6"
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "confirm": true,
+                "name": "MV6.saved"
+              },
+              {
+                "confirm": true,
+                "name": "MV6.card"
+              },
+              {
+                "confirm": true,
+                "name": "MV6.skip"
+              },
+              {
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "step": "NEW_KEY"
+            },
+            "name": "MV",
+            "version": "10",
+            "wait": {
+              "what": "MOVE"
+            }
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "process": {
+                "done": {},
+                "process": "p1",
+                "version": "7"
+              }
+            }
+          },
+          "screen": {
+            "move": {
+              "step": "DONE"
+            },
+            "name": "MV",
+            "version": "11"
+          }
+        }
+      ]
+    },
+    {
+      "name": "another program ends the process",
+      "rows": [
+        "MV0"
+      ],
+      "begin": "the devices are shown",
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "process": {
+                "closed": {
+                  "reason": "closed"
+                },
+                "process": "p1",
+                "version": "4"
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "MV0.retry"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "step": "BEGIN"
+            },
+            "name": "MV",
+            "problem": {
+              "code": "move/interrupted",
+              "details": "closed",
+              "kind": "REFUSED",
+              "message": "This was interrupted, and the group did not move. Begin again."
+            },
+            "version": "5"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "MV0.retry",
+              "screen": "MV",
+              "version": "5"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "4",
+              "processOpen": {
+                "changeRoot": {}
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "MV0.retry"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "step": "BEGIN"
+            },
+            "name": "MV",
+            "version": "6",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "the engine does not say how it stands",
+      "rows": [
+        "MV0"
+      ],
+      "begin": "the devices are shown",
+      "steps": [
+        {
+          "in": {
+            "press": {
+              "button": "MV5",
+              "screen": "MV",
+              "version": "4"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "4",
+              "processAnswer": {
+                "confirm": true,
+                "process": "p1",
+                "version": "3"
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "MV4"
+              },
+              {
+                "name": "MV5"
+              },
+              {
+                "name": "MV10.sheet"
+              },
+              {
+                "name": "MV10.card"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "devices": [
+                {
+                  "device": {
+                    "id": "AQEBAQ==",
+                    "name": "Mac"
+                  },
+                  "main": true,
+                  "stays": true
+                },
+                {
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "iPhone"
+                  },
+                  "me": true,
+                  "stays": true
+                },
+                {
+                  "device": {
+                    "id": "AwMDAw==",
+                    "name": "Office PC"
+                  },
+                  "stays": true
+                }
+              ],
+              "from": "Office PC",
+              "madeMs": "1798789200000",
+              "step": "DEVICES"
+            },
+            "name": "MV",
+            "version": "5",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "error": {
+                "code": "host/unreachable",
+                "details": "connection refused",
+                "kind": "FAILED",
+                "message": "The service does not answer."
+              },
+              "id": "4"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "5",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "error": {
+                "code": "host/unreachable",
+                "details": "connection refused",
+                "kind": "FAILED",
+                "message": "The service does not answer."
+              },
+              "id": "5"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "MV0.retry"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "step": "BEGIN"
+            },
+            "name": "MV",
+            "problem": {
+              "code": "host/unreachable",
+              "details": "connection refused",
+              "kind": "FAILED",
+              "message": "The service does not answer."
+            },
+            "version": "6"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "MV0.retry",
+              "screen": "MV",
+              "version": "6"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "6",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "MV0.retry"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "step": "BEGIN"
+            },
+            "name": "MV",
+            "version": "7",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "6",
+              "processState": {
+                "preview": {
+                  "from": "Office PC",
+                  "madeMs": "1798789200000",
+                  "rows": [
+                    {
+                      "device": {
+                        "id": "AQEBAQ==",
+                        "name": "Mac"
+                      },
+                      "main": true,
+                      "outcome": "stays"
+                    },
+                    {
+                      "device": {
+                        "id": "AgICAg==",
+                        "name": "iPhone"
+                      },
+                      "me": true,
+                      "outcome": "stays"
+                    },
+                    {
+                      "device": {
+                        "id": "AwMDAw==",
+                        "name": "Office PC"
+                      },
+                      "outcome": "stays"
+                    }
+                  ]
+                },
+                "process": "p1",
+                "version": "3"
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "MV4"
+              },
+              {
+                "can": true,
+                "name": "MV5"
+              },
+              {
+                "can": true,
+                "name": "MV10.sheet"
+              },
+              {
+                "can": true,
+                "name": "MV10.card"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "devices": [
+                {
+                  "device": {
+                    "id": "AQEBAQ==",
+                    "name": "Mac"
+                  },
+                  "main": true,
+                  "stays": true
+                },
+                {
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "iPhone"
+                  },
+                  "me": true,
+                  "stays": true
+                },
+                {
+                  "device": {
+                    "id": "AwMDAw==",
+                    "name": "Office PC"
+                  },
+                  "stays": true
+                }
+              ],
+              "from": "Office PC",
+              "madeMs": "1798789200000",
+              "step": "DEVICES"
+            },
+            "name": "MV",
+            "version": "8"
+          }
+        }
+      ]
+    },
+    {
+      "name": "an answer from before the engine went changes nothing",
+      "rows": [
+        "MV0"
+      ],
+      "begin": "the devices are shown",
+      "steps": [
+        {
+          "in": {
+            "press": {
+              "button": "MV5",
+              "screen": "MV",
+              "version": "4"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "4",
+              "processAnswer": {
+                "confirm": true,
+                "process": "p1",
+                "version": "3"
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "MV4"
+              },
+              {
+                "name": "MV5"
+              },
+              {
+                "name": "MV10.sheet"
+              },
+              {
+                "name": "MV10.card"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "devices": [
+                {
+                  "device": {
+                    "id": "AQEBAQ==",
+                    "name": "Mac"
+                  },
+                  "main": true,
+                  "stays": true
+                },
+                {
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "iPhone"
+                  },
+                  "me": true,
+                  "stays": true
+                },
+                {
+                  "device": {
+                    "id": "AwMDAw==",
+                    "name": "Office PC"
+                  },
+                  "stays": true
+                }
+              ],
+              "from": "Office PC",
+              "madeMs": "1798789200000",
+              "step": "DEVICES"
+            },
+            "name": "MV",
+            "version": "5",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "engineGone": {}
+          },
+          "screen": {
+            "buttons": [
+              {
+                "name": "MV4"
+              },
+              {
+                "name": "MV5"
+              },
+              {
+                "name": "MV10.sheet"
+              },
+              {
+                "name": "MV10.card"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "devices": [
+                {
+                  "device": {
+                    "id": "AQEBAQ==",
+                    "name": "Mac"
+                  },
+                  "main": true,
+                  "stays": true
+                },
+                {
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "iPhone"
+                  },
+                  "me": true,
+                  "stays": true
+                },
+                {
+                  "device": {
+                    "id": "AwMDAw==",
+                    "name": "Office PC"
+                  },
+                  "stays": true
+                }
+              ],
+              "from": "Office PC",
+              "madeMs": "1798789200000",
+              "step": "DEVICES"
+            },
+            "name": "MV",
+            "version": "6",
+            "wait": {
+              "what": "ENGINE"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "error": {
+                "code": "move/damaged",
+                "kind": "REFUSED",
+                "message": "The copy of the group is damaged."
+              },
+              "id": "4"
+            }
+          }
+        },
+        {
+          "in": {
+            "engineBack": {}
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "5",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "MV4"
+              },
+              {
+                "name": "MV5"
+              },
+              {
+                "name": "MV10.sheet"
+              },
+              {
+                "name": "MV10.card"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "devices": [
+                {
+                  "device": {
+                    "id": "AQEBAQ==",
+                    "name": "Mac"
+                  },
+                  "main": true,
+                  "stays": true
+                },
+                {
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "iPhone"
+                  },
+                  "me": true,
+                  "stays": true
+                },
+                {
+                  "device": {
+                    "id": "AwMDAw==",
+                    "name": "Office PC"
+                  },
+                  "stays": true
+                }
+              ],
+              "from": "Office PC",
+              "madeMs": "1798789200000",
+              "step": "DEVICES"
+            },
+            "name": "MV",
+            "version": "7",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "error": {
+                "code": "move/damaged",
+                "kind": "REFUSED",
+                "message": "The copy of the group is damaged."
+              },
+              "id": "4"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "5",
+              "processState": {
+                "preview": {
+                  "from": "Office PC",
+                  "madeMs": "1798789200000",
+                  "rows": [
+                    {
+                      "device": {
+                        "id": "AQEBAQ==",
+                        "name": "Mac"
+                      },
+                      "main": true,
+                      "outcome": "stays"
+                    },
+                    {
+                      "device": {
+                        "id": "AgICAg==",
+                        "name": "iPhone"
+                      },
+                      "me": true,
+                      "outcome": "stays"
+                    },
+                    {
+                      "device": {
+                        "id": "AwMDAw==",
+                        "name": "Office PC"
+                      },
+                      "outcome": "stays"
+                    }
+                  ]
+                },
+                "process": "p1",
+                "version": "3"
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "MV4"
+              },
+              {
+                "can": true,
+                "name": "MV5"
+              },
+              {
+                "can": true,
+                "name": "MV10.sheet"
+              },
+              {
+                "can": true,
+                "name": "MV10.card"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "devices": [
+                {
+                  "device": {
+                    "id": "AQEBAQ==",
+                    "name": "Mac"
+                  },
+                  "main": true,
+                  "stays": true
+                },
+                {
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "iPhone"
+                  },
+                  "me": true,
+                  "stays": true
+                },
+                {
+                  "device": {
+                    "id": "AwMDAw==",
+                    "name": "Office PC"
+                  },
+                  "stays": true
+                }
+              ],
+              "from": "Office PC",
+              "madeMs": "1798789200000",
+              "step": "DEVICES"
+            },
+            "name": "MV",
+            "version": "8"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the engine goes and is back after the move",
+      "rows": [
+        "MV0"
+      ],
+      "begin": "the new key is shown",
+      "steps": [
+        {
+          "in": {
+            "press": {
+              "button": "MV6.saved",
+              "screen": "MV",
+              "version": "6"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "6",
+              "processAnswer": {
+                "process": "p1",
+                "saved": true,
+                "version": "5"
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "confirm": true,
+                "name": "MV6.saved"
+              },
+              {
+                "confirm": true,
+                "name": "MV6.card"
+              },
+              {
+                "confirm": true,
+                "name": "MV6.skip"
+              },
+              {
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "step": "NEW_KEY"
+            },
+            "name": "MV",
+            "version": "7",
+            "wait": {
+              "what": "MOVE"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "done": {},
+              "id": "6"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "7",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "7",
+              "processState": {
+                "done": {},
+                "process": "p1",
+                "version": "6"
+              }
+            }
+          },
+          "screen": {
+            "move": {
+              "step": "DONE"
+            },
+            "name": "MV",
+            "version": "8"
+          }
+        },
+        {
+          "in": {
+            "engineGone": {}
+          },
+          "screen": {
+            "move": {
+              "step": "DONE"
+            },
+            "name": "MV",
+            "version": "9",
+            "wait": {
+              "what": "ENGINE"
+            }
+          }
+        },
+        {
+          "in": {
+            "engineBack": {}
+          },
+          "screen": {
+            "move": {
+              "step": "DONE"
+            },
+            "name": "MV",
+            "version": "10"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the engine goes and is back while the person decides on keys in a file",
+      "rows": [
+        "MV0"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "revision": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "screen": "MV"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "1",
+              "processOpen": {
+                "changeRoot": {}
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "MV0.retry"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "restores": true,
+              "step": "BEGIN"
+            },
+            "name": "MV",
+            "version": "1",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "error": {
+                "code": "group/keys_in_file",
+                "kind": "REFUSED",
+                "message": "This device has no hardware for the keys of a group."
+              },
+              "id": "1"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "MV0.file"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "restores": true,
+              "step": "KEYS_IN_FILE"
+            },
+            "name": "MV",
+            "version": "2"
+          }
+        },
+        {
+          "in": {
+            "engineGone": {}
+          },
+          "screen": {
+            "buttons": [
+              {
+                "name": "MV0.file"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "restores": true,
+              "step": "KEYS_IN_FILE"
+            },
+            "name": "MV",
+            "version": "3",
+            "wait": {
+              "what": "ENGINE"
+            }
+          }
+        },
+        {
+          "in": {
+            "engineBack": {}
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "MV0.file"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "restores": true,
+              "step": "KEYS_IN_FILE"
+            },
+            "name": "MV",
+            "version": "4"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "MV0.file",
+              "screen": "MV",
+              "version": "4"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "2",
+              "processOpen": {
+                "changeRoot": {
+                  "keysInFile": true
+                }
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "MV0.retry"
+              },
+              {
+                "can": true,
+                "name": "MV7"
+              }
+            ],
+            "move": {
+              "restores": true,
+              "step": "BEGIN"
+            },
+            "name": "MV",
+            "version": "5",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

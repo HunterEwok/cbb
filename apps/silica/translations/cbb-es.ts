@@ -889,8 +889,8 @@
         <translation>El chip de seguridad de este teléfono no respondió. Inténtalo de nuevo.</translation>
     </message>
     <message>
-        <source>This quick action is off on %1. Its user turns it on there with sudo cbb action enable.</source>
-        <translation>Esta acción rápida está desactivada en %1. Su usuario la activa allí con sudo cbb action enable.</translation>
+        <source>This quick action is off on %1. Its user turns it on there.</source>
+        <translation>Esta acción rápida está desactivada en %1. Su usuario la activa allí.</translation>
     </message>
     <message>
         <source>This text is too long.</source>
@@ -1049,8 +1049,8 @@
         <translation>Este no</translation>
     </message>
     <message>
-        <source>On a new phone, open CBB, tap Join with an invitation and scan the code. On a computer, run cbb pair -invite - and paste its text. It works once, until %1.</source>
-        <translation>En un teléfono nuevo, abre CBB, toca Unirse con una invitación y escanea el código. En un ordenador, ejecuta cbb pair -invite - y pega su texto. Sirve una vez, hasta las %1.</translation>
+        <source>On the new device, open CBB, choose Join with an invitation and scan the code or paste its text. It works once, until %1.</source>
+        <translation>En el dispositivo nuevo, abre CBB, elige «Unirse con una invitación» y escanea el código o pega su texto. Sirve una vez, hasta las %1.</translation>
     </message>
     <message>
         <source>Opening the invitation on the group's server…</source>

@@ -187,21 +187,21 @@ struct ArrangeMenu: View {
         case .device(let id) where model.devices.first(where: { $0.id == id })?.isSelf == true:
             EmptyView()
         case .device(let id):
-            if model.isAdmin, let d = model.devices.first(where: { $0.id == id }), !d.isSelf {
+            if let d = model.devices.first(where: { $0.id == id }), !d.isSelf, d.takesPaste || model.mayMute(d) {
                 // What the card offers first, a right-click away with a pointer.
                 if d.takesPaste {
                     Button { arrange.pasting = id } label: {
                         Label { Text("Paste") } icon: { Image(systemName: "keyboard") }
                     }
                 }
-                if d.muted != nil {
-                    Button { Task { await model.setMuted(id, false) } } label: {
+                if d.may.contains("unmute") {
+                    Button { Task { await model.screens.mute(id, false) } } label: {
                         Label { Text("Unmute") } icon: { Image(systemName: "speaker.wave.2") }
                     }
-                } else if d.online {
+                } else if d.may.contains("mute") {
                     Menu {
                         ForEach(MuteTime.allCases) { t in
-                            Button { Task { await model.setMuted(id, true, forMS: t.ms()) } } label: { Text(t.title) }
+                            Button { Task { await model.screens.mute(id, true, forMS: t.ms()) } } label: { Text(t.title) }
                         }
                     } label: {
                         Label { Text("Mute") } icon: { Image(systemName: "speaker.slash") }

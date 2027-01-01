@@ -384,9 +384,11 @@ typedef struct _cbb_api_v1_ProcessState_Preview_Row {
     char *os;
     /* "stays" or "out". */
     char *outcome;
-    /* The main device in this copy of the group. Screens begin with it
- left out (leave_out), since most often it is the lost one. */
+    /* The main device in this copy of the group. It stays unless the person
+ takes it out, so a screen names it: often it is the lost one. */
     bool main;
+    /* This device, which stays. */
+    bool me;
 } cbb_api_v1_ProcessState_Preview_Row;
 
 typedef struct _cbb_api_v1_ProcessState_Done {
@@ -530,7 +532,7 @@ extern "C" {
 #define cbb_api_v1_ProcessState_NeedKey_init_default {0}
 #define cbb_api_v1_ProcessState_TouchCard_init_default {0}
 #define cbb_api_v1_ProcessState_Preview_init_default {0, NULL, 0, NULL, 0, 0, 0}
-#define cbb_api_v1_ProcessState_Preview_Row_init_default {false, cbb_api_v1_DeviceRef_init_default, NULL, NULL, 0}
+#define cbb_api_v1_ProcessState_Preview_Row_init_default {false, cbb_api_v1_DeviceRef_init_default, NULL, NULL, 0, 0}
 #define cbb_api_v1_ProcessState_Done_init_default {false, cbb_api_v1_DeviceRef_init_default, NULL, false, cbb_api_v1_DeviceRef_init_default, 0}
 #define cbb_api_v1_ProcessState_Failed_init_default {false, cbb_api_v1_Error_init_default, 0}
 #define cbb_api_v1_ProcessState_Closed_init_default {NULL}
@@ -570,7 +572,7 @@ extern "C" {
 #define cbb_api_v1_ProcessState_NeedKey_init_zero {0}
 #define cbb_api_v1_ProcessState_TouchCard_init_zero {0}
 #define cbb_api_v1_ProcessState_Preview_init_zero {0, NULL, 0, NULL, 0, 0, 0}
-#define cbb_api_v1_ProcessState_Preview_Row_init_zero {false, cbb_api_v1_DeviceRef_init_zero, NULL, NULL, 0}
+#define cbb_api_v1_ProcessState_Preview_Row_init_zero {false, cbb_api_v1_DeviceRef_init_zero, NULL, NULL, 0, 0}
 #define cbb_api_v1_ProcessState_Done_init_zero   {false, cbb_api_v1_DeviceRef_init_zero, NULL, false, cbb_api_v1_DeviceRef_init_zero, 0}
 #define cbb_api_v1_ProcessState_Failed_init_zero {false, cbb_api_v1_Error_init_zero, 0}
 #define cbb_api_v1_ProcessState_Closed_init_zero {NULL}
@@ -662,6 +664,7 @@ extern "C" {
 #define cbb_api_v1_ProcessState_Preview_Row_os_tag 2
 #define cbb_api_v1_ProcessState_Preview_Row_outcome_tag 3
 #define cbb_api_v1_ProcessState_Preview_Row_main_tag 4
+#define cbb_api_v1_ProcessState_Preview_Row_me_tag 5
 #define cbb_api_v1_ProcessState_Done_device_tag  1
 #define cbb_api_v1_ProcessState_Done_group_tag   2
 #define cbb_api_v1_ProcessState_Done_admitted_by_tag 3
@@ -981,7 +984,8 @@ X(a, STATIC,   SINGULAR, BOOL,     alone,             7)
 X(a, STATIC,   OPTIONAL, MESSAGE,  device,            1) \
 X(a, POINTER,  SINGULAR, STRING,   os,                2) \
 X(a, POINTER,  SINGULAR, STRING,   outcome,           3) \
-X(a, STATIC,   SINGULAR, BOOL,     main,              4)
+X(a, STATIC,   SINGULAR, BOOL,     main,              4) \
+X(a, STATIC,   SINGULAR, BOOL,     me,                5)
 #define cbb_api_v1_ProcessState_Preview_Row_CALLBACK NULL
 #define cbb_api_v1_ProcessState_Preview_Row_DEFAULT NULL
 #define cbb_api_v1_ProcessState_Preview_Row_device_MSGTYPE cbb_api_v1_DeviceRef

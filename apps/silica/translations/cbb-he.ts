@@ -889,8 +889,8 @@
         <translation>שבב האבטחה של הטלפון הזה לא ענה. נסו שוב.</translation>
     </message>
     <message>
-        <source>This quick action is off on %1. Its user turns it on there with sudo cbb action enable.</source>
-        <translation>הפעולה המהירה הזו כבויה ב־%1. המשתמש שלו מפעיל אותה שם עם sudo cbb action enable.</translation>
+        <source>This quick action is off on %1. Its user turns it on there.</source>
+        <translation>הפעולה המהירה הזו כבויה ב־%1. המשתמש שלו מפעיל אותה שם.</translation>
     </message>
     <message>
         <source>This text is too long.</source>
@@ -1049,8 +1049,8 @@
         <translation>לא זה</translation>
     </message>
     <message>
-        <source>On a new phone, open CBB, tap Join with an invitation and scan the code. On a computer, run cbb pair -invite - and paste its text. It works once, until %1.</source>
-        <translation>בטלפון חדש, פתחו את CBB, הקישו על הצטרפות בהזמנה וסרקו את הקוד. במחשב, הריצו cbb pair -invite - והדביקו את הטקסט שלה. היא פועלת פעם אחת, עד %1.</translation>
+        <source>On the new device, open CBB, choose Join with an invitation and scan the code or paste its text. It works once, until %1.</source>
+        <translation>במכשיר החדש, פתחו את CBB, בחרו ״הצטרפות בהזמנה״ וסרקו את הקוד או הדביקו את הטקסט שלו. היא פועלת פעם אחת, עד %1.</translation>
     </message>
     <message>
         <source>Opening the invitation on the group's server…</source>

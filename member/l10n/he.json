@@ -899,6 +899,7 @@
  "the clipboard holds a hidden text; add -hidden to paste it": "הלוח מכיל טקסט מוסתר; הוסיפו -hidden כדי להדביק אותו",
  "cbb: left out {} links and special files; only files and folders are sent": "cbb: הושמטו {} קישורים וקבצים מיוחדים; רק קבצים ותיקיות נשלחים",
  "Delivered to {}.": "נמסר אל {}.",
+ "Sent {}% of {}": "נשלחו {}% מתוך {}",
  "the files are {}; CBB carries at most 1 GiB": "גודל הקבצים {}; CBB מעביר לכל היותר 1 GiB",
  "Nobody is signed in at that computer, and this runs in the session of its user.": "אף אחד לא מחובר במחשב ההוא, והפעולה הזאת רצה בהפעלה של המשתמש שלו.",
  "That device does not take files.": "המכשיר ההוא לא מקבל קבצים.",

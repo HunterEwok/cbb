@@ -7,6 +7,8 @@ All notable changes to cbb are documented in this file. The format follows
 ## [Unreleased]
 
 ### Added
+- An app hears which devices take files now, and can offer to send some only to those ([docs/api.md](docs/api.md), "Files on
+  a phone").
 - The first step of the core on the Ciphered Private Bus ([docs/bus.md](docs/bus.md)): the
   core's module `bus` exchanges texts between the devices of a ready group, and the engine of the
   phones and of the computers' service runs on it. What CBB cannot do yet, renaming a device among
@@ -33,10 +35,28 @@ All notable changes to cbb are documented in this file. The format follows
   downloads folder, one without keeps them sealed for `cbb paste -o DIR`, also over a restart. What a broken connection stopped goes on where it was,
   and a long text also comes over a slow line, where nothing is sent twice.
   Images and files that somebody copies stay on that device.
+- An app hears how far files are that go to another device or come from it, and `cbb send -on` and `cbb paste -on`
+  show it on a terminal ([docs/api.md](docs/api.md), "Files on a phone").
+- The iPhone and iPad take files of other devices, and send them, as the Mac does
+  ([docs/apps.md](docs/apps.md), "Files on the iPhone, iPad and Mac"): cards on the home screen show what came and how far
+  what goes is, **Send files** stands on a device's card, and **Share** asks which device gets them. They are saved to
+  Files or Photos, shared or deleted; until then CBB keeps them. A notification says that files came, and iOS gives
+  half a minute in the background for those on their way. The largest size is a setting on both, one for the local
+  network and one for the internet.
+- The iPhone, iPad and Mac show and change the server of the group ([docs/scenario.md](docs/scenario.md), SV): on the main
+  device by the link or the QR code that a server of your own prints, after the new server answered. The link opens the
+  app too.
+- **Copy of the group** in the iPhone, iPad and Mac, on the main device: which devices keep the copy from which the
+  recovery key brings the group back, and a warning when none has it as it is now.
+- The card of a device in the iPhone, iPad and Mac says why a button cannot be pressed, has **Cancel** while an action
+  waits for the device, and **Ask me again about its devices** for an admin whose devices came in without a question.
+- The notices in the iPhone, iPad and Mac lead on: erase the used recovery key from a YubiKey, move a group whose owner key
+  somebody copied, open the device whose key somebody copied. **Why it does not sync** has a button for each reason that
+  one can help with.
 - The engine of the phones takes files that another device sends, once the app has a screen for them
   ([docs/api.md](docs/api.md), "Files on a phone"): they wait sealed until the person has them, also over a
-  restart and after the phone left its group. The largest copy is a setting on the phones too. No app has the screen
-  yet.
+  restart and after the phone left its group. The largest copy is a setting on the phones too. The iPhone
+  and iPad have the screen, the other phones not yet.
 - The programs of one user on a computer follow the same joining ([docs/api.md](docs/api.md), "One process in several
   programs"): each hears every state, may say no and close it. To let a device in takes the system's
   confirmation in a program that did not begin the joining.
@@ -107,14 +127,18 @@ All notable changes to cbb are documented in this file. The format follows
   the new one, and `cbb pair` on the main device says who forwarded it and asks whether to add it. Nothing is
   accepted without the person there, unless they allowed it. The admin sees how it goes on: the main device is out of
   reach, looks for the new one, asks, and how it ended ([docs/bus-joining.md](docs/bus-joining.md), "An
-  admin carries the code"). The new device and the main one have to be on one local network. The apps have no
-  screens for it yet and offer **Add a device** on the main device alone.
+  admin carries the code"). The new device and the main one have to be on one local network. The iPhone, iPad and
+  Mac apps do it too: an admin has **Add a device**, and the main device asks on **Home**, with **Answer**. The other
+  apps offer **Add a device** on the main device alone.
 - The main device takes in the devices that admins add without a question there, once the group owner allows it with
   `cbb admin -alone on` ([docs/bus-owner.md](docs/bus-owner.md), "The locks of the admins"). It is off by default. The
   main device asks once for each admin, and again after a move of the group; `cbb admin -ask` has it ask about one
   admin again. The key of the group opens for that only with what the admin sends, after its person confirmed it, and
   what ends the group stays closed. An admin
-  with its keys in a file is always asked about. The apps have no screens for it yet.
+  with its keys in a file is always asked about. The iPhone, iPad and Mac apps have the switch **Add without asking** for
+  it in the advanced settings.
+- The Mac app opens an invitation's file and takes its QR code with the camera, and opens the link of a joining device's
+  code as **Add a device**.
 - A new device says what it is and where its key is. The main device shows both with the question whether
   to add it, then on the device's page and in `cbb devices`, as the device's own word
   ([docs/bus-group.md](docs/bus-group.md), "The marks of the devices").
@@ -229,6 +253,18 @@ All notable changes to cbb are documented in this file. The format follows
 - The group's recovery key restores the group on a device in no group, without joining first, with the
   same steps as on a device of the group. The iPhone, iPad and Mac offer it on Start as
   **Restore a group**.
+- The iPhone, iPad and Mac move a group to themselves to the end ([docs/scenario.md](docs/scenario.md), "MV"), which
+  stopped after the list of devices before. They show the devices of the copy with its date and the former main device,
+  then the group's new recovery key, for a sheet or a YubiKey. They take the key of an earlier move too when that main
+  device is lost as well. A step that fails says why and can be tried again, and the screen goes on when the service
+  on the Mac stopped and is back. **Restore a group** on the iPhone and iPad takes a YubiKey too.
+  After the move a notice says how long to keep the recovery key that was used, and when it is no longer needed.
+- The logic of the apps' screens begins to move to one place, the crate `screens/`
+  ([docs/screens.md](docs/screens.md)): the apps draw what it says, and every screen and button has one name in
+  all of them. A defect of it closes the screen and is said, with its cause in the log.
+- The Mac writes the recovery key of a new group to a YubiKey, as the phones do ([docs/apps.md](docs/apps.md),
+  "The Mac app"). When the service on the Mac stops while it makes, leaves or closes a group, the app says so, and then
+  how it ended.
 - Apple Watch without its iPhone: with **Sync without iPhone** on and the iPhone out of reach, the
   watch shows the state of its own engine and runs an admin watch's actions, their cancel and
   **Leave the group** on it, signed with the watch's own keys after its passcode.
@@ -713,6 +749,19 @@ All notable changes to cbb are documented in this file. The format follows
   before.
 
 ### Fixed
+- On the iPhone and iPad a button that cannot be pressed looks so: it is paler, as on the Mac. Its name stays
+  readable in the dark, and a name of two lines stands in the middle.
+- The Hindi and Spanish apps call the button Join a group by one name, on the button and in the hints.
+- An iPhone or iPad that changes its network with the app open looks at once whether its connections still live, and sends
+  on over the new network without waiting.
+- Every app lets any device of the group mute another one, paste on it and run its quick actions, an admin or not, and
+  offers each only while that device takes it. A muted iPhone, iPad, Mac or computer ends its own mute.
+- A notice on the iPhone, iPad and Mac that stays until its cause is gone has no close button any more and hides no other.
+- No app tells its person to run a command in a terminal where the app itself or the other device's app does it, or where
+  a command is no help.
+- What can be done with a device no longer goes for a moment when its connection drops shorter than five seconds.
+- The list of devices on the iPhone, iPad and Mac shows who is the main device and who an admin, as the tiles do, and on
+  a large tile of the iPhone and iPad the line under the name is as large as on the Mac.
 - A list of release keys (`keys.json`) with an entry that holds no key is refused by `cbb-helper` and the
   project's tools too, as `cbb` and the apps refuse it.
 - A device or a server with several addresses is found when somebody else has one of them: `cbb` and the apps

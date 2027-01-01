@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 45865bc5bb6d -->
+<!-- source: 63e7fde1f978 -->
 # Kubandika kwa mbali
 
 Kwa yeyote anayetaka kubandika maandishi, picha, au faili kutoka kwenye simu au kompyuta nyingine moja kwa moja kwenye programu iliyolengwa kwenye kompyuta — kwa mfano, nywila kwenye sehemu ya kuingia, amri kwenye terminal, au picha ya skrini kwenye gumzo.
@@ -57,7 +57,7 @@ cbb paste -on DEVICE -copy                          # paste this computer's imag
 
 **Matokeo:** Amri huchapisha `Pasted on DEVICE.` wakati kifaa lengwa kinapokubali na kuwasilisha ubandikaji, au huripoti sababu kamili ambayo kifaa lengwa kilikataa.
 
-### Kutoka kwenye kifaa kikuu au simu ya msimamizi
+### Kutoka kwenye simu
 
 1. Fungua **CBB**, gusa kompyuta lengwa kwenye **Mwanzo**, kisha uguse **Bandika kwake…**.
 2. Chagua cha kutuma:

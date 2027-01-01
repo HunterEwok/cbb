@@ -35,9 +35,9 @@ function system(d) {
     }
 }
 
-// Whether it takes a remote paste: a member; the phones take none in 0.6.
-function takesPaste(d) {
-    return !d.self && d.role === "member"
+// Whether the engine lets this phone take the action on the device now.
+function may(d, action) {
+    return !d.self && (d.may || []).indexOf(action) >= 0
 }
 
 // Its kind, from its role and system.

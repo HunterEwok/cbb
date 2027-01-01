@@ -1050,6 +1050,27 @@ fn a_device_says_which_commands_it_carries_out() {
     }
 }
 
+/// The others know whether a device takes files: not before it says so, and
+/// not while its exchange is off.
+#[test]
+fn a_device_says_whether_it_takes_files() {
+    let mut g = Group::with(&[HOST, ONE]);
+    g.settle();
+    let says = |g: &mut Group| {
+        let one = g.ids[ONE];
+        g.member(HOST).devices().into_iter().find(|d| d.peer.id == one).unwrap().takes_files
+    };
+    assert!(!says(&mut g));
+    for (takes, off, shows) in [(true, false, true), (true, true, false), (true, false, true), (false, false, false)] {
+        let now = g.now;
+        g.member(ONE).takes_files(now, takes);
+        g.member(ONE).turn(now, off.then_some(Off { until: None, wall: 0, by: None })).unwrap();
+        g.settle();
+        assert_eq!(says(&mut g), shows, "takes {takes}, off {off}");
+        assert!(had(&mut g, HOST, &Event::Devices), "takes {takes}, off {off}: the app hears of it");
+    }
+}
+
 /// Whether the device `d` had `e` since the last question.
 fn had(g: &mut Group, d: usize, e: &Event) -> bool {
     std::mem::take(&mut g.events[d]).contains(e)
