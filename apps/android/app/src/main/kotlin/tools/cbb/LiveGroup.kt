@@ -555,7 +555,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         val config = EngineConfig(
             dir = nodeDir.path, name = validName(deviceName), os = "android", os_version = Build.VERSION.RELEASE,
             version = ownDevice.version ?: "", errors = if (Settings(context).showsErrorDetails) ErrorMode.DEBUG else ErrorMode.RELEASE,
-            host = listOf("recovery.card", "push", "attest"),
+            host = Engine.PHONE,
             folder_key = folderKey().toByteString(),
             keys_in_file = Keys.keyInHardware() == false, emulator = Keys.isDebuggable(context),
         )
