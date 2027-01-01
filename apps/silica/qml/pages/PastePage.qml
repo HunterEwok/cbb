@@ -3,46 +3,35 @@
 
 import QtQuick 2.6
 import Sailfish.Silica 1.0
-import "devices.js" as Devices
+import "logic.js" as Logic
+import "screens.js" as S
+import "text.js" as T
 
-// Remote paste (docs/design.md, "Remote paste"), as the iPhone's PasteView
-// and Android's PasteOn: a text to put where a device's focus is, which
-// the device pastes, or types where a paste does not go in, with Enter
-// after it if asked; or a picture or files, which go to
-// the group as a copy that the device pastes. The device takes it only
-// when its user turned remote paste on there. Sending is a paste
-// command.
+// The screen PS (docs/scenario.md): a text, pictures or files for the place
+// where the person writes on a device, with Enter after it if asked
+// (docs/design.md, "Remote paste").
 Page {
     id: page
-    property var device
-    // Whether this page sent something, so that app.error is its answer.
-    property bool tried: false
-    property bool closing: false
+    property string deviceId
+    property var screen: app.screens.PS || { name: S.PS.screen }
+    readonly property var paste: screen.paste || {}
+    readonly property string name: (paste.device || {}).name || app.member.deviceName(deviceId)
+    readonly property bool waits: app.files.copying || screen.wait !== undefined
 
-    function close() {
-        if (pageStack.busy)
-            closing = true
-        else
-            pageStack.pop(pageStack.previousPage(page))
+    Component.onCompleted: app.screens.came({ screen: S.PS.screen, device: deviceId }, page)
+    Component.onDestruction: app.screens.went(S.PS.screen, page)
+
+    // It is there: back, where it is said.
+    readonly property bool over: paste.done === true
+    onOverChanged: {
+        if (!over)
+            return
+        app.say(T.t("pasted"))
+        closer.close()
     }
-
-    Connections {
-        target: pageStack
-        onBusyChanged: if (!pageStack.busy && page.closing) {
-                           page.closing = false
-                           page.close()
-                       }
-    }
-
-    Connections {
-        target: app
-        onManaged: {
-            if (action !== "paste" || device !== page.device.id)
-                return
-            page.tried = true
-            if (ok)
-                page.close()
-        }
+    Closer {
+        id: closer
+        page: page
     }
 
     SilicaFlickable {
@@ -52,99 +41,73 @@ Page {
         Column {
             id: column
             width: parent.width
-            spacing: Theme.paddingMedium
+            spacing: Theme.paddingLarge
 
-            PageHeader {
-                title: qsTr("Paste on %1").arg(Devices.name(page.device))
-            }
-
-            Label {
-                textFormat: Text.PlainText
-                x: Theme.horizontalPageMargin
-                width: parent.width - 2 * Theme.horizontalPageMargin
-                wrapMode: Text.Wrap
-                font.pixelSize: Theme.fontSizeSmall
-                color: Theme.secondaryHighlightColor
-                text: qsTr("It goes where %1's keyboard focus is, once its user turned remote paste on there. Left empty, Paste sends what the clipboard holds.").arg(Devices.name(page.device))
-            }
-
+            PageHeader { title: T.t("paste_on_title", page.name) }
             TextArea {
                 id: field
+                objectName: "PS.text"
                 width: parent.width
-                label: qsTr("Text")
+                focus: true
+                label: T.t("paste_text")
                 placeholderText: label
                 inputMethodHints: Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText
-                focus: true
             }
-
-            // Why the device did not take it, right under the text, where
-            // the keyboard does not hide it.
-            Label {
-                textFormat: Text.PlainText
-                visible: page.tried && !app.busy && app.error !== ""
-                x: Theme.horizontalPageMargin
-                width: parent.width - 2 * Theme.horizontalPageMargin
-                wrapMode: Text.Wrap
-                color: Theme.errorColor
-                text: app.error
+            // Why the device did not take it, right under the text, where the
+            // keyboard does not hide it.
+            Problem {
+                screen: page.screen
+                visible: !page.waits && text !== ""
             }
-
-            Button {
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: qsTr("Paste")
-                enabled: !app.busy
+            Note { visible: app.failed }
+            LogicButton {
+                screen: page.screen
+                name: S.PS.paste
+                fits: !page.waits && field.text !== ""
+                text: T.t("paste")
                 onClicked: {
                     field.focus = false
-                    page.tried = false
-                    app.paste(page.device.id, field.text, enter.checked, secret.checked)
+                    app.say("")
+                    app.screens.press(name, S.PS.screen, { paste: { text: field.text, secret: secret.checked, enter: enter.checked } })
                 }
             }
-            BusyIndicator {
-                anchors.horizontalCenter: parent.horizontalCenter
-                size: BusyIndicatorSize.Medium
-                running: app.busy
-                visible: running
+            Waiting {
+                objectName: "PS.wait"
+                text: page.waits ? Logic.waitText(Logic.waits(page.screen) || "MOMENT") : ""
             }
-
+            Para {
+                kind: "hint"
+                text: T.t("paste_on_body", page.name)
+            }
             TextSwitch {
                 id: enter
-                text: qsTr("Press Enter after it")
+                objectName: "PS.enter"
+                text: T.t("paste_enter")
             }
             TextSwitch {
                 id: secret
-                text: qsTr("A secret")
+                objectName: "PS.secret"
+                text: T.t("paste_secret")
             }
-            Label {
-                textFormat: Text.PlainText
-                x: Theme.horizontalPageMargin
-                width: parent.width - 2 * Theme.horizontalPageMargin
-                wrapMode: Text.Wrap
-                font.pixelSize: Theme.fontSizeSmall
-                color: Theme.secondaryHighlightColor
-                text: qsTr("Enter runs a command in a terminal, so the computer takes it only when its user allowed that. A secret leaves no trace in the computer's log or clipboard.")
+            Para {
+                kind: "hint"
+                text: T.t("paste_note")
             }
-
-            Button {
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: qsTr("Paste a picture or files…")
-                enabled: !app.busy
-                // The picker is a page of its own, so that this page works
-                // where the system has no pickers.
-                onClicked: pageStack.push(Qt.resolvedUrl("PasteFilesDialog.qml"), {
+            LogicButton {
+                screen: page.screen
+                name: S.PS.files
+                fits: !page.waits
+                text: T.t("paste_pick")
+                onClicked: pageStack.push(Qt.resolvedUrl("../system/PickFiles.qml"), {
                     picked: function(files) {
-                        page.tried = false
-                        app.pasteFiles(page.device.id, files, enter.checked)
+                        app.say("")
+                        app.pasteFiles(files, enter.checked)
                     }
                 })
             }
-            Label {
-                textFormat: Text.PlainText
-                x: Theme.horizontalPageMargin
-                width: parent.width - 2 * Theme.horizontalPageMargin
-                wrapMode: Text.Wrap
-                font.pixelSize: Theme.fontSizeSmall
-                color: Theme.secondaryHighlightColor
-                text: qsTr("A picture or files go to the group as a copy, and the computer pastes them where its focus is, as Ctrl+V would: into a chat, a document or a folder. Enter, if on, sends them in a chat.")
+            Para {
+                kind: "hint"
+                text: T.t("picture_files_go")
             }
         }
         VerticalScrollDecorator {}

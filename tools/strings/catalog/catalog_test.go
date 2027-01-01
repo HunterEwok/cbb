@@ -37,15 +37,17 @@ func reader(m map[string][]byte) func(string) ([]byte, error) {
 
 func TestGenerate(t *testing.T) {
 	en := `{
-  "Don't paste": {"in": ["android:no_paste", "aurora:Main", "harmony:no_paste", "ios", "tray"]},
+  "Don't paste": {"in": ["android:no_paste", "aurora:no_paste", "harmony:no_paste", "ios", "tray"]},
   "CBB": {"in": ["android:app_name", "harmony:app_name", "ios"], "translate": false},
   "Open %@ & %@": {"in": ["mac"]},
+  "%s: %d %%": {"in": ["android:level", "aurora:level"]},
   "Open camera": {"en": "Scan the code", "in": ["ios-plist:NSCameraUsageDescription"]}
 }`
 	src, err := Load(reader(files(en, map[string]string{
 		"Don't paste":  "Don't paste",
 		"Open %@ & %@": "Open %2$@ & %1$@",
 		"Open camera":  "Scan the code",
+		"%s: %d %%":    "%2$d %% (%1$s)",
 	})))
 	if err != nil {
 		t.Fatal(err)
@@ -59,7 +61,12 @@ func TestGenerate(t *testing.T) {
 		"apps/android/app/src/main/res/values-iw/strings.xml": {`<string name="no_paste">he: Don\'t paste</string>`},
 		"apps/silica/translations/cbb-ru.ts": {
 			`<TS version="2.1" language="ru_RU">`,
-			"<context>\n    <name>Main</name>\n    <message>\n        <source>Don't paste</source>\n        <translation>ru: Don't paste</translation>",
+			"<message id=\"level\">\n        <source>%1: %2 %</source>\n        <translation>ru: %2 % (%1)</translation>",
+			"<message id=\"no_paste\">\n        <source>Don't paste</source>\n        <translation>ru: Don't paste</translation>",
+		},
+		"apps/silica/translations/cbb-en.ts": {
+			`<TS version="2.1" language="en">`,
+			"<message id=\"level\">\n        <source>%1: %2 %</source>\n        <translation>%1: %2 %</translation>",
 		},
 		"apps/ios/CBB/Resources/Localizable.xcstrings": {
 			"\"CBB\": {\n      \"shouldTranslate\": false\n    }",
@@ -84,8 +91,9 @@ func TestGenerate(t *testing.T) {
 	}
 	// The source comes back in order, one string a line.
 	wantEN := `{
+  "%s: %d %%": {"in": ["android:level", "aurora:level"]},
   "CBB": {"in": ["android:app_name", "harmony:app_name", "ios"], "translate": false},
-  "Don't paste": {"in": ["android:no_paste", "aurora:Main", "harmony:no_paste", "ios", "tray"]},
+  "Don't paste": {"in": ["android:no_paste", "aurora:no_paste", "harmony:no_paste", "ios", "tray"]},
   "Open %@ & %@": {"in": ["mac"]},
   "Open camera": {"en": "Scan the code", "in": ["ios-plist:NSCameraUsageDescription"]}
 }
@@ -113,6 +121,7 @@ func TestLoadProblems(t *testing.T) {
 	}{
 		{"unknown place", `{"A": {"in": ["web"]}}`, map[string]string{"A": "A"}, `unknown place "web"`},
 		{"no name", `{"A": {"in": ["android"]}}`, map[string]string{"A": "A"}, "needs a resource name"},
+		{"no Aurora name", `{"A": {"in": ["aurora:Main"]}}`, map[string]string{"A": "A"}, "needs a resource name"},
 		{"no HarmonyOS name", `{"A": {"in": ["harmony:A"]}}`, map[string]string{"A": "A"}, "needs a resource name"},
 		{"shown nowhere", `{"A": {"in": []}}`, map[string]string{"A": "A"}, "shown nowhere"},
 		{"taken twice", `{"A": {"in": ["android:a"]}, "B": {"in": ["android:a"]}}`, map[string]string{"A": "A", "B": "B"}, "with the same key"},

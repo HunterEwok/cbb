@@ -3,244 +3,303 @@
 
 import QtQuick 2.6
 import Sailfish.Silica 1.0
+import "screens.js" as S
+import "text.js" as T
 
-// Settings (docs/apps.md, "Screens", Settings): the language, the
-// notifications, the root's settings, leaving the group, and about the app;
-// seven taps on the version show the switch for the error details; the
-// advanced settings switch shows why the phone does not sync. Internet,
-// sync over the internet, is the globe on Home.
-// The colours follow the phone's ambience, as every Silica app's do.
+// Settings (docs/apps.md, Settings): the language and the notifications first,
+// then the group's server, the switch for the advanced ones, leaving the group
+// and about. The colours follow the phone's ambience, as every Silica app's do.
 Page {
     id: page
     property int taps: 0
     // How the last change of the admin PIN went.
-    property string pinNote: ""
+    property string pinNote
+    readonly property var group: app.member.state.group || {}
+    readonly property var server: (app.member.state.internet || {}).server || {}
+    readonly property bool more: app.flows.home && app.advanced
+    readonly property bool owner: more && app.member.root
+    // The keys of the group owner lie in the chip of this phone, which asks the
+    // person each time.
+    readonly property bool chip: group.ownerKey === "chip"
+    readonly property double mega: 1024 * 1024
+
+    Component.onCompleted: app.readLimits()
 
     // A lifetime as the settings show it: whole minutes, else seconds.
     function lifetime(ms) {
         var s = Math.round(ms / 1000)
-        return s >= 60 && s % 60 === 0 ? qsTr("%1 min").arg(s / 60) : qsTr("%1 s").arg(s)
+        return s >= 60 && s % 60 === 0 ? T.t("ttl_minutes", s / 60) : T.t("ttl_seconds", s)
+    }
+    function size(bytes) {
+        return T.size(bytes)
+    }
+    function copies() {
+        var names = app.member.devices.filter(function(d) { return d.groupCopy === true }).map(function(d) { return d.name })
+        return names.length > 0 ? app.listed(names) : T.t("only_device")
     }
 
     SilicaFlickable {
         anchors.fill: parent
-        contentHeight: column.height
+        contentHeight: column.height + Theme.paddingLarge
 
         Column {
             id: column
             width: parent.width
 
-            PageHeader { title: qsTr("Settings") }
+            PageHeader { title: T.t("settings_title") }
 
             ComboBox {
                 id: language
-                label: qsTr("Language")
-                description: app.languagePending ? qsTr("Applies when the app starts again") : ""
+                objectName: "language"
+                label: T.t("settings_language")
+                description: app.languagePending ? T.t("settings_language_later") : ""
                 property var codes: ["", "en", "zh", "es", "ru", "ar", "sw", "he", "hi"]
                 currentIndex: Math.max(codes.indexOf(app.language), 0)
                 // The languages by their own names, which no translation changes.
                 menu: ContextMenu {
                     Repeater {
                         model: language.codes
-                        MenuItem { text: modelData === "" ? qsTr("As the phone") : app.languageName(modelData) }
-                    }
-                }
-                onCurrentIndexChanged: app.language = codes[currentIndex] || ""
-            }
-
-            TextSwitch {
-                visible: page.taps >= 7 || app.errorDetails
-                text: qsTr("Show error details")
-                description: qsTr("Puts the error itself under each error message")
-                automaticCheck: false
-                checked: app.errorDetails
-                onClicked: app.errorDetails = !app.errorDetails
-            }
-
-            SectionHeader { text: qsTr("Notifications") }
-
-            // One switch for each kind of the group's events (src/events.h),
-            // all on by default, as on the other phones.
-            Repeater {
-                model: [
-                    { kind: "devices", text: qsTr("Devices join or leave") },
-                    { kind: "admins", text: qsTr("A device becomes an admin") },
-                    { kind: "takeover", text: qsTr("Another phone moves the group to itself") }
-                ]
-                TextSwitch {
-                    text: modelData.text
-                    automaticCheck: false
-                    checked: app.events.isOn(modelData.kind)
-                    onClicked: {
-                        app.events.setOn(modelData.kind, !checked)
-                        checked = app.events.isOn(modelData.kind)
+                        MenuItem {
+                            text: modelData === "" ? T.t("settings_language_phone") : app.languageName(modelData)
+                            onClicked: app.language = modelData
+                        }
                     }
                 }
             }
 
+            Column {
+                visible: app.flows.home
+                width: parent.width
+                SectionHeader { text: T.t("settings_notifications") }
+                Repeater {
+                    model: ["devices", "admins", "takeover"]
+                    TextSwitch {
+                        objectName: "notify." + modelData
+                        text: T.t("notify_kind_" + modelData)
+                        automaticCheck: false
+                        checked: app.events.isOn(modelData)
+                        onClicked: {
+                            app.events.setOn(modelData, !checked)
+                            checked = app.events.isOn(modelData)
+                        }
+                    }
+                }
+            }
+
+            // What the last change made here said, a refusal above all.
+            Note {}
+            WideButton {
+                objectName: "note.close"
+                visible: app.message !== ""
+                text: T.t("close")
+                onClicked: app.say("")
+            }
+
+            ActionRow {
+                objectName: S.SV.screen
+                visible: app.flows.home && app.member.state.internet !== undefined
+                text: T.t("kind_server")
+                value: page.server.project || !page.server.endpoint ? "cbb.tools" : page.server.endpoint
+                onClicked: app.flows.openServer()
+            }
             TextSwitch {
-                text: qsTr("Advanced settings")
+                objectName: "advanced"
+                visible: app.flows.home
+                text: T.t("advanced_settings")
                 automaticCheck: false
                 checked: app.advanced
                 onClicked: app.advanced = !app.advanced
             }
-            WhySection {
-                visible: app.group !== "" && app.advanced
-            }
 
-            // The lab: what works but is no promise of 1.0 (docs/apps.md,
-            // "The lab").
-            SectionHeader {
-                visible: app.advanced
-                text: qsTr("Lab")
-            }
-            ValueButton {
-                visible: app.advanced
-                label: qsTr("Act as a Bluetooth keyboard")
-                value: !app.keyboard.on ? qsTr("Off")
-                     : app.keyboard.state === "connected" ? qsTr("Connected")
-                     : app.keyboard.state === "failed" ? qsTr("Not working")
-                     : qsTr("On")
-                onClicked: pageStack.push(Qt.resolvedUrl("KeyboardPage.qml"))
-            }
-
-            SectionHeader {
-                visible: app.group !== ""
-                text: qsTr("Group")
-            }
-            // The root's settings, each signed with the root key: whether
-            // the group requires attestation of its main device's and
-            // admins' keys (an admin's key is always in hardware),
-            // and the recovery key.
-            TextSwitch {
-                visible: app.root && app.member.running
-                text: qsTr("Require attestation")
-                description: qsTr("Only a device whose maker proves that its key is in hardware may be the main device or an admin. Admins already in the group stay.")
-                automaticCheck: false
-                checked: app.member.groupState.key_level === "proven"
-                onClicked: app.setGroupKeyLevel(checked ? "hardware" : "proven")
-            }
-            // How long a copy and a secret live for the whole group,
-            // inside the core's bounds: 1 min to 1 h, and 5 s to 1 min.
-            ComboBox {
-                id: copyTtl
-                visible: app.root && app.member.running
-                label: qsTr("Copy lifetime")
-                property var choices: withCurrent([60000, 300000, 900000, 1800000, 3600000], current)
-                property double current: app.member.groupState.ttl_ms || 300000
-                currentIndex: choices.indexOf(current)
-                menu: ContextMenu {
-                    Repeater {
-                        model: copyTtl.choices
-                        MenuItem {
-                            text: page.lifetime(modelData)
-                            onClicked: if (modelData !== copyTtl.current) app.setGroupTtl(modelData, 0)
-                        }
-                    }
-                }
-                function withCurrent(list, ms) { return list.indexOf(ms) >= 0 ? list : list.concat([ms]).sort(function (a, b) { return a - b }) }
-            }
-            ComboBox {
-                id: secretTtl
-                visible: app.root && app.member.running
-                label: qsTr("Secret lifetime")
-                property var choices: copyTtl.withCurrent([5000, 15000, 30000, 60000], current)
-                property double current: app.member.groupState.secret_ttl_ms || 60000
-                currentIndex: choices.indexOf(current)
-                menu: ContextMenu {
-                    Repeater {
-                        model: secretTtl.choices
-                        MenuItem {
-                            text: page.lifetime(modelData)
-                            onClicked: if (modelData !== secretTtl.current) app.setGroupTtl(0, modelData)
-                        }
+            Loader {
+                active: page.more
+                visible: active
+                width: parent.width
+                sourceComponent: Component {
+                    Column {
+                        SectionHeader { text: T.t("why_screen") }
+                        WhySection {}
                     }
                 }
             }
-            ValueButton {
-                visible: app.root && app.member.running
-                label: qsTr("Recovery key")
-                value: qsTr("Made")
-                onClicked: pageStack.push(Qt.resolvedUrl("RecoveryPage.qml"))
+
+            // How large the files may be that this phone sends or takes at
+            // once.
+            Column {
+                visible: page.more && app.limits.maxCopy !== undefined
+                width: parent.width
+                SectionHeader { text: T.t("size_files") }
+                ChoiceRow {
+                    objectName: "max-copy"
+                    label: T.t("local_network")
+                    choices: [25, 50, 100, 250, 500, 1024].map(function(n) { return n * page.mega })
+                    current: app.limits.maxCopy || 0
+                    shown: page.size
+                    onChosen: app.setLimits({ maxCopy: value })
+                }
+                ChoiceRow {
+                    objectName: "max-copy-away"
+                    label: T.t("over_internet")
+                    choices: [25, 50, 100, 250, 500, 1024].map(function(n) { return n * page.mega })
+                    current: app.limits.maxCopyAway || 0
+                    shown: page.size
+                    onChosen: app.setLimits({ maxCopyAway: value })
+                }
+                Para {
+                    kind: "hint"
+                    text: T.t("most_device_sends")
+                }
             }
-            Button {
-                visible: !app.root && app.member.running
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: qsTr("Move the group to this device")
-                enabled: !app.busy
-                onClicked: pageStack.push(Qt.resolvedUrl("ChangeRootPage.qml"))
+
+            // The settings of the main device. How long a copy and a secret
+            // live has the engine's bounds: 1 min to 1 h, and 5 s to 1 min.
+            Column {
+                visible: page.owner
+                width: parent.width
+                SectionHeader { text: T.t("settings_group") }
+                ChoiceRow {
+                    objectName: "ttl"
+                    label: T.t("settings_ttl_copies")
+                    choices: [60000, 300000, 900000, 1800000, 3600000]
+                    current: page.group.copyTtlMs || 300000
+                    shown: page.lifetime
+                    onChosen: app.setTtl(value, 0)
+                }
+                ChoiceRow {
+                    objectName: "ttl-secret"
+                    label: T.t("settings_ttl_secrets")
+                    choices: [5000, 15000, 30000, 60000]
+                    current: page.group.secretTtlMs || 60000
+                    shown: page.lifetime
+                    onChosen: app.setTtl(0, value)
+                }
+                ActionRow {
+                    objectName: S.GC.screen
+                    text: T.t("copy_group")
+                    value: page.copies()
+                    onClicked: pageStack.push(Qt.resolvedUrl("CopiesPage.qml"))
+                }
+                TextSwitch {
+                    objectName: "key-level"
+                    text: T.t("settings_require_attestation")
+                    description: T.t("settings_require_attestation_note")
+                    automaticCheck: false
+                    checked: page.group.keyLevel === "KEY_PROVEN"
+                    enabled: !app.busy
+                    onClicked: app.setKeyLevel(checked ? "hardware" : "proven")
+                }
+                SectionHeader { text: T.t("admins") }
+                TextSwitch {
+                    objectName: "admins-alone"
+                    text: T.t("add_without_asking")
+                    description: T.t(page.chip ? "available_groups_key" : "cbb_asks_you")
+                    automaticCheck: false
+                    checked: page.group.adminsAlone === true
+                    enabled: !page.chip && !app.busy
+                    onClicked: app.setAdminsAlone(!checked)
+                }
             }
-            // The admin PIN, which the TEE checks before the key of the group owner opens.
-            Button {
-                visible: app.adminPin === "set"
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: qsTr("Change the admin PIN")
-                onClicked: pageStack.push(Qt.resolvedUrl("ChangePinDialog.qml"))
+
+            // A rare step, for a lost main device: the group moves to this
+            // phone with the recovery key (MV).
+            Column {
+                visible: page.more && !app.member.root
+                width: parent.width
+                spacing: Theme.paddingMedium
+                SectionHeader { text: T.t("change_root") }
+                Para {
+                    kind: "hint"
+                    text: T.t("change_root_tip")
+                }
+                WideButton {
+                    objectName: S.MV.screen
+                    enabled: !app.flows.busy
+                    text: T.t("change_root")
+                    onClicked: app.flows.openMove()
+                }
             }
-            Label {
-                textFormat: Text.PlainText
-                visible: app.adminPin === "locked" || page.pinNote !== ""
-                x: Theme.horizontalPageMargin
-                width: parent.width - 2 * Theme.horizontalPageMargin
-                wrapMode: Text.Wrap
-                font.pixelSize: Theme.fontSizeSmall
-                color: app.adminPin === "locked" ? Theme.errorColor : Theme.secondaryHighlightColor
-                text: app.adminPin === "locked"
-                      ? qsTr("Seven wrong PINs locked the group's key for good: this phone cannot change the group any more. It can be a main device again only after CBB is reinstalled.")
-                      : page.pinNote
+
+            // What works but is no promise of 1.0 (docs/apps.md, "The lab").
+            Column {
+                visible: page.more
+                width: parent.width
+                SectionHeader { text: T.t("lab") }
+                ActionRow {
+                    objectName: "keyboard"
+                    text: T.t("keyboard_switch")
+                    value: T.t(!app.keyboard.on ? "lab_off" : app.keyboard.state === "connected" ? "lab_connected"
+                             : app.keyboard.state === "failed" ? "lab_failed" : "lab_on")
+                    onClicked: pageStack.push(Qt.resolvedUrl("KeyboardPage.qml"))
+                }
+            }
+
+            // The admin PIN, which the TEE checks.
+            Column {
+                visible: app.adminPin === "set" || app.adminPin === "locked" || page.pinNote !== ""
+                width: parent.width
+                spacing: Theme.paddingMedium
+                SectionHeader { text: T.t("pin_title") }
+                Para {
+                    objectName: "pin.note"
+                    kind: app.adminPin === "locked" ? "error" : ""
+                    text: app.adminPin === "locked" ? T.t("pin_locked_settings") : page.pinNote
+                }
+                WideButton {
+                    objectName: "pin.change"
+                    visible: app.adminPin === "set"
+                    text: T.t("pin_change")
+                    onClicked: pageStack.push(Qt.resolvedUrl("ChangePinDialog.qml"))
+                }
             }
             Connections {
                 target: app
-                onPinChanged: page.pinNote = ok ? qsTr("The admin PIN is changed.")
+                onPinChanged: page.pinNote = ok ? T.t("pin_changed")
                                            : locked ? ""
-                                           : triesLeft > 0 ? qsTr("Wrong PIN. Tries left: %1.").arg(triesLeft)
-                                           : triesLeft === 0 ? qsTr("Wrong PIN. Some tries are used up; seven wrong PINs lock the group's key for good.")
-                                           : qsTr("The admin PIN is not changed.")
-            }
-            // Room between the PIN and leaving, which is far from undone.
-            Item {
-                visible: app.group !== ""
-                width: 1
-                height: Theme.paddingLarge * 2
-            }
-            LeaveButton {
-                visible: app.group !== ""
-                onLeaves: pageStack.pop()
+                                           : triesLeft > 0 ? T.t("pin_tries", triesLeft)
+                                           : triesLeft === 0 ? T.t("pin_some_used")
+                                           : T.t("pin_not_changed")
             }
 
-            SectionHeader { text: qsTr("About") }
-
-            BackgroundItem {
-                height: version.height
-                onClicked: page.taps++
-                DetailItem {
-                    id: version
-                    label: qsTr("Version")
-                    value: app.version
+            Column {
+                visible: app.flows.home
+                width: parent.width
+                spacing: Theme.paddingMedium
+                SectionHeader { text: T.t("settings_leave") }
+                Para {
+                    kind: "hint"
+                    text: T.t(app.member.root ? "leave_footer_root" : app.member.closed ? "why_group_closed_d" : "leave_footer")
                 }
+                LeaveButton {}
             }
-            DetailItem { label: qsTr("Core"); value: app.core }
-            DetailItem { label: qsTr("System"); value: app.system }
-            DetailItem {
-                label: qsTr("Key")
-                value: app.busy ? qsTr("Checking…")
-                     : app.keyLevel === "hardware" ? qsTr("In the secure element")
-                     : app.keyLevel === "file" ? qsTr("In a file on the phone")
-                     : qsTr("None yet")
+
+            SectionHeader { text: T.t("settings_about") }
+            // Seven taps show the switch for the error details, as the build
+            // number shows the developer options.
+            ActionRow {
+                objectName: "version"
+                text: T.t("settings_version")
+                value: app.version
+                onClicked: page.taps++
             }
-            DetailItem {
-                visible: app.keyFingerprint !== ""
-                label: qsTr("Key fingerprint")
-                value: app.keyFingerprint
+            TextSwitch {
+                objectName: "error-details"
+                visible: page.taps >= 7 || app.errorDetails
+                text: T.t("settings_error_details")
+                description: T.t("settings_error_details_note")
+                automaticCheck: false
+                checked: app.errorDetails
+                onClicked: app.errorDetails = !app.errorDetails
             }
-            DetailItem {
-                label: qsTr("Group")
-                value: app.group !== "" ? app.group : qsTr("None yet")
+            // Within the app, as the stores ask.
+            ActionRow {
+                objectName: "privacy"
+                text: T.t("privacy_policy")
+                onClicked: Qt.openUrlExternally(T.site("privacy.html"))
             }
-            DetailItem {
-                visible: app.device !== ""
-                label: qsTr("Device")
-                value: app.device
+            ActionRow {
+                objectName: "source"
+                text: T.t("source")
+                onClicked: Qt.openUrlExternally("https://github.com/HunterEwok/cbb")
             }
         }
         VerticalScrollDecorator {}

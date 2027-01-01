@@ -4,7 +4,10 @@
 Type=Application
 X-Nemo-Application-Type=silica-qt5
 Icon=harbour-cbb
-Exec=harbour-cbb
+# %U: the sandbox passes on only the arguments Exec names: a cbb:// link that
+# the person opened, and the store's screenshots (src/main.cpp).
+Exec=harbour-cbb %U
+MimeType=x-scheme-handler/cbb;
 Name=CBB
 X-Share-Methods=text;secret;files
 

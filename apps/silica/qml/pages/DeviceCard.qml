@@ -4,207 +4,104 @@
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import "devices.js" as Devices
+import "logic.js" as Logic
+import "screens.js" as S
+import "text.js" as T
 
-// A device's card (docs/apps.md, "Screens", Devices): its marks, one line,
-// the house, the rest under More, brought up to date while it is open; for
-// an admin the device's actions in the pull-down menu, each confirmed
-// first. A page of its own (DevicePage), or on a
-// big screen a pane beside the tiles (pane), which Close or removing the
-// device closes.
-Item {
-    id: page
-    property var device
+// A device (docs/scenario.md, DC): what it is, what may be done with it
+// (DeviceActions.qml), and the rest of what the group knows of it. A page of
+// its own on a phone (DevicePage.qml); on a big screen a pane beside the
+// devices, with its own close.
+SilicaFlickable {
+    id: card
+    property string deviceId
     property bool pane: false
+    readonly property var device: known()
+    function known() {
+        var all = app.member.devices
+        for (var i = 0; i < all.length; i++)
+            if (all[i].id === deviceId)
+                return all[i]
+        return undefined
+    }
+    readonly property var d: device || { id: "" }
+    // The screen of this device, and not of the one that the pane showed
+    // before.
+    readonly property var screen: {
+        var s = app.screens.DC
+        return s && s.device && s.device.device && s.device.device.id === deviceId ? s : undefined
+    }
+
+    // Back to the devices: the person closed the pane, or the device left the
+    // group.
     signal closed()
 
-    // The newest entry of the device, which the main page's list renews;
-    // a pane's comes from the main page, which chose it.
-    Connections {
-        target: app.member
-        onDevicesChanged: {
-            if (page.pane)
-                return
-            var all = app.member.devices
-            for (var i = 0; i < all.length; i++) {
-                if (all[i].id === page.device.id) {
-                    page.device = all[i]
-                    return
-                }
-            }
-        }
+    contentHeight: column.height + Theme.paddingLarge
+    onDeviceIdChanged: came()
+    Component.onCompleted: came()
+    Component.onDestruction: app.screens.went(S.DC.screen, card)
+    onDeviceChanged: if (device === undefined && deviceId !== "") closed()
+
+    property string open
+    function came() {
+        if (open === deviceId)
+            return
+        open = deviceId
+        // The property follows the new ID only after this.
+        if (known() !== undefined)
+            app.screens.came({ screen: S.DC.screen, device: deviceId }, card)
+        else
+            app.screens.went(S.DC.screen, card)
     }
 
-    // Whether this phone may act on the device: an admin, not on itself.
-    readonly property bool acts: app.member.running && !page.device.self
-    RemorsePopup { id: remorse }
+    Column {
+        id: column
+        width: parent.width
+        spacing: Theme.paddingLarge
 
-    Connections {
-        target: app
-        onManaged: {
-            if (ok && action === "remove" && device === page.device.id) {
-                if (page.pane)
-                    page.closed()
-                else
-                    pageStack.pop()
+        PageHeader {
+            title: Devices.name(card.d)
+            description: [T.t(Devices.online(card.d) ? "device_status_online" : "device_status_offline")].concat(Devices.marks(card.d)).join(" · ")
+        }
+        Para {
+            kind: "hint"
+            text: Devices.line(card.d)
+        }
+        DeviceActions {
+            visible: card.screen !== undefined
+            screen: card.screen || {}
+            onPaste: pageStack.push(Qt.resolvedUrl("PastePage.qml"), { deviceId: card.deviceId })
+            onFiles: {
+                var to = card.deviceId
+                pageStack.push(Qt.resolvedUrl("../system/PickFiles.qml"), { picked: function(files) { app.sendFiles(to, files) } })
             }
         }
-    }
+        Waiting { text: app.files.copying ? T.t("reading_files") : "" }
+        Note {}
 
-    SilicaFlickable {
-        anchors.fill: parent
-        contentHeight: column.height
-
-        PullDownMenu {
-            visible: page.pane || (page.acts && (page.device.may || []).length > 0)
-            busy: app.busy || app.waitingFor === page.device.id
-            MenuItem {
-                visible: page.pane
-                text: qsTr("Close")
-                onClicked: page.closed()
-            }
-            MenuItem {
-                visible: page.acts && Devices.may(page.device, "remove")
-                text: qsTr("Remove")
-                onClicked: remorse.execute(qsTr("Removing %1").arg(Devices.name(page.device)),
-                                           function() { app.manage("remove", page.device.id) })
-            }
-            MenuItem {
-                visible: page.acts && Devices.may(page.device, "make_admin")
-                text: qsTr("Make an admin")
-                onClicked: remorse.execute(qsTr("Making %1 an admin").arg(Devices.name(page.device)),
-                                           function() { app.manage("make_admin", page.device.id) })
-            }
-            MenuItem {
-                visible: page.acts && Devices.may(page.device, "take_admin")
-                text: qsTr("Remove admin rights")
-                onClicked: remorse.execute(qsTr("Removing admin rights from %1").arg(Devices.name(page.device)),
-                                           function() { app.manage("take_admin", page.device.id) })
-            }
-            MenuItem {
-                visible: page.acts && Devices.may(page.device, "paste")
-                text: qsTr("Paste on it…")
-                onClicked: pageStack.push(Qt.resolvedUrl("PastePage.qml"), { device: page.device })
-            }
-            MenuItem {
-                visible: page.acts && Devices.may(page.device, "unmute")
-                text: qsTr("Unmute")
-                onClicked: app.manage("unmute", page.device.id)
-            }
-            MenuItem {
-                // How long on the next page.
-                visible: page.acts && Devices.may(page.device, "mute")
-                text: qsTr("Mute")
-                onClicked: pageStack.push(Qt.resolvedUrl("MutePage.qml"), { device: page.device })
-            }
-            MenuItem {
-                visible: page.acts && Devices.may(page.device, "rename")
-                text: qsTr("Rename")
-                onClicked: pageStack.push(Qt.resolvedUrl("RenameDevicePage.qml"), { device: page.device })
-            }
-        }
-
+        SectionHeader { text: T.t("more") }
         Column {
-            id: column
             width: parent.width
-
-            PageHeader {
-                IconButton {
-                    visible: page.pane
-                    anchors.left: parent.left
-                    anchors.leftMargin: Theme.paddingSmall
-                    anchors.verticalCenter: parent.verticalCenter
-                    icon.source: "image://theme/icon-m-dismiss"
-                    onClicked: page.closed()
-                }
-                title: Devices.name(page.device)
-                description: [Devices.mark(page.device), page.device.self ? "" : Devices.status(page.device)].filter(function(s) { return s !== "" }).join(" · ")
+            DetailItem { label: T.t("device_type"); value: Devices.kind(card.d) }
+            DetailItem { label: T.t("device_in_group"); value: Devices.role(card.d) }
+            DetailItem {
+                visible: card.d.groupCopy !== undefined
+                label: T.t("copy_group")
+                value: T.t(card.d.groupCopy ? "up_date" : "out_date")
             }
-
-            // Asked and not yet answered: whom it waits for; the menu stays
-            // busy meanwhile, so nothing goes twice.
-            Row {
-                visible: app.waitingFor === page.device.id
-                x: Theme.horizontalPageMargin
-                spacing: Theme.paddingMedium
-                BusyIndicator {
-                    size: BusyIndicatorSize.ExtraSmall
-                    running: parent.visible
-                    anchors.verticalCenter: parent.verticalCenter
-                }
-                Label {
-                    textFormat: Text.PlainText
-                    width: column.width - 2 * Theme.horizontalPageMargin - Theme.iconSizeExtraSmall - Theme.paddingMedium
-                    text: qsTr("Waiting for %1 to confirm…").arg(Devices.name(page.device))
-                    color: Theme.secondaryHighlightColor
-                    font.pixelSize: Theme.fontSizeSmall
-                    wrapMode: Text.Wrap
-                }
+            DetailItem {
+                // A phone hides its MAC address from its apps.
+                visible: value !== ""
+                label: T.t("device_mac")
+                value: card.d.mac ? card.d.mac : card.d.role === "phone" ? T.t("hidden_by_system") : ""
             }
-
-            // One line: its system and its CBB version.
-            Label {
-                textFormat: Text.PlainText
-                x: Theme.horizontalPageMargin
-                width: parent.width - 2 * Theme.horizontalPageMargin
-                text: Devices.line(page.device)
-                color: Theme.highlightColor
-                truncationMode: TruncationMode.Fade
-            }
-
-            // An admin with its keys in a file is weaker: the person reads it
-            // before they make the device one, and while it is one.
-            Label {
-                textFormat: Text.PlainText
-                visible: page.device.store === "file" && (page.device.admin === true || (page.device.may || []).indexOf("make_admin") >= 0)
-                x: Theme.horizontalPageMargin
-                width: parent.width - 2 * Theme.horizontalPageMargin
-                wrapMode: Text.Wrap
-                font.pixelSize: Theme.fontSizeSmall
-                color: Theme.secondaryHighlightColor
-                text: qsTr("Its keys are in a file: whoever copies that file can act as this admin.")
-            }
-
-            // The house (docs/apps.md, Devices): this phone's sync, or for an
-            // admin another device's, through a mode command it signs.
-            TextSwitch {
-                visible: page.device.self ? app.member.running : page.acts && page.device.mode !== ""
-                text: qsTr("Sync")
-                description: page.device.self ? (app.member.closed ? qsTr("The group was closed.") : app.member.paused ? qsTr("Sync is off") : qsTr("Sync is on"))
-                                              : (page.device.mode === "shared" ? qsTr("Sync is on") : qsTr("Sync is off"))
-                automaticCheck: false
-                enabled: !app.member.closed
-                checked: page.device.self ? !app.member.paused && !app.member.closed : page.device.mode === "shared"
-                onClicked: {
-                    if (page.device.self)
-                        app.member.paused ? app.member.resume() : app.member.pause(0)
-                    else
-                        app.manage(checked ? "sync_off" : "sync_on", page.device.id)
-                }
-            }
-
-            // The rest under More.
-            ExpandingSectionGroup {
-                ExpandingSection {
-                    title: qsTr("More")
-                    content.sourceComponent: Column {
-                        width: parent.width
-                        DetailItem { label: qsTr("Type"); value: Devices.kind(page.device) }
-                        DetailItem { label: qsTr("In the group"); value: Devices.role(page.device) }
-                        DetailItem {
-                            visible: value !== ""
-                            label: qsTr("System version")
-                            value: page.device.os_version || ""
-                        }
-                        DetailItem {
-                            visible: value !== ""
-                            label: qsTr("MAC address")
-                            value: page.device.mac || ""
-                        }
-                        DetailItem { label: qsTr("Device ID"); value: page.device.id }
-                    }
-                }
-            }
+            DetailItem { label: T.t("device_id"); value: card.d.id }
         }
-        VerticalScrollDecorator {}
+        WideButton {
+            visible: card.pane
+            text: T.t("close")
+            onClicked: card.closed()
+        }
     }
+    VerticalScrollDecorator {}
 }

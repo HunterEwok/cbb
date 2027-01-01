@@ -3,6 +3,8 @@
 
 #include "blekeyboard.h"
 
+#include "text.h"
+
 #include "core.h"
 #include "errors.h"
 
@@ -180,6 +182,10 @@ bool KeyboardObjects::handleMessage(const QDBusMessage &m, const QDBusConnection
     return false;
 }
 
+// qBound takes them by reference, so they need a place in memory.
+const int BleKeyboard::minRate;
+const int BleKeyboard::maxRate;
+
 BleKeyboard::BleKeyboard(QObject *parent)
     : QObject(parent), m_bus(QDBusConnection::systemBus()), m_objects(this)
 {
@@ -322,6 +328,9 @@ void BleKeyboard::start()
 {
     if (m_state != QLatin1String("off") && m_state != QLatin1String("failed"))
         return;
+    // No call to a bus that is not there ever ends.
+    if (!m_bus.isConnected())
+        return fail(Text::of("keyboard_no_answer"), m_bus.lastError().message());
     setState(QStringLiteral("starting"));
     // BlueZ's first adapter that can be an LE peripheral, when it is
     // powered.
@@ -332,7 +341,7 @@ void BleKeyboard::start()
         w->deleteLater();
         const QDBusMessage r = w->reply();
         if (r.type() == QDBusMessage::ErrorMessage) {
-            fail(tr("The phone's Bluetooth did not answer. CBB may not be allowed to use it."),
+            fail(Text::of("keyboard_no_answer"),
                  r.errorName() + QStringLiteral(": ") + r.errorMessage());
             return;
         }
@@ -349,17 +358,17 @@ void BleKeyboard::start()
             }
         }
         if (found.isEmpty()) {
-            fail(tr("This phone's Bluetooth cannot act as a keyboard."), QStringLiteral("no adapter with GattManager1 and LEAdvertisingManager1"));
+            fail(Text::of("keyboard_unsupported"), QStringLiteral("no adapter with GattManager1 and LEAdvertisingManager1"));
             return;
         }
         if (!powered) {
-            fail(tr("Bluetooth is off. Turn it on in the phone's settings, then turn the keyboard on again."), QString());
+            fail(Text::of("keyboard_bluetooth_off"), QString());
             return;
         }
         m_adapter = found;
         if (!m_exported) {
             if (!m_bus.registerVirtualObject(root, &m_objects, QDBusConnection::SubPath)) {
-                fail(tr("The phone could not be a keyboard."), m_bus.lastError().message());
+                fail(Text::of("keyboard_refused"), m_bus.lastError().message());
                 return;
             }
             m_exported = true;
@@ -373,7 +382,7 @@ void BleKeyboard::start()
             rw->deleteLater();
             const QDBusMessage rr = rw->reply();
             if (rr.type() == QDBusMessage::ErrorMessage) {
-                fail(tr("The phone's Bluetooth did not take the keyboard."), rr.errorName() + QStringLiteral(": ") + rr.errorMessage());
+                fail(Text::of("keyboard_not_taken"), rr.errorName() + QStringLiteral(": ") + rr.errorMessage());
                 return;
             }
             registered();
@@ -406,7 +415,7 @@ void BleKeyboard::advertise(bool discoverable)
         w->deleteLater();
         const QDBusMessage r = w->reply();
         if (r.type() == QDBusMessage::ErrorMessage) {
-            fail(tr("The phone could not advertise the keyboard."), r.errorName() + QStringLiteral(": ") + r.errorMessage());
+            fail(Text::of("keyboard_not_advertised"), r.errorName() + QStringLiteral(": ") + r.errorMessage());
             return;
         }
         m_adv = true;
@@ -501,15 +510,15 @@ void BleKeyboard::type(const QString &text)
     if (m_typing.isActive())
         return;
     if (m_listening == 0) {
-        finish(tr("No device is connected. Connect to this phone from the device, in its Bluetooth settings."));
+        finish(Text::of("keyboard_no_device"));
         return;
     }
     if (text.isEmpty()) {
-        finish(tr("The clipboard holds no text."));
+        finish(Text::of("keyboard_no_text"));
         return;
     }
     if (text.size() > maxChars) {
-        finish(tr("The text has more than %1 characters, more than a keyboard types.").arg(maxChars));
+        finish(Text::of("keyboard_too_long", {QString::number(maxChars)}));
         return;
     }
     QString untypeable;
@@ -520,7 +529,7 @@ void BleKeyboard::type(const QString &text)
         return;
     }
     if (!untypeable.isEmpty()) {
-        finish(tr("The device's layout has no key for: %1. Pick its layout above.").arg(untypeable));
+        finish(Text::of("keyboard_no_key", {untypeable}));
         return;
     }
     begin(reports);
@@ -567,7 +576,7 @@ void BleKeyboard::step()
     }
     if (!send(m_reports.at(m_next++))) {
         send(QByteArray(8, 0));
-        finish(tr("The device went away; the text was not typed whole."));
+        finish(Text::of("keyboard_cut"));
     }
 }
 

@@ -5,6 +5,7 @@ import QtQuick 2.6
 import Sailfish.Silica 1.0
 import "arrange.js" as Arrange
 import "devices.js" as Devices
+import "text.js" as T
 
 // Every change of the arrangement for one tile, which a long press opens
 // (docs/apps.md, "Collections and the order of the tiles"): the moves in
@@ -12,7 +13,7 @@ import "devices.js" as Devices
 // and ungrouping. Nothing leaves the phone.
 Page {
     id: page
-    property var item          // an item of App::arranged
+    property var item          // an item of Member::tiles
     property var level         // the items of its level
     property int index
     property var view          // the whole view, for its collections
@@ -20,7 +21,7 @@ Page {
 
     function apply(op) {
         if (op !== null)
-            app.arrange(op)
+            app.member.arrange(op)
         pageStack.pop()
     }
 
@@ -28,10 +29,11 @@ Page {
         anchors.fill: parent
         header: PageHeader {
             title: page.item.kind === "device" ? Devices.name(page.item.device) : page.item.name
-            description: qsTr("Arrange")
+            description: T.t("arrange_title")
         }
         model: ListModel { id: actions }
         delegate: ListItem {
+            objectName: "arrange." + model.action + (model.collection ? "." + model.collection : "")
             visible: model.shown
             contentHeight: model.shown ? Theme.itemSizeSmall : 0
             Label {
@@ -55,20 +57,20 @@ Page {
             apply(Arrange.move(page.level, page.index, action))
             break
         case "into":
-            apply({ op: "into", device: id, collection: collection })
+            apply({ into: { device: id, collection: collection } })
             break
         case "new":
             pageStack.replace(Qt.resolvedUrl("CollectionNameDialog.qml"), { devices: [id] })
             break
         case "out":
-            apply({ op: "out", device: id })
+            apply({ out: { device: id } })
             break
         case "rename":
             pageStack.replace(Qt.resolvedUrl("CollectionNameDialog.qml"),
                               { collection: page.item.id, name: page.item.name })
             break
         case "ungroup":
-            apply({ op: "ungroup", collection: page.item.id })
+            apply({ ungroup: { collection: page.item.id } })
             break
         }
     }
@@ -78,19 +80,19 @@ Page {
         function add(action, label, shown, collection) {
             actions.append({ action: action, label: label, shown: shown, collection: collection || "" })
         }
-        add("start", qsTr("Move to start"), page.index > 0)
-        add("earlier", qsTr("Move earlier"), page.index > 0)
-        add("later", qsTr("Move later"), page.index < last)
-        add("end", qsTr("Move to end"), page.index < last)
+        add("start", T.t("arrange_start"), page.index > 0)
+        add("earlier", T.t("arrange_earlier"), page.index > 0)
+        add("later", T.t("arrange_later"), page.index < last)
+        add("end", T.t("arrange_end"), page.index < last)
         if (page.item.kind === "device") {
             Arrange.collections(page.view).forEach(function(c) {
-                add("into", qsTr("Move to %1").arg(c.name), c.id !== page.inCollection, c.id)
+                add("into", T.t("arrange_into", c.name), c.id !== page.inCollection, c.id)
             })
-            add("new", qsTr("New collection…"), true)
-            add("out", qsTr("Take out of collection"), page.inCollection !== "")
+            add("new", T.t("collection_new"), true)
+            add("out", T.t("arrange_out"), page.inCollection !== "")
         } else {
-            add("rename", qsTr("Rename collection…"), true)
-            add("ungroup", qsTr("Ungroup"), true)
+            add("rename", T.t("arrange_rename"), true)
+            add("ungroup", T.t("arrange_ungroup"), true)
         }
     }
 }

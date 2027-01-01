@@ -51,6 +51,12 @@ func TestWhatDoesNotFitIsSaid(t *testing.T) {
 	if s := files[arkts]; !strings.Contains(s, `static readonly keySheet: string = 'MV1.sheet';`) {
 		t.Errorf("the constants of ArkTS: %s", s)
 	}
+	if s := files[cpp]; !strings.Contains(s, `const char keySheet[] = "MV1.sheet";`) {
+		t.Errorf("the constants of C++: %s", s)
+	}
+	if s := files[qml]; !strings.Contains(s, `keySheet: "MV1.sheet"`) {
+		t.Errorf("the constants of QML: %s", s)
+	}
 	want := []string{
 		"MV2 of docs/scenario.md has no example", "shows MV5, which", "no example presses MV7", "MV7 is no row", "MV9 is no row",
 	}

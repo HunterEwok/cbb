@@ -19,7 +19,7 @@ case ${1:-} in
 prepare)
 	"$here/../../ffi/bind.sh" aurora "$here/core"
 	mkdir -p "$here/core/include"
-	cp "$here/../../ffi/include/cbb_core.h" "$here/core/include/"
+	cp "$here/../../ffi/include/cbb_core.h" "$here/../../screens/include/cbb_screens.h" "$here/core/include/"
 	convert=convert
 	command -v magick >/dev/null && convert="magick"
 	for size in 86 108 128 172; do

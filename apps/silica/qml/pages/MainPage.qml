@@ -4,103 +4,72 @@
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import "arrange.js" as Arrange
+import "devices.js" as Devices
+import "logic.js" as Logic
+import "screens.js" as S
+import "text.js" as T
 
+// Start, or Home once this phone is in a group (docs/scenario.md, ST and HM).
+// On a big screen (docs/apps.md, "Big screens"), by the page's width alone, the
+// chosen device's card stands beside the tiles while both fit, and the sidebar
+// with the devices' sections before them while it fits too.
 Page {
     id: page
-    // The devices in the user's order and collections (App::arranged).
-    readonly property var view: app.arranged(app.member.devices, app.arrangement)
-
-    // A big screen (docs/apps.md, "Big screens"), by the page's width alone:
-    // the chosen device's card stands beside the tiles while both fit, and
-    // the sidebar with the devices' sections before them while it fits too
-    // (a tablet in landscape). Rights do not depend on it.
+    readonly property bool home: app.flows.home
+    // The devices in the person's order and collections (Member::tiles).
+    readonly property var view: app.member.tiles
     readonly property real unit: Theme.pixelRatio
-    readonly property bool home: app.group !== ""
     readonly property bool beside: home && width >= 760 * unit
     readonly property bool sidebar: home && width >= 1060 * unit
-    property var chosen: null
+    property string chosen
     property string section: "all"   // "all" or "c:" and a collection's ID
     readonly property var sectionEntry: section.indexOf("c:") === 0 ? Arrange.find(view, section.substring(2)) : null
     readonly property var level: sectionEntry !== null ? Arrange.items(sectionEntry.devices) : view
-    function choose(d) { chosen = d }
+
+    function openDevice(id) {
+        if (beside)
+            chosen = id
+        else
+            pageStack.push(Qt.resolvedUrl("DevicePage.qml"), { deviceId: id })
+    }
     function open(s) {
-        chosen = null
+        chosen = ""
         section = s
     }
-    onBesideChanged: if (!beside) chosen = null
+    onBesideChanged: if (!beside) chosen = ""
     onSidebarChanged: if (!sidebar) section = "all"
     // A section that a move or ungroup ended.
     onSectionEntryChanged: if (section.indexOf("c:") === 0 && sectionEntry === null) section = "all"
-    // The chosen device's newest entry, or none once it left the group.
-    Connections {
-        target: app.member
-        onDevicesChanged: {
-            if (page.chosen === null)
-                return
-            var all = app.member.devices
-            for (var i = 0; i < all.length; i++) {
-                if (all[i].id === page.chosen.id) {
-                    page.chosen = all[i]
-                    return
-                }
-            }
-            page.chosen = null
-        }
-    }
 
     // The sidebar: the devices' sections, each with its count, and Settings.
     SilicaFlickable {
         id: side
         visible: page.sidebar
-        anchors.top: parent.top
-        anchors.bottom: parent.bottom
-        anchors.left: parent.left
+        anchors { top: parent.top; bottom: parent.bottom; left: parent.left }
         width: visible ? 300 * page.unit : 0
         contentHeight: sideColumn.height
 
         Column {
             id: sideColumn
             width: parent.width
-            PageHeader { title: "CBB" }
-            SectionHeader { text: qsTr("Devices") }
+            PageHeader { title: T.t("app_name") }
+            SectionHeader { text: T.t("main_devices") }
             Repeater {
-                model: [{ key: "all", title: qsTr("All devices"), count: app.member.devices.length }]
+                model: [{ key: "all", title: T.t("all_devices"), count: app.member.devices.length }]
                        .concat(Arrange.collections(page.view).map(function(c) { return { key: "c:" + c.id, title: c.name, count: c.devices.length } }))
-                BackgroundItem {
-                    width: sideColumn.width
+                ActionRow {
+                    objectName: "side." + modelData.key
                     highlighted: down || page.section === modelData.key
+                    text: modelData.title
+                    value: modelData.count
                     onClicked: page.open(modelData.key)
-                    Label {
-                        textFormat: Text.PlainText
-                        x: Theme.horizontalPageMargin
-                        anchors.right: count.left
-                        anchors.rightMargin: Theme.paddingMedium
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: modelData.title
-                        color: parent.highlighted ? Theme.highlightColor : Theme.primaryColor
-                        truncationMode: TruncationMode.Fade
-                    }
-                    Label {
-                        id: count
-                        textFormat: Text.PlainText
-                        anchors.right: parent.right
-                        anchors.rightMargin: Theme.horizontalPageMargin
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: modelData.count
-                        color: Theme.secondaryColor
-                    }
                 }
             }
-            SectionHeader { text: qsTr("Settings") }
-            BackgroundItem {
-                width: sideColumn.width
+            SectionHeader { text: T.t("settings_title") }
+            ActionRow {
+                objectName: "side.settings"
+                text: T.t("settings_title")
                 onClicked: pageStack.push(Qt.resolvedUrl("SettingsPage.qml"))
-                Label {
-                    textFormat: Text.PlainText
-                    x: Theme.horizontalPageMargin
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: qsTr("Settings")
-                }
             }
         }
         VerticalScrollDecorator {}
@@ -116,14 +85,12 @@ Page {
     // The chosen device's card, at the trailing edge.
     DeviceCard {
         id: card
-        visible: page.beside && page.chosen !== null
-        anchors.top: parent.top
-        anchors.bottom: parent.bottom
-        anchors.right: parent.right
+        visible: page.beside && page.chosen !== ""
+        anchors { top: parent.top; bottom: parent.bottom; right: parent.right }
         width: visible ? 400 * page.unit : 0
-        device: page.chosen !== null ? page.chosen : ({ id: "" })
+        deviceId: page.chosen
         pane: true
-        onClosed: page.chosen = null
+        onClosed: page.chosen = ""
     }
     Rectangle {
         visible: card.visible
@@ -133,34 +100,9 @@ Page {
         color: Theme.rgba(Theme.primaryColor, 0.2)
     }
 
-    // A group being made: its recovery sheet, shown once (RecoveryPage).
-    Connections {
-        target: app
-        onRecoveryReady: {
-            pageStack.completeAnimation()
-            pageStack.push(Qt.resolvedUrl("RecoveryPage.qml"))
-        }
-        // The main device's leave was refused for the other devices: the
-        // person says whether the group ends for all of them.
-        onClosesForChanged: {
-            if (app.closesFor.length === 0)
-                return
-            pageStack.completeAnimation()
-            pageStack.push(Qt.resolvedUrl("LeaveDialog.qml"), { others: app.closesFor })
-        }
-        // The key that closes the group is gone from this phone for good.
-        onKeysGoneChanged: {
-            if (!app.keysGone)
-                return
-            pageStack.completeAnimation()
-            pageStack.push(Qt.resolvedUrl("LeaveDialog.qml"), { behind: true,
-                others: app.member.devices.filter(function(d) { return !d.self }).map(function(d) { return d.name }) })
-        }
-    }
-
-    // Aurora lets an app read the clipboard only in the foreground: as the
-    // app comes to the front, what the user copied goes to the group, or the
-    // group's copy comes in.
+    // Aurora lets an app read the clipboard only in the foreground: as the app
+    // comes to the front, what the person copied goes to the group, or the
+    // group's copy comes in (HM1).
     Connections {
         target: Qt.application
         onStateChanged: if (Qt.application.state === Qt.ApplicationActive) sendSoon.restart()
@@ -172,54 +114,59 @@ Page {
     }
 
     SilicaFlickable {
-        anchors.top: parent.top
-        anchors.bottom: parent.bottom
-        anchors.left: side.right
-        anchors.right: card.left
+        anchors { top: parent.top; bottom: parent.bottom; left: side.right; right: card.left }
         clip: page.beside
-        contentHeight: column.height
+        contentHeight: column.height + Theme.paddingLarge
 
         PullDownMenu {
             MenuItem {
+                objectName: "type"
                 visible: app.keyboard.state === "connected"
-                text: qsTr("Type the clipboard on %1").arg(app.keyboard.host !== "" ? app.keyboard.host : qsTr("the keyboard's device"))
+                text: app.keyboard.host !== "" ? T.t("keyboard_type_on", app.keyboard.host) : T.t("keyboard_type_clipboard")
                 enabled: !app.keyboard.typing
                 onClicked: app.keyboard.typeClipboard()
             }
             MenuItem {
+                objectName: "key"
                 visible: app.keyLevel === "none"
-                text: qsTr("Check the key again")
+                text: T.t("key_check_again")
                 enabled: !app.busy
                 onClicked: app.setUpKey()
             }
             MenuItem {
-                text: qsTr("Settings")
+                objectName: "settings"
+                text: T.t("settings_title")
                 onClicked: pageStack.push(Qt.resolvedUrl("SettingsPage.qml"))
             }
             MenuItem {
-                visible: app.hasArrangement
-                text: qsTr("Back to the group's order")
-                onClicked: app.arrange({ op: "reset" })
+                objectName: "reset"
+                visible: page.home && app.member.arranged
+                text: T.t("main_reset_order")
+                onClicked: app.member.arrange({ reset: {} })
             }
             MenuItem {
-                visible: app.member.devices.length > 0 && app.group !== ""
-                text: qsTr("New collection…")
+                objectName: "collection"
+                visible: page.home
+                text: T.t("collection_new")
                 onClicked: pageStack.push(Qt.resolvedUrl("CollectionNameDialog.qml"))
             }
             MenuItem {
-                visible: app.member.devices.length > 0
-                text: app.deviceList ? qsTr("Show the devices as tiles") : qsTr("Show the devices as a list")
+                objectName: "layout"
+                visible: page.home
+                text: T.t("view_next", T.t(app.deviceList ? "layout_tiles" : "layout_list"))
                 onClicked: app.deviceList = !app.deviceList
             }
             MenuItem {
-                visible: app.root && app.member.running
-                text: qsTr("Send an invitation")
-                onClicked: pageStack.push(Qt.resolvedUrl("InvitePage.qml"))
+                objectName: "invite"
+                visible: page.home && app.member.root
+                text: T.t("main_invite")
+                onClicked: app.flows.join(S.IN.screen)
             }
             MenuItem {
-                visible: app.root && app.member.running
-                text: qsTr("Add a device")
-                onClicked: pageStack.push(Qt.resolvedUrl("JoiningPage.qml"))
+                objectName: "add"
+                visible: page.home && app.member.admin
+                text: T.t("admit_title")
+                onClicked: app.flows.join(S.AD.screen)
             }
         }
 
@@ -228,315 +175,140 @@ Page {
             width: parent.width
             spacing: Theme.paddingMedium
 
-            PageHeader {
-                visible: app.group !== ""
-                title: page.sectionEntry !== null ? page.sectionEntry.name
-                     : page.sidebar ? qsTr("All devices") : "CBB"
-            }
-
-            // Start (docs/apps.md, Start): the name, then make a group or
-            // join one; the settings and the language are in the pull-down
-            // menu, as in every Silica app.
-            Column {
-                visible: app.group === ""
+            Loader {
+                active: !page.home
+                visible: active
                 width: parent.width
-                spacing: Theme.paddingLarge
-
-                Item { width: 1; height: Theme.itemSizeLarge }
-                Label {
-                    textFormat: Text.PlainText
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    text: "CBB"
-                    font.pixelSize: Theme.fontSizeHuge * 1.5
-                    font.bold: true
-                    color: Theme.highlightColor
-                }
-                Label {
-                    textFormat: Text.PlainText
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    text: "Connect Beyond Borders"
-                    color: Theme.secondaryHighlightColor
-                }
-                // Why the phone is here again.
-                Label {
-                    textFormat: Text.PlainText
-                    visible: text !== ""
-                    x: Theme.horizontalPageMargin
-                    width: parent.width - 2 * Theme.horizontalPageMargin
-                    horizontalAlignment: Text.AlignHCenter
-                    text: app.member.over === "removed"
-                        ? qsTr("This device was removed from the group. It can join a group again.")
-                        : app.member.over === "group_closed" ? qsTr("The group was closed. This device can join a group again.") : ""
-                    wrapMode: Text.Wrap
-                    color: Theme.highlightColor
-                }
-                Item { width: 1; height: Theme.paddingLarge }
-                Button {
-                    visible: app.keyLevel !== "none"
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    preferredWidth: Theme.buttonWidthLarge
-                    text: qsTr("Create a group")
-                    enabled: !app.busy
-                    onClicked: pageStack.push(Qt.resolvedUrl("NewGroupPage.qml"))
-                }
-                Button {
-                    visible: app.keyLevel !== "none"
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    preferredWidth: Theme.buttonWidthLarge
-                    text: qsTr("Join a group")
-                    onClicked: app.tipClosed("join_notice")
-                        ? pageStack.push(Qt.resolvedUrl("JoiningPage.qml"))
-                        : pageStack.push(Qt.resolvedUrl("JoinNoticeDialog.qml"), { next: "JoiningPage.qml" })
-                }
-                Button {
-                    visible: app.keyLevel !== "none"
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    preferredWidth: Theme.buttonWidthLarge
-                    text: qsTr("Join with an invitation")
-                    onClicked: app.tipClosed("join_notice")
-                        ? pageStack.push(Qt.resolvedUrl("InvitationPage.qml"))
-                        : pageStack.push(Qt.resolvedUrl("JoinNoticeDialog.qml"), { next: "InvitationPage.qml" })
-                }
-                Label {
-                    textFormat: Text.PlainText
-                    visible: app.keyLevel === "none" && !app.busy
-                    x: Theme.horizontalPageMargin
-                    width: parent.width - 2 * Theme.horizontalPageMargin
-                    horizontalAlignment: Text.AlignHCenter
-                    text: qsTr("The phone has no key yet. Pull down to check it again.")
-                    wrapMode: Text.Wrap
-                    color: Theme.highlightColor
-                }
+                sourceComponent: Component { StartView {} }
+            }
+            Para {
+                objectName: "key.none"
+                kind: "error"
+                visible: app.ready && app.keyLevel === "none" && !app.busy
+                text: T.t("key_none_pull_down")
             }
 
-            // Home's top (docs/apps.md, Home): how many devices are online,
-            // and the two switches. The house: a tap turns sync off or on, a
-            // long press picks for how long it stays off. The globe:
-            // Internet, after its consent; it waits while sync is off.
-            Item {
-                id: summary
-                visible: app.member.running
-                x: Theme.horizontalPageMargin
-                width: parent.width - 2 * Theme.horizontalPageMargin
-                height: Math.max(house.height, words.height)
+            Column {
+                visible: page.home
+                width: parent.width
+                spacing: Theme.paddingMedium
+
+                PageHeader {
+                    title: page.sectionEntry !== null ? page.sectionEntry.name : page.sidebar ? T.t("all_devices") : T.t("app_name")
+                }
+                HomeTop {}
+
+                // Another device muted this phone; any device ends the mute,
+                // this one too.
+                Para {
+                    objectName: "muted"
+                    kind: "error"
+                    readonly property string until: Devices.until(app.member.mutedUntil)
+                    visible: app.member.muted
+                    text: until !== "" ? T.t("why_muted_until_t", until) : T.t("why_muted_t")
+                }
+                WideButton {
+                    objectName: "unmute"
+                    visible: app.member.muted && (app.member.deviceOf(app.member.me).may || []).indexOf("unmute") >= 0
+                    enabled: Logic.can(app.screens.HM, S.HM.mute)
+                    text: T.t("device_unmute")
+                    onClicked: app.mute(app.member.me, false)
+                }
 
                 Column {
-                    id: words
-                    anchors.left: parent.left
-                    anchors.right: house.left
-                    anchors.rightMargin: Theme.paddingMedium
-                    anchors.verticalCenter: parent.verticalCenter
-                    Label {
-                        textFormat: Text.PlainText
-                        width: parent.width
-                        text: qsTr("%1 of %2 online").arg(app.member.devices.filter(function(d) { return d.online }).length)
-                                                     .arg(app.member.devices.length)
-                        color: Theme.highlightColor
-                        truncationMode: TruncationMode.Fade
+                    objectName: "closed"
+                    visible: app.member.closed
+                    width: parent.width
+                    spacing: Theme.paddingSmall
+                    Para {
+                        kind: "error"
+                        text: T.t("why_group_closed_t")
                     }
-                    Label {
-                        textFormat: Text.PlainText
-                        width: parent.width
-                        text: app.member.closed ? qsTr("The group was closed.")
-                            : !app.member.paused ? qsTr("Sync is on")
-                            : app.member.pausedUntil.getTime() > 0
-                              ? qsTr("Sync is off until %1").arg(Qt.formatTime(app.member.pausedUntil, "hh:mm"))
-                              : qsTr("Sync is off")
-                        font.pixelSize: Theme.fontSizeSmall
-                        color: Theme.secondaryHighlightColor
-                        wrapMode: Text.Wrap
+                    Para {
+                        kind: "hint"
+                        text: T.t("why_group_closed_d")
                     }
-                    Label {
-                        textFormat: Text.PlainText
-                        width: parent.width
-                        text: !app.member.awayOn ? qsTr("Internet is off")
-                            : app.member.paused ? qsTr("Internet waits while sync is off")
-                            : app.member.awayStatus === "connected" ? qsTr("Connected to the server.")
-                            : qsTr("Connecting to the server…")
-                        font.pixelSize: Theme.fontSizeExtraSmall
-                        color: Theme.secondaryColor
-                        wrapMode: Text.Wrap
-                    }
-                    Label {
-                        textFormat: Text.PlainText
-                        visible: app.member.awayError !== ""
-                        width: parent.width
-                        text: app.member.awayError
-                        font.pixelSize: Theme.fontSizeExtraSmall
-                        color: Theme.errorColor
-                        wrapMode: Text.Wrap
-                    }
+                    LeaveButton { objectName: "closed.leave" }
                 }
-                SwitchFace {
-                    id: house
-                    anchors.right: globe.left
-                    anchors.verticalCenter: parent.verticalCenter
-                    glyph: "house"
-                    on: !app.member.paused && !app.member.closed
-                    enabled: !app.member.closed
-                    action: on ? qsTr("Turn sync off") : qsTr("Turn sync on")
-                    onClicked: app.member.paused ? app.member.resume() : app.member.pause(0)
-                    onPressAndHold: if (!app.member.paused) syncMenu.open(summary)
+                Notices { onDevice: page.openDevice(id) }
+                FilesCards {}
+                Note {}
+                Para {
+                    objectName: "error"
+                    kind: "error"
+                    text: app.member.error
                 }
-                SwitchFace {
-                    id: globe
-                    anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
-                    glyph: "globe"
-                    on: app.member.awayOn
-                    enabled: app.member.awayOn || !app.member.paused
-                    action: on ? qsTr("Turn Internet off") : qsTr("Turn Internet on")
-                    onClicked: {
-                        if (app.member.awayOn)
-                            app.member.setAway(false)
-                        else
-                            pageStack.push(Qt.resolvedUrl("AwayDialog.qml")).accepted.connect(function() { app.member.setAway(true) })
-                    }
-                }
-            }
 
-            Label {
-                textFormat: Text.PlainText
-                visible: app.member.muted
-                x: Theme.horizontalPageMargin
-                width: parent.width - 2 * Theme.horizontalPageMargin
-                text: app.member.mutedUntil.getTime() > 0
-                      ? qsTr("This device is muted until %1: its copies do not reach the group.").arg(Qt.formatDateTime(app.member.mutedUntil, "d MMM hh:mm"))
-                      : qsTr("This device is muted: its copies do not reach the group.")
-                wrapMode: Text.Wrap
-                color: Theme.errorColor
-                font.pixelSize: Theme.fontSizeSmall
-            }
-
-            GroupNotices {}
-
-            // "Lost phone?" on the main device: only the recovery key moves
-            // the group to another one. Closed once, it stays closed.
-            BackgroundItem {
-                id: lost
-                property bool closed: app.tipClosed("lostPhone")
-                visible: !closed && app.root && app.member.running
-                height: visible ? lostWords.height + 2 * Theme.paddingMedium : 0
-                onClicked: {
-                    app.closeTip("lostPhone")
-                    closed = true
+                // Right after the group was made here it stands out (CR6),
+                // until its first press; while there is no other device too.
+                WideButton {
+                    objectName: "add.first"
+                    visible: app.member.admin && (app.flows.highlightAdd || app.member.devices.length === 1)
+                    text: T.t("admit_title")
+                    onClicked: app.flows.join(S.AD.screen)
                 }
-                Column {
-                    id: lostWords
+
+                // The last copy, and the one that came from another device,
+                // with Copy.
+                Para {
+                    objectName: "last"
+                    text: app.member.last
+                }
+                Item {
+                    visible: app.member.lastFrom !== ""
                     x: Theme.horizontalPageMargin
-                    width: parent.width - 2 * Theme.horizontalPageMargin
-                    anchors.verticalCenter: parent.verticalCenter
-                    Label {
-                        textFormat: Text.PlainText
-                        width: parent.width
-                        text: qsTr("Lost phone?")
-                        color: Theme.highlightColor
+                    width: parent.width - 2 * x
+                    height: Math.max(received.height, copyReceived.height)
+
+                    Column {
+                        id: received
+                        anchors { left: parent.left; right: copyReceived.left; rightMargin: Theme.paddingMedium; verticalCenter: parent.verticalCenter }
+                        Label {
+                            textFormat: Text.PlainText
+                            width: parent.width
+                            text: T.t("last_received", app.member.lastFrom)
+                            color: Theme.secondaryColor
+                            font.pixelSize: Theme.fontSizeExtraSmall
+                            truncationMode: TruncationMode.Fade
+                        }
+                        Label {
+                            objectName: "last.text"
+                            textFormat: Text.PlainText
+                            visible: app.member.lastText !== ""
+                            width: parent.width
+                            text: app.member.lastText
+                            maximumLineCount: 2
+                            wrapMode: Text.Wrap
+                            elide: Text.ElideRight
+                            font.pixelSize: Theme.fontSizeSmall
+                        }
                     }
-                    Label {
-                        textFormat: Text.PlainText
-                        width: parent.width
-                        text: qsTr("Keep the recovery key apart from this device: if the device is lost, only that key moves the group to another one. Tap to close.")
-                        font.pixelSize: Theme.fontSizeExtraSmall
-                        color: Theme.secondaryColor
-                        wrapMode: Text.Wrap
-                    }
-                }
-            }
-
-            // The group's devices (docs/apps.md, "Screens", Home), as tiles
-            // or as a list, in the user's order and collections; a tap opens
-            // the device's page, a long press arranges it.
-            SectionHeader {
-                visible: app.member.devices.length > 0
-                text: qsTr("Devices")
-            }
-            DeviceItems {
-                level: page.level
-                view: page.view
-                inCollection: page.sectionEntry !== null ? page.sectionEntry.id : ""
-                choose: page.beside ? page.choose : null
-                chosen: page.chosen !== null ? page.chosen.id : ""
-                openCollection: page.sidebar ? page.open : null
-            }
-
-            BusyIndicator {
-                anchors.horizontalCenter: parent.horizontalCenter
-                running: app.busy
-                visible: running
-                size: BusyIndicatorSize.Medium
-            }
-
-            // The last copy that came from another device, with Copy.
-            Item {
-                visible: app.member.lastFrom !== ""
-                x: Theme.horizontalPageMargin
-                width: parent.width - 2 * Theme.horizontalPageMargin
-                height: visible ? Math.max(received.height, copyReceived.height) : 0
-
-                Column {
-                    id: received
-                    anchors.left: parent.left
-                    anchors.right: copyReceived.left
-                    anchors.rightMargin: Theme.paddingMedium
-                    anchors.verticalCenter: parent.verticalCenter
-
-                    Label {
-                        textFormat: Text.PlainText
-                        width: parent.width
-                        text: qsTr("Last received from %1").arg(app.member.lastFrom)
-                        color: Theme.secondaryColor
-                        font.pixelSize: Theme.fontSizeExtraSmall
-                        truncationMode: TruncationMode.Fade
-                    }
-                    Label {
-                        textFormat: Text.PlainText
-                        visible: app.member.lastText !== ""
-                        width: parent.width
-                        text: app.member.lastText
-                        maximumLineCount: 2
-                        wrapMode: Text.Wrap
-                        elide: Text.ElideRight
-                        font.pixelSize: Theme.fontSizeSmall
+                    Button {
+                        id: copyReceived
+                        objectName: "copy"
+                        anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                        text: T.t("main_copy_received")
+                        enabled: app.member.running
+                        onClicked: app.member.copyReceived()
                     }
                 }
-                Button {
-                    id: copyReceived
-                    anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: qsTr("Copy")
-                    onClicked: app.member.copyReceived()
+                Waiting { text: app.member.fetching ? T.t("main_fetching") : "" }
+
+                // The group's devices, as tiles or as a list, in the person's
+                // order and collections; a tap opens the device's card, a long
+                // press arranges it.
+                SectionHeader { text: T.t("main_devices") }
+                DeviceItems {
+                    level: page.level
+                    view: page.view
+                    inCollection: page.sectionEntry !== null ? page.sectionEntry.id : ""
+                    choose: page.beside ? function(d) { page.chosen = d.id } : null
+                    chosen: page.chosen
+                    openCollection: page.sidebar ? page.open : null
                 }
+                LostPhone {}
+                HomeFooter {}
             }
-
-            Label {
-                textFormat: Text.PlainText
-                visible: app.member.error !== ""
-                x: Theme.horizontalPageMargin
-                width: parent.width - 2 * Theme.horizontalPageMargin
-                text: app.member.error
-                wrapMode: Text.Wrap
-                color: Theme.errorColor
-                font.pixelSize: Theme.fontSizeSmall
-            }
-
-            Label {
-                textFormat: Text.PlainText
-                visible: app.error !== ""
-                x: Theme.horizontalPageMargin
-                width: parent.width - 2 * Theme.horizontalPageMargin
-                text: app.error
-                wrapMode: Text.Wrap
-                color: Theme.errorColor
-                font.pixelSize: Theme.fontSizeSmall
-            }
-        }
-        // The house's times, opened under Home's top by a long press.
-        ContextMenu {
-            id: syncMenu
-            MenuItem { text: qsTr("Off for 15 minutes"); onClicked: app.member.pause(15) }
-            MenuItem { text: qsTr("Off for an hour"); onClicked: app.member.pause(60) }
-            MenuItem { text: qsTr("Off for 8 hours"); onClicked: app.member.pause(8 * 60) }
-            MenuItem { text: qsTr("Off until I turn it on"); onClicked: app.member.pause(0) }
         }
         VerticalScrollDecorator {}
     }
