@@ -17,6 +17,8 @@ mod stdio;
 
 mod actions;
 mod admin;
+// A phone has an app of its own for its clipboard.
+#[cfg(any(target_os = "linux", target_os = "freebsd", target_os = "macos", windows))]
 mod agent;
 mod awaynet;
 #[cfg(feature = "web")]
@@ -53,6 +55,10 @@ mod invite_cli;
 mod labels;
 #[cfg(unix)]
 mod lockcheck;
+#[cfg_attr(
+    not(any(target_os = "linux", target_os = "freebsd", target_os = "macos", windows)),
+    allow(dead_code, reason = "a phone's app keeps the log")
+)]
 mod logfile;
 mod media_cli;
 mod mediafile;
@@ -63,8 +69,13 @@ mod nextimage;
 #[cfg(unix)]
 mod nextlink;
 
+#[cfg(any(target_os = "linux", target_os = "freebsd", target_os = "macos", windows))]
 mod ops;
 #[cfg(unix)]
+#[cfg_attr(
+    not(any(target_os = "linux", target_os = "freebsd", target_os = "macos", windows)),
+    allow(dead_code, reason = "the agent's side of it, and a phone has no agent")
+)]
 mod ownerkey;
 mod pair_cli;
 #[cfg(unix)]
@@ -394,7 +405,9 @@ pub fn main() {
                 "remote" => devices_cli::remote(&g, rest),
                 "next" => std::process::exit(next::run(&g, rest)),
                 "service" => cmd_service(&g, rest),
+                #[cfg(any(target_os = "linux", target_os = "freebsd", target_os = "macos", windows))]
                 "agent" if rest.is_empty() => agent::run(&g.socket),
+                #[cfg(any(target_os = "linux", target_os = "freebsd", target_os = "macos", windows))]
                 "agent" => Err(Error::msg(tr!("cbb agent takes no arguments"))),
                 "copy" => cmd_copy(&g, rest),
                 "send" => media_cli::send_to(&g, rest),
