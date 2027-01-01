@@ -2098,7 +2098,6 @@
     {
       "name": "this computer refuses a paste, and another one after the notice is closed",
       "rows": [
-        "NT4",
         "NT9"
       ],
       "steps": [

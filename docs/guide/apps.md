@@ -192,7 +192,7 @@ device:
   main phone tap **+**, choose **Add a device** and scan that code. The second phone joins as a member.
 - **If a phone is lost:** Remove it from **Home** on the main device. Your other devices stay
   in the group. If the lost phone was the **main device**, open **Settings > Move the group to
-  this phone** on another device in the group, provide your recovery key (sheet or YubiKey), and
+  this device** on another device in the group, provide your recovery key (sheet or YubiKey), and
   leave the lost phone unticked so the group refuses it. See
   [If a device is lost](lost-device.md).
 
@@ -214,7 +214,7 @@ Basic settings appear first on the **Settings** screen:
   what Google and the project's push service learn. On iPhone, **Turn on notifications** shows
   while notifications are off and says what Apple and the project's push service learn; once you
   allow them, sealed push notices come by themselves, and they turn off in iOS's settings.
-- **Recovery key** (on the main device), or on other phones **Move the group to this phone**
+- **Recovery key** (on the main device), or on other phones **Move the group to this device**
   under **Advanced settings**.
 - **Leave the group:** Deletes this phone's keys and group data while keeping your preferences. Devices of the group that are on drop this phone from their lists at once.
   If this phone is the main device and other devices remain, the button is **Close the group**: it

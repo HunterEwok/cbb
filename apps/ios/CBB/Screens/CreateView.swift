@@ -20,36 +20,40 @@ struct CreateView: View {
 
     var body: some View {
         Form {
-            if let problem {
-                Section {
-                    Text(verbatim: problem)
-                        .foregroundStyle(palette.danger)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityIdentifier("CR.problem")
-                }
-            }
-            if screen.hasWait {
-                Section {
-                    HStack(spacing: Tokens.spacingMedium) {
-                        ProgressView()
-                        MoveView.waiting(screen.wait.what).fixedSize(horizontal: false, vertical: true)
+            Group {
+                if let problem {
+                    Section {
+                        Text(verbatim: problem)
+                            .foregroundStyle(palette.danger)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("CR.problem")
                     }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityIdentifier("CR.wait")
+                }
+                if screen.hasWait {
+                    Section {
+                        HStack(spacing: Tokens.spacingMedium) {
+                            ProgressView()
+                            MoveView.waiting(screen.wait.what).fixedSize(horizontal: false, vertical: true)
+                        }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityIdentifier("CR.wait")
+                    }
+                }
+                switch screen.create.step {
+                case .begin:
+                    Section {
+                        Button { press(Name.create) } label: { Text("Create a group") }
+                            .disabled(!screen.can(Name.create))
+                            .accessibilityIdentifier(Name.create)
+                    }
+                case .keysInFile: KeysInFile(name: Name.keysInFile, can: screen.can(Name.keysInFile), press: press)
+                default: EmptyView()
                 }
             }
-            switch screen.create.step {
-            case .begin:
-                Section {
-                    Button { press(Name.create) } label: { Text("Create a group") }
-                        .disabled(!screen.can(Name.create))
-                        .accessibilityIdentifier(Name.create)
-                }
-            case .keysInFile: KeysInFile(name: Name.keysInFile, can: screen.can(Name.keysInFile), press: press)
-            default: EmptyView()
-            }
+            .listRowBackground(palette.surface)
         }
         .formStyle(.grouped)
+        .scrollContentBackground(.hidden)
     }
 }
 

@@ -288,7 +288,7 @@ final class ReadersUITests: XCTestCase {
             let app = launch(language: language)
             let create = app.buttons[tr("Create a group", language)]
             XCTAssertTrue(create.waitForExistence(timeout: 30), "\(language): no Create a group in \(app.debugDescription)")
-            XCTAssertTrue(app.staticTexts[tr("One clipboard for this phone and your computers.", language)].exists, "\(language): the tagline is not translated")
+            XCTAssertTrue(app.staticTexts[tr("One clipboard for this device and your computers.", language)].exists, "\(language): the tagline is not translated")
             let settings = app.buttons[tr("Settings", language)]
             let menu = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", tr("Language", language))).firstMatch
             XCTAssertTrue(settings.exists && menu.exists, "\(language): no Settings or language menu")

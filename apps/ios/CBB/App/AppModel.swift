@@ -634,7 +634,7 @@ final class AppModel: ObservableObject {
         message = switch screen.name {
         case _ where failed != nil: failed
         case Screens.AD.name where !name.isEmpty: String(localized: "\(name) joined the group.", bundle: .app)
-        case Screens.JI.name: String(localized: "This phone is in the group. Over the internet it syncs through the group's server.", bundle: .app)
+        case Screens.JI.name: String(localized: "This device is in the group. Over the internet it syncs through the group's server.", bundle: .app)
         case Screens.JN.name: nil
         default: String(localized: "The device joined the group; it appears in the list once it connects.", bundle: .app)
         }
@@ -670,7 +670,7 @@ final class AppModel: ObservableObject {
                 return
             }
         } else if phase != .start {
-            message = String(localized: "This phone is in a group already. Leave it first to join another.", bundle: .app)
+            message = String(localized: "This device is in a group already. Leave it first to join another.", bundle: .app)
             return
         }
         linked = Joins(screen: screen, code: text)
@@ -1141,8 +1141,8 @@ final class AppModel: ObservableObject {
         isAdmin = group.isAdmin
         phase = .home
         message = restored
-            ? String(localized: "The group is restored: this phone is its main device. Check the list of devices. Keep the recovery key you used until another phone or computer of the group has the new copy, then destroy it.", bundle: .app)
-            : String(localized: "This phone is now the group's main device. Check the list of devices. Keep the recovery key you used until another phone or computer of the group has the new copy, then destroy it.", bundle: .app)
+            ? String(localized: "The group is restored: this device is its main device. Check the list of devices. Keep the recovery key you used until another phone or computer of the group has the new copy, then destroy it.", bundle: .app)
+            : String(localized: "This device is the group's main device now. Check the list of devices. Keep the recovery key you used until another phone or computer of the group has the new copy, then destroy it.", bundle: .app)
     }
 
     /// The person left the move.
@@ -1233,7 +1233,7 @@ final class AppModel: ObservableObject {
             try group.setSync(on, forMS: forMS)
             message = on
                 ? String(localized: "Sync is on: copies go to the group and come from it.", bundle: .app)
-                : String(localized: "Sync is off: the clipboard is this phone's own.", bundle: .app)
+                : String(localized: "Sync is off: the clipboard is this device's own.", bundle: .app)
         } catch {
             message = Self.describe(error)
         }
@@ -1436,7 +1436,7 @@ final class AppModel: ObservableObject {
             try await group.setKeyLevel(level)
             message = String(localized: "Saved. Every device of the group follows it.", bundle: .app)
         } catch LiveGroup.Failure.belowKeyLevel {
-            message = String(localized: "This phone's own key is not proven, so the group cannot ask for proven keys yet.", bundle: .app)
+            message = String(localized: "This device's own key is not proven, so the group cannot ask for proven keys yet.", bundle: .app)
         } catch {
             message = Self.describe(error)
         }
@@ -1607,15 +1607,15 @@ final class AppModel: ObservableObject {
         }
         if let f = error as? LiveGroup.Failure {
             switch f {
-            case .noNetwork: return String(localized: "Connect this phone to the same local network as your computers, then try again.", bundle: .app)
+            case .noNetwork: return String(localized: "Connect this device to the same local network as your computers, then try again.", bundle: .app)
             case .timedOut: return String(localized: "No phone scanned the code in five minutes. Try again.", bundle: .app)
             case .notAdmin: return String(localized: "Only the main device or an admin can do this.", bundle: .app)
             case .notRoot: return String(localized: "Only the group's main device can do this.", bundle: .app)
             case .noGroup:
-                return String(localized: "This phone is in no group, so there is nothing to leave.", bundle: .app)
+                return String(localized: "This device is in no group, so there is nothing to leave.", bundle: .app)
             case .muted: return String(localized: "This device is muted: its copies do not reach the group.", bundle: .app)
             case .belowKeyLevel:
-                return String(localized: "This phone's own key is not proven, so the group cannot ask for proven keys yet.", bundle: .app)
+                return String(localized: "This device's own key is not proven, so the group cannot ask for proven keys yet.", bundle: .app)
             default: break
             }
         }
@@ -1628,7 +1628,7 @@ final class AppModel: ObservableObject {
         if let f = error as? RecoveryCard.Failure { return cardText(f, .app) }
         if let f = error as? YubiKeyNfc.Failure {
             switch f {
-            case .unavailable: return String(localized: "This iPhone cannot read a YubiKey over NFC. Plug the YubiKey into the USB-C port, or use the printed sheet.", bundle: .app)
+            case .unavailable: return String(localized: "This device cannot read a YubiKey over NFC. Plug the YubiKey into the USB-C port, or use the printed sheet.", bundle: .app)
             case .noCard: return String(localized: "No YubiKey was held to the phone or plugged in. Try again.", bundle: .app)
             }
         }
@@ -1681,7 +1681,7 @@ final class AppModel: ObservableObject {
             case "records/damaged", "bus/broken_record": return String(localized: "The saved group of this device is damaged. Leave the group here, then join again.", bundle: .app)
             case "records/full": return String(localized: "This device's storage is full. Free up some space, then try again. If that does not help, restart this device.", bundle: .app)
             case "process/unknown", "process/closed": return String(localized: "This was not finished. Start it again.", bundle: .app)
-            case "records/key", "owner/chip": return String(localized: "This phone's security chip did not answer. Try again.", bundle: .app)
+            case "records/key", "owner/chip": return String(localized: "This device's security chip did not answer. Try again.", bundle: .app)
             case "admins/chip_key": return String(localized: "The owner key is in the security chip of this device, so you confirm each device yourself.", bundle: .app)
             case "owner/asking": return String(localized: "Another change of the group waits for your confirmation.", bundle: .app)
             case "group/keys": return String(localized: "This device keeps its keys in a file, so it cannot make a group.", bundle: .app)
@@ -1695,13 +1695,13 @@ final class AppModel: ObservableObject {
             }
             // The engine cannot do it on this phone (engine/unavailable):
             // said as such, never as a network fault.
-            if f.error.kind == .unavailable { return String(localized: "This phone cannot do this yet.", bundle: .app) }
+            if f.error.kind == .unavailable { return String(localized: "This device cannot do this yet.", bundle: .app) }
         }
         if let f = error as? Content.Failure, case .tooLarge = f {
             return String(localized: "This image is larger than 100 MB, so it stays on the computer.", bundle: .app)
         }
         if let f = error as? Content.Failure, f == .unread {
-            return String(localized: "This copy was not sealed to this phone, so it cannot be read here. Copy it again on that device.", bundle: .app)
+            return String(localized: "This copy was not sealed to this device, so it cannot be read here. Copy it again on the device it came from.", bundle: .app)
         }
         if error is Content.Failure {
             return String(localized: "Could not get the image from the computers. Copy it there again, then try again.", bundle: .app)
@@ -1710,7 +1710,7 @@ final class AppModel: ObservableObject {
             return String(localized: "The clipboard holds something CBB does not send from the clipboard, so it was left as it is. Copy a text, or open a device in CBB to send it images and files.", bundle: .app)
         }
         if error is LiveGroup.Failure {
-            return String(localized: "Could not reach the computer. Is it on the same network as this phone, and does its firewall let CBB in?", bundle: .app)
+            return String(localized: "Could not reach the computer. Is it on the same network as this device, and does its firewall let CBB in?", bundle: .app)
         }
         return String(localized: "Something went wrong. Try again.", bundle: .app)
     }

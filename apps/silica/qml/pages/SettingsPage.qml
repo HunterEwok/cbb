@@ -166,7 +166,7 @@ Page {
             Button {
                 visible: !app.root && app.member.running
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: qsTr("Move the group to this phone")
+                text: qsTr("Move the group to this device")
                 enabled: !app.busy
                 onClicked: pageStack.push(Qt.resolvedUrl("ChangeRootPage.qml"))
             }

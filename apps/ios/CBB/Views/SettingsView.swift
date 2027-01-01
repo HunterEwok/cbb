@@ -117,10 +117,10 @@ struct SettingsView: View {
         // device.
         if part == nil ? advanced : part == .recovery, !model.isRoot, model.phase == .home {
             Section {
-                Button { changeRoot = true } label: { Text("Move the group to this phone") }
+                Button { changeRoot = true } label: { Text("Move the group to this device") }
                     .accessibilityIdentifier("MV")
             } footer: {
-                Text("With the group's recovery key, this phone becomes the main device, for example when the old one is lost.")
+                Text("With the group's recovery key, this device becomes the main device, for example when the old one is lost.")
             }
             .listRowBackground(palette.surface)
         }
@@ -471,7 +471,7 @@ struct NotificationSettings: View {
                 } footer: {
                     // What turning them on tells, before it is on.
                     if PushSetup.accessGroup != nil {
-                        Text("A sealed notice goes through Apple's push service; only this phone opens it, and neither Apple nor CBB's service sees your copies. They learn this phone's push token, the address of the device that sends it and when.")
+                        Text("A sealed notice goes through Apple's push service; only this device opens it, and neither Apple nor CBB's service sees your copies. They learn this device's push token, the address of the device that sends it and when.")
                     }
                 }
                 .listRowBackground(palette.surface)

@@ -32,7 +32,7 @@ func moveText(_ failure: ApiFailure, _ bundle: Bundle) -> String? {
     #if os(iOS)
     case "recovery/no_card": String(localized: "No YubiKey was held to the phone or plugged in. Try again.", bundle: bundle)
     case "recovery/no_nfc":
-        String(localized: "This iPhone cannot read a YubiKey over NFC. Plug the YubiKey into the USB-C port, or use the printed sheet.", bundle: bundle)
+        String(localized: "This device cannot read a YubiKey over NFC. Plug the YubiKey into the USB-C port, or use the printed sheet.", bundle: bundle)
     #endif
     case "screens/panic", "screens/bytes":
         String(localized: "Something in CBB broke, and the screen closed. Open it again.", bundle: bundle)
@@ -54,10 +54,10 @@ func cardText(_ failure: RecoveryCard.Failure, _ bundle: Bundle) -> String {
     case .twoSlots: String(localized: "This YubiKey holds two recovery keys for this group. Use the sheet instead.", bundle: bundle)
     case .managementKey: String(localized: "The app cannot use this YubiKey's management key. Use the printed sheet instead.", bundle: bundle)
     #if os(iOS)
-    case .card: String(localized: "The YubiKey did not answer as expected. Hold it still to the phone and try again.", bundle: bundle)
-    #else
-    case .card: String(localized: "The YubiKey did not answer as expected. Plug it in again and try again.", bundle: bundle)
+    case .card where YubiKeyNfc.available:
+        String(localized: "The YubiKey did not answer as expected. Hold it still to the phone and try again.", bundle: bundle)
     #endif
+    case .card: String(localized: "The YubiKey did not answer as expected. Plug it in again and try again.", bundle: bundle)
     }
 }
 

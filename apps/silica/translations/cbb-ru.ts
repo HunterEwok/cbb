@@ -193,16 +193,16 @@
         <translation>Продолжить</translation>
     </message>
     <message>
-        <source>Make this phone the main device</source>
-        <translation>Сделать этот телефон главным устройством</translation>
+        <source>Make this device the main device</source>
+        <translation>Сделать это устройство главным устройством</translation>
     </message>
     <message>
         <source>Making this phone the main device</source>
         <translation>Этот телефон становится главным устройством</translation>
     </message>
     <message>
-        <source>Move the group to this phone</source>
-        <translation>Перенести группу на этот телефон</translation>
+        <source>Move the group to this device</source>
+        <translation>Перенести группу на это устройство</translation>
     </message>
     <message>
         <source>Next</source>
@@ -245,8 +245,8 @@
         <translation>Кто остаётся в группе</translation>
     </message>
     <message>
-        <source>With the group's recovery key, this phone becomes the main device, for example when the old one is lost.</source>
-        <translation>С ключом восстановления группы этот телефон становится главным устройством, например когда прежнее потеряно.</translation>
+        <source>With the group's recovery key, this device becomes the main device, for example when the old one is lost.</source>
+        <translation>С ключом восстановления группы это устройство становится главным устройством, например когда прежнее потеряно.</translation>
     </message>
 </context>
 <context>
@@ -833,6 +833,10 @@
         <translation>Это устройство уже в группе.</translation>
     </message>
     <message>
+        <source>This device is in a group already. Leave it first to join another.</source>
+        <translation>Это устройство уже в группе. Чтобы вступить в другую, сначала выйдите из неё.</translation>
+    </message>
+    <message>
         <source>This device is in no group.</source>
         <translation>Это устройство не в группе.</translation>
     </message>
@@ -843,6 +847,10 @@
     <message>
         <source>This device keeps its keys in a file, so it cannot make a group.</source>
         <translation>Это устройство хранит ключи в файле, поэтому создать группу на нём нельзя.</translation>
+    </message>
+    <message>
+        <source>This device's security chip did not answer. Try again.</source>
+        <translation>Чип безопасности этого устройства не ответил. Попробуйте снова.</translation>
     </message>
     <message>
         <source>This device's security chip does not have the key to its group.</source>
@@ -877,16 +885,8 @@
         <translation>В этом телефоне нет защищённого элемента для ключей.</translation>
     </message>
     <message>
-        <source>This phone is in a group already. Leave it first to join another.</source>
-        <translation>Этот телефон уже в группе. Сначала выйдите из неё, чтобы вступить в другую.</translation>
-    </message>
-    <message>
         <source>This phone keeps no keys for apps.</source>
         <translation>Этот телефон не хранит ключи приложений.</translation>
-    </message>
-    <message>
-        <source>This phone's security chip did not answer. Try again.</source>
-        <translation>Чип безопасности этого телефона не ответил. Попробуйте снова.</translation>
     </message>
     <message>
         <source>This quick action is off on %1. Its user turns it on there.</source>
@@ -1707,8 +1707,8 @@
 <context>
     <name>RecoveryPage</name>
     <message>
-        <source>A saved file is the group's key: copy it off the phone to paper or a drive kept safe, then delete it here.</source>
-        <translation>Сохранённый файл и есть ключ группы: перенесите его с телефона на бумагу или накопитель в надёжном месте, а здесь удалите.</translation>
+        <source>A saved file is the group's key: copy it off this device to paper or a drive kept safe, then delete it here.</source>
+        <translation>Сохранённый файл и есть ключ группы: перенесите его с этого устройства на бумагу или накопитель в надёжном месте, а здесь удалите.</translation>
     </message>
     <message>
         <source>Back</source>
@@ -1759,8 +1759,8 @@
         <translation>Сохранить в PDF</translation>
     </message>
     <message>
-        <source>Save it on a sheet, on a YubiKey, or both. Only with it can the group move to another main device if this phone is lost. It is shown only now.</source>
-        <translation>Сохраните его на листе, на YubiKey или и там, и там. Только с ним группа сможет перейти на другое главное устройство, если этот телефон потеряется. Он показывается только сейчас.</translation>
+        <source>Save it on a sheet, on a YubiKey, or both. Only with it can the group move to another main device if this device is lost. It is shown only now.</source>
+        <translation>Сохраните его на листе, на YubiKey или и там, и там. Только с ним группа сможет перейти на другое главное устройство, если это устройство потеряется. Он показывается только сейчас.</translation>
     </message>
     <message>
         <source>Save the group's recovery key</source>
@@ -1783,8 +1783,8 @@
         <translation>Лист сохранён в «Документах».</translation>
     </message>
     <message>
-        <source>Without it, losing this phone means making a new group and joining every device to it again.</source>
-        <translation>Без него потеря этого телефона означает, что придётся создать новую группу и заново добавить в неё все устройства.</translation>
+        <source>Without it, losing this device means making a new group and joining every device to it again.</source>
+        <translation>Без него потеря этого устройства означает, что придётся создать новую группу и заново добавить в неё все остальные.</translation>
     </message>
     <message>
         <source>Write on a sheet</source>
@@ -1928,8 +1928,8 @@
         <translation>Создан</translation>
     </message>
     <message>
-        <source>Move the group to this phone</source>
-        <translation>Перенести группу на этот телефон</translation>
+        <source>Move the group to this device</source>
+        <translation>Перенести группу на это устройство</translation>
     </message>
     <message>
         <source>None yet</source>

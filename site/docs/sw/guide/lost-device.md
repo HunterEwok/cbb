@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: a9c39fa3c72c -->
+<!-- source: b01a490cdabb -->
 # Kifaa kikipotea au kuibwa
 
 Kwa yeyote ambaye simu, kompyuta, au kifaa kingine cha kikundi chake kimepotea au kuibwa. Kwenye ukurasa huu, unaondoa kifaa kilichopotea, unahamishia kikundi kwenye kifaa kikuu kipya ikiwa kifaa chako kikuu kimepotea, na unazima vipengele vya mbali kwenye vifaa vyako vilivyobaki.
@@ -42,7 +42,7 @@ Hakuna anayeweza kuhamisha kikundi bila ufunguo wa urejeshaji, hata msimamizi. I
 
 ### Hamishia kikundi kwenye simu iliyo kwenye kikundi
 
-1. Kwenye simu nyingine ambayo tayari iko kwenye kikundi chako, fungua **CBB** na uende **Mipangilio > Hamishia kikundi kwenye simu hii**.
+1. Kwenye simu nyingine ambayo tayari iko kwenye kikundi chako, fungua **CBB** na uende **Mipangilio > Hamishia kikundi kwenye kifaa hiki**.
 2. Toa ufunguo wa urejeshaji:
    - **Karatasi ya urejeshaji:** Changanua msimbo wa QR ulio kwenye karatasi au andika maandishi yake.
    - **YubiKey:** Shikilia YubiKey kwenye simu (NFC) au ichomeke kwenye mlango wa USB-C (kwenye Aurora OS, USB-C pekee), weka PIN yake, na uguse YubiKey unapoombwa.

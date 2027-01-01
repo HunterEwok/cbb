@@ -31,6 +31,7 @@ struct CreateSheet: View {
                         }
                     }
             }
+            .sheetBackground()
             .interactiveDismissDisabled()
         }
     }

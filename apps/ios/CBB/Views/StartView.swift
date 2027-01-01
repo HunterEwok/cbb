@@ -119,7 +119,7 @@ struct StartView: View {
                 .font(.system(.title3, design: .monospaced).weight(.bold))
                 .foregroundStyle(palette.accent)
                 .accessibilityIdentifier("largeText")
-            Text("One clipboard for this phone and your computers.")
+            Text("One clipboard for this device and your computers.")
                 .multilineTextAlignment(.center)
                 .foregroundStyle(palette.textDim)
             // Why the phone is here again.

@@ -31,33 +31,37 @@ struct MoveView: View {
 
     var body: some View {
         Form {
-            if let problem {
-                Section {
-                    Text(verbatim: problem)
-                        .foregroundStyle(palette.danger)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityIdentifier("MV.problem")
-                }
-            }
-            if screen.hasWait {
-                Section {
-                    HStack(spacing: Tokens.spacingMedium) {
-                        ProgressView()
-                        Self.waiting(screen.wait.what).fixedSize(horizontal: false, vertical: true)
+            Group {
+                if let problem {
+                    Section {
+                        Text(verbatim: problem)
+                            .foregroundStyle(palette.danger)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("MV.problem")
                     }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityIdentifier("MV.wait")
+                }
+                if screen.hasWait {
+                    Section {
+                        HStack(spacing: Tokens.spacingMedium) {
+                            ProgressView()
+                            Self.waiting(screen.wait.what).fixedSize(horizontal: false, vertical: true)
+                        }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityIdentifier("MV.wait")
+                    }
+                }
+                switch move.step {
+                case .keysInFile: KeysInFile(name: Name.keysInFile, can: screen.can(Name.keysInFile)) { press($0, nil) }
+                case .key: key(sheet: Name.keySheet, card: Name.keyCard)
+                case .devices where addsEarlier && screen.button(Name.earlierSheet) != nil: earlier
+                case .devices: devices
+                default: again
                 }
             }
-            switch move.step {
-            case .keysInFile: KeysInFile(name: Name.keysInFile, can: screen.can(Name.keysInFile)) { press($0, nil) }
-            case .key: key(sheet: Name.keySheet, card: Name.keyCard)
-            case .devices where addsEarlier && screen.button(Name.earlierSheet) != nil: earlier
-            case .devices: devices
-            default: again
-            }
+            .listRowBackground(palette.surface)
         }
         .formStyle(.grouped)
+        .scrollContentBackground(.hidden)
         .onChange(of: move.step) { forget() }
         .onChange(of: move.again) { forget() }
         .onDisappear { forget() }
@@ -116,7 +120,7 @@ struct MoveView: View {
                 }
             }
             Button { card.toggle() } label: {
-                card ? Text("Use the sheet instead") : Text("Use a YubiKey instead")
+                card ? Text("Use the sheet instead") : Text.hairSpaced(Text("Use a YubiKey instead"))
             }
             .accessibilityIdentifier("MV.other")
         } footer: {
@@ -127,8 +131,9 @@ struct MoveView: View {
 
     private var keyHint: Text {
         #if os(iOS)
-        card ? Text("Type the YubiKey's PIN, then hold the YubiKey to the phone or plug it into the USB-C port until it is done.")
-            : Text("Scan the code on the group's recovery sheet, or type its text. The key stays on this phone only for this change.")
+        card ? (YubiKeyNfc.available ? Text("Type the YubiKey's PIN, then hold the YubiKey to the phone or plug it into the USB-C port until it is done.")
+                : Text("Plug the YubiKey in, type its PIN, then touch it when it blinks."))
+            : Text("Scan the code on the group's recovery sheet, or type its text. The key stays on this device only for this change.")
         #else
         card ? Text("Plug the YubiKey in, type its PIN, then touch it when it blinks.")
             : Text("Type the recovery key from the sheet, or paste its QR code's text. The key stays on this device only for this change.")
@@ -174,19 +179,15 @@ struct MoveView: View {
         Section {
             if screen.button(Name.moveAgain) != nil {
                 button(Name.moveAgain) {
-                    #if os(iOS)
-                    Text("Make this phone the main device")
-                    #else
                     Text("Make this device the main device")
-                    #endif
                 }
             } else {
-                button(Name.devicesNext) { Text("Continue") }
+                button(Name.devicesNext) { Text.hairSpaced(Text("Continue")) }
             }
         }
         if screen.button(Name.earlierSheet) != nil {
             Section {
-                Button { addsEarlier = true } label: { Text("Add an earlier key") }
+                Button { addsEarlier = true } label: { Text.hairSpaced(Text("Add an earlier key")) }
                     .disabled(!screen.can(Name.earlierSheet))
                     .accessibilityIdentifier("MV.earlier")
             }
@@ -242,17 +243,13 @@ struct MoveView: View {
         case .copy: return Text("Looking for a copy of the group…")
         case .card:
             #if os(iOS)
-            return Text("Keep the YubiKey plugged in, or at the top of the phone. Touch it when it blinks.")
+            return YubiKeyNfc.available ? Text("Keep the YubiKey plugged in, or at the top of the phone. Touch it when it blinks.")
+                : Text("Touch the YubiKey when it blinks, and keep it plugged in until this message goes.")
             #else
             return Text("Touch the YubiKey when it blinks, and keep it plugged in until this message goes.")
             #endif
         case .engine: return Text("CBB does not answer. This goes on by itself once it is back.")
-        case .move:
-            #if os(iOS)
-            return Text("Making this phone the main device…")
-            #else
-            return Text("Making this device the main device…")
-            #endif
+        case .move: return Text("Making this device the main device…")
         default: return Text("One moment…")
         }
     }

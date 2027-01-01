@@ -377,7 +377,7 @@ private slots:
             {QStringLiteral("records/older"), QStringLiteral("An earlier version of CBB made this group.")},
             {QStringLiteral("group/settings_full"), QStringLiteral("The group has no room for another device.")},
             {QStringLiteral("rights/admins"), QStringLiteral("The group has 16 admins, and it can have no more.")},
-            {QStringLiteral("records/key"), QStringLiteral("This phone's security chip did not answer. Try again.")},
+            {QStringLiteral("records/key"), QStringLiteral("This device's security chip did not answer. Try again.")},
             {QStringLiteral("owner/declined"), QStringLiteral("You did not confirm it, so nothing changed.")},
             {QStringLiteral("group/keys"), QStringLiteral("This device keeps its keys in a file, so it cannot make a group.")},
             {QStringLiteral("process/unknown"), QStringLiteral("This was not finished. Start it again.")},
