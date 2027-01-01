@@ -383,8 +383,8 @@ PLANTED = [
     ]),
     ("a file is given to another device than it was offered to", [CONTENT], {}, [
         ("core/src/bus/member/files.rs",
-         "find(|f| f.to == from && f.files.contains(o))",
-         "find(|f| f.files.contains(o))"),
+         "find(|f| f.to == from && f.files.contains_key(o))",
+         "find(|f| f.files.contains_key(o))"),
     ]),
     ("a putter has a built-in number of packets", [CLIENT], {}, [
         ("core/src/mailbox/ask.rs",
