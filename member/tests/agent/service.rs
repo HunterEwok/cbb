@@ -201,4 +201,12 @@ impl Conn {
         assert_eq!(m.h["seq"], req["seq"], "{:?}", m.h);
         m
     }
+
+    /// Waits until the agent is done with what was sent: it takes one
+    /// request after the other, and answers this one, which it refuses for
+    /// want of the user's consent.
+    pub fn settled(&mut self) {
+        let m = self.inject(json!({"seq": u32::MAX, "method": "paste", "enter": true}), "");
+        assert_eq!(m.h["refused"], true, "{:?}", m.h);
+    }
 }

@@ -270,13 +270,11 @@ impl Compositor {
 
     /// Checks that the agent kept the protocol, and holds no key down.
     pub fn check(&self) {
+        self.wait("one live source of the agent for each selection", |st| (st.sources.len() <= 2).then_some(()));
+        self.wait("the agent lets the old offers go", |st| (st.offers.len() <= 2).then_some(()));
         let st = self.lock();
         st.ok();
         assert!(st.down.is_empty() && !st.shift, "keys that the agent holds down: {:?}", st.down);
-        let live = st.sources.len();
-        assert!(live <= 2, "{live} sources of the agent are live: one for each selection is enough");
-        let offers = st.offers.len();
-        assert!(offers <= 2, "{offers} offers are live: the agent does not let the old ones go");
     }
 
     /// From now on each request waits a little, as on a busy computer, while

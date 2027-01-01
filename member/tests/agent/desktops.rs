@@ -198,8 +198,9 @@ fn says_why_the_portal_fails() {
             assert_eq!(m.error(), "the desktop target could not paste");
             assert!(m.s("detail").contains(want), "{:?}", m.h);
         }
+        let tries = || a.log().matches("cbb: the RemoteDesktop portal: ").count();
+        until("the second paste tries again", || (tries() == 2).then_some(()));
         let log = a.log();
-        assert_eq!(log.matches("cbb: the RemoteDesktop portal: ").count(), 2, "the second paste tries again: {log}");
         assert!(log.contains(want), "{log}");
     }
 }
@@ -394,9 +395,12 @@ fn files_go_on_without_the_portal() {
     let transfers = Transfers::start(&s, true);
     let a = s.agent();
     let mut w = s.service.watch(0);
-    for seq in 1..3 {
-        give_files(&s, &mut w, seq, &["a"]);
-        assert!(c.offered("text/uri-list").ends_with(b"/a\r\n"));
+    for (seq, name) in [(1, "a"), (2, "b")] {
+        give_files(&s, &mut w, seq, &[name]);
+        until("the files on the clipboard", || {
+            let list = c.types().contains(&"text/uri-list".into()).then(|| c.get(false, "text/uri-list")).flatten()?;
+            list.ends_with(format!("/{name}\r\n").as_bytes()).then_some(())
+        });
         assert!(!c.types().contains(&"application/vnd.portal.filetransfer".into()));
     }
     a.says("cbb: the FileTransfer portal: AddFiles: no files here");

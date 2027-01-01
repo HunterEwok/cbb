@@ -48,6 +48,7 @@ fn text_both_ways() {
         let text = "written by cbb \u{1f600}\nline two";
         write(&mut w, 1, text);
         c.holds(text);
+        w.settled();
         for typ in [TEXT, "UTF8_STRING", "text/plain", "STRING", "TEXT"] {
             assert_eq!(c.get(false, typ).unwrap(), text.as_bytes(), "{typ}");
             assert_eq!(c.get(true, typ).unwrap(), text.as_bytes(), "{typ}, the primary selection");
@@ -215,7 +216,7 @@ fn gives_a_secret_up() {
     c.holds("hunter2");
     assert_eq!(c.get(false, SECRET).unwrap(), b"secret");
     c.holds_nothing();
-    assert_eq!(c.get(true, TEXT), None);
+    until("the middle button gives it up too", || c.get(true, TEXT).is_none().then_some(()));
     write_secret(&mut w, 2, "hunter3", 1000);
     c.holds("hunter3");
     c.mouse("selected by the person");

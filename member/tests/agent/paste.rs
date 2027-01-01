@@ -120,7 +120,7 @@ fn says_what_it_cannot_give_back() {
     went_in(&w.inject(json!({"seq": 1, "method": "paste"}), "a text "));
     f.holds("a text ");
     c.holds("a text ");
-    assert_ne!(a.log(), before, "the log must say why the clipboard is not as it was");
+    until("the log says why the clipboard is not as it was", || (a.log() != before).then_some(()));
     let asked = refuses();
     while asked.recv().unwrap() != "image/png" {}
     went_in(&w.inject(json!({"seq": 2, "method": "paste", "kind": "secret"}), "a secret"));

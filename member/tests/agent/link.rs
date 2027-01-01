@@ -87,6 +87,7 @@ fn reports_each_copy() {
     assert_eq!(told(&mut w), (json!({"op": "copied", "kind": "text", "via": "copy"}), b"copied there".to_vec()));
     write(&mut w, 7, "from the group");
     Client::new(&s).holds("from the group");
+    w.settled();
     let _two = Offer::text("\u{43f}\u{440}\u{438}\n\u{1f600}").own(&s);
     assert_eq!(
         told(&mut w),
@@ -176,6 +177,7 @@ fn writes_what_the_group_copied() {
     let text = "written by cbb \u{43f}\u{440}\u{438}\nline two";
     write(&mut w, 1, text);
     c.holds(text);
+    w.settled();
     assert_eq!(c.get("PRIMARY", "UTF8_STRING").unwrap(), text.as_bytes());
     for typ in ["STRING", "TEXT", "text/plain;charset=utf-8", "text/plain"] {
         assert_eq!(c.get("CLIPBOARD", typ).unwrap(), text.as_bytes(), "{typ}");
@@ -285,7 +287,7 @@ fn ends_without_a_display() {
     for (s, mut a) in agents {
         let code = a.end_within(Duration::from_secs(120)).expect("it still waits for a display");
         assert!(!code.success(), "{code}: {}", a.log());
-        assert!(a.log().contains("cbb: cannot open the display: "), "{}", a.log());
+        a.says("cbb: cannot open the display: ");
         assert!(s.service.next_within("watch", Duration::ZERO).is_none(), "it linked no clipboard");
     }
 }
@@ -329,9 +331,9 @@ fn asks_a_service_that_refuses_again() {
     let mut w = s.service.watch(0);
     let _own = Offer::text("x").own(&s);
     assert_eq!(told(&mut w).1, b"x");
+    a.says("this device is in no group");
     let log = a.log();
     assert_eq!(log.matches("the service does not take the clipboard yet").count(), 1, "{log}");
-    assert!(log.contains("this device is in no group"), "the log must say why: {log}");
 }
 
 /// The agent waits for a service that is not there yet.

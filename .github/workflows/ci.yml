@@ -752,7 +752,7 @@ jobs:
   freebsd:
     name: test (freebsd)
     needs: changes
-    if: needs.changes.outputs.core == 'true'
+    if: needs.changes.outputs.core == 'true' || needs.changes.outputs.rust == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 55
     steps:

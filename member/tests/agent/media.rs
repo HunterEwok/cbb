@@ -68,6 +68,7 @@ fn a_copied_image_goes_to_the_service() {
     let (s, _x, _a, mut w) = linked();
     w.send(&json!({"op": "write", "seq": 3}), b"from the group");
     Client::new(&s).holds("from the group");
+    w.settled();
     let png = noise(2_500_000);
     let _own = Offer { pieces: 100_000, ..Offer::of(&[("image/png", &png)]) }.own(&s);
     let mut c = s.service.next("copied_media");
