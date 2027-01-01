@@ -103,7 +103,7 @@ struct ServerForm: View {
                 let link = typed
                 typed = ""
                 press(Name.link, .code(link))
-            } label: { Text("Continue") }
+            } label: { Text.hairSpaced(Text("Continue")) }
                 .disabled(!screen.can(Name.link) || typed.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 .accessibilityIdentifier(Name.link)
             if screen.button(Name.project) != nil {

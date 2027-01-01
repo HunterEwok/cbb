@@ -199,7 +199,7 @@ struct JoiningView: View {
     /// confirmed it.
     @ViewBuilder private var send: some View {
         goesToMain
-        button(AD.send, accent: true) { Text("Send the code") }
+        button(AD.send, accent: true) { Text.hairSpaced(Text("Send the code")) }
     }
 
     /// Who wants to join: what the admin and the device itself say stands over

@@ -224,6 +224,7 @@ struct SendFilesView: View {
     let screen: SharedScreen
     let press: (String, Cbb_Api_V1_ScreenPress.OneOf_With?) -> Void
     @Environment(\.palette) private var palette
+    @Environment(\.dynamicTypeSize) private var textSize
 
     private typealias Name = Screens.SF
 
@@ -253,9 +254,12 @@ struct SendFilesView: View {
             to.device = r.device.id
             press(Name.device, .device(to))
         } label: {
-            HStack {
+            // At the largest text sizes a name and a word have no room side by side.
+            let large = textSize.isAccessibilitySize
+            let stack = large ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout())
+            stack {
                 Text(verbatim: r.device.name)
-                Spacer()
+                if !large { Spacer() }
                 switch r.why {
                 case "offline": Text("offline").foregroundStyle(palette.textDim)
                 case "waiting": Text("busy").foregroundStyle(palette.textDim)

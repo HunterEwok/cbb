@@ -255,7 +255,6 @@ targets:
       # reasons in words, and what a new device says.
       - CBB/Theme
       - CBB/Views/ConnectionMark.swift
-      - CBB/Views/HairSpaced.swift
       - CBB/Views/WhyView.swift
       - CBB/Views/DeviceSays.swift
     dependencies:

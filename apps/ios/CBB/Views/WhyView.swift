@@ -39,7 +39,8 @@ struct WhyList: View {
                 }
             } else {
                 Section {
-                    line(Text.hairSpaced(Text("Everything syncs.")), Image(systemName: "checkmark.circle"))
+                    line(Text("Everything syncs.").font(.headline), Image(systemName: "checkmark.circle"))
+                        .accessibilityElement(children: .combine)
                 }
             }
         } else {
