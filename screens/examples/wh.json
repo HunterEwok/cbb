@@ -1401,6 +1401,550 @@
           }
         }
       ]
+    },
+    {
+      "name": "a watch without its phone has only the server",
+      "rows": [
+        "WH13"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": []
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "kind": "WATCH",
+                    "name": "Watch",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "kind": "COMPUTER",
+                    "name": "Mac",
+                    "os": "macos",
+                    "root": true
+                  }
+                ],
+                "group": {
+                  "role": "MEMBER",
+                  "root": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  }
+                },
+                "internet": {
+                  "on": true,
+                  "server": {
+                    "endpoint": "one.example:443"
+                  }
+                },
+                "revision": "1",
+                "standing": {},
+                "why": [
+                  {
+                    "code": "host_silent",
+                    "device": {
+                      "id": "AgICAg==",
+                      "name": "Mac"
+                    },
+                    "level": "STOP"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "agreed": true,
+              "screen": "HM"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "HM5"
+              },
+              {
+                "can": true,
+                "name": "HM9.off"
+              },
+              {
+                "can": true,
+                "confirm": true,
+                "name": "HM11"
+              }
+            ],
+            "home": {
+              "agreed": true,
+              "internet": true,
+              "mark": "GOOD",
+              "on": true
+            },
+            "name": "HM",
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "screen": "WH"
+            }
+          },
+          "screen": {
+            "name": "WH",
+            "version": "1",
+            "why": {}
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": []
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "kind": "WATCH",
+                    "name": "Watch",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "kind": "COMPUTER",
+                    "name": "Mac",
+                    "os": "macos",
+                    "root": true
+                  }
+                ],
+                "group": {
+                  "role": "MEMBER",
+                  "root": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  }
+                },
+                "internet": {
+                  "on": true,
+                  "server": {
+                    "detail": "server/unreachable: NSURLErrorDomain -1009",
+                    "endpoint": "one.example:443",
+                    "error": "No connection to the server came about."
+                  }
+                },
+                "revision": "2",
+                "standing": {},
+                "why": [
+                  {
+                    "code": "host_silent",
+                    "device": {
+                      "id": "AgICAg==",
+                      "name": "Mac"
+                    },
+                    "level": "STOP"
+                  }
+                ]
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "HM5"
+              },
+              {
+                "can": true,
+                "name": "HM9.off"
+              },
+              {
+                "can": true,
+                "confirm": true,
+                "name": "HM11"
+              }
+            ],
+            "home": {
+              "agreed": true,
+              "internet": true,
+              "mark": "TROUBLE",
+              "on": true
+            },
+            "name": "HM",
+            "version": "2"
+          },
+          "also": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "WH3"
+              }
+            ],
+            "name": "WH",
+            "version": "2",
+            "why": {
+              "reasons": [
+                {
+                  "button": "WH3",
+                  "why": {
+                    "code": "server",
+                    "detail": "No connection to the server came about.: server/unreachable: NSURLErrorDomain -1009",
+                    "level": "STOP",
+                    "value": "one.example:443"
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": []
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "kind": "WATCH",
+                    "name": "Watch",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "kind": "COMPUTER",
+                    "name": "Mac",
+                    "os": "macos",
+                    "root": true
+                  }
+                ],
+                "group": {
+                  "role": "MEMBER",
+                  "root": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  }
+                },
+                "internet": {
+                  "on": true,
+                  "server": {
+                    "detail": "server/certificate: NSURLErrorDomain -1202",
+                    "endpoint": "one.example:443",
+                    "error": "This device takes only a server whose certificate a public authority signed."
+                  }
+                },
+                "revision": "3",
+                "standing": {},
+                "why": [
+                  {
+                    "code": "host_silent",
+                    "device": {
+                      "id": "AgICAg==",
+                      "name": "Mac"
+                    },
+                    "level": "STOP"
+                  }
+                ]
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "WH3"
+              }
+            ],
+            "name": "WH",
+            "version": "3",
+            "why": {
+              "reasons": [
+                {
+                  "button": "WH3",
+                  "why": {
+                    "code": "server_certificate",
+                    "detail": "This device takes only a server whose certificate a public authority signed.: server/certificate: NSURLErrorDomain -1202",
+                    "level": "STOP",
+                    "value": "one.example:443"
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": []
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "kind": "WATCH",
+                    "name": "Watch",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "kind": "COMPUTER",
+                    "name": "Mac",
+                    "os": "macos",
+                    "root": true
+                  }
+                ],
+                "group": {
+                  "role": "MEMBER",
+                  "root": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  }
+                },
+                "internet": {
+                  "on": false
+                },
+                "revision": "4",
+                "standing": {},
+                "why": [
+                  {
+                    "code": "host_silent",
+                    "device": {
+                      "id": "AgICAg==",
+                      "name": "Mac"
+                    },
+                    "level": "STOP"
+                  }
+                ]
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "HM5"
+              },
+              {
+                "can": true,
+                "name": "HM9.on"
+              },
+              {
+                "can": true,
+                "confirm": true,
+                "name": "HM11"
+              }
+            ],
+            "home": {
+              "agreed": true,
+              "mark": "TROUBLE",
+              "on": true
+            },
+            "name": "HM",
+            "version": "3"
+          },
+          "also": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "WH2"
+              }
+            ],
+            "name": "WH",
+            "version": "4",
+            "why": {
+              "reasons": [
+                {
+                  "button": "WH2",
+                  "why": {
+                    "code": "internet_off",
+                    "level": "STOP"
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": []
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "kind": "WATCH",
+                    "name": "Watch",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "kind": "COMPUTER",
+                    "name": "Mac",
+                    "os": "macos",
+                    "root": true
+                  }
+                ],
+                "group": {
+                  "role": "MEMBER",
+                  "root": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  }
+                },
+                "internet": {
+                  "on": true,
+                  "server": {
+                    "connected": true,
+                    "endpoint": "one.example:443"
+                  }
+                },
+                "revision": "5",
+                "standing": {},
+                "why": [
+                  {
+                    "code": "host_silent",
+                    "device": {
+                      "id": "AgICAg==",
+                      "name": "Mac"
+                    },
+                    "level": "STOP"
+                  }
+                ]
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "HM5"
+              },
+              {
+                "can": true,
+                "name": "HM9.off"
+              },
+              {
+                "can": true,
+                "confirm": true,
+                "name": "HM11"
+              }
+            ],
+            "home": {
+              "agreed": true,
+              "internet": true,
+              "mark": "TROUBLE",
+              "on": true
+            },
+            "name": "HM",
+            "version": "4"
+          },
+          "also": {
+            "name": "WH",
+            "version": "5",
+            "why": {
+              "reasons": [
+                {
+                  "why": {
+                    "code": "host_silent",
+                    "device": {
+                      "id": "AgICAg==",
+                      "name": "Mac"
+                    },
+                    "level": "STOP"
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": []
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "kind": "WATCH",
+                    "name": "Watch",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "kind": "COMPUTER",
+                    "name": "Mac",
+                    "os": "macos",
+                    "root": true
+                  }
+                ],
+                "group": {
+                  "role": "MEMBER",
+                  "root": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  }
+                },
+                "internet": {
+                  "on": true,
+                  "server": {
+                    "connected": true,
+                    "endpoint": "one.example:443"
+                  }
+                },
+                "revision": "6",
+                "standing": {},
+                "why": []
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "HM5"
+              },
+              {
+                "can": true,
+                "name": "HM9.off"
+              },
+              {
+                "can": true,
+                "confirm": true,
+                "name": "HM11"
+              }
+            ],
+            "home": {
+              "agreed": true,
+              "internet": true,
+              "mark": "GOOD",
+              "on": true
+            },
+            "name": "HM",
+            "version": "5"
+          },
+          "also": {
+            "name": "WH",
+            "version": "6",
+            "why": {
+              "over": true
+            }
+          }
+        }
+      ]
     }
   ]
 }

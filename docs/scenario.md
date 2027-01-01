@@ -332,6 +332,7 @@ the list and its order. The screen exists only while there is a reason of level 
 | WH11 | Reason "the group was closed" (main device) | The text: leave the group here when the others have all been on |
 | WH8 | A reason went | Its line goes; when the last one goes, the screen closes to HM and the symbol on HM goes |
 | WH9 | "Show error details" is on | Under each reason its code and detail |
+| WH13 | On a watch that its phone is not near | Its way over the internet comes first, as it has no other: that the internet is off for it, or why the server does not answer, also that its certificate is none that the watch takes. While it connects, no reason says that it meets nobody |
 | WH10 | Close | HM |
 
 ### SE. Settings

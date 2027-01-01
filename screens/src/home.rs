@@ -24,27 +24,47 @@ const SYNC_OFF: &str = "sync_off";
 /// the internet helps with.
 const NOBODY: [&str; 5] = ["alone", "host_silent", "not_met", "new_network", "away_off"];
 
+/// A server whose certificate the system of a watch does not take.
+const CERTIFICATE: &str = "server_certificate";
+/// The internet is off on a watch that has no other way.
+const INTERNET_OFF: &str = "internet_off";
+
 /// Why this device does not sync, as the engine says it, and the server.
 fn reasons(known: &Known) -> Vec<api::Why> {
     let mut all = known.state.why.clone();
-    let server = known.state.internet.as_ref().filter(|i| i.on).and_then(|i| i.server.as_ref());
-    if let Some(s) = server.filter(|s| !s.connected && !s.error.is_empty())
-        && !off(known)
-    {
+    let internet = known.state.internet.as_ref().filter(|i| i.on);
+    // Out of its phone's reach a watch has no other way: the server comes before the
+    // devices that it does not meet.
+    let watch = known.state.devices.iter().any(|d| d.self_ && d.kind() == api::DeviceKind::Watch);
+    let alone = watch && !off(known) && all.iter().any(nobody);
+    let server = internet.and_then(|i| i.server.as_ref()).filter(|s| !s.connected);
+    if alone && (internet.is_none() || server.is_some()) {
+        all.retain(|w| !nobody(w));
+    }
+    if alone && internet.is_none() {
+        all.insert(0, api::Why { code: INTERNET_OFF.into(), level: Level::Stop as i32, ..Default::default() });
+    }
+    if let Some(s) = server.filter(|s| !s.error.is_empty() && !off(known)) {
         let detail =
             [s.error.as_str(), s.detail.as_str()].iter().filter(|t| !t.is_empty()).copied().collect::<Vec<_>>();
-        let value = if s.project { String::new() } else { s.endpoint.clone() };
+        let code = if s.detail.starts_with("server/certificate") { CERTIFICATE } else { SERVER };
         let why = api::Why {
-            code: SERVER.into(),
-            level: Level::Warn as i32,
-            value,
+            code: code.into(),
+            level: if alone { Level::Stop } else { Level::Warn } as i32,
+            value: if s.project { String::new() } else { s.endpoint.clone() },
             detail: detail.join(": "),
             ..Default::default()
         };
-        let at = all.iter().position(|w| w.level() != Level::Stop).unwrap_or(all.len());
+        let warns = || all.iter().position(|w| w.level() != Level::Stop).unwrap_or(all.len());
+        let at = if alone { 0 } else { warns() };
         all.insert(at, why);
     }
     all
+}
+
+/// Whether it says that this device does not meet the others.
+fn nobody(w: &api::Why) -> bool {
+    w.level() == Level::Stop && NOBODY.contains(&w.code.as_str())
 }
 
 fn off(known: &Known) -> bool {
@@ -268,11 +288,12 @@ impl Page for Why {
             let button = match why.code.as_str() {
                 SYNC_OFF => wh::ON,
                 "new_network" => wh::TRUST,
-                SERVER if !why.value.is_empty() => wh::SERVER,
+                SERVER | CERTIFICATE if !why.value.is_empty() => wh::SERVER,
                 "damaged" | "key_lost" if known.main => wh::RESTORE,
                 "update" | "newer" => wh::UPDATE,
                 "group_closed" | "behind" | "key_copied" | "damaged" | "key_lost" => wh::LEAVE,
-                code if offers && why.level() == Level::Stop && NOBODY.contains(&code) => {
+                INTERNET_OFF => wh::INTERNET_ON,
+                _ if offers && nobody(&why) => {
                     offers = false;
                     wh::INTERNET_ON
                 }
