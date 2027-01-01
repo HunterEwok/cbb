@@ -146,7 +146,7 @@ describe('the group from its main device', () => {
     assert.ok(p.sees('Pixel'));
     assert.strictEqual(answers(p, true).length, 0);
     await p.press('AD3');
-    await p.on(() => !p.has('joining.close'));
+    await p.on(() => !p.has('joining.close') && p.app.message.length > 0);
     assert.strictEqual(answers(p, true).length, 1, 'one yes, once');
     assert.strictEqual(p.app.message, 'Pixel joined the group.');
   });
@@ -171,8 +171,8 @@ describe('the group from its main device', () => {
     assert.ok(p.has('IN.share'), 'the system\'s way back does not end it');
     await p.on(() => p.has('IN5'));
     await p.press('IN5');
-    await p.on(() => !p.has('joining.close'));
-    assert.ok(p.app.message.length > 0 && !p.app.failed, p.app.message);
+    await p.on(() => !p.has('joining.close') && p.app.message.length > 0);
+    assert.ok(!p.app.failed, p.app.message);
     assert.strictEqual(answers(p, true).length, 1);
   });
 
@@ -405,7 +405,7 @@ describe('a cbb:// link that the system opens', () => {
     q.app.flows.open(' cbb://server?addr=relay.example%3A8443&path=winter-harbour-51 ');
     await q.until(() => q.can('SV4'));
     assert.ok(q.sees('relay.example:8443') && !q.sees('winter-harbour-51'), 'the address, not the secret');
-    assert.ok(q.names().slice(before).every((op) => /Get|Status|^state/.test(op)), q.names().slice(before).join());
+    assert.ok(q.names().slice(before).every((op) => /Get|Status|^state|^host/.test(op)), q.names().slice(before).join());
     await q.back();
     await q.until(() => !q.has('SV.close'));
   });

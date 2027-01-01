@@ -42,10 +42,10 @@ describe('the app starts', () => {
     assert.deepStrictEqual(asked(p, 'groupLifetimes'), []);
   });
 
-  it('tells the engine what the phone has: a reader for a YubiKey, and a screen for files', async () => {
+  it('tells the engine what the phone has: pushes, a reader for a YubiKey, and a screen for files', async () => {
     await start('no_group');
     // Without the second no device could send files here.
-    assert.deepStrictEqual(napi.engineOpen.config.host, ['recovery.card', 'media.receive']);
+    assert.deepStrictEqual(napi.engineOpen.config.host, ['push', 'recovery.card', 'media.receive']);
     assert.deepStrictEqual([napi.engineOpen.config.os, napi.engineOpen.config.folderKey.length], ['harmonyos', 32]);
   });
 

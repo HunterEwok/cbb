@@ -31,6 +31,7 @@ import { Flows } from './Flows';
 import { Keyboard } from './Keyboard';
 import { Device, levelOf, Member } from './Member';
 import { Lot, Outbox, Source } from './Outbox';
+import { Push } from './Push';
 import { ScreenStore } from './ScreenStore';
 import { dropShare, queuedShares } from './ShareQueue';
 
@@ -86,6 +87,8 @@ export class AppModel {
   // The files that came and those that go; there once init ran.
   @Trace files: FileDesk | undefined = undefined;
   readonly events: Events = new Events();
+  // How the other devices wake this phone while the app is closed.
+  readonly push: Push = new Push();
   // The bug report the app asks about in release mode (docs/core-api.md, "Bug reports").
   readonly bugs: Bugs = new Bugs();
   // The lab (docs/apps.md, "The lab"): the phone as a Bluetooth keyboard.
@@ -110,6 +113,8 @@ export class AppModel {
     this.prefs = prefs;
     this.events.init(prefs);
     this.bugs.init(this.member);
+    this.push.init(prefs, async (token: cbb.api.v1.IHostPush) =>
+      (await this.member.req({ hostPush: token }, 'engine: push')).failure);
     this.deviceList = prefs.getSync('device_list', false) as boolean;
     this.wideLayout = prefs.getSync('wide_layout', 'orbit') as string;
     this.advanced = prefs.getSync('advanced', false) as boolean;
@@ -160,6 +165,10 @@ export class AppModel {
     // keeps where it stands in member.json, for the page it opens on.
     m.onGroup = () => this.fromEngine();
     m.onState = () => this.stateCame();
+    m.onJoined = () => {
+      this.push.opened();
+    };
+    m.notifies = () => this.push.allowed();
     m.onOver = () => this.over();
     m.onSaved = (count: number) => {
       if (!this.member.isForeground()) {
@@ -286,6 +295,7 @@ export class AppModel {
   // group too.
   async shown(): Promise<void> {
     await this.startMember();
+    this.push.shown();
     await this.files?.start(this.member.running);
     await this.stay();
     this.follow();
@@ -349,6 +359,7 @@ export class AppModel {
     Errors.log(`group: left ${this.membership?.groupTag() ?? ''}`);
     this.membership = undefined;
     this.events.forget();
+    this.push.left();
     await this.stay();
     const gone = await forget();
     if (gone.ok === undefined) {

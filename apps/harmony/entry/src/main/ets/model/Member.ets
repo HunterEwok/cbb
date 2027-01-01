@@ -214,6 +214,10 @@ export class Member {
   onDevices: (devices: Device[]) => void = () => {};
   // Which group this phone is in, or its role in it, changed.
   onGroup: () => void = () => {};
+  // The engine runs a group and knows how this phone stands.
+  onJoined: () => void = () => {};
+  // Whether the system shows the app's notifications.
+  notifies: () => Promise<boolean> = async () => false;
   // The group is over for this phone, as over says.
   onOver: () => void = () => {};
   // A revision of the app's state came.
@@ -316,7 +320,7 @@ export class Member {
     const config: cbb.api.v1.IEngineConfig = {
       dir: dir, name: name, os: OS, osVersion: osVersion(), version: AppStorage.get<string>('version') ?? '',
       errors: Errors.showDetails() ? cbb.api.v1.ErrorMode.DEBUG : cbb.api.v1.ErrorMode.RELEASE,
-      host: ['recovery.card', 'media.receive'], noMdns: false, folderKey: await this.folderKey(dir)
+      host: ['push', 'recovery.card', 'media.receive'], noMdns: false, folderKey: await this.folderKey(dir)
     };
     const opened = await Engine.open(config, {
       event: (e: cbb.api.v1.Event) => this.event(e),
@@ -369,13 +373,14 @@ export class Member {
     this.onGroup();
     this.onState();
     await this.tellAbilities();
+    this.onJoined();
   }
 
   // Tells the engine what this phone can do, for the app's state. Again when
   // the app comes back, since the person may have changed it in the system's
   // settings.
   private async tellAbilities(): Promise<void> {
-    const r = await this.req({ hostAbilities: { camera: cameraHere() } }, 'engine: abilities');
+    const r = await this.req({ hostAbilities: { camera: cameraHere(), push: true, pushAllowed: await this.notifies() } }, 'engine: abilities');
     if (r.failure !== undefined) {
       Errors.log(r.failure.details);
     }

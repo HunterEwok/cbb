@@ -1372,6 +1372,12 @@ over it (`components/Covers.ets`, `model/Places.ets`).
 - **Background (`entryability/EntryAbility.ets`, `module.json5`):** Requests a
   `MULTI_DEVICE_CONNECTION` continuous task while the member runs, falling back to
   `requestSuspendDelay` if unavailable.
+- **Push (`model/Push.ets`):** **Notify me when the app is closed** in the settings is off until the person turns it on.
+  Then the app gives the token of Huawei's Push Kit, with the language of the app, to the engine whenever the engine
+  runs a group ([`host.push`](api.md#what-the-host-tells)). HarmonyOS [starts a closed app](wake.md#a-device-wakes-a-phone)
+  for no push: it shows *New in your group. Open the app.*, which the service sends in that language, and the app takes what
+  waits once the person taps it. Why it does not work stands under the switch. When the phone leaves its group,
+  Push Kit forgets the token. On phones Huawei offers Push Kit in mainland China only.
 - **Notifications and errors (`model/Events.ets`, `core/Errors.ets`, `model/Bugs.ets`):** Posts
   local notifications for 3 event kinds (devices joined/removed, admin changes,
   main-device changes) plus received files. Seven taps on version in Settings reveal **Show error

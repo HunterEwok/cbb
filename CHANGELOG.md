@@ -80,6 +80,9 @@ All notable changes to cbb are documented in this file. The format follows
   the app is closed** asks for the notification permission, and says why when it could not be set up. A push
   shows *New in your group. Open the app.* or nothing, and starts the connection. Sync of a closed phone is switched
   from Android too, as its mute is.
+- The HarmonyOS app has the same switch, over Huawei's Push Kit: a device that needs the phone shows a notification there, and
+  the app connects once the person taps it. Huawei offers it in mainland China only. `cbb-wake` has a way to Huawei
+  ([docs/wake.md](docs/wake.md)), for which it needs a key of Huawei's (`push-kit-account`).
 - The F-Droid app registers for pushes under the public key (VAPID) of the project's push service, which it reads out of the signed
   `keys.json` ([docs/protocol.md](docs/protocol.md)): a UnifiedPush distributor that demands one gives an address, and takes
   posts from that service only.

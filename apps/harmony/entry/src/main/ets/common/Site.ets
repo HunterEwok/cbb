@@ -14,12 +14,17 @@ const LANGUAGES: string[] = ['en', 'ar', 'es', 'he', 'hi', 'ru', 'sw', 'zh'];
 
 export const SOURCE: string = 'https://github.com/HunterEwok/cbb';
 
-// The address of a page of the site, in English where the site does not speak
-// the app's language.
-export function sitePage(page: string, language: string = i18n.System.getAppPreferredLanguage()): string {
+// The language of the site, and of everything else that the project writes, for a
+// phone in this language: English where there is none of its own.
+export function siteLanguage(language: string): string {
   const first = language.split('-')[0];
   const mine = first === 'iw' ? 'he' : first;
-  return `${SITE}/${LANGUAGES.includes(mine) ? mine : 'en'}/${page}`;
+  return LANGUAGES.includes(mine) ? mine : 'en';
+}
+
+// The address of a page of the site in the app's language.
+export function sitePage(page: string, language: string = i18n.System.getAppPreferredLanguage()): string {
+  return `${SITE}/${siteLanguage(language)}/${page}`;
 }
 
 // Opens an address in the browser; the failure when the phone did not.

@@ -179,6 +179,15 @@ export struct SettingsBody {
           }
         })
       }, (kind: string) => kind)
+      SwitchRow({
+        title: t('push_switch'), on: app.push.on, able: !app.push.busy, tag: 'push', change: (on: boolean) => {
+          app.push.set(on, this.getUIContext().getHostContext() as common.UIAbilityContext);
+        }
+      })
+      Hint({ text: t('push_note') })
+      if (app.push.problem.length > 0) {
+        NoteLine({ text: app.push.problem, failed: true })
+      }
     }
   }
 

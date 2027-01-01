@@ -178,10 +178,25 @@ const http = {
 };
 
 // Notifications: what was published, or the failure to publish.
-const notes = { posted: [], fails: null };
+const notes = { posted: [], fails: null, allowed: true, says: true, asked: 0, cancelled: [] };
 const notificationManager = {
   ContentType: { NOTIFICATION_CONTENT_BASIC_TEXT: 0 },
+  isNotificationEnabled: async () => notes.allowed,
+  // The system asks the person once; a refusal holds.
+  requestEnableNotification: async () => {
+    notes.asked++;
+    if (!notes.says) throw Object.assign(new Error('Notification disabled.'), { code: 1600004 });
+    notes.allowed = true;
+  },
+  cancel: async (id) => { notes.cancelled.push(id); },
   publish: async (r) => { if (notes.fails) throw notes.fails; notes.posted.push(r.content.normal.text); },
+};
+
+// Huawei's Push Kit: the token it gives, or why it does not, and why it keeps one.
+const pushKit = { token: 'a-token', fails: null, keeps: null, asked: 0, deleted: 0 };
+const pushService = {
+  getToken: async () => { pushKit.asked++; if (pushKit.fails) throw pushKit.fails; return pushKit.token; },
+  deleteToken: async () => { if (pushKit.keeps) throw pushKit.keeps; pushKit.deleted++; },
 };
 
 // Preferences: a store in memory.
@@ -246,6 +261,7 @@ globalThis.cbbKits = {
   '@kit.CryptoArchitectureKit': { cryptoFramework },
   '@kit.NetworkKit': { http, connection },
   '@kit.NotificationKit': { notificationManager },
+  '@kit.PushKit': { pushService },
   '@kit.UserAuthenticationKit': { userAuth },
 };
 
@@ -260,8 +276,8 @@ function reset() {
   images.size = { width: 10, height: 10 };
   web.answers = {};
   web.asked = [];
-  notes.posted = [];
-  notes.fails = null;
+  Object.assign(notes, { posted: [], fails: null, allowed: true, says: true, asked: 0, cancelled: [] });
+  Object.assign(pushKit, { token: 'a-token', fails: null, keeps: null, asked: 0, deleted: 0 });
   net.at = { netId: 0 };
   net.properties = {};
   net.heard = {};
@@ -280,4 +296,4 @@ async function until(cond) {
   }
 }
 
-module.exports = { later, pasteData, board, pasteboard, images, fileIo, web, net, notes, person, picks, prefs, reset, until, uptime };
+module.exports = { later, pasteData, board, pasteboard, images, fileIo, web, net, notes, person, picks, prefs, pushKit, reset, until, uptime };
