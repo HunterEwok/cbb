@@ -76,8 +76,7 @@ leave` or **Leave the group** in the app), create a new group, and pair your dev
    face, fingerprint or passcode.
 
 On a Mac the steps are the same: **Settings > Move the group to this device**. On a phone, tablet or Mac in no
-group, choose **Restore a group** on the start screen. The app for Aurora OS stops after
-step 3 for now, and nothing changes in the group: move it to another phone, a tablet or a computer.
+group, choose **Restore a group** on the start screen.
 
 **Result:** This phone becomes the group's main device immediately with a new main key. Every
 ticked device stays in the group and follows the new main device as soon as it connects; every

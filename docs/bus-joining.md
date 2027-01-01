@@ -298,9 +298,9 @@ A device that asks is no device of the group: no list has it, and nothing is sai
 
 ## Not built
 
-- The screens for a code that an admin carries on Aurora OS and in the window on Linux and
-  Windows. They offer **Add a device** on the host alone and pass over the notice `asks_to_join`: where such a device is
-  the host nobody can answer the question, and it runs out. The iPhone, iPad, Mac, Android and HarmonyOS apps have them.
+- The screens for a code that an admin carries in the window on Linux and
+  Windows. It offers **Add a device** on the host alone and passes over the notice `asks_to_join`: where such a device is
+  the host nobody can answer the question, and it runs out. The iPhone, iPad, Mac, Android, HarmonyOS and Aurora OS apps have them.
 - The other direction: a new device with the only camera scans the code of the host from the screen of an
   admin.
 

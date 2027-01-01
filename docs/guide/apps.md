@@ -43,7 +43,7 @@ When you open the app with no group configured, you have three choices:
   main device. **Show QR Code** shows this phone's own QR code and eight digits instead, for the main
   device to scan or type. A phone always joins as a member; the main device can promote it to an admin afterward.
 - **Join with an invitation:** Joins a group over the internet, through the group's server. It scans
-  the invitation's QR code or takes its text; on iPhone, Android and HarmonyOS it also opens the
+  the invitation's QR code or takes its text; it also opens the
   invitation's file.
 
 To add a device from **Home** on the main device, tap **+** and choose **Add a device** or
@@ -115,9 +115,8 @@ How copying and pasting work depends on your phone's operating system:
   - The **Sync** tile in Android Quick Settings toggles sync on or off (long-press to open the
     app).
 - **Aurora OS and HarmonyOS:** Opening the app syncs as above. **Share → Connect Beyond Borders**
-  sends text, images, and files (on Aurora OS up to 50 MB together); on HarmonyOS it queues them, **CBB**
-  sends the text the next time you open it, and asks which device gets the files. Aurora OS shows status and quick sync actions on its app
-  cover; HarmonyOS includes a home-screen widget and Live View status.
+  sends text, and asks which device gets images and files; on HarmonyOS the text goes the next time you open **CBB**.
+  Aurora OS shows the status on its app cover, where sync goes off and on; HarmonyOS includes a home-screen widget and Live View status.
 
 For images, formatted text, and where received files are saved, see
 [Images, files and formatted text](images-and-files.md).

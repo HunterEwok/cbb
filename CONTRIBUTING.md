@@ -316,10 +316,11 @@ Sailfish OS 4.6), which `psdk.sh` sets up as root (about 10 GB) for the `SYSTEM`
 environment; CI's `Aurora app` jobs build every package and architecture unsigned
 (`ci.sh`), and the workflow `aurora` signs Aurora 5's with the developer certificate after
 the maintainer approves.
-The translations are `translations/cbb-<language>.ts`, English being the source, made from
-`apps/l10n` like every app's ([Translations](#translations)): a new `qsTr` text, or a message passed to
-`QCoreApplication::translate("Errors", ...)`, gets an entry there with the place
-`aurora:<context>`.
+The texts go by name, `T.t("name")` in QML and `Text::of("name")` in C++, and
+`translations/cbb-<language>.ts` has each in its language, English too, made from `apps/l10n`
+like every app's ([Translations](#translations)), where its place is `aurora:<name>`.
+The QML runs on Qt 5.6: its JavaScript is ES5 (`apps/silica/tests/qml` checks it, and that
+each text asked for is there).
 Aurora's own interfaces (the sandbox's permissions, the authentication service's client,
 localization, packaging) are documented for 5.1.5, the version the app is built for, at
 [developer.auroraos.ru/doc/5.1.5](https://developer.auroraos.ru/doc/5.1.5/); the pages
@@ -335,10 +336,12 @@ sudo SYSTEM=sailfish apps/silica/psdk.sh /srv/sfos setup armv7hl
 sudo SYSTEM=sailfish apps/silica/psdk.sh /srv/sfos run '~/silica/build.sh rpm SailfishOS-4.6.0.13-armv7hl.default sailfish'
 ```
 
-The app's code that needs no screen (errors, the saved membership, the device events, the
-calls into the core, the key in a file) is tested on the computer too, with desktop Qt 5
-(`qtbase5-dev`) and the core built for the computer; with a file named, the run measures it
-with gcov for `tools/coverage` (`gcovr`):
+The whole app is tested on the computer too, with desktop Qt 5, `modules` standing in for
+Silica, and the core built for the computer: its C++, each example of the shared screens, and
+walks through the app on the fake engine and on the real one. It takes the packages
+`qtbase5-dev`, `qtdeclarative5-dev`, `qttools5-dev-tools`, `qml-module-qtquick2` and
+`qml-module-qtquick-window2`, and `dbus-daemon`; with a file named, the run measures it with
+gcov for `tools/coverage` (`gcovr`):
 
 ```sh
 apps/silica/tests/qt/run.sh                 # the tests

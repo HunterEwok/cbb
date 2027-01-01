@@ -60,7 +60,7 @@ for f in $files; do
 	apps/desktop/*) desktop=true ;;
 	apps/android/*) android=true ;;
 	apps/zxnext/*) zxnext=true ;;
-	apps/silica/*) silica=true ;;
+	apps/silica/*) silica=true; tools=true ;; # a Go test reads its texts and its QML
 	apps/harmony/*) harmony=true ;;
 	site/* | docs/* | *.md | LICENSE) site=true ;;
 	.github/*.sh | .github/*.ps1) all=true ;; # the scripts ci.yml's jobs run
