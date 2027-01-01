@@ -54,7 +54,7 @@ protection; skipped jobs count as passed because `main` already tested those unc
 and the Kotlin kit aligned on shared encodings and rules:
 
 - **Go-generated vectors** (`go-attest.json`, `go-release.json`, `go-release-envelopes.json`,
-  `go-zxnext.json`, `media-names.json`): Written by Go tests with `-update` and verified by
+  `go-release-vapid.json`, `go-zxnext.json`, `media-names.json`): Written by Go tests with `-update` and verified by
   `cbb_core` (`core/src/vectors.rs`, `core/src/attest.rs`, `core/src/api/signed.rs`), the Swift kit,
   and the Kotlin kit. A Go test fails if a committed vector is out of date and prints the command to
   regenerate it.

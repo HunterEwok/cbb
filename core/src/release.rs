@@ -683,6 +683,22 @@ pub fn check_status(keys: &File, status: &File, roots: &[Key], now_ms: i64, seen
     Ok((s, next))
 }
 
+/// The public keys that `service` signs its posts to UnifiedPush distributors
+/// with (RFC 8292), in the order of keys.json, which is checked as for a
+/// release: each as its point, uncompressed, in base64url, as a distributor
+/// takes it. With them the Seen to keep.
+pub fn vapid_keys(keys: &File, roots: &[Key], service: &str, now_ms: i64, seen: &Seen) -> Result<(Vec<String>, Seen)> {
+    use base64::Engine as _;
+    use base64::engine::general_purpose::URL_SAFE_NO_PAD;
+    let k = verify_keys(keys, roots, now_ms, seen).map_err(|e| e.context(crate::en!("keys.json is not valid")))?;
+    let of_service = of(&k, &["vapid"]).into_iter().filter(|key| key.name == service && key.alg == ALG_ES256);
+    let points = of_service.filter_map(|key| key.key.last_chunk::<65>()).map(|p| URL_SAFE_NO_PAD.encode(p)).collect();
+    // What was seen of the other files holds under the keys.json it came with.
+    let under = |seq: u64| if seq == 0 { seen.keys_seq } else { seq };
+    let (channel_keys_seq, status_keys_seq) = (under(seen.channel_keys_seq), under(seen.status_keys_seq));
+    Ok((points, Seen { keys_seq: k.seq, channel_keys_seq, status_keys_seq, ..seen.clone() }))
+}
+
 impl Release {
     /// Reports whether a device at installed may update to this release in
     /// one step, or must first take min_from.

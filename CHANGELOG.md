@@ -77,6 +77,9 @@ All notable changes to cbb are documented in this file. The format follows
   the app is closed** asks for the notification permission, and says why when it could not be set up. A push
   shows *New in your group. Open the app.* or nothing, and starts the connection. Sync of a closed phone is switched
   from Android too, as its mute is.
+- The F-Droid app registers for pushes under the public key (VAPID) of the project's push service, which it reads out of the signed
+  `keys.json` ([docs/protocol.md](docs/protocol.md)): a UnifiedPush distributor that demands one gives an address, and takes
+  posts from that service only.
 - The copies of a group stand in the order of one time that its devices agree on: the date of a device
   may be wrong.
 - The computers and small devices of a group have a signed release for each other

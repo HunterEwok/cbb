@@ -14,7 +14,10 @@ import org.unifiedpush.android.connector.PushService
 import org.unifiedpush.android.connector.UnifiedPush
 import org.unifiedpush.android.connector.data.PushEndpoint
 import org.unifiedpush.android.connector.data.PushMessage
+import org.unifiedpush.android.connector.keys.DefaultKeyManager
+import org.unifiedpush.android.connector.keys.KeyManager
 import tools.cbb.kit.Push
+import java.util.concurrent.Executors
 
 /**
  * The F-Droid build's push platform: UnifiedPush, through the
@@ -25,6 +28,12 @@ import tools.cbb.kit.Push
  */
 object PushPlatform {
     private const val INSTANCE = "push.instance"
+
+    /** The key that the instance is registered under, empty without one. */
+    private const val UNDER = "vapid.under"
+
+    /** Who keeps the phone's RFC 8291 keys: the connector, in the key store, which a test on the host has not. */
+    internal var keys: (Context) -> KeyManager = { DefaultKeyManager(it) }
 
     fun available(c: Context): Boolean = !Tv.isTv(c)
 
@@ -45,16 +54,57 @@ object PushPlatform {
     fun start(c: Context) {
         val activity = c.activity()
         if (activity == null) {
-            if (UnifiedPush.getAckDistributor(c) != null) UnifiedPush.register(c, instance(c))
+            if (UnifiedPush.getAckDistributor(c) != null) register(c)
             return
         }
         UnifiedPush.tryUseCurrentOrDefaultDistributor(activity) { ok ->
             if (ok) {
-                UnifiedPush.register(c, instance(c))
+                register(c)
             } else {
                 PushSetup.lost(c, c.getString(R.string.push_no_distributor))
             }
         }
+    }
+
+    /** One after another, and off the main thread: a registration waits for the key. */
+    private val worker = Executors.newSingleThreadExecutor { r -> Thread(r, "push register").apply { isDaemon = true } }
+
+    /** Waits for the registrations that were asked for, in tests. */
+    internal fun idle() {
+        worker.submit {}.get()
+    }
+
+    /** Registers under the key of now, unless the group is left or push turned off by then. */
+    internal fun register(context: Context) {
+        val c = context.applicationContext
+        val at = instance(c)
+        worker.execute {
+            try {
+                val key = PushKey.current(c)
+                synchronized(this) {
+                    if (instance(c) == at && PushSetup.wanted(c)) register(c, key)
+                }
+            } catch (e: Exception) {
+                PushSetup.failed(c, e)
+            }
+        }
+    }
+
+    /**
+     * Registers under [key], so that the endpoint takes only the push
+     * service's posts; a distributor that knows nothing of it passes it over.
+     * An endpoint stays with the key that it was made for: another key gets
+     * an instance of its own.
+     */
+    internal fun register(c: Context, key: String?) {
+        val old = instance(c).takeIf { (key ?: "") != prefs(c).getString(UNDER, "") }
+        if (old != null) {
+            another(c)
+            prefs(c).edit { putString(UNDER, key ?: "") }
+        }
+        UnifiedPush.register(c, instance(c), vapid = key, keyManager = keys(c))
+        // Only now: without any registration the connector forgets which distributor it has.
+        if (old != null) UnifiedPush.unregister(c, old, keys(c))
     }
 
     private tailrec fun Context.activity(): Activity? = when (this) {
@@ -68,15 +118,15 @@ object PushPlatform {
      * registers a new instance, so the left group's members hold an address
      * that reaches nothing.
      */
-    fun giveUp(c: Context) {
+    fun giveUp(c: Context) = synchronized(this) {
         val old = instance(c)
-        prefs(c).edit { putString(INSTANCE, "cbb-" + java.util.UUID.randomUUID().toString()) }
-        UnifiedPush.unregister(c, old)
+        another(c)
+        UnifiedPush.unregister(c, old, keys(c))
     }
 
-    fun stop(c: Context) {
-        UnifiedPush.unregister(c, instance(c))
-    }
+    private fun another(c: Context) = prefs(c).edit { putString(INSTANCE, "cbb-" + java.util.UUID.randomUUID().toString()) }
+
+    fun stop(c: Context) = synchronized(this) { UnifiedPush.unregister(c, instance(c), keys(c)) }
 
     /** Never owed here: unregistering is the distributor's at once. */
     fun owed(c: Context): Boolean = false
@@ -102,6 +152,7 @@ class PushMessages : PushService() {
 
     override fun onRegistrationFailed(reason: FailedReason, instance: String) {
         if (instance != PushPlatform.instance(applicationContext)) return
+        if (reason == FailedReason.VAPID_REQUIRED) PushKey.missed(applicationContext)
         PushSetup.failed(applicationContext, IllegalStateException("the distributor gave no endpoint: $reason"))
     }
 

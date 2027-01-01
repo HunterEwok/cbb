@@ -168,6 +168,7 @@ socket once the person at the screen confirms it.
 | `parse_body` | `kind` (`keys`, `release`, `channel`, `attest-status`, `zxnext`, or `manifest`), `body` (base64) | `{"kind", "value"}`: decoded body fields after strict validation (see [Signed bodies](#signed-bodies)). Unknown `kind` returns code `1` (`request`); invalid body returns code `16` (`signed`). |
 | `release_check` | `keys`, `channel`, `release` (raw fetched file bytes, base64), `name` (channel name, default `""`), `now_ms`, `seen`? (previous state), `roots`? (`[{alg, key, name, use}]`, overrides pinned roots for tests) | `{"value", "seen"}`: verified `release.json` body and updated `Seen` state. Missing file arguments return code `1`; malformed or unverified files return code `16` (`signed`). See [Release files](#release-files). |
 | `release_check_status` | `keys`, `status` (`attest-status.json`), `now_ms`, `seen`?, `roots`? | `{"value", "seen"}`: verified revocation list body and updated `Seen`. |
+| `release_vapid` | `keys`, `name` (the push service's address), `now_ms`, `seen`?, `roots`? | `{"value", "seen"}`: the service's VAPID public keys out of the verified `keys.json`, each an uncompressed point in base64url without padding, and updated `Seen`. |
 | `release_named` | `channel` (raw channel file bytes, base64) | `{"release"}`: version string read from the channel file without verifying signatures, so a client knows which `release.json` to fetch before calling `release_check`. Malformed input returns code `16`. |
 | `new_device_key` | none | `{"pkcs8", "public"}`: new P-256 device key (base64 PKCS #8 DER and 65-byte uncompressed SEC1 point) for devices that store keys in a file. |
 | `sign_digest` | `pkcs8` (base64 PKCS #8), `digest` (base64, 32 bytes) | `{"sig"}`: base64 DER ECDSA P-256 signature over `digest`. Code `1` if the key or digest length is invalid. |
@@ -340,7 +341,7 @@ Go checks the release files with its own parser (`internal/release`), kept ident
 
 ## Release files
 
-`release_check`, `release_check_status`, and `release_named`
+`release_check`, `release_check_status`, `release_vapid`, and `release_named`
 (`core/src/api/signed.rs`) verify signed release artifacts identically to `cbb`
 ([Protocol](protocol.md), section 16):
 
@@ -353,7 +354,7 @@ Go checks the release files with its own parser (`internal/release`), kept ident
 
 Callers pass raw fetched file bytes (base64) so kits never decode release envelopes themselves, and
 persist the returned `seen` object for subsequent checks. Interoperability vectors in
-`testdata/interop/go-release.json` and `go-release-envelopes.json` test all implementations against
+`testdata/interop/go-release.json`, `go-release-vapid.json` and `go-release-envelopes.json` test all implementations against
 the same cases.
 
 ## Rust entries for drivers

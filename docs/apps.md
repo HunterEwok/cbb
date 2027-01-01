@@ -701,7 +701,10 @@ snapshot, posting local notifications for each enabled event kind (all enabled b
   `SyncService`; a loud one also shows *New in your group. Open the app.*, unless the app is in
   front. `PushSetup` gives the push token to the group's engine whenever the engine opens and when the
   platform gives another one, and an empty one while the switch or the permission is off. An error
-  shows under the switch, with its code in the detailed mode.
+  shows under the switch, with its code in the detailed mode. The `fdroid` flavor registers at the distributor
+  under the [VAPID key](protocol.md#16-signed-releases) of the push service (`PushKey`), so that nobody else can post to the phone: it reads
+  `keys.json` from `dl.cbb.tools` at most once a day, when the app starts, keeps the last key if the file does not
+  come, and registers without one while the file lists none. Another key gets another endpoint.
 - **Aurora OS** (`apps/silica/src/events.cpp`, `qml/system/Notifier.qml`, `qml/cover/CoverPage.qml`,
   `qml/system/ShareTarget.qml`): Watches `Member::devicesChanged` while the app or its cover runs
   and notifies through `Nemo.Notifications` for 3 event kinds (devices joined or removed, admin

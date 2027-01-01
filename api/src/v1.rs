@@ -2090,7 +2090,7 @@ pub struct HostBugSent {
     pub fixed_in: ::prost::alloc::string::String,
 }
 /// host.release.check: verify a fetched release, channel or revocation list
-/// file against the pinned keys.
+/// file against the pinned keys, or read a key out of keys.json alone.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct HostReleaseCheck {
     #[prost(bytes = "vec", tag = "4")]
@@ -2107,7 +2107,7 @@ pub struct HostReleaseCheck {
     /// with roots of their own; none checks it under the roots the core pins.
     #[prost(message, repeated, tag = "9")]
     pub roots: ::prost::alloc::vec::Vec<host_release_check::Root>,
-    #[prost(oneof = "host_release_check::What", tags = "1, 2")]
+    #[prost(oneof = "host_release_check::What", tags = "1, 2, 10")]
     pub what: ::core::option::Option<host_release_check::What>,
 }
 /// Nested message and enum types in `HostReleaseCheck`.
@@ -2130,11 +2130,16 @@ pub mod host_release_check {
         Release(::prost::alloc::vec::Vec<u8>),
         #[prost(bytes, tag = "2")]
         Status(::prost::alloc::vec::Vec<u8>),
+        /// The address of a push service whose VAPID keys (RFC 8292) the app needs, to
+        /// register for its pushes at a UnifiedPush distributor.
+        #[prost(string, tag = "10")]
+        Vapid(::prost::alloc::string::String),
     }
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct HostReleaseCheckResult {
-    /// The verified body, as the core decodes it.
+    /// The verified body, as the core decodes it; for `vapid` the list of the public keys,
+    /// each as a distributor takes it. The first is the one to register under.
     #[prost(bytes = "vec", tag = "1")]
     pub value: ::prost::alloc::vec::Vec<u8>,
     #[prost(bytes = "vec", tag = "2")]
