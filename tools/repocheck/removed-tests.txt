@@ -2177,7 +2177,10 @@ internal/pasteboard/image_test.go TestImage: cbb does this part of the desktop a
 internal/pasteboard/image_test.go TestImageGIF: cbb does this part of the desktop agent itself; member/tests/agent/copies.rs writes_what_the_group_copied and other_programs_read_the_groups_image check it
 internal/pasteboard/jpeglayout_test.go TestJPEGUsualLayout: cbb does this part of the desktop agent itself; member/src/agent/tests/forms.rs reads_jpegs_of_every_layout checks it
 internal/pasteboard/jpeglayout_test.go TestReadJPEGLayoutMarkers: cbb does this part of the desktop agent itself; member/src/agent/tests/forms.rs refuses_jpegs_with_broken_headers checks it
+internal/pasteboard/pasteboard_darwin_test.go TestEmptyAndClear: cbb does this part of the desktop agent itself; member/tests/agent/copies.rs says_what_the_session_can_do and gives_a_secret_up check it
+internal/pasteboard/pasteboard_darwin_test.go TestSecret: cbb does this part of the desktop agent itself; member/tests/agent/copies.rs reads_what_programs_copy and writes_what_the_group_copied check it
 internal/pasteboard/pasteboard_darwin_test.go TestWriteImageBound: cbb does this part of the desktop agent itself; member/tests/agent/copies.rs refuses_an_image_too_large_to_open checks it
+internal/pasteboard/pasteboard_darwin_test.go TestWriteRead: cbb does this part of the desktop agent itself; member/tests/agent/copies.rs reads_what_programs_copy and writes_what_the_group_copied check it
 internal/pasteboard/pasteboard_other_test.go TestNoPasteboard: every system where the agent runs has its own clipboard, and the code for the others is gone
 internal/pasteboard/pasteboard_windows_test.go TestEmptyAndClear: cbb does this part of the desktop agent itself; member/src/agent/tests/windows.rs a_copy_is_what_another_program_finds checks it
 internal/pasteboard/pasteboard_windows_test.go TestLineEndsAndNUL: cbb does this part of the desktop agent itself; member/src/agent/tests/forms.rs reads_and_writes_text checks it
