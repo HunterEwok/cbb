@@ -97,6 +97,8 @@ enum Look {
     Said(u64, bool),
     /// Asked at that time, it did not say.
     Unknown(u64),
+    /// The device was heard at that time.
+    Heard(u64),
 }
 
 /// What is to be done now.
@@ -158,6 +160,8 @@ impl Call {
             // It may be gone without a word.
             Look::Said(asked, true) if asked >= fresh => later(asked.saturating_add(LOUD_MS), Step::Look),
             Look::Unknown(asked) if asked >= fresh => later(asked.saturating_add(TAKES_MS), Step::Look),
+            // By then one that comes is connected, and one that was closed is not.
+            Look::Heard(heard) if heard >= fresh => later(heard.saturating_add(ANSWER_MS), Step::Look),
             _ => later(fresh, Step::Look),
         }
     }
@@ -191,23 +195,25 @@ impl Call {
         true
     }
 
-    /// The device was heard at `at`: that is as good as the word of its server, if it is
-    /// newer. True when it is.
+    /// The device was heard at `at`. True when that is newer than what is known of it.
     pub fn heard(&mut self, at: u64) -> bool {
         let known = match self.look {
             Look::Not => self.since,
-            Look::Asks(_, asked) | Look::Said(asked, _) | Look::Unknown(asked) => asked,
+            Look::Asks(_, at) | Look::Said(at, _) | Look::Unknown(at) | Look::Heard(at) => at,
         };
         let newer = at > known;
         if newer {
-            self.look = Look::Said(at, true);
+            self.look = Look::Heard(at);
         }
         newer
     }
 
-    /// Whether the device is connected, as its server said or as it was heard last.
+    /// Whether the device is connected: its server said so, or a push went and it was
+    /// heard then. A word that comes before any push may be the last one of a device that
+    /// was closed a moment ago, so its server is asked first.
     pub fn is_connected(&self) -> bool {
-        matches!(self.look, Look::Said(_, true))
+        let woken = self.over || self.silent.is_some();
+        matches!(self.look, Look::Said(_, true)) || woken && matches!(self.look, Look::Heard(_))
     }
 }
 
@@ -334,6 +340,18 @@ mod tests {
         let mut c = Call::new(0, Need::Host);
         assert_eq!(runs(&mut c, 0, LOUD_MS, DAY, &AWAY), [(ANSWER_MS, Push::Silent)]);
         assert_eq!(runs(&mut c, LOUD_MS, 2 * LOUD_MS, DAY, &THERE), []);
+    }
+
+    /// The last word of a phone may come after the server said that it is gone.
+    #[test]
+    fn a_word_that_comes_late_holds_a_push_up_for_a_moment_only() {
+        let mut c = Call::new(0, Need::Person);
+        assert_eq!(runs(&mut c, 0, 1_000, DAY, &AWAY), []);
+        assert!(c.heard(1_000) && !c.heard(1_000) && !c.is_connected());
+        assert_eq!(c.step(1_000, true, true), Step::Wait(Some(1_000 + ANSWER_MS)));
+        assert_eq!(runs(&mut c, 1_000, HOUR, DAY, &AWAY), [(1_000 + ANSWER_MS, Push::Loud)]);
+        // After the push a word is that of a device that comes.
+        assert!(!c.is_connected() && c.heard(HOUR) && c.is_connected());
     }
 
     #[test]
