@@ -25,6 +25,9 @@ func TestKeysInTPM(t *testing.T) {
 	if k == nil {
 		t.Fatalf("no hardware key with a TPM: %s", WhyNotHardware())
 	}
+	if why := WhyNotHardware(); why != "" {
+		t.Errorf("the TPM made a key, and yet: %s", why)
+	}
 	held, ok := HeldOf(k)
 	if !ok || held.TPM == nil {
 		t.Fatalf("the held form of a key in the TPM: %+v, %v", held, ok)

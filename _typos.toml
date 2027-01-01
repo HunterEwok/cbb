@@ -32,6 +32,8 @@ extend-ignore-re = ['(?m)^[A-Za-z]+\[[A-Za-z_@]+\]=.*$', '[A-Za-z0-9_-]{60,}', '
 # Apple's name of the Secure Enclave's own error in an NSError.
 [default.extend-identifiers]
 AKSError = "AKSError"
+# A field of the system's msghdr.
+msg_controllen = "msg_controllen"
 
 # Words that are right where they stand: names in the code, registers of the
 # Z80, Qt's and other libraries' names, and test inputs.

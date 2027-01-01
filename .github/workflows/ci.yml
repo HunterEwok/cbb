@@ -2954,7 +2954,8 @@ jobs:
           name: rust-tests
       - name: the workspace's tests, instrumented, in one archive
         run: |
-          cargo llvm-cov nextest-archive --locked --workspace --archive-file "$RUNNER_TEMP/rust-tests.tar.zst"
+          # testhooks: the tests of the desktop agent and of a helper that fails start a cbb that reads them.
+          cargo llvm-cov nextest-archive --locked --workspace --features cbb-member/testhooks --archive-file "$RUNNER_TEMP/rust-tests.tar.zst"
           ls -l "$RUNNER_TEMP/rust-tests.tar.zst"
       - name: the Rust build into this pull request's cache
         uses: ./.github/actions/rust-cache # zizmor: ignore[self-repository]
@@ -2993,7 +2994,7 @@ jobs:
       - name: apt packages for the next step
         uses: ./.github/actions/apt # zizmor: ignore[self-repository]
         with:
-          packages: xvfb xclip swtpm
+          packages: xvfb xclip sway wl-clipboard foot dbus swtpm
           cache: rust-tests
           no-recommends: "true"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2

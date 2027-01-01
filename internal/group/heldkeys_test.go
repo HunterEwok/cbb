@@ -11,8 +11,16 @@ import (
 	"runtime"
 	"testing"
 
+	"github.com/HunterEwok/cbb/internal/sekey"
 	"github.com/HunterEwok/cbb/internal/tpmkey"
 )
+
+// A key of the Secure Enclave is kept as one, never as the TPM's.
+func TestHeldKeyOfTheEnclave(t *testing.T) {
+	if held, ok := HeldOf(&sekey.Key{}); !ok || held.TPM != nil {
+		t.Errorf("the held form of a key in the Secure Enclave: %+v, %v", held, ok)
+	}
+}
 
 // A key or a secret kept by hardware that is not there, or kept without
 // its blob, says so instead of loading something else.
