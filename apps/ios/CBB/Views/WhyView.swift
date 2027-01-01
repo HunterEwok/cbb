@@ -39,7 +39,7 @@ struct WhyList: View {
                 }
             } else {
                 Section {
-                    line(Text("Everything syncs."), Image(systemName: "checkmark.circle"))
+                    line(Text.hairSpaced(Text("Everything syncs.")), Image(systemName: "checkmark.circle"))
                 }
             }
         } else {
@@ -72,7 +72,7 @@ struct WhyList: View {
             line(Self.title(r).font(main ? .headline : .body),
                  Image(systemName: Self.symbol(r)).foregroundStyle(r.level == "stop" ? palette.danger : palette.textDim))
             if let a = advice(r) ?? Self.action(r) {
-                a.font(.subheadline).foregroundStyle(palette.textDim)
+                a.font(.subheadline).foregroundStyle(palette.textDim).fixedSize(horizontal: false, vertical: true)
             }
             if details {
                 let words = Text(verbatim: [r.code, r.detail].compactMap { $0 }.joined(separator: ": "))

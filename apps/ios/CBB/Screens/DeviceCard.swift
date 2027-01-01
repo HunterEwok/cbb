@@ -169,7 +169,7 @@ struct DeviceCard<Files: View>: View {
     @ViewBuilder private func icon(_ name: String) -> some View {
         switch name {
         case Name.paste:
-            Button { paste?() } label: { DeviceCardIcon(symbol: "keyboard", title: Text("Paste")) }
+            Button { paste?() } label: { DeviceCardIcon(symbol: "keyboard", title: Text.hairSpaced(Text("Paste"))) }
         case Name.sendFiles:
             files(DeviceCardIcon(symbol: "paperplane", title: Text.hairSpaced(Text("Send files"))))
         case Name.mute:
@@ -302,12 +302,14 @@ struct DeviceCardIcon: View {
     let title: Text
     @Environment(\.isEnabled) private var enabled
     @Environment(\.dynamicTypeSize) private var textSize
+    /// The width of every icon in a column, so that the names begin in one line.
+    @ScaledMetric(relativeTo: .title3) private var slot = 28.0
 
     var body: some View {
         let large = textSize.isAccessibilitySize
         let stack = large ? AnyLayout(HStackLayout(spacing: Tokens.spacingMedium)) : AnyLayout(VStackLayout(spacing: 4))
         stack {
-            Image(systemName: symbol).font(.title3).accessibilityHidden(true)
+            Image(systemName: symbol).font(.title3).frame(width: large ? slot : nil).accessibilityHidden(true)
             title.font(.caption).lineLimit(large ? nil : 2).multilineTextAlignment(large ? .leading : .center)
         }
         .padding(.horizontal, large ? Tokens.spacingMedium : 4)
