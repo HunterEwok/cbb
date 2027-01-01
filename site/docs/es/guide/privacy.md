@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: b75af2d14b9f -->
+<!-- source: 7dcf226c68b2 -->
 # Privacidad: quién ve qué
 
 Para cualquiera que quiera saber qué datos salen de sus dispositivos, qué puede observar cada servidor y plataforma y cómo limitar o desactivar cada exposición.
@@ -29,7 +29,7 @@ El servidor no guarda ningún registro de todo eso, y `cbb.tools` ejecuta el mis
 Algunas funciones usan canales fuera del sello de extremo a extremo de Connect Beyond Borders. Cada una requiere tu elección explícita:
 
 - **Mando de televisor Roku (`cbb remote add -roku -consent`):** El protocolo External Control Protocol de Roku usa HTTP sin cifrar en la red local. No envíes contraseñas a un Roku ([Teclados y televisores](keyboards-and-tvs.md#a-computer-as-the-tvs-remote)).
-- **Relojes emparejados (Apple Watch, Wear OS, reloj HarmonyOS):** Un reloj se comunica con su teléfono emparejado a través del canal cifrado propio del sistema operativo entre teléfono y reloj (WatchConnectivity, Wearable Data Layer o Wear Engine) y muestra el estado de los dispositivos, eventos e interruptores en lugar del contenido de tu portapapeles. Un Apple Watch es un dispositivo de tu grupo: mientras su app está abierta recibe las copias del grupo, cifradas de extremo a extremo, pero no las muestra ni las guarda en su disco.
+- **Relojes emparejados (Apple Watch, Wear OS, reloj HarmonyOS):** Un reloj se comunica con su teléfono emparejado a través del canal cifrado propio del sistema operativo entre teléfono y reloj (WatchConnectivity, Wearable Data Layer o Wear Engine) y muestra el estado de los dispositivos, eventos e interruptores en lugar del contenido de tu portapapeles. Un Apple Watch es un dispositivo de tu grupo: mientras su app está abierta recibe las copias del grupo, cifradas de extremo a extremo, pero no las muestra ni las guarda en su disco. Cuando su iPhone no está al alcance, se conecta por sí mismo al servidor de tu grupo.
 - **Teclados Bluetooth y USB:** El texto escrito mediante un teclado de teléfono, ordenador Linux o Arduino Nano ESP32 viaja por Bluetooth o USB directamente al dispositivo de destino emparejado.
 
 ## Todos los que están fuera de tu grupo

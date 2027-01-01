@@ -36,7 +36,7 @@ use crate::bus::group_time::{Clock, GroupTime};
 use crate::bus::joining::{self, CODE_S, Link};
 use crate::bus::keeping::Keeping;
 use crate::bus::known::Known;
-use crate::bus::limits::{CLOCK_WAIT_MS, CLOCK_WAITING, COMMAND_MS};
+use crate::bus::limits::{CLOCK_WAIT_MS, CLOCK_WAITING, COMMAND_MS, LAST_WORDS_MS};
 use crate::bus::local::{DAY_MS, Local, Number, Present, Time};
 use crate::bus::locks::{AdminSecret, Locks};
 use crate::bus::mark::{DeviceKind, KeyPlace, Says};
@@ -47,7 +47,7 @@ use crate::bus::message::{
 };
 use crate::bus::node::Signer;
 use crate::bus::node::joining::Shown;
-use crate::bus::node::{ExchangeId, Happened, Node, Parts, Peer, RequestHandle, Standing};
+use crate::bus::node::{ExchangeId, Happened, Internet, Node, Parts, Peer, RequestHandle, Standing};
 use crate::bus::records::{RecordError, RecordName, Stored};
 use crate::bus::settings::Settings;
 use crate::bus::switch::{self, Off, Switches};
@@ -418,6 +418,7 @@ impl<'m> Member<'m> {
             member.node.records().write(name, true, &away).map_err(|error| Error::Record { name, error })?;
         }
         member.node.mailbox(member.away.card().cloned());
+        member.node.internet(if member.away.on() { Internet::On } else { Internet::Off });
         member.known = of(RecordName::Known).map_or(Ok(Known::default()), Known::restore)?;
         member.know_cards();
         member.keeping = Keeping::restore(&records)?;
@@ -555,7 +556,7 @@ impl<'m> Member<'m> {
             Met {
                 near: o.is_some_and(|o| o.talks() && (o.proven || o.relay)),
                 relay: o.is_some_and(|o| o.relay),
-                mailbox: o.is_some_and(|o| o.session && !o.left) && self.node.card(peer.id).is_some(),
+                mailbox: o.is_some_and(|o| o.session && !o.left) && self.node.way_to(peer.id).is_some(),
                 about: o.and_then(|o| o.about.clone()),
                 off: o.and_then(|o| o.takes).is_some_and(|t| !t.copies),
                 muted: o.and_then(|o| o.muted),
@@ -867,8 +868,14 @@ impl<'m> Member<'m> {
     /// The person turns the way over the internet on or off here.
     pub fn internet(&mut self, now: u64, on: bool) -> Result<(), Error> {
         let mut away = self.away.clone();
+        let was = away.on();
         away.turn(on)?;
         self.keep_away(away)?;
+        if on {
+            self.node.internet(Internet::On);
+        } else if was {
+            self.node.internet(Internet::Ends(now.saturating_add(LAST_WORDS_MS)));
+        }
         self.node.mailbox(self.away.card().cloned());
         self.meet_all(now);
         Ok(())
@@ -946,7 +953,7 @@ impl<'m> Member<'m> {
     /// for each of them; what it gives hears that the device knows it, or finds
     /// it in its mailbox. The app then ends the member and erases its records.
     pub fn leave(&mut self, now: u64, mut end: impl FnMut(DeviceId) -> End) -> Result<(), Error> {
-        let hears = |d: &DeviceId, o: &Other| o.talks() || (o.session && !o.left && self.node.card(*d).is_some());
+        let hears = |d: &DeviceId, o: &Other| o.talks() || (o.session && !o.left && self.node.way_to(*d).is_some());
         let all: Vec<DeviceId> = self.others.iter().filter(|(d, o)| hears(d, o)).map(|(d, _)| *d).collect();
         self.sendings.clear();
         for d in all {
@@ -1092,7 +1099,7 @@ impl<'m> Member<'m> {
         if self.said_card(device) == Some(None) || self.lists(device) == Some(false) {
             return None;
         }
-        self.node.card(device).map(|c| c.push.as_slice()).filter(|p| !p.is_empty())
+        self.node.way_to(device).map(|c| c.push.as_slice()).filter(|p| !p.is_empty())
     }
 
     /// What an address for the push messages of this device stands for, with the `token`

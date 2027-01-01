@@ -1044,6 +1044,7 @@
  "Not sent: images and files do not go through the free server. They go inside one network or through your own server.": "לא נשלח: תמונות וקבצים לא עוברים דרך השרת החינמי. הם עוברים בתוך רשת אחת או דרך השרת שלכם.",
  "The server cannot be reached.": "אי אפשר להגיע אל השרת.",
  "This is not the right server.": "זה לא השרת הנכון.",
+ "This device takes only a server whose certificate a public authority signed.": "המכשיר הזה מקבל רק שרת שהאישור שלו נחתם בידי רשות אישורים ציבורית.",
  "The connection to the server broke off.": "החיבור אל השרת נותק.",
  "The server answered something that cbb does not know.": "השרת השיב משהו ש־cbb לא מכיר.",
  "The server does not support HTTP/2. If it is your own, turn on HTTP/2 in the web server in front of it.": "השרת אינו תומך ב־HTTP/2. אם זה השרת שלכם, הפעילו HTTP/2 בשרת האינטרנט שלפניו.",

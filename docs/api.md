@@ -44,6 +44,7 @@ Every engine stands behind the same dispatcher (`cbb-engine`, `engine/src/lib.rs
 | `actions.run` | This device runs quick actions. |
 | `relay.serve` | This device can carry the group's traffic over the internet (never a phone). |
 | `push` | Push notifications. |
+| `requests` | The app sends the requests to the servers ([Over the app](mailbox-client.md#over-the-app)), since this device has no sockets. |
 | `attest` | The device attests its key. |
 | `recovery.card` | A YubiKey holds the recovery secret. |
 | `qr.read` | The engine reads QR codes from camera frames (`host.qr_read`). |
@@ -53,7 +54,7 @@ Every engine stands behind the same dispatcher (`cbb-engine`, `engine/src/lib.rs
 | `group.admins` | The service's core: admins (`admins.*`). |
 
 An engine inside the app adds what the host itself provides (`EngineConfig.host`: `push`,
-`attest`, `recovery.card`, `presence`, `media.receive`).
+`attest`, `recovery.card`, `presence`, `media.receive`, `requests`).
 
 ### The fake engine
 

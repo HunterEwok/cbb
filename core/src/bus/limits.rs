@@ -136,6 +136,9 @@ pub const MAILBOX_FIRST_MS: u64 = 2_000;
 /// A device that is only reached over a server is looked for again after this
 /// long.
 pub const RELAY_LOOK_MS: u64 = 120_000;
+/// Once the person turned the way over the internet off, this device says so to those
+/// that only a server reaches, for so long. After that nothing of it goes there.
+pub const LAST_WORDS_MS: u64 = 2_000;
 /// The devices without a session whose own word on their mailbox is held, at
 /// most.
 pub const MAX_SAID: usize = 8;

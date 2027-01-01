@@ -6,17 +6,18 @@ of it, how long it waits, and what it says when something fails.
 
 | Part | Does |
 |---|---|
-| `core/src/mailbox/` | The format without I/O: addresses, names, requests, answers, frames, and the units. A program whose system speaks HTTP itself, such as a watch, uses this part alone. |
+| `core/src/mailbox/` | The format without I/O: addresses, names, requests, answers, frames, and the units. |
 | `engine/src/mailbox/trust.rs` | Which server a connection takes. |
 | `engine/src/mailbox/wire.rs` | One connection: TCP, TLS, and [HTTP/2](http2.md) with all requests side by side. |
 | `engine/src/mailbox/link.rs` | The way to one server: when there is a new connection, and what goes over which. |
+| `engine/src/mailbox/app.rs` | The requests that an app sends in place of a connection ([Over the app](#over-the-app)). |
 | `engine/src/mailbox.rs` | `Client`: each request of the page as a call. |
 | `engine/src/mailbox/keeper.rs` | `Keeper`: the owner's mailbox stays open, with one live answer. |
 | `engine/src/cpb/posts.rs` | What goes to the mailboxes of the others, and how much of it at once. |
 
 **It carries wrapped bytes.** Nothing here has a key of the group, opens a unit, or derives the secret
 of a mailbox: the core does ([Over a server](bus-exchange.md#over-a-server)). `Wire::open` is the one place that
-opens a connection to a server.
+opens a connection to a server, and `App` the one that gives a request to an app.
 
 ## The right server
 
@@ -58,7 +59,7 @@ the clock:
 | Android | The callback of the default network | The same one, when the system lets the app on the network again |
 | HarmonyOS | The callback of the default network | `host.resume` |
 | iPhone, iPad | The path that `NWPathMonitor` watches | `host.resume` |
-| Apple Watch on its own network | Not built: the app does not say `host.network` yet | `host.resume` |
+| Apple Watch | The path that `NWPathMonitor` watches, which the app tells with `host.network` | `host.resume` |
 
 - **Only a change counts:** other addresses, another gateway or another way out. A container that starts, a stronger
   signal or a prolonged address is none. Where the system does not say it, the log has one line with its error, and a
@@ -83,7 +84,34 @@ the clock:
 - What says nothing of itself has [a random length](mailbox.md#random-lengths), and waits are longer or shorter by chance.
 - **It promises no way around a block.** A network can block what begins like rustls, or the server's address or name, and
   see that a connection stays open for days.
-- Where the system speaks HTTP itself, as on a watch, the first message is the system's own.
+- Where the system speaks HTTP itself, as on a watch, the first message is the system's own. Near its iPhone a watch is
+  seen with the address of that one.
+
+## Over the app
+
+A watch has no sockets: its system alone speaks to a server, as HTTP. There the app names `requests` in
+`EngineConfig.host`, and the engine gives it each request instead of writing it into a connection. Everything else on
+this page holds: who asks what, how long it waits, what an answer means.
+
+1. **The engine makes the request** whole and gives it to the app as the event `host_request`: the address, the method,
+   the fields and the body. The length of the body is for the system to say.
+2. **The app names the server**: with `host.request.server` it hands over the certificates of the one that it reached,
+   before anything goes there. The engine checks them as in its own handshake, by the same code. With
+   `server/another` the app ends the connection.
+3. **The app says how it goes on** with `host.request.answer`: that some of the body left, the status, each piece of the
+   answer as it comes, and the end with its reason. A live answer stays open and is read piece by piece.
+4. **The engine keeps the times.** When nobody waits any more, it says so (`over`), and the app cancels the request. An
+   answer for a request that is over is refused with `host/request`.
+
+- **No status counts before the server was the right one** once. A system names its server only when it opens a
+  connection, and not when it goes on with the TLS of an earlier one.
+- **What the reader does not take yet** is held up to 1 MiB. Then the call that brings more waits, 10 seconds at most, so
+  that the app reads no faster; after that the request ends with `server/cut`.
+- **After another network** the live answer ends and is opened anew, as nobody can ask the system whether its connection
+  still lives.
+- **The system has to trust the server too.** watchOS takes no certificate of the server's own, whatever the app
+  says, as long as the app makes no exception for every address, and CBB makes none. So a watch alone reaches a server only when a
+  public CA signed its certificate. For another one the app says so, and the person reads `server/certificate`.
 
 ## Requests
 
@@ -139,6 +167,7 @@ side has codes of its own:
 | `server/old_http` | failed | The web server at the address speaks no HTTP/2: it refused `h2`, or chose nothing. |
 | `server/between` | failed | Something between the two answered, such as a web server. |
 | `unit/too_long` | refused | It has more units than the receiver's mailbox takes; nothing was sent. |
+| `server/certificate` | refused | The system of this device, a watch, takes no server with a certificate of its own ([Over the app](#over-the-app)). |
 | `server/stopped` | failed | The device ended the connection itself. |
 
 ## Tests
@@ -146,5 +175,7 @@ side has codes of its own:
 `engine/tests/mailbox.rs` runs the client against the real server on one machine, over TLS: a whole
 life of a mailbox, connections that break off or fall silent, a restart of the
 server, a wrong server, and servers whose answers are none. `engine/tests/mailbox/line.rs` counts handshakes and
-connections, sends a text beside long transfers on a slow line, and has a server end a connection in every way. The fuzz target `mailbox` reads any bytes
+connections, sends a text beside long transfers on a slow line, and has a server end a connection in every way.
+`engine/tests/invite/alone.rs` has a watch without sockets join a computer's group and exchange over the
+server, with an app that sends its requests. The fuzz target `mailbox` reads any bytes
 as answers ([Differential testing](differential.md)).

@@ -1019,7 +1019,8 @@ pub struct EngineConfig {
     #[prost(enumeration = "ErrorMode", tag = "6")]
     pub errors: i32,
     /// What the host itself provides: "push", "attest", "recovery.card",
-    /// "presence", "media.receive". The engine adds them to its capabilities.
+    /// "presence", "media.receive", "requests" (host_request). The engine adds
+    /// them to its capabilities.
     #[prost(string, repeated, tag = "9")]
     pub host: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     /// Addresses host:port to dial besides the ones found on the network.
@@ -1851,6 +1852,144 @@ pub mod host_wire {
         /// The connection is over here; the app tells the other end.
         #[prost(bool, tag = "3")]
         Over(bool),
+    }
+}
+/// Event: what the engine has for the app to do about a request.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct HostRequest {
+    #[prost(uint64, tag = "1")]
+    pub request: u64,
+    #[prost(oneof = "host_request::Does", tags = "2, 3")]
+    pub does: ::core::option::Option<host_request::Does>,
+}
+/// Nested message and enum types in `HostRequest`.
+pub mod host_request {
+    #[derive(Clone, PartialEq, ::prost::Message)]
+    pub struct Send {
+        /// With https, and with everything that is in the path.
+        #[prost(string, tag = "1")]
+        pub url: ::prost::alloc::string::String,
+        #[prost(string, tag = "2")]
+        pub method: ::prost::alloc::string::String,
+        #[prost(message, repeated, tag = "3")]
+        pub fields: ::prost::alloc::vec::Vec<Field>,
+        #[prost(bytes = "vec", tag = "4")]
+        pub body: ::prost::alloc::vec::Vec<u8>,
+    }
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+    pub struct Field {
+        #[prost(string, tag = "1")]
+        pub name: ::prost::alloc::string::String,
+        #[prost(string, tag = "2")]
+        pub value: ::prost::alloc::string::String,
+    }
+    #[derive(Clone, PartialEq, ::prost::Oneof)]
+    pub enum Does {
+        /// Sends it, once.
+        #[prost(message, tag = "2")]
+        Send(Send),
+        /// Nobody waits for its answer any more: the app cancels it.
+        #[prost(bool, tag = "3")]
+        Over(bool),
+    }
+}
+/// host.request.server: the certificates of the server that the app reached for
+/// this request, the server's own first, before anything goes there. REFUSED
+/// server/another when it is not the right one: the app ends the connection.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct HostRequestServer {
+    #[prost(uint64, tag = "1")]
+    pub request: u64,
+    #[prost(bytes = "vec", repeated, tag = "2")]
+    pub certificates: ::prost::alloc::vec::Vec<::prost::alloc::vec::Vec<u8>>,
+}
+/// host.request.answer: how a request goes on. REFUSED host/request when nobody
+/// waits for it any more: the app cancels it.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct HostRequestAnswer {
+    #[prost(uint64, tag = "1")]
+    pub request: u64,
+    #[prost(oneof = "host_request_answer::Says", tags = "2, 3, 4, 5")]
+    pub says: ::core::option::Option<host_request_answer::Says>,
+}
+/// Nested message and enum types in `HostRequestAnswer`.
+pub mod host_request_answer {
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+    pub struct Head {
+        #[prost(uint32, tag = "1")]
+        pub status: u32,
+        /// The field of this name, or empty.
+        #[prost(string, tag = "2")]
+        pub retry_after: ::prost::alloc::string::String,
+    }
+    /// Nothing follows.
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+    pub struct End {
+        #[prost(enumeration = "Why", tag = "1")]
+        pub why: i32,
+        /// What the system says of it.
+        #[prost(string, tag = "2")]
+        pub details: ::prost::alloc::string::String,
+    }
+    #[derive(
+        Clone,
+        Copy,
+        Debug,
+        PartialEq,
+        Eq,
+        Hash,
+        PartialOrd,
+        Ord,
+        ::prost::Enumeration
+    )]
+    #[repr(i32)]
+    pub enum Why {
+        /// The answer is whole.
+        Done = 0,
+        /// No connection came about.
+        Unreachable = 1,
+        /// It broke off.
+        Cut = 2,
+        /// The system takes no such server, whatever the engine says: one with a
+        /// certificate of its own.
+        System = 3,
+    }
+    impl Why {
+        /// String value of the enum field names used in the ProtoBuf definition.
+        ///
+        /// The values are not transformed in any way and thus are considered stable
+        /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+        pub fn as_str_name(&self) -> &'static str {
+            match self {
+                Self::Done => "WHY_DONE",
+                Self::Unreachable => "WHY_UNREACHABLE",
+                Self::Cut => "WHY_CUT",
+                Self::System => "WHY_SYSTEM",
+            }
+        }
+        /// Creates an enum from field names used in the ProtoBuf definition.
+        pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+            match value {
+                "WHY_DONE" => Some(Self::Done),
+                "WHY_UNREACHABLE" => Some(Self::Unreachable),
+                "WHY_CUT" => Some(Self::Cut),
+                "WHY_SYSTEM" => Some(Self::System),
+                _ => None,
+            }
+        }
+    }
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
+    pub enum Says {
+        /// The system took some of the body.
+        #[prost(bool, tag = "2")]
+        Sent(bool),
+        #[prost(message, tag = "3")]
+        Head(Head),
+        /// What came of the answer, in order and as it comes.
+        #[prost(bytes, tag = "4")]
+        Bytes(::prost::alloc::vec::Vec<u8>),
+        #[prost(message, tag = "5")]
+        End(End),
     }
 }
 /// host.wait: wait until a device connects (background refresh).
@@ -3057,7 +3196,7 @@ pub struct Request {
     pub auth: ::prost::alloc::string::String,
     #[prost(
         oneof = "request::Op",
-        tags = "3, 4, 5, 6, 7, 8, 9, 10, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 40, 41, 42, 44, 45, 60, 61, 62, 63, 64, 65, 66, 68, 70, 71, 72, 73, 80, 84, 85, 86, 74, 90, 91, 92, 93, 100, 101, 106, 105, 110, 111, 112, 113, 114, 120, 121, 122, 130, 131, 132, 200, 201, 202, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 215, 216, 217, 218, 219, 220, 221, 222, 230, 240, 241, 250, 251, 252, 253, 254, 255, 256, 260, 261"
+        tags = "3, 4, 5, 6, 7, 8, 9, 10, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 40, 41, 42, 44, 45, 60, 61, 62, 63, 64, 65, 66, 68, 70, 71, 72, 73, 80, 84, 85, 86, 74, 90, 91, 92, 93, 100, 101, 106, 105, 110, 111, 112, 113, 114, 120, 121, 122, 130, 131, 132, 200, 201, 202, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 215, 216, 217, 218, 219, 220, 221, 222, 230, 231, 232, 240, 241, 250, 251, 252, 253, 254, 255, 256, 260, 261"
     )]
     pub op: ::core::option::Option<request::Op>,
 }
@@ -3229,6 +3368,10 @@ pub mod request {
         HostAttestVerify(super::HostAttestVerify),
         #[prost(message, tag = "230")]
         HostPush(super::HostPush),
+        #[prost(message, tag = "231")]
+        HostRequestServer(super::HostRequestServer),
+        #[prost(message, tag = "232")]
+        HostRequestAnswer(super::HostRequestAnswer),
         #[prost(message, tag = "240")]
         HostBugOutbox(super::HostBugOutbox),
         #[prost(message, tag = "241")]
@@ -3382,7 +3525,7 @@ pub mod response {
 pub struct Event {
     #[prost(
         oneof = "event::Event",
-        tags = "20, 21, 23, 24, 60, 61, 62, 63, 64, 110, 130, 200, 1, 2"
+        tags = "20, 21, 23, 24, 60, 61, 62, 63, 64, 110, 130, 200, 201, 1, 2"
     )]
     pub event: ::core::option::Option<event::Event>,
 }
@@ -3447,6 +3590,8 @@ pub mod event {
         StateChanged(super::AppState),
         #[prost(message, tag = "200")]
         HostWire(super::HostWire),
+        #[prost(message, tag = "201")]
+        HostRequest(super::HostRequest),
         /// Debug mode only.
         #[prost(string, tag = "1")]
         EngineLog(::prost::alloc::string::String),

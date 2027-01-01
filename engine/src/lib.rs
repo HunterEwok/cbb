@@ -56,6 +56,7 @@ pub type Answer = Result<response::Result, api::Error>;
 pub mod capability {
     pub const MEDIA_SEND: &str = "media.send";
     pub const MEDIA_RECEIVE: &str = "media.receive";
+    pub const REQUESTS: &str = "requests";
     pub const PASTE_RECEIVE: &str = "paste.receive";
     pub const KEYBOARD_BLUETOOTH: &str = "keyboard.bluetooth";
     pub const TV_REMOTE: &str = "tv.remote";

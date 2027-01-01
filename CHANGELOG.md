@@ -229,8 +229,8 @@ All notable changes to cbb are documented in this file. The format follows
   `cbb pair`: the new device shows a QR code and eight digits, the main device scans the code or takes the
   digits, or shows a code of its own for a new device with a camera, and the person there confirms the
   device by its name. After wrong digits the new device shows other ones when its person asks for them. The two find each
-  other on the local network. Only the main device adds devices. An Apple Watch joins through its iPhone, and does not
-  add a device to a group that its iPhone made yet. A new device stops looking for a main device that does
+  other on the local network. Only the main device adds devices. An Apple Watch joins through its iPhone or by an
+  invitation, and does not add a device to a group that its iPhone made yet. A new device stops looking for a main device that does
   not answer to its code for 5 minutes. A computer on a network that is none of the group's says that new
   devices there cannot find it, and **Trust this network** or `cbb network` adds that network. A second
   `cbb pair` ends the first one with the reason.
@@ -299,7 +299,7 @@ All notable changes to cbb are documented in this file. The format follows
 - The Apple Watch is a device of the group of its own, with its own engine and key ([docs/apps.md](docs/apps.md#apple-watch)).
   In no group it shows **Join a group**: a QR code that its own iPhone scans on **Add a device**, and eight digits. **Add
   Apple Watch** in the iPhone's Settings does the same without a code. The iPhone has to be the main device, and asks for Face ID
-  at once. Near the iPhone the two apps carry the watch's connection, and the watch stays in the group when the
+  at once. In a group whose main device is another one, the watch joins by an invitation that is opened on its iPhone. Near the iPhone the two apps carry the watch's connection, and the watch stays in the group when the
   iPhone leaves it.
 - Joining at home, whoever has the camera scans: a computer (`cbb pair` alone, the Mac and tray
   apps) or an iPhone that joins shows its own code, a phone of the group scans it on **Add a
@@ -317,8 +317,8 @@ All notable changes to cbb are documented in this file. The format follows
   Telegram alerts (`site/deploy/cbb-backup-pull.sh`), and the steps to restore a file or the whole
   server (maintaining, "Backups").
 - **Sync without iPhone** on the Apple Watch, on by default: while its iPhone is out of reach the
-  watch runs the engine itself on its own Wi-Fi or cellular network, its XHTTP through URLSession,
-  and goes back through the iPhone once it is in reach.
+  watch goes to the group's server over its own Wi-Fi or cellular network, and through the iPhone again once that is in
+  reach. When it cannot, it says why. The server needs a certificate of a public CA for it.
 - Online means one thing on every device: reached now, through the group or over a link of
   the app's own that wakes the other app, never only by a push. The app API's `host.near` names
   such devices and `Device.near` marks them; an iPhone and its Apple Watch show each other online
@@ -762,8 +762,13 @@ All notable changes to cbb are documented in this file. The format follows
 ### Fixed
 - Android's notifications about the group are in the language chosen in the app, not in the system's.
 - A text or a picture that is gone when an Android phone asks for it says so, instead of an error that nobody can read.
-- **Add a device** on the iPhone, iPad, Mac and Android takes the digits of a new device as a keyboard for Arabic, Persian or Hindi
-  writes them. It said that this was not a code of CBB.
+- An admin whose rights are taken while it asks for the code of a new device says so at once: the question stayed open,
+  though the main device would have refused the code.
+- With the internet off a device sends nothing to a server: what it copied still went to the mailboxes of devices in
+  other networks, sealed as always. Those see now that it is away.
+- **Add a device** on the iPhone, iPad, Mac and Android takes the digits of a new device as a keyboard for Arabic, Persian
+  or Hindi writes them, and so the iPhone finds the code of its watch by the watch's digits. It said that this was not a
+  code of CBB.
 - The Mac app no longer fails now and then when a screen with the camera's picture closes, and does not turn the camera on
   when the person allows it after closing the screen. The iPhone and iPad app stops the camera as soon as its picture goes.
 - A Mac on which CBB may not use the camera adds and joins devices as one without a camera, instead of an empty place

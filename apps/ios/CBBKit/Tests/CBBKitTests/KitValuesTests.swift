@@ -216,4 +216,12 @@ final class KitValuesTests: XCTestCase {
         XCTAssertEqual(short.added, 0)
     }
     #endif
+
+    /// Typed digits are the core's own reading of them, in any script that it knows.
+    func testTypedDigits() {
+        for text in ["49082273", "4908 2273", "4908\u{a0}2273", "٤٩٠٨ ٢٢٧٣", "۴۹۰۸-۲۲۷۳", "४९०८२२७३"] {
+            XCTAssertEqual(typedDigits(text), "49082273", text)
+        }
+        for text in ["", "cbb://watch?aB3_", "4908x2273"] { XCTAssertNil(typedDigits(text), text) }
+    }
 }

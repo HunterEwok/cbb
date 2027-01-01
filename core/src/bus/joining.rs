@@ -332,8 +332,8 @@ fn addrs(mut rest: &[u8]) -> Result<Vec<SocketAddr>, Error> {
     Ok(all)
 }
 
-/// The digits as a person typed them, in ASCII.
-pub(crate) fn typed(text: &str) -> Result<Zeroizing<Vec<u8>>, Error> {
+/// The digits as a person typed them, in ASCII, whatever script they are in.
+pub fn typed(text: &str) -> Result<Zeroizing<Vec<u8>>, Error> {
     let ascii: Option<Vec<u8>> = digits::read(text).collect();
     let ascii = ascii.map(Zeroizing::new).filter(|d| (1..=MAX_DIGITS).contains(&d.len()));
     ascii.ok_or(NO_DIGITS)

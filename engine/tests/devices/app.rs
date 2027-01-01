@@ -25,12 +25,14 @@ pub struct App {
     /// How a process stands comes late: after what the engine says meanwhile.
     pub slow: bool,
     late: Vec<Input>,
+    /// It brings watches in, which nobody is asked about.
+    watches: bool,
 }
 
 impl App {
     /// The app knows the state of now, and the person opens a screen.
     pub fn opens(d: &Device, open: api::ScreenOpen) -> App {
-        let mut app = App::default();
+        let mut app = App { watches: open.carries, ..App::default() };
         app.knows(d);
         app.takes(d, Input::Open(open));
         app
@@ -55,6 +57,10 @@ impl App {
         let out = self.screens.take(api::ScreenInput { input: Some(input) });
         assert_eq!(out.bug, None);
         self.shown = out.screens.into_iter().next().or(self.shown.take());
+        if let Some(api::Screen { now, content: Some(Content::Joining(j)), .. }) = &self.shown {
+            let asks = j.step() == api::joining_screen::Step::Asks && !self.watches;
+            assert!(!asks || now.is_empty(), "the person decides, not the app: {:?}", self.shown);
+        }
         for r in out.requests {
             let op = r.op.unwrap();
             let late = self.slow && matches!(op, Op::ProcessNext(_));

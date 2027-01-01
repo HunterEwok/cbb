@@ -77,7 +77,7 @@ The [server](#over-the-internet-the-server) where your devices meet over the int
 device of it and gets no copies.
 
 A paired Apple Watch, Wear OS watch, or HarmonyOS watch works through its phone to show the
-group's devices and toggle syncing over the internet; see [The apps](apps.md).
+group's devices and toggle syncing over the internet; an Apple Watch also works without its iPhone. See [The apps](apps.md).
 
 Where a device keeps its keys determines what a thief can take if the device is stolen:
 

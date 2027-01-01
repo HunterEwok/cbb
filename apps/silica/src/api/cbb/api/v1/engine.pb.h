@@ -204,7 +204,8 @@ typedef struct _cbb_api_v1_EngineConfig {
  the build. */
     cbb_api_v1_ErrorMode errors;
     /* What the host itself provides: "push", "attest", "recovery.card",
- "presence", "media.receive". The engine adds them to its capabilities. */
+ "presence", "media.receive", "requests" (host_request). The engine adds
+ them to its capabilities. */
     pb_size_t host_count;
     char **host;
     /* Addresses host:port to dial besides the ones found on the network. */

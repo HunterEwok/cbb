@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: c9db7859751b -->
+<!-- source: b5d4b4ef0dde -->
 # 应用
 
 写给在手机、平板电脑、手表、电视或电脑上使用 Connect Beyond Borders 应用的人。在电脑、路由器和服务器上安装后台服务见[安装](install.md)。工程细节见[应用规格说明](../apps.md)。
@@ -14,7 +14,7 @@ Connect Beyond Borders 为手机、平板电脑、手表、Android TV 和桌面�
 | **不含 Google 服务的 Android**（F-Droid 版本） | 每个 [GitHub 发布版本](https://github.com/HunterEwok/cbb/releases)中的 `cbb-fdroid-X.Y.Z.apk` | 不含 Google Play 服务的可复现构建；应用关闭时的通知使用 UnifiedPush，不包含 Wear OS |
 | **Android TV、Google TV 和 Fire OS** | 同一个 Android APK（`cbb-X.Y.Z.apk` 或 `cbb-fdroid-X.Y.Z.apk`） | 方向键界面；以仅接收成员身份加入 |
 | **iPhone 和 iPad**（iOS 17 或更高版本） | 将在 0.7 版推出；在此之前用 Xcode 从 `apps/ios` 构建 | 控制中心开关需要 iOS 18 或更高版本 |
-| **Apple Watch**（watchOS 10 或更高版本） | 随 iPhone 应用一起提供 | 通过配对的 iPhone 工作 |
+| **Apple Watch**（watchOS 10 或更高版本） | 随 iPhone 应用一起提供 | 通过配对的 iPhone 工作；iPhone 不在附近时通过互联网工作 |
 | **Wear OS**（Wear OS 3 或更高版本） | 每个 [GitHub 发布版本](https://github.com/HunterEwok/cbb/releases)中的 `cbb-wear-X.Y.Z.apk`（使用 `adb install` 安装） | 通过配对的 Android 手机（完整版）工作 |
 | **Aurora OS 和 Sailfish OS** | 从 `apps/silica` 构建（面向 Aurora OS 5.1.5 提供已签名 RPM 包） | 在 Aurora 5 上将密钥保存在 OP-TEE 中（主密钥受应用 PIN 保护）；在 Aurora 4 和 Sailfish OS 上将密钥保存在文件中 |
 | **HarmonyOS**（HarmonyOS 5 或更高版本，手机、平板电脑和手表） | 等待上架 AppGallery；在此之前从 `apps/harmony` 构建 | 将密钥保存在 HUKS 中；手表应用通过配对的 HarmonyOS 手机工作 |
@@ -152,7 +152,9 @@ Apple Watch 采用 iPhone 的颜色，共有两页。第一页显示与 iPhone �
 
 在 Apple Watch 上，每台设备都会打开自己的卡片，其中来自 iPhone 的管理员操作（将其设为管理员，或撤销）会请你的 iPhone 来执行；如果手表提示，请在 iPhone 上打开 CBB。
 
-要添加 Apple Watch，请在手表上打开 CBB 并轻点**加入群组**：手表会显示一个代码，请在与它配对的 iPhone 上通过**添加设备**扫描。这部 iPhone 必须是群组的主设备。手表本身也是一台设备，iPhone 离开群组后，手表仍留在群组中。
+要添加 Apple Watch，请在手表上打开 CBB 并轻点**加入群组**：手表会显示一个代码，请在与它配对的 iPhone 上通过**添加设备**扫描。这部 iPhone 必须是群组的主设备。如果主设备是另一台设备（例如 Mac），请在其上创建邀请，并在手表显示代码时在 iPhone 上打开该邀请。手表本身也是一台设备，iPhone 离开群组后，手表仍留在群组中。
+
+当无法连接 iPhone 时，Apple Watch 会自行通过互联网连接你的群组。如需关闭，请在手表的设置中关闭**无需 iPhone 同步**。使用[你自己的服务器](../admin/server.md#behind-a-web-server)时，只有该服务器拥有公共证书颁发机构（例如 Let's Encrypt）签发的证书，此功能才可用。
 
 ## 桌面应用
 

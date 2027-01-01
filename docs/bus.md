@@ -400,8 +400,7 @@ The rest that CBB has not written yet:
 - a screen of the phone apps for [a server of your own](admin/server.md): the link goes to the group on a main device
   that is a computer;
 - the project's server and its [push service](wake.md) for this version at `cbb.tools`: until they run there, a group
-  needs a server of its own, and a phone whose app is closed gets what lies in its mailbox once it wakes up by itself;
-- the way of an Apple Watch over the internet, when its iPhone is not near.
+  needs a server of its own, and a phone whose app is closed gets what lies in its mailbox once it wakes up by itself.
 
 ## Tests
 

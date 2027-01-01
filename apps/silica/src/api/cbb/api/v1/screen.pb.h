@@ -191,6 +191,9 @@ typedef struct _cbb_api_v1_ScreenOpen {
     bool agreed;
     /* The link of a server that the system or the camera gave (SV). */
     char *link;
+    /* The app carries the connection to a watch, whose code AD takes too
+ (cbb://watch?…). */
+    bool carries;
 } cbb_api_v1_ScreenOpen;
 
 typedef struct _cbb_api_v1_ScreenPress_DeviceChoice {
@@ -373,6 +376,9 @@ typedef struct _cbb_api_v1_JoiningScreen {
     /* This computer is on a network where no new device finds it until the
  person trusts that network (AD12). */
     bool strange;
+    /* On WAITS and ASKS: the app opens the connection to the watch that joins
+ (host.wire.open, DIALS_NEW), and the next one when that ends. */
+    bool carries;
 } cbb_api_v1_JoiningScreen;
 
 /* CR: this device makes a group and is its main device. */
@@ -742,7 +748,7 @@ extern "C" {
 #define cbb_api_v1_ScreenInput_init_default      {0, {cbb_api_v1_ScreenOpen_init_default}}
 #define cbb_api_v1_ScreenInput_EngineGone_init_default {0}
 #define cbb_api_v1_ScreenInput_EngineBack_init_default {0}
-#define cbb_api_v1_ScreenOpen_init_default       {NULL, _cbb_api_v1_ScreenOpen_Camera_MIN, NULL, NULL, false, cbb_api_v1_ScreenFiles_init_default, NULL, 0, NULL, 0, NULL}
+#define cbb_api_v1_ScreenOpen_init_default       {NULL, _cbb_api_v1_ScreenOpen_Camera_MIN, NULL, NULL, false, cbb_api_v1_ScreenFiles_init_default, NULL, 0, NULL, 0, NULL, 0}
 #define cbb_api_v1_ScreenFiles_init_default      {NULL, 0, NULL, NULL}
 #define cbb_api_v1_ScreenPress_init_default      {NULL, 0, NULL, 0, {cbb_api_v1_ProcessAnswer_Sheet_init_default}}
 #define cbb_api_v1_ScreenPress_DeviceChoice_init_default {NULL, 0}
@@ -756,7 +762,7 @@ extern "C" {
 #define cbb_api_v1_Screen_Wait_init_default      {_cbb_api_v1_Screen_Wait_What_MIN}
 #define cbb_api_v1_MoveScreen_init_default       {_cbb_api_v1_MoveScreen_Step_MIN, 0, 0, NULL, 0, NULL, 0, 0, 0, 0, false, cbb_api_v1_ProcessState_ShowRecovery_init_default}
 #define cbb_api_v1_MoveScreen_Row_init_default   {false, cbb_api_v1_DeviceRef_init_default, 0, 0, 0}
-#define cbb_api_v1_JoiningScreen_init_default    {_cbb_api_v1_JoiningScreen_Step_MIN, 0, 0, NULL, NULL, false, cbb_api_v1_ProcessState_ShowCode_init_default, false, cbb_api_v1_ProcessState_Confirm_init_default, NULL, 0, 0}
+#define cbb_api_v1_JoiningScreen_init_default    {_cbb_api_v1_JoiningScreen_Step_MIN, 0, 0, NULL, NULL, false, cbb_api_v1_ProcessState_ShowCode_init_default, false, cbb_api_v1_ProcessState_Confirm_init_default, NULL, 0, 0, 0}
 #define cbb_api_v1_CreateScreen_init_default     {_cbb_api_v1_CreateScreen_Step_MIN, false, cbb_api_v1_ProcessState_ShowRecovery_init_default}
 #define cbb_api_v1_LeaveScreen_init_default      {_cbb_api_v1_LeaveScreen_Step_MIN, 0, NULL, 0, 0}
 #define cbb_api_v1_FilesScreen_init_default      {0, NULL, 0, NULL, 0, NULL, false, cbb_api_v1_FilesScreen_Opened_init_default}
@@ -782,7 +788,7 @@ extern "C" {
 #define cbb_api_v1_ScreenInput_init_zero         {0, {cbb_api_v1_ScreenOpen_init_zero}}
 #define cbb_api_v1_ScreenInput_EngineGone_init_zero {0}
 #define cbb_api_v1_ScreenInput_EngineBack_init_zero {0}
-#define cbb_api_v1_ScreenOpen_init_zero          {NULL, _cbb_api_v1_ScreenOpen_Camera_MIN, NULL, NULL, false, cbb_api_v1_ScreenFiles_init_zero, NULL, 0, NULL, 0, NULL}
+#define cbb_api_v1_ScreenOpen_init_zero          {NULL, _cbb_api_v1_ScreenOpen_Camera_MIN, NULL, NULL, false, cbb_api_v1_ScreenFiles_init_zero, NULL, 0, NULL, 0, NULL, 0}
 #define cbb_api_v1_ScreenFiles_init_zero         {NULL, 0, NULL, NULL}
 #define cbb_api_v1_ScreenPress_init_zero         {NULL, 0, NULL, 0, {cbb_api_v1_ProcessAnswer_Sheet_init_zero}}
 #define cbb_api_v1_ScreenPress_DeviceChoice_init_zero {NULL, 0}
@@ -796,7 +802,7 @@ extern "C" {
 #define cbb_api_v1_Screen_Wait_init_zero         {_cbb_api_v1_Screen_Wait_What_MIN}
 #define cbb_api_v1_MoveScreen_init_zero          {_cbb_api_v1_MoveScreen_Step_MIN, 0, 0, NULL, 0, NULL, 0, 0, 0, 0, false, cbb_api_v1_ProcessState_ShowRecovery_init_zero}
 #define cbb_api_v1_MoveScreen_Row_init_zero      {false, cbb_api_v1_DeviceRef_init_zero, 0, 0, 0}
-#define cbb_api_v1_JoiningScreen_init_zero       {_cbb_api_v1_JoiningScreen_Step_MIN, 0, 0, NULL, NULL, false, cbb_api_v1_ProcessState_ShowCode_init_zero, false, cbb_api_v1_ProcessState_Confirm_init_zero, NULL, 0, 0}
+#define cbb_api_v1_JoiningScreen_init_zero       {_cbb_api_v1_JoiningScreen_Step_MIN, 0, 0, NULL, NULL, false, cbb_api_v1_ProcessState_ShowCode_init_zero, false, cbb_api_v1_ProcessState_Confirm_init_zero, NULL, 0, 0, 0}
 #define cbb_api_v1_CreateScreen_init_zero        {_cbb_api_v1_CreateScreen_Step_MIN, false, cbb_api_v1_ProcessState_ShowRecovery_init_zero}
 #define cbb_api_v1_LeaveScreen_init_zero         {_cbb_api_v1_LeaveScreen_Step_MIN, 0, NULL, 0, 0}
 #define cbb_api_v1_FilesScreen_init_zero         {0, NULL, 0, NULL, 0, NULL, false, cbb_api_v1_FilesScreen_Opened_init_zero}
@@ -833,6 +839,7 @@ extern "C" {
 #define cbb_api_v1_ScreenOpen_closed_tag         7
 #define cbb_api_v1_ScreenOpen_agreed_tag         8
 #define cbb_api_v1_ScreenOpen_link_tag           9
+#define cbb_api_v1_ScreenOpen_carries_tag        10
 #define cbb_api_v1_ScreenPress_DeviceChoice_device_tag 1
 #define cbb_api_v1_ScreenPress_DeviceChoice_stays_tag 2
 #define cbb_api_v1_ScreenPress_Paste_text_tag    1
@@ -899,6 +906,7 @@ extern "C" {
 #define cbb_api_v1_JoiningScreen_fingerprint_tag 8
 #define cbb_api_v1_JoiningScreen_secret_path_tag 9
 #define cbb_api_v1_JoiningScreen_strange_tag     10
+#define cbb_api_v1_JoiningScreen_carries_tag     11
 #define cbb_api_v1_CreateScreen_step_tag         1
 #define cbb_api_v1_CreateScreen_key_tag          2
 #define cbb_api_v1_LeaveScreen_step_tag          1
@@ -1032,7 +1040,8 @@ X(a, STATIC,   OPTIONAL, MESSAGE,  files,             5) \
 X(a, POINTER,  SINGULAR, BYTES,    device,            6) \
 X(a, POINTER,  REPEATED, STRING,   closed,            7) \
 X(a, STATIC,   SINGULAR, BOOL,     agreed,            8) \
-X(a, POINTER,  SINGULAR, STRING,   link,              9)
+X(a, POINTER,  SINGULAR, STRING,   link,              9) \
+X(a, STATIC,   SINGULAR, BOOL,     carries,          10)
 #define cbb_api_v1_ScreenOpen_CALLBACK NULL
 #define cbb_api_v1_ScreenOpen_DEFAULT NULL
 #define cbb_api_v1_ScreenOpen_files_MSGTYPE cbb_api_v1_ScreenFiles
@@ -1203,7 +1212,8 @@ X(a, STATIC,   OPTIONAL, MESSAGE,  code,              6) \
 X(a, STATIC,   OPTIONAL, MESSAGE,  asks,              7) \
 X(a, POINTER,  SINGULAR, STRING,   fingerprint,       8) \
 X(a, STATIC,   SINGULAR, BOOL,     secret_path,       9) \
-X(a, STATIC,   SINGULAR, BOOL,     strange,          10)
+X(a, STATIC,   SINGULAR, BOOL,     strange,          10) \
+X(a, STATIC,   SINGULAR, BOOL,     carries,          11)
 #define cbb_api_v1_JoiningScreen_CALLBACK NULL
 #define cbb_api_v1_JoiningScreen_DEFAULT NULL
 #define cbb_api_v1_JoiningScreen_code_MSGTYPE cbb_api_v1_ProcessState_ShowCode

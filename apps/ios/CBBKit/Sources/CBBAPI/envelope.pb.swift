@@ -705,6 +705,22 @@ public nonisolated struct Cbb_Api_V1_Request: Sendable {
     set {op = .hostPush(newValue)}
   }
 
+  public var hostRequestServer: Cbb_Api_V1_HostRequestServer {
+    get {
+      if case .hostRequestServer(let v)? = op {return v}
+      return Cbb_Api_V1_HostRequestServer()
+    }
+    set {op = .hostRequestServer(newValue)}
+  }
+
+  public var hostRequestAnswer: Cbb_Api_V1_HostRequestAnswer {
+    get {
+      if case .hostRequestAnswer(let v)? = op {return v}
+      return Cbb_Api_V1_HostRequestAnswer()
+    }
+    set {op = .hostRequestAnswer(newValue)}
+  }
+
   public var hostBugOutbox: Cbb_Api_V1_HostBugOutbox {
     get {
       if case .hostBugOutbox(let v)? = op {return v}
@@ -878,6 +894,8 @@ public nonisolated struct Cbb_Api_V1_Request: Sendable {
     case hostAttestStatus(Cbb_Api_V1_HostAttestStatus)
     case hostAttestVerify(Cbb_Api_V1_HostAttestVerify)
     case hostPush(Cbb_Api_V1_HostPush)
+    case hostRequestServer(Cbb_Api_V1_HostRequestServer)
+    case hostRequestAnswer(Cbb_Api_V1_HostRequestAnswer)
     case hostBugOutbox(Cbb_Api_V1_HostBugOutbox)
     case hostBugSent(Cbb_Api_V1_HostBugSent)
     case hostReleaseCheck(Cbb_Api_V1_HostReleaseCheck)
@@ -1521,6 +1539,14 @@ public nonisolated struct Cbb_Api_V1_Event: Sendable {
     set {event = .hostWire(newValue)}
   }
 
+  public var hostRequest: Cbb_Api_V1_HostRequest {
+    get {
+      if case .hostRequest(let v)? = event {return v}
+      return Cbb_Api_V1_HostRequest()
+    }
+    set {event = .hostRequest(newValue)}
+  }
+
   /// Debug mode only.
   public var engineLog: String {
     get {
@@ -1563,6 +1589,7 @@ public nonisolated struct Cbb_Api_V1_Event: Sendable {
     /// The state's next revision, after state.watch.
     case stateChanged(Cbb_Api_V1_AppState)
     case hostWire(Cbb_Api_V1_HostWire)
+    case hostRequest(Cbb_Api_V1_HostRequest)
     /// Debug mode only.
     case engineLog(String)
     /// An error of kind BUG, for the bug report.
@@ -1650,7 +1677,7 @@ fileprivate nonisolated let _protobuf_package = "cbb.api.v1"
 
 nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Request"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}api\0\u{1}id\0\u{3}engine_hello\0\u{3}engine_status\0\u{3}events_subscribe\0\u{3}settings_get\0\u{3}settings_set\0\u{3}engine_bug\0\u{3}engine_bug_answer\0\u{3}engine_bug_report\0\u{4}\u{a}clip_send\0\u{3}clip_send_media\0\u{3}clip_current\0\u{3}clip_media\0\u{3}clip_button\0\u{3}clip_opened\0\u{3}clip_took\0\u{3}clip_sync\0\u{3}clip_standing\0\u{3}clip_files\0\u{3}clip_files_took\0\u{4}\u{a}devices_list\0\u{3}devices_view\0\u{3}devices_arrange\0\u{4}\u{2}devices_display_name\0\u{3}devices_why\0\u{4}\u{f}group_snapshot\0\u{3}group_notices\0\u{3}group_dismiss\0\u{3}group_root_change_seen\0\u{3}group_leave\0\u{3}group_lifetimes\0\u{3}group_key_level\0\u{4}\u{2}recovery_erase\0\u{4}\u{2}members_remove\0\u{3}members_rights\0\u{3}members_secrets\0\u{3}members_commands\0\u{3}members_keep_copy\0\u{4}\u{6}admins_make\0\u{4}\u{4}admins_take\0\u{3}admins_alone\0\u{3}admins_ask_again\0\u{4}\u{4}command_send\0\u{3}actions_list\0\u{3}actions_set\0\u{3}actions_remove\0\u{4}\u{7}away_status\0\u{3}away_set\0\u{4}\u{4}network_home\0\u{3}away_server\0\u{4}\u{4}process_open\0\u{3}process_answer\0\u{3}process_next\0\u{3}process_close\0\u{3}process_read_invite\0\u{4}\u{6}computer_paste_receive\0\u{3}computer_keyboard\0\u{3}computer_tv\0\u{4}\u{8}state_watch\0\u{3}state_get\0\u{3}intent_cancel\0\u{4}D\u{1}host_found\0\u{3}host_lost\0\u{3}host_listen\0\u{4}\u{2}host_pause\0\u{3}host_resume\0\u{3}host_wait\0\u{3}host_near\0\u{3}host_abilities\0\u{3}host_entered\0\u{3}host_new_device_key\0\u{3}host_sign_digest\0\u{3}host_qr_read\0\u{3}host_card\0\u{4}\u{2}host_network\0\u{3}host_wire_open\0\u{3}host_wire_came\0\u{3}host_wire_took\0\u{3}host_wire_close\0\u{3}host_attest_evidence\0\u{3}host_attest_status\0\u{3}host_attest_verify\0\u{4}\u{8}host_push\0\u{4}\u{a}host_bug_outbox\0\u{3}host_bug_sent\0\u{4}\u{9}host_release_check\0\u{3}host_release_named\0\u{3}host_release_offer\0\u{3}host_release_held\0\u{3}host_release_store\0\u{3}host_release_get\0\u{3}host_release_wanted\0\u{4}\u{4}host_admin_confirm\0\u{3}host_admin_register_key\0\u{2}'auth\0\u{b}group_hardware_for_helpers\0\u{b}away_relays\0\u{b}away_hubs\0\u{b}away_serve\0\u{b}computer_hub_allow\0\u{b}devices_add_watch\0\u{b}admins_freeze\0\u{b}admins_thaw\0\u{b}admins_resolve\0\u{b}host_group_key\0\u{b}host_period\0\u{b}host_release_update_way\0\u{c}.\u{1}\u{c}C\u{1}\u{1}\u{c}Q\u{1}\u{3}\u{c}f\u{1}\u{3}\u{c}{\u{1}\u{1}\u{c}V\u{3}\u{1}\u{c}_\u{3}\u{1}\u{c}A\u{4}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}api\0\u{1}id\0\u{3}engine_hello\0\u{3}engine_status\0\u{3}events_subscribe\0\u{3}settings_get\0\u{3}settings_set\0\u{3}engine_bug\0\u{3}engine_bug_answer\0\u{3}engine_bug_report\0\u{4}\u{a}clip_send\0\u{3}clip_send_media\0\u{3}clip_current\0\u{3}clip_media\0\u{3}clip_button\0\u{3}clip_opened\0\u{3}clip_took\0\u{3}clip_sync\0\u{3}clip_standing\0\u{3}clip_files\0\u{3}clip_files_took\0\u{4}\u{a}devices_list\0\u{3}devices_view\0\u{3}devices_arrange\0\u{4}\u{2}devices_display_name\0\u{3}devices_why\0\u{4}\u{f}group_snapshot\0\u{3}group_notices\0\u{3}group_dismiss\0\u{3}group_root_change_seen\0\u{3}group_leave\0\u{3}group_lifetimes\0\u{3}group_key_level\0\u{4}\u{2}recovery_erase\0\u{4}\u{2}members_remove\0\u{3}members_rights\0\u{3}members_secrets\0\u{3}members_commands\0\u{3}members_keep_copy\0\u{4}\u{6}admins_make\0\u{4}\u{4}admins_take\0\u{3}admins_alone\0\u{3}admins_ask_again\0\u{4}\u{4}command_send\0\u{3}actions_list\0\u{3}actions_set\0\u{3}actions_remove\0\u{4}\u{7}away_status\0\u{3}away_set\0\u{4}\u{4}network_home\0\u{3}away_server\0\u{4}\u{4}process_open\0\u{3}process_answer\0\u{3}process_next\0\u{3}process_close\0\u{3}process_read_invite\0\u{4}\u{6}computer_paste_receive\0\u{3}computer_keyboard\0\u{3}computer_tv\0\u{4}\u{8}state_watch\0\u{3}state_get\0\u{3}intent_cancel\0\u{4}D\u{1}host_found\0\u{3}host_lost\0\u{3}host_listen\0\u{4}\u{2}host_pause\0\u{3}host_resume\0\u{3}host_wait\0\u{3}host_near\0\u{3}host_abilities\0\u{3}host_entered\0\u{3}host_new_device_key\0\u{3}host_sign_digest\0\u{3}host_qr_read\0\u{3}host_card\0\u{4}\u{2}host_network\0\u{3}host_wire_open\0\u{3}host_wire_came\0\u{3}host_wire_took\0\u{3}host_wire_close\0\u{3}host_attest_evidence\0\u{3}host_attest_status\0\u{3}host_attest_verify\0\u{4}\u{8}host_push\0\u{3}host_request_server\0\u{3}host_request_answer\0\u{4}\u{8}host_bug_outbox\0\u{3}host_bug_sent\0\u{4}\u{9}host_release_check\0\u{3}host_release_named\0\u{3}host_release_offer\0\u{3}host_release_held\0\u{3}host_release_store\0\u{3}host_release_get\0\u{3}host_release_wanted\0\u{4}\u{4}host_admin_confirm\0\u{3}host_admin_register_key\0\u{2}'auth\0\u{b}group_hardware_for_helpers\0\u{b}away_relays\0\u{b}away_hubs\0\u{b}away_serve\0\u{b}computer_hub_allow\0\u{b}devices_add_watch\0\u{b}admins_freeze\0\u{b}admins_thaw\0\u{b}admins_resolve\0\u{b}host_group_key\0\u{b}host_period\0\u{b}host_release_update_way\0\u{c}.\u{1}\u{c}C\u{1}\u{1}\u{c}Q\u{1}\u{3}\u{c}f\u{1}\u{3}\u{c}{\u{1}\u{1}\u{c}V\u{3}\u{1}\u{c}_\u{3}\u{1}\u{c}A\u{4}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -2726,6 +2753,32 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           self.op = .hostPush(v)
         }
       }()
+      case 231: try {
+        var v: Cbb_Api_V1_HostRequestServer?
+        var hadOneofValue = false
+        if let current = self.op {
+          hadOneofValue = true
+          if case .hostRequestServer(let m) = current {v = m; self.op = nil}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.op = .hostRequestServer(v)
+        }
+      }()
+      case 232: try {
+        var v: Cbb_Api_V1_HostRequestAnswer?
+        var hadOneofValue = false
+        if let current = self.op {
+          hadOneofValue = true
+          if case .hostRequestAnswer(let m) = current {v = m; self.op = nil}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.op = .hostRequestAnswer(v)
+        }
+      }()
       case 240: try {
         var v: Cbb_Api_V1_HostBugOutbox?
         var hadOneofValue = false
@@ -3214,6 +3267,14 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
     case .hostPush?: try {
       guard case .hostPush(let v)? = self.op else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 230)
+    }()
+    case .hostRequestServer?: try {
+      guard case .hostRequestServer(let v)? = self.op else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 231)
+    }()
+    case .hostRequestAnswer?: try {
+      guard case .hostRequestAnswer(let v)? = self.op else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 232)
     }()
     case .hostBugOutbox?: try {
       guard case .hostBugOutbox(let v)? = self.op else { preconditionFailure() }
@@ -4275,7 +4336,7 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
 
 nonisolated extension Cbb_Api_V1_Event: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Event"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}engine_log\0\u{3}engine_bug\0\u{4}\u{12}clip_arrived\0\u{3}clip_standing\0\u{4}\u{2}clip_files_arrived\0\u{3}clip_files_moving\0\u{4}$group_changed\0\u{3}group_notice\0\u{3}group_root_changed\0\u{3}group_halted\0\u{3}group_join_request\0\u{2}.process\0\u{4}\u{14}state_changed\0\u{4}F\u{1}host_wire\0\u{b}clip_secret_undelivered\0\u{c}\u{16}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}engine_log\0\u{3}engine_bug\0\u{4}\u{12}clip_arrived\0\u{3}clip_standing\0\u{4}\u{2}clip_files_arrived\0\u{3}clip_files_moving\0\u{4}$group_changed\0\u{3}group_notice\0\u{3}group_root_changed\0\u{3}group_halted\0\u{3}group_join_request\0\u{2}.process\0\u{4}\u{14}state_changed\0\u{4}F\u{1}host_wire\0\u{3}host_request\0\u{b}clip_secret_undelivered\0\u{c}\u{16}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -4460,6 +4521,19 @@ nonisolated extension Cbb_Api_V1_Event: SwiftProtobuf.Message, SwiftProtobuf._Me
           self.event = .hostWire(v)
         }
       }()
+      case 201: try {
+        var v: Cbb_Api_V1_HostRequest?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .hostRequest(let m) = current {v = m; self.event = nil}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .hostRequest(v)
+        }
+      }()
       default: break
       }
     }
@@ -4526,6 +4600,10 @@ nonisolated extension Cbb_Api_V1_Event: SwiftProtobuf.Message, SwiftProtobuf._Me
     case .hostWire?: try {
       guard case .hostWire(let v)? = self.event else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 200)
+    }()
+    case .hostRequest?: try {
+      guard case .hostRequest(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 201)
     }()
     case nil: break
     }

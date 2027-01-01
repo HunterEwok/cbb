@@ -2853,6 +2853,52 @@
         }
       }
     },
+    "An Apple Watch joins by an invitation over the internet. Turn on the Internet switch here, then open the invitation again.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تنضم Apple Watch بدعوة عبر الإنترنت. شغّل مفتاح «الإنترنت» هنا، ثم افتح الدعوة مرة أخرى."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un Apple Watch se une con una invitación por internet. Activa aquí el interruptor Internet y vuelve a abrir la invitación."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Watch מצטרף בהזמנה דרך האינטרנט. הפעילו כאן את המתג ״אינטרנט״ ופתחו שוב את ההזמנה."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Watch निमंत्रण से इंटरनेट के ज़रिए जुड़ती है। यहाँ इंटरनेट स्विच चालू करें, फिर निमंत्रण दोबारा खोलें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "По приглашению Apple Watch вступают через интернет. Включите здесь переключатель «Интернет» и откройте приглашение снова."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Watch hujiunga kwa mwaliko kupitia intaneti. Washa swichi ya Intaneti hapa, kisha ufungue mwaliko tena."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Watch 通过互联网凭邀请加入。请在此处打开“互联网”开关，然后再次打开邀请。"
+          }
+        }
+      }
+    },
     "An earlier version of CBB made this group.": {
       "localizations": {
         "ar": {
@@ -3313,6 +3359,52 @@
         }
       }
     },
+    "Answer the invitation on the watch.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أجب عن الدعوة على الساعة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Responde a la invitación en el reloj."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ענו להזמנה בשעון."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "घड़ी पर निमंत्रण का जवाब दें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ответьте на приглашение на часах."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jibu mwaliko kwenye saa."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请在手表上答复邀请。"
+          }
+        }
+      }
+    },
     "Appearance": {
       "localizations": {
         "ar": {
@@ -3401,6 +3493,98 @@
           "stringUnit": {
             "state": "translated",
             "value": "Apple Watch"
+          }
+        }
+      }
+    },
+    "Apple Watch does not accept the certificate of %@.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا تقبل Apple Watch شهادة %@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El Apple Watch no acepta el certificado de %@."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Watch לא מקבל את האישור של %@."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Watch %@ का प्रमाणपत्र स्वीकार नहीं करती।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Watch не принимает сертификат %@."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Watch haikubali cheti cha %@."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Watch 不接受 %@ 的证书。"
+          }
+        }
+      }
+    },
+    "Apple Watch does not accept the certificate of the group's server.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا تقبل Apple Watch شهادة خادم المجموعة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El Apple Watch no acepta el certificado del servidor del grupo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Watch לא מקבל את האישור של השרת של הקבוצה."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Watch समूह के सर्वर का प्रमाणपत्र स्वीकार नहीं करती।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Watch не принимает сертификат сервера группы."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Watch haikubali cheti cha seva ya kikundi."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Watch 不接受群组服务器的证书。"
           }
         }
       }
@@ -5152,6 +5336,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "更改哪些设备保留群组的副本"
+          }
+        }
+      }
+    },
+    "Check that this device is online.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تحقّق من أن هذا الجهاز متصل بالإنترنت."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comprueba que este dispositivo tiene internet."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ודאו שהמכשיר הזה מחובר לאינטרנט."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "जाँचें कि इस डिवाइस पर इंटरनेट है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверьте, что у этого устройства есть интернет."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hakikisha kifaa hiki kina intaneti."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请确认此设备已连接互联网。"
           }
         }
       }
@@ -25948,6 +26178,52 @@
         }
       }
     },
+    "The server needs a certificate from a public authority, such as Let's Encrypt.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يحتاج الخادم إلى شهادة من جهة إصدار عامة، مثل Let's Encrypt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servidor necesita un certificado de una autoridad pública, como Let's Encrypt."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "השרת צריך אישור מרשות אישורים ציבורית, כמו Let's Encrypt."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सर्वर को किसी सार्वजनिक प्रमाणपत्र प्राधिकरण, जैसे Let's Encrypt, का प्रमाणपत्र चाहिए।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Серверу нужен сертификат публичного центра сертификации, например Let's Encrypt."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seva inahitaji cheti kutoka mamlaka ya umma, kama vile Let's Encrypt."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "服务器需要由公共证书颁发机构（例如 Let's Encrypt）签发的证书。"
+          }
+        }
+      }
+    },
     "The server's link": {
       "localizations": {
         "ar": {
@@ -27554,6 +27830,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "此设备已在一个群组中。请先退出，再加入其他群组。"
+          }
+        }
+      }
+    },
+    "This device is in a group already. To add its Apple Watch, open CBB on the watch, tap Join a group, then open the invitation again.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هذا الجهاز موجود في مجموعة بالفعل. لإضافة Apple Watch الخاصة به، افتح CBB على الساعة واضغط «الانضمام إلى مجموعة»، ثم افتح الدعوة مرة أخرى."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este dispositivo ya está en un grupo. Para añadir su Apple Watch, abre CBB en el reloj, toca Unirse a un grupo y vuelve a abrir la invitación."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המכשיר הזה כבר נמצא בקבוצה. כדי להוסיף את ה-Apple Watch שלו, פתחו את CBB בשעון, הקישו ״הצטרפות לקבוצה״ ופתחו שוב את ההזמנה."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यह डिवाइस पहले से एक समूह में है। इसकी Apple Watch जोड़ने के लिए घड़ी पर CBB खोलें, समूह से जुड़ें पर टैप करें, फिर निमंत्रण दोबारा खोलें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это устройство уже в группе. Чтобы добавить его Apple Watch, откройте CBB на часах, нажмите «Вступить в группу» и снова откройте приглашение."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kifaa hiki tayari kiko kwenye kikundi. Ili kuongeza Apple Watch yake, fungua CBB kwenye saa, gusa Jiunge na kikundi, kisha ufungue mwaliko tena."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此设备已在群组中。要添加其 Apple Watch，请在手表上打开 CBB，轻点“加入群组”，然后再次打开邀请。"
           }
         }
       }
@@ -29674,6 +29996,52 @@
         }
       }
     },
+    "This watch does not sync over the internet.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا تتم المزامنة عبر الإنترنت على هذه الساعة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este reloj no se sincroniza por internet."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "השעון הזה לא מסתנכרן דרך האינטרנט."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यह घड़ी इंटरनेट से सिंक नहीं करती।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Эти часы не синхронизируются через интернет."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saa hii haisawazishi kupitia intaneti."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此手表不通过互联网同步。"
+          }
+        }
+      }
+    },
     "Tile size": {
       "localizations": {
         "ar": {
@@ -30406,6 +30774,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "打开通知"
+          }
+        }
+      }
+    },
+    "Turn on the Internet switch on the iPhone and Sync without iPhone in this watch's settings.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شغّل مفتاح «الإنترنت» على iPhone و«المزامنة بدون iPhone» في إعدادات هذه الساعة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activa el interruptor Internet en el iPhone y Sincronizar sin iPhone en los ajustes de este reloj."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הפעילו את המתג ״אינטרנט״ ב-iPhone ואת ״סנכרון בלי iPhone״ בהגדרות של השעון הזה."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone पर इंटरनेट स्विच चालू करें और इस घड़ी की सेटिंग्स में iPhone के बिना सिंक चालू करें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Включите переключатель «Интернет» на iPhone и «Синхронизация без iPhone» в настройках этих часов."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Washa swichi ya Intaneti kwenye iPhone na Sawazisha bila iPhone kwenye mipangilio ya saa hii."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请在 iPhone 上打开“互联网”开关，并在此手表的设置中打开“无需 iPhone 同步”。"
           }
         }
       }

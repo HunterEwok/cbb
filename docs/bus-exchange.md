@@ -188,6 +188,8 @@ A device whose user allows the internet has a mailbox at the [server of the grou
 - **Two devices that only a server connects** find each other by their announcements, which each passes to
   the others' mailboxes every 2 minutes, and at once when the straight way between them ends. They keep
   nothing there, so a device that sleeps misses them.
+- **With the internet off** a device uses no server: it says for 2 seconds, over its server too, that it has no card
+  any more, and after that nothing of it goes to a server, no push either. The others see it on the local network only.
 - **A new host** that nobody knows yet, on a phone that was never in the group, does the same with
   the cards of the group's copy, and its own card beside. A device answers an announcement from a device
   it has no session with by its own, at most once a minute to each, for the last 8 of them.
@@ -344,6 +346,7 @@ group downloads it once.
 | The outcome of a command is waited for | 30 s, anew each time more of its content came |
 | Commands of others that a device carries out at once | 8 |
 | A device that leaves waits for the others | 3 s |
+| A device whose person turned the internet off says so over its server | 2 s |
 | The clock of another device is read again after | 1 h |
 | A thing waits for a phone that is woken | 5 min |
 | The loud push follows the silent one after | 30 s |

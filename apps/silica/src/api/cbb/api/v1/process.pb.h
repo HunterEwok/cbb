@@ -54,10 +54,17 @@ typedef struct _cbb_api_v1_ProcessOpen_AddDevice {
     char *joiner;
     /* The digits a joining device shows, as the person typed them. */
     char *digits;
+    /* The app carries the connection to the device of joiner, a watch that
+ shows cbb://watch?… (host.wire.open). Without it such a code is
+ refused (join/watch): nobody else reaches that device. */
+    bool carries;
 } cbb_api_v1_ProcessOpen_AddDevice;
 
 typedef struct _cbb_api_v1_ProcessOpen_Join_OwnCode {
-    char dummy_field;
+    /* The app carries the connection, since this device has no network of
+ its own: the code names no place (cbb://watch?…), and only the phone
+ that the app reaches takes it. */
+    bool carried;
 } cbb_api_v1_ProcessOpen_Join_OwnCode;
 
 /* Join a group from this device. */
@@ -293,6 +300,10 @@ typedef struct _cbb_api_v1_ProcessState_ShowCode {
 
 typedef struct _cbb_api_v1_ProcessState_Connecting {
     char *name;
+    /* Of add_device: the app opens the connection to the new device now
+ (host.wire.open, DIALS_NEW), and the next one when that ends, until
+ this process is over. */
+    bool carried;
 } cbb_api_v1_ProcessState_Connecting;
 
 /* Ask the person; answer with process.answer confirm. */
@@ -312,6 +323,9 @@ typedef struct _cbb_api_v1_ProcessState_Confirm {
     /* With a yes the next devices of the admin accepted_by come in without
  this question (admins.alone). */
     bool then_alone;
+    /* The person agreed already: they gave the code of this watch itself,
+ and the key that asks is the one in that code. Never so by a name. */
+    bool agreed;
 } cbb_api_v1_ProcessState_Confirm;
 
 /* Of a join: the main device knows this one, and the person there decides
@@ -497,7 +511,7 @@ extern "C" {
 
 /* Initializer values for message structs */
 #define cbb_api_v1_ProcessOpen_init_default      {0, {cbb_api_v1_ProcessOpen_AddDevice_init_default}, NULL}
-#define cbb_api_v1_ProcessOpen_AddDevice_init_default {0, 0, NULL, NULL, NULL}
+#define cbb_api_v1_ProcessOpen_AddDevice_init_default {0, 0, NULL, NULL, NULL, 0}
 #define cbb_api_v1_ProcessOpen_Join_init_default {0, {NULL}, NULL, 0}
 #define cbb_api_v1_ProcessOpen_Join_OwnCode_init_default {0}
 #define cbb_api_v1_ProcessOpen_Invite_init_default {0}
@@ -522,8 +536,8 @@ extern "C" {
 #define cbb_api_v1_ProcessState_Starting_init_default {0}
 #define cbb_api_v1_ProcessState_ShowCode_init_default {NULL, NULL, NULL, 0, 0, NULL, false, cbb_api_v1_ProcessState_ShowCode_Announce_init_default, false, cbb_api_v1_Error_init_default, 0, NULL}
 #define cbb_api_v1_ProcessState_ShowCode_Announce_init_default {0, NULL, NULL}
-#define cbb_api_v1_ProcessState_Connecting_init_default {NULL}
-#define cbb_api_v1_ProcessState_Confirm_init_default {NULL, NULL, false, cbb_api_v1_DeviceRef_init_default, _cbb_api_v1_KeyLevel_MIN, _cbb_api_v1_DeviceKind_MIN, 0}
+#define cbb_api_v1_ProcessState_Connecting_init_default {NULL, 0}
+#define cbb_api_v1_ProcessState_Confirm_init_default {NULL, NULL, false, cbb_api_v1_DeviceRef_init_default, _cbb_api_v1_KeyLevel_MIN, _cbb_api_v1_DeviceKind_MIN, 0, 0}
 #define cbb_api_v1_ProcessState_SentToRoot_init_default {NULL}
 #define cbb_api_v1_ProcessState_NeedCode_init_default {0}
 #define cbb_api_v1_ProcessState_Carried_init_default {false, cbb_api_v1_DeviceRef_init_default, _cbb_api_v1_ProcessState_Carried_Stage_MIN, NULL}
@@ -537,7 +551,7 @@ extern "C" {
 #define cbb_api_v1_ProcessState_Failed_init_default {false, cbb_api_v1_Error_init_default, 0}
 #define cbb_api_v1_ProcessState_Closed_init_default {NULL}
 #define cbb_api_v1_ProcessOpen_init_zero         {0, {cbb_api_v1_ProcessOpen_AddDevice_init_zero}, NULL}
-#define cbb_api_v1_ProcessOpen_AddDevice_init_zero {0, 0, NULL, NULL, NULL}
+#define cbb_api_v1_ProcessOpen_AddDevice_init_zero {0, 0, NULL, NULL, NULL, 0}
 #define cbb_api_v1_ProcessOpen_Join_init_zero    {0, {NULL}, NULL, 0}
 #define cbb_api_v1_ProcessOpen_Join_OwnCode_init_zero {0}
 #define cbb_api_v1_ProcessOpen_Invite_init_zero  {0}
@@ -562,8 +576,8 @@ extern "C" {
 #define cbb_api_v1_ProcessState_Starting_init_zero {0}
 #define cbb_api_v1_ProcessState_ShowCode_init_zero {NULL, NULL, NULL, 0, 0, NULL, false, cbb_api_v1_ProcessState_ShowCode_Announce_init_zero, false, cbb_api_v1_Error_init_zero, 0, NULL}
 #define cbb_api_v1_ProcessState_ShowCode_Announce_init_zero {0, NULL, NULL}
-#define cbb_api_v1_ProcessState_Connecting_init_zero {NULL}
-#define cbb_api_v1_ProcessState_Confirm_init_zero {NULL, NULL, false, cbb_api_v1_DeviceRef_init_zero, _cbb_api_v1_KeyLevel_MIN, _cbb_api_v1_DeviceKind_MIN, 0}
+#define cbb_api_v1_ProcessState_Connecting_init_zero {NULL, 0}
+#define cbb_api_v1_ProcessState_Confirm_init_zero {NULL, NULL, false, cbb_api_v1_DeviceRef_init_zero, _cbb_api_v1_KeyLevel_MIN, _cbb_api_v1_DeviceKind_MIN, 0, 0}
 #define cbb_api_v1_ProcessState_SentToRoot_init_zero {NULL}
 #define cbb_api_v1_ProcessState_NeedCode_init_zero {0}
 #define cbb_api_v1_ProcessState_Carried_init_zero {false, cbb_api_v1_DeviceRef_init_zero, _cbb_api_v1_ProcessState_Carried_Stage_MIN, NULL}
@@ -582,6 +596,8 @@ extern "C" {
 #define cbb_api_v1_ProcessOpen_AddDevice_addrs_tag 2
 #define cbb_api_v1_ProcessOpen_AddDevice_joiner_tag 4
 #define cbb_api_v1_ProcessOpen_AddDevice_digits_tag 5
+#define cbb_api_v1_ProcessOpen_AddDevice_carries_tag 6
+#define cbb_api_v1_ProcessOpen_Join_OwnCode_carried_tag 1
 #define cbb_api_v1_ProcessOpen_Join_qr_tag       1
 #define cbb_api_v1_ProcessOpen_Join_digits_tag   2
 #define cbb_api_v1_ProcessOpen_Join_invite_tag   3
@@ -640,12 +656,14 @@ extern "C" {
 #define cbb_api_v1_ProcessState_ShowCode_digits_error_tag 7
 #define cbb_api_v1_ProcessState_ShowCode_strange_tag 8
 #define cbb_api_v1_ProcessState_Connecting_name_tag 1
+#define cbb_api_v1_ProcessState_Connecting_carried_tag 3
 #define cbb_api_v1_ProcessState_Confirm_name_tag 1
 #define cbb_api_v1_ProcessState_Confirm_fingerprint_tag 3
 #define cbb_api_v1_ProcessState_Confirm_accepted_by_tag 4
 #define cbb_api_v1_ProcessState_Confirm_key_tag  5
 #define cbb_api_v1_ProcessState_Confirm_kind_tag 6
 #define cbb_api_v1_ProcessState_Confirm_then_alone_tag 7
+#define cbb_api_v1_ProcessState_Confirm_agreed_tag 8
 #define cbb_api_v1_ProcessState_SentToRoot_name_tag 1
 #define cbb_api_v1_ProcessState_Carried_main_tag 1
 #define cbb_api_v1_ProcessState_Carried_stage_tag 2
@@ -714,7 +732,8 @@ X(a, POINTER,  SINGULAR, STRING,   replaces,          8)
 X(a, STATIC,   SINGULAR, UINT32,   expires_s,         1) \
 X(a, POINTER,  REPEATED, STRING,   addrs,             2) \
 X(a, POINTER,  SINGULAR, STRING,   joiner,            4) \
-X(a, POINTER,  SINGULAR, STRING,   digits,            5)
+X(a, POINTER,  SINGULAR, STRING,   digits,            5) \
+X(a, STATIC,   SINGULAR, BOOL,     carries,           6)
 #define cbb_api_v1_ProcessOpen_AddDevice_CALLBACK NULL
 #define cbb_api_v1_ProcessOpen_AddDevice_DEFAULT NULL
 
@@ -730,7 +749,7 @@ X(a, STATIC,   ONEOF,    MESSAGE,  (code,own_code,code.own_code),   6)
 #define cbb_api_v1_ProcessOpen_Join_code_own_code_MSGTYPE cbb_api_v1_ProcessOpen_Join_OwnCode
 
 #define cbb_api_v1_ProcessOpen_Join_OwnCode_FIELDLIST(X, a) \
-
+X(a, STATIC,   SINGULAR, BOOL,     carried,           1)
 #define cbb_api_v1_ProcessOpen_Join_OwnCode_CALLBACK NULL
 #define cbb_api_v1_ProcessOpen_Join_OwnCode_DEFAULT NULL
 
@@ -914,7 +933,8 @@ X(a, POINTER,  SINGULAR, STRING,   fingerprint,       3)
 #define cbb_api_v1_ProcessState_ShowCode_Announce_DEFAULT NULL
 
 #define cbb_api_v1_ProcessState_Connecting_FIELDLIST(X, a) \
-X(a, POINTER,  SINGULAR, STRING,   name,              1)
+X(a, POINTER,  SINGULAR, STRING,   name,              1) \
+X(a, STATIC,   SINGULAR, BOOL,     carried,           3)
 #define cbb_api_v1_ProcessState_Connecting_CALLBACK NULL
 #define cbb_api_v1_ProcessState_Connecting_DEFAULT NULL
 
@@ -924,7 +944,8 @@ X(a, POINTER,  SINGULAR, STRING,   fingerprint,       3) \
 X(a, STATIC,   OPTIONAL, MESSAGE,  accepted_by,       4) \
 X(a, STATIC,   SINGULAR, UENUM,    key,               5) \
 X(a, STATIC,   SINGULAR, UENUM,    kind,              6) \
-X(a, STATIC,   SINGULAR, BOOL,     then_alone,        7)
+X(a, STATIC,   SINGULAR, BOOL,     then_alone,        7) \
+X(a, STATIC,   SINGULAR, BOOL,     agreed,            8)
 #define cbb_api_v1_ProcessState_Confirm_CALLBACK NULL
 #define cbb_api_v1_ProcessState_Confirm_DEFAULT NULL
 #define cbb_api_v1_ProcessState_Confirm_accepted_by_MSGTYPE cbb_api_v1_DeviceRef
@@ -1128,7 +1149,7 @@ extern const pb_msgdesc_t cbb_api_v1_ProcessState_Closed_msg;
 #define cbb_api_v1_ProcessCloseResult_size       0
 #define cbb_api_v1_ProcessOpen_ChangeRoot_size   4
 #define cbb_api_v1_ProcessOpen_Invite_size       6
-#define cbb_api_v1_ProcessOpen_Join_OwnCode_size 0
+#define cbb_api_v1_ProcessOpen_Join_OwnCode_size 2
 #define cbb_api_v1_ProcessReadInviteResult_size  0
 #define cbb_api_v1_ProcessState_NeedCode_size    0
 #define cbb_api_v1_ProcessState_NeedKey_size     0

@@ -150,6 +150,8 @@ The host answers with one of these:
   asks on. After the host said that it has the code it means that the host started again: the person looks there.
 - **One code at a time** for an admin, and one open at the host. Ten minutes after an admin gave a code it is
   over, also when the admin did not ask how it stands.
+- **Without its rights** a former admin brings nothing: the process that asks its person for a code ends as soon as the
+  new settings are there, and until then the host refuses.
 - **The code is in memory alone**, and what comes with it: at the admin until it went out, at the host until the joining
   begins. No
   record, log or error has it.
@@ -163,8 +165,8 @@ can do with that is in the [threat model](threat-model.md).
 
 ## A watch
 
-An Apple Watch has no camera and opens no connection of its own beside its iPhone, so the iPhone's app
-[carries the connection](bus.md#over-the-app). From there on it joins as every other device does.
+An Apple Watch has no camera and opens no connection of its own beside its iPhone. When that iPhone is the main device,
+its app [carries the connection](bus.md#over-the-app), and from there on the watch joins as every other device does.
 
 1. The watch makes the code of a new device and shows it. Nothing else connects to it, so the line has
    no address and begins with `cbb://watch?`; its bytes are those of a `joiner` with an empty list of addresses.
@@ -176,9 +178,13 @@ An Apple Watch has no camera and opens no connection of its own beside its iPhon
    key at once. Another key gets the ordinary question, whatever the device calls itself
    (`engine/src/cpb/joining.rs`, `LetsIn`).
 
-Only the iPhone that the watch is paired with can carry it, and only the host lets devices in. So the watch
-joins by an iPhone that is the group's main device. An admin does not forward the code of a watch
-(`join/watch_main`), and a host whose app carries nothing refuses it (`join/watch`).
+Only the iPhone that the watch is paired with can carry it, and only the host lets devices in. An admin does not
+forward the code of a watch (`join/watch_main`), and a host whose app carries nothing refuses it (`join/watch`).
+
+**To a main device that is another one**, such as a Mac, the watch comes by an [invitation](#from-another-network). The
+person makes it there and opens it on the iPhone, and the iPhone's app hands its text to the watch. The watch asks
+the person and joins over the group's server, and the main device has its usual question, with the fingerprint. The iPhone does
+nothing else for it, and needs no rights.
 
 ## From another network
 

@@ -103,6 +103,78 @@ message HostWire {
   }
 }
 
+// A request to a server of the group that the app sends with the HTTP of its
+// system, where the engine has no sockets (EngineConfig.host "requests";
+// docs/mailbox-client.md, "Over the app").
+
+// Event: what the engine has for the app to do about a request.
+message HostRequest {
+  uint64 request = 1;
+  oneof does {
+    // Sends it, once.
+    Send send = 2;
+    // Nobody waits for its answer any more: the app cancels it.
+    bool over = 3;
+  }
+
+  message Send {
+    // With https, and with everything that is in the path.
+    string url = 1 [(cbb.api.v1.secret) = true];
+    string method = 2;
+    repeated Field fields = 3;
+    bytes body = 4;
+  }
+  message Field {
+    string name = 1;
+    string value = 2 [(cbb.api.v1.secret) = true];
+  }
+}
+
+// host.request.server: the certificates of the server that the app reached for
+// this request, the server's own first, before anything goes there. REFUSED
+// server/another when it is not the right one: the app ends the connection.
+message HostRequestServer {
+  uint64 request = 1;
+  repeated bytes certificates = 2;
+}
+
+// host.request.answer: how a request goes on. REFUSED host/request when nobody
+// waits for it any more: the app cancels it.
+message HostRequestAnswer {
+  uint64 request = 1;
+  oneof says {
+    // The system took some of the body.
+    bool sent = 2;
+    Head head = 3;
+    // What came of the answer, in order and as it comes.
+    bytes bytes = 4;
+    End end = 5;
+  }
+
+  message Head {
+    uint32 status = 1;
+    // The field of this name, or empty.
+    string retry_after = 2;
+  }
+  // Nothing follows.
+  message End {
+    Why why = 1;
+    // What the system says of it.
+    string details = 2;
+  }
+  enum Why {
+    // The answer is whole.
+    WHY_DONE = 0;
+    // No connection came about.
+    WHY_UNREACHABLE = 1;
+    // It broke off.
+    WHY_CUT = 2;
+    // The system takes no such server, whatever the engine says: one with a
+    // certificate of its own.
+    WHY_SYSTEM = 3;
+  }
+}
+
 // host.wait: wait until a device connects (background refresh).
 message HostWait {
   uint32 timeout_ms = 1;

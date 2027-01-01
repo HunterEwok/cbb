@@ -69,6 +69,8 @@ final class WatchLink: NSObject {
         case notThisWatch
         /// The watch is in a group already.
         case hasGroup
+        /// The watch's Join a group is not open.
+        case notJoining
         case refused(String)
     }
 
@@ -82,7 +84,7 @@ final class WatchLink: NSObject {
     /// with these eight digits; nil for any other code.
     func joinCode(named text: String) -> WatchState.JoinCode? {
         if let code = WatchState.JoinCode(text) { return code }
-        return shownCode?.digits == text.filter { !$0.isWhitespace } ? shownCode : nil
+        return shownCode.flatMap { $0.isNamed(by: text) ? $0 : nil }
     }
 
     /// Asks the watch, whose app must be open, for its code. With `shown`,
@@ -92,13 +94,28 @@ final class WatchLink: NSObject {
         // reach fails nothing.
         let reply = try await send([WatchState.codeKey: shown?.text ?? ""], lookingFor: Self.looking)
         if let code = (reply[WatchState.shownKey] as? String).flatMap(WatchState.JoinCode.init) { return code }
+        throw Self.refusal(reply)
+    }
+
+    private static func refusal(_ reply: [String: Any]) -> Failure {
         switch reply[WatchState.refusedKey] as? String {
-        case WatchState.notProtected: throw Failure.notProtected
-        case WatchState.notThisWatch: throw Failure.notThisWatch
-        case WatchState.hasGroupOfItsOwn: throw Failure.hasGroup
-        case let why: throw Failure.refused(why ?? "")
+        case WatchState.notProtected: .notProtected
+        case WatchState.notThisWatch: .notThisWatch
+        case WatchState.hasGroupOfItsOwn: .hasGroup
+        case WatchState.notJoining: .notJoining
+        case let why: .refused(why ?? "")
         }
     }
+
+    /// Hands the watch an invitation that the person opened on this iPhone,
+    /// which is in the group itself (docs/apps.md, "Apple Watch").
+    func invite(_ text: String) async throws {
+        let reply = try await send([WatchState.invitationKey: text])
+        guard reply[WatchState.doneKey] as? Bool == true else { throw Self.refusal(reply) }
+    }
+
+    /// Whether the paired watch has the app and is in no group yet.
+    var watchOutside: Bool { watchApp && watchDevice == nil }
 
     private typealias Dials = Cbb_Api_V1_HostWireOpen.Dials
 
@@ -580,4 +597,9 @@ extension WatchLink: WCSessionDelegate {
             reply(Self.state(model).data)
         }
     }
+}
+
+extension WatchState.JoinCode {
+    /// Whether these are its eight digits, as the core reads what a person types.
+    func isNamed(by typed: String) -> Bool { typedDigits(typed) == digits }
 }

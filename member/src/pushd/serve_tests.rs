@@ -141,7 +141,9 @@ fn a_removed_device_wakes_the_phone_no_more() {
     let sent = b.sent();
     let check = |b: &Bench, good: &[&Vec<u8>], bad: &[&Vec<u8>]| {
         for a in bad {
-            assert_eq!(code(&b.wake("198.51.100.7", a, true, 2000)), Code::Gone);
+            for loud in [true, false] {
+                assert_eq!(code(&b.wake("198.51.100.7", a, loud, 2000)), Code::Gone);
+            }
         }
         let sent = b.sent();
         for a in good {

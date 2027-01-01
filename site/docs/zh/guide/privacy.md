@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: b75af2d14b9f -->
+<!-- source: 7dcf226c68b2 -->
 # 隐私：谁能看到什么
 
 适合想知道哪些数据会离开自己设备、每台服务器和平台能观察到什么，以及如何限制或关闭每一项暴露的人。
@@ -29,7 +29,7 @@ Connect Beyond Borders 无需账号，也不需要任何个人信息，你的设
 某些功能涉及 Connect Beyond Borders 端到端密封之外的通道。每一项都需要你明确选择：
 
 - **Roku 电视遥控器（`cbb remote add -roku -consent`）：**Roku 的外部控制协议在本地网络上使用未加密的 HTTP。不要向 Roku 发送密码（[键盘和电视](keyboards-and-tvs.md#a-computer-as-the-tvs-remote)）。
-- **配对的手表（Apple Watch、Wear OS、HarmonyOS 手表）：**手表通过操作系统自有的加密手机-手表通道（WatchConnectivity、Wearable Data Layer 或 Wear Engine）与配对手机通信，只显示设备状态、事件和开关，而不是你的剪贴板内容。Apple Watch 是你群组中的一台设备：应用打开时，它会收到群组的副本（端到端加密），但既不显示，也不写入存储。
+- **配对的手表（Apple Watch、Wear OS、HarmonyOS 手表）：**手表通过操作系统自有的加密手机-手表通道（WatchConnectivity、Wearable Data Layer 或 Wear Engine）与配对手机通信，只显示设备状态、事件和开关，而不是你的剪贴板内容。Apple Watch 是你群组中的一台设备：应用打开时，它会收到群组的副本（端到端加密），但既不显示，也不写入存储。无法连接 iPhone 时，它会自行连接你群组的服务器。
 - **蓝牙和 USB 键盘：**通过手机、Linux 电脑或 Arduino Nano ESP32 键盘输入的文本，会经由蓝牙或 USB 直接传送到已配对的目标设备。
 
 ## 群组之外的所有人

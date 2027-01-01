@@ -10,7 +10,7 @@ use std::sync::Arc;
 
 use cbb_api::v1::process_open::{AddDevice, AdmitRequest};
 use cbb_api::v1::process_state::{self as state, State, carried::Stage};
-use cbb_api::v1::{self as api, event::Event as E};
+use cbb_api::v1::{self as api, engine_hello_result::Role, event::Event as E};
 use cbb_core::bus::DeviceId;
 use cbb_core::bus::carried::{Carried, NotTaken, Stands, Why};
 use cbb_core::bus::group::Came;
@@ -61,6 +61,11 @@ fn failed(e: api::Error) -> State {
     State::Failed(state::Failed { error: Some(e), retry: true })
 }
 
+/// The device is no admin any more: no other code helps.
+fn no_admin() -> State {
+    State::Failed(state::Failed { error: Some(error::not_admin()), retry: false })
+}
+
 /// How far the code is, for the person at the admin.
 fn shown(m: &Member<'_>, names: &Names, c: Carried) -> State {
     let main = m.devices().into_iter().find(|d| d.peer.host).map(|d| names.device(d.peer.id));
@@ -99,6 +104,7 @@ fn shown(m: &Member<'_>, names: &Names, c: Carried) -> State {
             "join/main_restarted",
             "CBB on the main device started again. Look there whether the device was added.",
         ),
+        Carried::NotTaken(NotTaken::NotAllowed) => return no_admin(),
         Carried::NotTaken(why) => not_taken(why),
     };
     failed(e)
@@ -194,6 +200,14 @@ impl Inner {
     pub(super) fn carried(&self, m: &Member<'_>, c: Carried) {
         let state = shown(m, &self.names(m), c);
         self.tells(|p| matches!(p.doing, Doing::Carries), |_| Some(state));
+    }
+
+    /// The process of a device that is no admin any more ends: it asks the person
+    /// for no code that nobody would take.
+    pub(super) fn rights(&self, m: &Member<'_>) {
+        if show::role(m) == Role::Member {
+            self.tells(|p| matches!(p.doing, Doing::Carries) && !p.ended(), |_| Some(no_admin()));
+        }
     }
 
     /// The person at this admin closed the screen: nobody asks how the code

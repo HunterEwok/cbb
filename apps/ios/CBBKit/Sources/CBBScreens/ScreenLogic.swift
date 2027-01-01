@@ -10,6 +10,14 @@ import SwiftProtobuf
 /// A screen of the shared logic, as the app draws it.
 public typealias SharedScreen = Cbb_Api_V1_Screen
 
+public extension SharedScreen {
+    /// The button, where the screen has it.
+    func button(_ name: String) -> Button? { buttons.first { $0.name == name } }
+    func can(_ name: String) -> Bool { button(name)?.can == true }
+    /// What the screen waits for, if it does.
+    var waits: Wait.What? { hasWait ? wait.what : nil }
+}
+
 /// The shared logic of the screens (docs/screens.md) for an app of Apple's: it
 /// gets what the person presses and what the engine says, sends the engine
 /// what follows, and has the screens as they stand. The phone's engine is in

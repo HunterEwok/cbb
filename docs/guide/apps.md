@@ -17,7 +17,7 @@ window and menu icon over the background service running on that computer.
 | **Android without Google** (F-Droid build) | `cbb-fdroid-X.Y.Z.apk` in each [GitHub release](https://github.com/HunterEwok/cbb/releases) | Reproducible build with no Google Play services; uses UnifiedPush for closed-app notifications and omits Wear OS |
 | **Android TV, Google TV, and Fire OS** | Same Android APK (`cbb-X.Y.Z.apk` or `cbb-fdroid-X.Y.Z.apk`) | D-pad interface; joins as a receive-only member |
 | **iPhone and iPad** (iOS 17 or later) | Comes in version 0.7; until then, built from `apps/ios` with Xcode | Control Center switch requires iOS 18 or later |
-| **Apple Watch** (watchOS 10 or later) | Bundled with the iPhone app | Works through the paired iPhone |
+| **Apple Watch** (watchOS 10 or later) | Bundled with the iPhone app | Works through the paired iPhone, and over the internet when that is out of reach |
 | **Wear OS** (Wear OS 3 or later) | `cbb-wear-X.Y.Z.apk` in each [GitHub release](https://github.com/HunterEwok/cbb/releases) (install with `adb install`) | Works through the paired Android phone (full build) |
 | **Aurora OS and Sailfish OS** | Built from `apps/silica` (signed RPMs for Aurora OS 5.1.5) | Stores keys in OP-TEE (the main key behind an app PIN) on Aurora 5; file keys on Aurora 4 and Sailfish OS |
 | **HarmonyOS** (HarmonyOS 5 or later, phone, tablet, and watch) | Waits for AppGallery; until then, built from `apps/harmony` | Stores keys in HUKS; watch app works through the paired HarmonyOS phone |
@@ -270,8 +270,13 @@ admin, or take that back) ask your iPhone to do them; open CBB on the iPhone if 
 so.
 
 To add an Apple Watch, open CBB on the watch and tap **Join a group**: it shows a code, which you
-scan on its own iPhone with **Add a device**. That iPhone has to be the group's main device. The watch is
-a device of its own and stays in the group when the iPhone leaves it.
+scan on its own iPhone with **Add a device**. That iPhone has to be the group's main device. If
+another device is, such as a Mac, make an invitation there and open it on the iPhone while the watch
+shows its code. The watch is a device of its own and stays in the group when the iPhone leaves it.
+
+When its iPhone is out of reach, an Apple Watch reaches your group over the internet by itself. To turn that
+off, use **Sync without iPhone** in the watch's settings. With [a server of your own](../admin/server.md#behind-a-web-server)
+it works only if that has a certificate from a public authority, such as Let's Encrypt.
 
 ## Desktop apps
 

@@ -9,6 +9,7 @@
 //! What goes through here is sealed before and opened after; nothing here
 //! knows a key of the group.
 
+pub(crate) mod app;
 mod keeper;
 mod link;
 pub mod trust;
@@ -55,6 +56,11 @@ pub struct Client(Arc<Link>);
 pub(crate) struct Clients(Links);
 
 impl Clients {
+    /// Where the app sends the requests.
+    pub fn over(app: Arc<app::App>) -> Clients {
+        Clients(Links::over(app))
+    }
+
     pub fn to(&self, at: &Address) -> Client {
         Client(self.0.to(at))
     }
@@ -73,7 +79,7 @@ impl Clients {
 impl Client {
     /// One with a connection of its own. Nothing is sent before the first request.
     pub fn new(to: Address) -> Client {
-        Client(Link::new(to))
+        Client(Link::new(to, None))
     }
 
     pub fn address(&self) -> &Address {
