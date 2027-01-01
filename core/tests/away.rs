@@ -335,6 +335,58 @@ fn with_the_internet_off_nothing_goes_to_a_server() {
     assert_eq!(g.shown(TWO).as_deref(), Some("on again"), "{}", g.log(ONE));
 }
 
+/// A device that starts with the internet already off asks no server for anybody, and
+/// what it copies for another that fell asleep since is not left there.
+#[test]
+fn a_start_with_the_internet_off_asks_no_server() {
+    let mut g = group();
+    off(&mut g, ONE);
+    g.pass(5 * SECOND);
+    THREE.into_iter().for_each(|d| g.stop(d));
+    [HOST, TWO].into_iter().for_each(|d| g.connected(d, false));
+    let before = g.office.put();
+    g.start(ONE).unwrap();
+    g.pass(5 * MINUTE);
+    assert_eq!(g.office.put(), before, "{}", g.log(ONE));
+
+    g.start(HOST).unwrap();
+    g.pass(MINUTE);
+    g.copy(ONE, "at home");
+    g.pass(SECOND);
+    assert_eq!(g.shown(HOST).as_deref(), Some("at home"));
+    g.stop(HOST);
+    let before = g.office.put();
+    g.copy(ONE, "to nobody");
+    g.pass(5 * MINUTE);
+    let lie = [HOST, TWO].map(|d| g.office.lie(g.mailbox(d)));
+    assert_eq!((g.office.put(), lie), (before, [0, 0]), "{}", g.log(ONE));
+}
+
+/// The others hear for two seconds that the internet is off here. What still waits for an
+/// answer then, of a device at home or of one far away, does not go to a server.
+#[test]
+fn after_the_last_words_what_waits_goes_to_no_server() {
+    let mut g = group();
+    g.away(TWO, true);
+    g.pass(3 * MINUTE);
+    assert_eq!(sees(&mut g, ONE, TWO), (true, true));
+    g.stop(TWO);
+    g.connected(HOST, false);
+    // The host would find it in its mailbox once it said nothing for two seconds.
+    g.net.lose(usize::MAX);
+    g.copy(ONE, "on its way");
+    g.pass(SECOND);
+    let before = g.office.put();
+    off(&mut g, ONE);
+    g.pass(2 * SECOND);
+    assert_eq!(g.office.lie(g.mailbox(HOST)), 0, "{}", g.log(ONE));
+    g.stop(HOST);
+    let last = g.office.put();
+    assert_ne!(last, before, "no last words");
+    g.pass(5 * MINUTE);
+    assert_eq!(g.office.put(), last, "{}", g.log(ONE));
+}
+
 /// A text longer than the free server takes goes to nobody who is only there,
 /// and the person hears how long it is and how long one may be. Formatting that
 /// makes it longer stays behind.
