@@ -447,6 +447,26 @@ fn each_offer_has_its_own_count() {
     assert_eq!(f.going(), [(to_host, 0, 20_300)]);
 }
 
+/// The same files go to two devices: what either has counts for it alone, whichever
+/// offer was first.
+#[test]
+fn the_same_files_count_for_the_device_that_has_them() {
+    let mut f = Folder::new(&[20_000, 300]);
+    let (to_two, _) = f.send(TWO);
+    let (to_host, _) = f.send(HOST);
+    f.g.settle();
+    let basket = f.fetch(HOST, Basket::default());
+    f.g.pass(1_000);
+    f.whole(&basket);
+    assert_eq!(f.going(), [(to_two, 0, 20_300), (to_host, 20_300, 20_300)]);
+    // The second device takes only the short one.
+    let item = Item { sha256: sha256(&f.files[1]), size: 300 };
+    let (now, source) = (f.g.now, f.g.ids[ONE]);
+    f.g.member(TWO).fetch(now, source, vec![item], Box::new(Basket::default()));
+    f.g.pass(1_000);
+    assert_eq!(f.going(), [(to_two, 300, 20_300), (to_host, 20_300, 20_300)]);
+}
+
 /// Many small files do not wait for each other.
 #[test]
 fn many_small_files_come_together() {

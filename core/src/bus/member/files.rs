@@ -81,7 +81,8 @@ pub struct Going {
 }
 
 impl Offered {
-    /// The device has `bytes` of the file `o`, or had more of it before.
+    /// The device has `bytes` of the file `o`, or had more of it before. What it says
+    /// never counts for more than the file is long.
     fn has(&mut self, o: &Object, bytes: u64) {
         if let Some(had) = self.files.get_mut(o) {
             let more = bytes.min(o.length).saturating_sub(*had);
@@ -610,6 +611,24 @@ impl Member<'_> {
     pub(super) fn done(&mut self, now: u64, request: Option<RequestHandle>) {
         if let Some(r) = request {
             self.node.reply(now, r, &[]);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn no_file_counts_for_more_than_it_is_long() {
+        let [a, b] = [b"abcde".as_slice(), b"xyz"].map(object);
+        let files = gather::map([(a, 0), (b, 0)]);
+        let (id, to) = (Id([1; 16]), DeviceId([2; 32]));
+        let mut o = Offered { id, to, files, done: 0, total: 8, then: None, until: 0, end: None };
+        for (file, bytes, done) in [(a, 2, 2), (a, 1, 2), (a, 9, 5), (a, u64::MAX, 5), (b, 4, 8), (object(b"no"), 2, 8)]
+        {
+            o.has(&file, bytes);
+            assert_eq!(o.done, done, "{bytes} of {}", file.length);
         }
     }
 }

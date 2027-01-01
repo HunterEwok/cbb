@@ -938,6 +938,29 @@ fn the_app_hears_how_far_its_own_files_are() {
     assert_eq!(answers, [true, false]);
 }
 
+/// Folders with nothing in them are no bytes on their way: the app hears of none.
+#[test]
+fn empty_folders_are_not_on_their_way() {
+    let mut a = App::start(ONE, &[HOST, TWO]);
+    a.meet(2);
+    let now = a.group.now;
+    a.group.member(TWO).takes_files(now, true);
+    let dir = |name| api::MediaPart { dir: true, ..part("", name, b"") };
+    let op =
+        api::ClipSendMedia { parts: vec![dir("Trip"), dir("Trip/Day 1")], device: a.id(TWO), ..Default::default() };
+    let d = a.d.clone();
+    let asked = std::thread::spawn(move || call(&d, Op::ClipSendMedia(op)));
+    let offered = a.until("the offer", |a| {
+        a.group.events[TWO].drain(..).find_map(|e| if let Event::Offer { id, .. } = e { Some(id) } else { None })
+    });
+    assert_eq!(moving(&a), []);
+    let (now, source) = (a.group.now, a.group.ids[ONE]);
+    a.group.member(TWO).arrived(now, source, offered, Arrived::Saved).unwrap();
+    a.until("the end", |_| asked.is_finished().then_some(()));
+    asked.join().unwrap().unwrap();
+    assert!(moved(&a).is_empty(), "{:?}", moved(&a));
+}
+
 /// Images and files that the app copies stay here; the ones that it sends to a
 /// device go there, and the answer says how that ended.
 #[test]
