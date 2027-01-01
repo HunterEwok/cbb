@@ -96,12 +96,7 @@ struct JoiningView: View {
                 } else {
                     // The camera is not there any more, as when the person
                     // took its permission back.
-                    Image(systemName: "video.slash")
-                        .font(.largeTitle)
-                        .foregroundStyle(palette.textDim)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background(palette.soft)
-                        .accessibilityHidden(true)
+                    NoCamera()
                 }
             }
             .frame(height: 300)
@@ -484,5 +479,33 @@ enum JoiningLink {
         if ["cbb://joiner?", "cbb://watch?"].contains(where: link.hasPrefix) { return Screens.AD.name }
         if link.hasPrefix("cbb://pair?") { return Screens.JN.name }
         return link.hasPrefix("cbb://join#") ? Screens.JI.name : nil
+    }
+}
+
+/// A struck-out camera in the place of the picture, when the app may not use
+/// the camera.
+struct NoCamera: View {
+    @Environment(\.palette) private var palette
+
+    var body: some View {
+        Image(systemName: "video.slash")
+            .font(.largeTitle)
+            .foregroundStyle(palette.textDim)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(palette.soft)
+            .accessibilityHidden(true)
+    }
+}
+
+private struct UsesCameraKey: EnvironmentKey {
+    static let defaultValue = true
+}
+
+extension EnvironmentValues {
+    /// Whether the scanner may open the camera. The pictures of the screens
+    /// do without it: nobody holds a code up there.
+    var usesCamera: Bool {
+        get { self[UsesCameraKey.self] }
+        set { self[UsesCameraKey.self] = newValue }
     }
 }

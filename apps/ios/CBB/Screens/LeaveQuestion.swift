@@ -43,7 +43,7 @@ struct LeaveQuestion {
         switch leave.step {
         case .close:
             Text("This is the group's main device, so the group ends for every device: \(names). Devices that are on erase it now, those that are off when they next reach this device. Nothing undoes this. This device stays in the closed group until you leave it.")
-        case .behind: Text(verbatim: behind)
+        case .behind: Text(verbatim: behind.joined(separator: "\n\n"))
         case _ where leave.closed:
             Text("The group is closed. Devices that were off learn it only from this device: once it leaves, they do not. The keys and the group's data on this device are deleted; the settings stay.")
         default:
@@ -55,15 +55,15 @@ struct LeaveQuestion {
         }
     }
 
-    /// What leaving without closing means. The recovery key comes first,
-    /// unless nobody kept one.
-    private var behind: String {
+    /// What leaving without closing means, by paragraph. The recovery key
+    /// comes first, unless nobody kept one.
+    var behind: [String] {
         var parts = [String(localized: "The key that closes the group is gone from this device for good, so the group cannot be closed.", bundle: bundle)]
         if leave.recovery {
             parts.append(String(localized: "If you have the group's recovery key, use it first: with it, another device of the group becomes the main one, and the group goes on.", bundle: bundle))
         }
         parts.append(String(localized: "If this device leaves now, the others do not hear of it. They keep the group, without a main device, until you leave it on each of them: \(names).", bundle: bundle))
-        return parts.joined(separator: "\n\n")
+        return parts
     }
 
     /// Why the group is as it was.
