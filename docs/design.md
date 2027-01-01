@@ -480,16 +480,16 @@ unreachable while syncing over the internet, a remote paste received or refused.
 #### Delivery
 
 On Android the foreground service receives the events by itself, so the watch hears of them
-at once. On the iPhone the app has no background sync and learns of events only when it
-syncs. To make it prompt, a member (the root or an admin) wakes the phone with a
-push whose content is sealed to the phone's key and opened only on the phone (a Notification
-Service Extension on the iPhone); Apple sees that a push was sent, and when, but nothing in it. The push goes through the project's push service at `cbb.tools` (`member/src/pushd`:
-Apple, Firebase and UnifiedPush), since only the app's developer holds the key for Apple's
-push service. The user agrees to it first, after being told what the platform and `cbb.tools`
-learn (the push token, the sending member's address and the time of each push), with the
-item "Turn on notifications" on the iPhone, which says it before the system's prompt ("Notify me when the app is closed" on Android); without it, iPhone notifications come with the
-next sync or a background refresh. The lock screen shows the full text, and the app points to
-the system setting that hides previews until the phone is unlocked.
+at once. On the iPhone the app learns of them while it is open or refreshes in the background: no event wakes a phone.
+
+A phone whose app is closed is woken only when a device needs it, for files or a switch of it, say
+([Waking a device](bus-exchange.md#waking-a-device)). The push holds nothing of the group: the phone shows one phrase
+of its own and takes what waits once the app is open. It goes through the project's [service](wake.md) at
+`cbb.tools`, since only the app's developer holds the key for Apple's push service. The user agrees to it first, after
+being told what the platform and `cbb.tools` learn (the push token, the address of the device that asks and the time of
+each push), with the item "Turn on notifications" on the iPhone, which says it before the system's prompt ("Notify me
+when the app is closed" on Android). Without it nothing wakes the phone. The lock screen shows the full text of an
+event, and the app points to the system setting that hides previews until the phone is unlocked.
 
 ### The one button
 

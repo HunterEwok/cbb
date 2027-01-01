@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: c9f8fb83e865 -->
+<!-- source: 8b9bbf46c003 -->
 # Cómo funciona
 
 Para cualquiera que quiera entender qué ocurre con lo que copia y cómo conecta Connect Beyond Borders sus dispositivos. Connect Beyond Borders comparte un único portapapeles entre tus propios dispositivos sin cuenta y sin una nube que guarde tus copias.
@@ -120,6 +120,6 @@ Para los pasos de configuración, consulta [Por internet](over-the-internet.md).
 
 Connect Beyond Borders no usa cuentas, ni almacenamiento en la nube, ni telemetría. Cuando la sincronización por internet está desactivada, el servicio en un ordenador se comunica únicamente en la red local. Cuando la sincronización por internet está activada, el servicio se comunica únicamente con tu red local y con el servidor de tu grupo. El programa aplica este límite en todos los sistemas, y Linux y Windows lo refuerzan además con reglas de red del sistema.
 
-Cuando la app del teléfono está cerrada y las notificaciones están activadas, tus dispositivos pueden despertar el teléfono con un aviso sellado enviado a través de `cbb.tools` y el servicio de notificaciones push del teléfono. Solo tu teléfono puede abrir el aviso; ninguno de los dos servicios de notificaciones push puede leer tus copias.
+Cuando la app del teléfono está cerrada y las notificaciones están activadas, un dispositivo que necesita el teléfono puede despertarlo, por ejemplo para un archivo que se le envía. Lo pide a `cbb.tools` y al servicio de notificaciones push del teléfono. El aviso no contiene nada de tus copias ni de tu grupo: el teléfono recoge lo que le espera de tus propios dispositivos. Una copia para todo el grupo no despierta ningún teléfono.
 
 Para ver una lista completa de qué pueden ver otras partes (como tu red Wi-Fi, las comprobaciones de actualizaciones y las tiendas de apps), lee [Privacidad: quién ve qué](privacy.md). Para la especificación técnica completa, consulta [Diseño](../design.md) y [Protocolo](../protocol.md).

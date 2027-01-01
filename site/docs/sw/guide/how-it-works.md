@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: c9f8fb83e865 -->
+<!-- source: 8b9bbf46c003 -->
 # Jinsi inavyofanya kazi
 
 Kwa yeyote anayetaka kuelewa kinachotokea kwa nakala zake na jinsi Connect Beyond Borders inavyounganisha vifaa vyake. Connect Beyond Borders hushiriki ubao mmoja wa kunakili kati ya vifaa vyako mwenyewe bila akaunti na bila wingu linalohifadhi nakala zako.
@@ -120,6 +120,6 @@ Kwa hatua za usanidi, tazama [Kupitia intaneti](over-the-internet.md).
 
 Connect Beyond Borders haitumii akaunti, hifadhi ya wingu, wala telemetria. Usawazishaji kupitia intaneti ukiwa umezimwa, huduma kwenye kompyuta huwasiliana kwenye mtandao wa karibu pekee. Usawazishaji kupitia intaneti ukiwa umewashwa, huduma huwasiliana na mtandao wako wa karibu na seva ya kikundi chako pekee. Programu hutekeleza mpaka huu kwenye kila mfumo, na Linux na Windows pia huutekeleza kwa kanuni za mtandao za mfumo.
 
-Programu ya simu ikiwa imefungwa na arifa zikiwa zimewashwa, vifaa vyako vinaweza kuiamsha simu kwa arifa iliyofungwa inayotumwa kupitia `cbb.tools` na huduma ya arifa ya simu. Ni simu yako pekee inayoweza kufungua arifa hiyo; hakuna huduma yoyote ya arifa kati ya hizo mbili inayoweza kusoma nakala zako.
+Programu ya simu ikiwa imefungwa na arifa zikiwa zimewashwa, kifaa kinachohitaji simu kinaweza kuiamsha, kwa mfano kwa ajili ya faili iliyotumwa kwake. Kinaomba hivyo kwa `cbb.tools` na huduma ya arifa za kusukuma ya simu. Arifa hiyo haina chochote cha nakala zako wala kikundi chako: simu huchukua kinachosubiri kutoka kwa vifaa vyako mwenyewe. Nakala ya kikundi kizima haiamshi simu yoyote.
 
 Kwa orodha kamili ya kile pande nyingine (kama mtandao wako wa Wi-Fi, ukaguzi wa masasisho, na maduka ya programu) zinaweza kuona, soma [Faragha: nani anaona nini](privacy.md). Kwa maelezo kamili ya kiufundi, tazama [Muundo](../design.md) na [Itifaki](../protocol.md).
