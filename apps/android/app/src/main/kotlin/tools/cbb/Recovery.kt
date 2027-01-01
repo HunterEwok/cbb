@@ -27,16 +27,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -46,8 +47,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -56,100 +59,63 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.SecureFlagPolicy
+import cbb.api.v1.ProcessState
+import cbb.api.v1.Screen
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
-import kotlinx.coroutines.launch
 import java.io.FileOutputStream
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import kotlinx.coroutines.launch
+import tools.cbb.kit.Screens.CR
+import tools.cbb.kit.Screens.MV
 
-/**
- * Settings' recovery key, on the root phone (docs/protocol.md, section 9): on a group of 0.6 the key is made with the group and
- * fixed in its ID, its sheet shown once at founding; nothing makes or
- * removes it later.
- */
-@Composable
-internal fun RecoverySection(model: AppModel) {
-    val palette = LocalPalette.current
-    Section(stringResource(R.string.recovery_title)) {
-        Column(Modifier.padding(Tokens.spacingMedium), verticalArrangement = Arrangement.spacedBy(Tokens.spacingSmall)) {
-            Text(stringResource(R.string.recovery_06), color = palette.textDim)
-            model.recoveryNote?.let { NoteText(it) }
-            Tip(R.string.recovery_body)
-        }
-    }
+/** The recovery key as its sheet has it: a QR code, and a text of groups of four. The app shows it once and keeps it nowhere. */
+internal data class RecoverySheet(val qr: String, val text: String) {
+    constructor(key: ProcessState.ShowRecovery) : this(key.qr, key.text.flatMap { it.split(" ") }.joinToString("-"))
 }
 
 /**
- * The new group's recovery key, shown once and kept out of screenshots and
- * the recent apps. It first offers where to save it: "Write on a sheet"
- * shows the sheet (its QR code and text) with printing it or saving it as a
- * PDF through Android's printing; "Write to YubiKey" (with model) waits for
- * a YubiKey plugged in or held to the phone, then asks its PIN, and the core
- * seals the key into the card's first empty retired slot (docs/protocol.md,
- * "The recovery key on a YubiKey"). Both are allowed. Leaving without
- * either asks first. done makes the group, with whether the person kept the
- * key, unless the YubiKey did; afterwards the phone has no copy. Internal for
- * the sheet of the dangerous screens (DangerousScreensTest).
+ * The recovery key that a new group has or a move made, shown once and kept
+ * out of screenshots and the recent apps. It first offers where to save it:
+ * "Write on a sheet" shows the sheet (its QR code and text) with printing it
+ * or saving it as a PDF through Android's printing; "Write to YubiKey" asks
+ * the YubiKey's PIN, and the core seals the key into the card's first empty
+ * retired slot while the person holds it to the phone or has it plugged in
+ * (docs/protocol.md, "The recovery key on a YubiKey"). Both are allowed.
+ * Leaving without either asks first. [name] is the screen that it is part of,
+ * CR or MV, [waits] what that waits for and [problem] why its last step did
+ * not work. [seal] writes the key to the YubiKey, and [done] goes on, with
+ * whether the person kept the key. With [moves] the group moves only then,
+ * which [cancel] leaves. Afterwards the phone has no copy.
  */
 @Composable
-internal fun RecoverySheetDialog(sheet: LiveGroup.RecoverySheet, made: Instant, model: AppModel? = null, done: suspend (kept: Boolean) -> Unit) {
-    val palette = LocalPalette.current
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
+internal fun RecoverySheetDialog(
+    sheet: RecoverySheet,
+    made: Instant,
+    name: String = CR.name,
+    moves: Boolean = false,
+    problem: AppModel.Note? = null,
+    waits: Screen.Wait.What? = null,
+    seal: suspend (pin: String) -> Boolean = { false },
+    cancel: (() -> Unit)? = null,
+    done: suspend (kept: Boolean) -> Unit,
+) {
     var onSheet by remember { mutableStateOf(false) }
-    var sheetSeen by remember { mutableStateOf(false) }
-    var printed by remember { mutableStateOf(false) }
-    var askingDone by remember { mutableStateOf(false) }
-    var askingUnsaved by remember { mutableStateOf(false) }
-    var failure by remember { mutableStateOf<AppModel.Note?>(null) }
-    // The YubiKey found, waiting for its PIN: true on USB, false over NFC.
-    var foundUsb by remember { mutableStateOf<Boolean?>(null) }
-    var onCard by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
-    var sealedNote by remember { mutableStateOf<AppModel.Note?>(null) }
-    var sealed by remember { mutableStateOf(false) }
-    fun findKey() {
-        val m = model ?: return
-        if (onCard != null) return
-        sealedNote = null
-        onCard = scope.launch {
-            try {
-                foundUsb = m.findKey { sealedNote = it }
-            } finally {
-                onCard = null
-            }
+    var leaves by remember { mutableIntStateOf(0) }
+    val back: () -> Unit = {
+        when {
+            onSheet -> onSheet = false
+            cancel != null -> cancel()
+            else -> leaves++
         }
-    }
-    fun seal(pin: String, usb: Boolean) {
-        val m = model ?: return
-        if (onCard != null) return
-        onCard = scope.launch {
-            try {
-                val (note, ok) = m.sealOnCard(pin, usb)
-                sealedNote = note
-                if (ok) sealed = true
-            } finally {
-                onCard = null
-            }
-        }
-    }
-    fun close(kept: Boolean) {
-        askingDone = false
-        askingUnsaved = false
-        scope.launch { done(kept) }
-    }
-    fun leave() = when {
-        onCard != null -> Unit
-        sealed || printed -> close(kept = true)
-        sheetSeen -> askingDone = true
-        else -> askingUnsaved = true
     }
     Dialog(
-        onDismissRequest = { if (onSheet) onSheet = false else leave() },
+        onDismissRequest = back,
         properties = DialogProperties(
             dismissOnBackPress = false,
             dismissOnClickOutside = false,
@@ -157,90 +123,130 @@ internal fun RecoverySheetDialog(sheet: LiveGroup.RecoverySheet, made: Instant, 
             usePlatformDefaultWidth = false,
         ),
     ) {
-        BackHandler { if (onSheet) onSheet = false else leave() }
+        BackHandler { back() }
         Column(
-            Modifier.fillMaxSize().background(palette.background).safeDrawingPadding().verticalScroll(rememberScrollState())
+            Modifier.fillMaxSize().background(LocalPalette.current.background).safeDrawingPadding().verticalScroll(rememberScrollState())
                 .padding(Tokens.spacingLarge),
-            verticalArrangement = Arrangement.spacedBy(Tokens.spacingMedium),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(stringResource(R.string.recovery_save_title), style = MaterialTheme.typography.titleLarge, color = palette.text)
-            if (onSheet) {
-                Text(stringResource(R.string.recovery_show_once), textAlign = TextAlign.Center, color = palette.textDim)
-                RecoveryPage(sheet, made, Modifier.widthIn(max = 520.dp).clip(RoundedCornerShape(LocalStyle.current.radiusCard)))
-                AccentButton(stringResource(R.string.recovery_print), onClick = {
-                    failure = try {
-                        printSheet(context, sheet, made)
-                        printed = true
-                        null
-                    } catch (e: Exception) {
-                        Log.e(TAG, "printing the recovery sheet", e)
-                        AppModel.Note(R.string.recovery_print_failed, e.toString(), error = true)
-                    }
-                }, modifier = Modifier.fillMaxWidth())
-                Text(stringResource(R.string.recovery_file_warning), textAlign = TextAlign.Center, color = palette.textDim)
-                failure?.let { NoteText(it) }
-                QuietButton(stringResource(R.string.back), onClick = { onSheet = false }, modifier = Modifier.fillMaxWidth())
-            } else {
-                Text(stringResource(R.string.recovery_save_body), textAlign = TextAlign.Center, color = palette.textDim)
-                AccentButton(stringResource(R.string.recovery_write_sheet), onClick = {
-                    onSheet = true
-                    sheetSeen = true
-                }, modifier = Modifier.fillMaxWidth())
-                if (model != null) {
-                    AccentButton(
-                        stringResource(R.string.yubikey_write),
-                        onClick = { findKey() },
-                        enabled = onCard == null && !sealed,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    sealedNote?.let { NoteText(it) }
-                    // Why the group could not be made; the key stays here.
-                    model.message?.let { NoteText(it) }
+            RecoveryKeyView(sheet, made, name, moves, problem, waits, onSheet, { onSheet = it }, leaves, seal, cancel, done)
+        }
+    }
+}
+
+/** What the dialog shows. [leaves] grows when the person goes back out of it. */
+@Composable
+internal fun RecoveryKeyView(
+    sheet: RecoverySheet,
+    made: Instant,
+    name: String,
+    moves: Boolean,
+    problem: AppModel.Note?,
+    waits: Screen.Wait.What?,
+    onSheet: Boolean,
+    show: (Boolean) -> Unit,
+    leaves: Int = 0,
+    seal: suspend (pin: String) -> Boolean,
+    cancel: (() -> Unit)?,
+    done: suspend (kept: Boolean) -> Unit,
+) {
+    val palette = LocalPalette.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var sheetSeen by remember { mutableStateOf(false) }
+    var printed by remember { mutableStateOf(false) }
+    var askingDone by remember { mutableStateOf(false) }
+    var askingUnsaved by remember { mutableStateOf(false) }
+    var askingPin by remember { mutableStateOf(false) }
+    var failure by remember { mutableStateOf<AppModel.Note?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    var sealed by remember { mutableStateOf(false) }
+    val idle = !busy && waits == null
+    fun run(work: suspend () -> Unit) {
+        if (!idle) return
+        busy = true
+        scope.launch {
+            try {
+                work()
+            } finally {
+                busy = false
+            }
+        }
+    }
+    fun close(kept: Boolean) {
+        askingDone = false
+        askingUnsaved = false
+        run { done(kept) }
+    }
+    fun leave() = when {
+        !idle -> Unit
+        sealed || printed -> close(kept = true)
+        sheetSeen -> askingDone = true
+        else -> askingUnsaved = true
+    }
+    LaunchedEffect(leaves) { if (leaves > 0) leave() }
+    Column(
+        Modifier.widthIn(max = READABLE).fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(Tokens.spacingMedium),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        if (cancel != null && !onSheet) {
+            QuietButton(stringResource(R.string.cancel), cancel, Modifier.align(Alignment.Start).testTag(MV.cancel), idle)
+        }
+        Text(stringResource(R.string.recovery_save_title), style = MaterialTheme.typography.titleLarge, color = palette.text, textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() })
+        if (onSheet) {
+            Text(stringResource(R.string.recovery_show_once), textAlign = TextAlign.Center, color = palette.textDim)
+            RecoveryPage(sheet, made, Modifier.widthIn(max = 520.dp).clip(RoundedCornerShape(LocalStyle.current.radiusCard)))
+            AccentButton(stringResource(R.string.recovery_print), onClick = {
+                failure = try {
+                    printSheet(context, sheet, made)
+                    printed = true
+                    null
+                } catch (e: Exception) {
+                    Log.e(TAG, "printing the recovery sheet", e)
+                    AppModel.Note(R.string.recovery_print_failed, e.toString(), error = true)
                 }
-                QuietButton(stringResource(R.string.recovery_done), onClick = { leave() }, enabled = model?.busy != true, modifier = Modifier.fillMaxWidth())
+            }, modifier = Modifier.fillMaxWidth())
+            Text(stringResource(R.string.recovery_file_warning), textAlign = TextAlign.Center, color = palette.textDim)
+            failure?.let { NoteText(it) }
+            QuietButton(stringResource(R.string.back), onClick = { show(false) }, modifier = Modifier.fillMaxWidth())
+        } else {
+            if (moves && !sealed) {
+                Text(stringResource(R.string.groups_new_recovery), textAlign = TextAlign.Center, color = palette.text)
             }
+            Text(stringResource(R.string.recovery_save_body), textAlign = TextAlign.Center, color = palette.textDim)
+            AccentButton(stringResource(R.string.recovery_write_sheet), onClick = {
+                show(true)
+                sheetSeen = true
+            }, modifier = Modifier.fillMaxWidth())
+            AccentButton(stringResource(R.string.yubikey_write), onClick = { askingPin = true }, enabled = idle && !sealed, modifier = Modifier.fillMaxWidth().testTag("$name.yubikey"))
+            if (waits != null) Waiting(stringResource(waitText(waits)), Modifier.testTag("$name.wait")) else Problem(name, problem)
+            if (sealed) NoteText(AppModel.Note(R.string.yubikey_sealed))
+            QuietButton(stringResource(R.string.recovery_done), onClick = { leave() }, enabled = idle, modifier = Modifier.fillMaxWidth().testTag("$name.done"))
         }
-        if (model != null) {
-            foundUsb?.let { usb ->
-                YubiKeyPinDialog(
-                    stringResource(R.string.yubikey_write),
-                    stringResource(if (usb) R.string.yubikey_pin_type else R.string.yubikey_pin_then_hold),
-                    dismiss = { foundUsb = null },
-                ) { pin -> seal(pin, usb) }
-            }
-            YubiKeyPrompt(model) { onCard?.cancel() }
+    }
+    if (askingPin) {
+        YubiKeyPinDialog(stringResource(R.string.yubikey_write), stringResource(if (YubiKeyNfc.available(context)) R.string.yubikey_pin_then_hold else R.string.yubikey_pin_type), dismiss = { askingPin = false }) { pin ->
+            run { if (seal(pin)) sealed = true }
         }
-        if (askingDone) {
-            AlertDialog(
-                onDismissRequest = { askingDone = false },
-                title = { Text(stringResource(R.string.recovery_done_title)) },
-                text = { Text(stringResource(R.string.recovery_done_body)) },
-                confirmButton = { TextButton(onClick = { close(kept = true) }) { Text(stringResource(R.string.recovery_kept), color = palette.accent) } },
-                dismissButton = { TextButton(onClick = { askingDone = false }) { Text(stringResource(R.string.back)) } },
-                containerColor = palette.surface,
-                titleContentColor = palette.text,
-                textContentColor = palette.textDim,
-            )
-        }
-        if (askingUnsaved) {
-            AlertDialog(
-                onDismissRequest = { askingUnsaved = false },
-                title = { Text(stringResource(R.string.recovery_unsaved_title)) },
-                text = { Text(stringResource(R.string.recovery_unsaved_body)) },
-                confirmButton = { TextButton(onClick = { close(kept = false) }) { Text(stringResource(R.string.recovery_leave_unsaved), color = palette.danger) } },
-                dismissButton = { TextButton(onClick = { askingUnsaved = false }) { Text(stringResource(R.string.back)) } },
-                containerColor = palette.surface,
-                titleContentColor = palette.text,
-                textContentColor = palette.textDim,
-            )
-        }
+    }
+    if (askingDone) {
+        Question(
+            stringResource(R.string.recovery_done_title), stringResource(R.string.recovery_done_body), stringResource(R.string.recovery_kept),
+            dismiss = { askingDone = false }, danger = false, no = stringResource(R.string.back),
+        ) { close(kept = true) }
+    }
+    if (askingUnsaved) {
+        Question(
+            stringResource(R.string.recovery_unsaved_title), stringResource(R.string.recovery_unsaved_body), stringResource(R.string.recovery_leave_unsaved),
+            dismiss = { askingUnsaved = false }, no = stringResource(R.string.back),
+        ) { close(kept = false) }
     }
 }
 
 /** The page on screen: black on white, as printed. */
 @Composable
-private fun RecoveryPage(sheet: LiveGroup.RecoverySheet, made: Instant, modifier: Modifier) {
+private fun RecoveryPage(sheet: RecoverySheet, made: Instant, modifier: Modifier) {
     val qr = stringResource(R.string.recovery_qr)
     Column(
         modifier.background(Color.White).padding(Tokens.spacingLarge),
@@ -268,7 +274,7 @@ internal fun keyRows(text: String): String =
  * Hands the sheet to Android's printing, whose dialog also saves it as a
  * PDF; the page is drawn here, so no copy of it is left in the app's files.
  */
-private fun printSheet(context: Context, sheet: LiveGroup.RecoverySheet, made: Instant) {
+private fun printSheet(context: Context, sheet: RecoverySheet, made: Instant) {
     val manager = context.getSystemService(PrintManager::class.java) ?: throw IllegalStateException("no printing on this device")
     val name = context.getString(R.string.recovery_page_title)
     val attributes = PrintAttributes.Builder()
@@ -281,7 +287,7 @@ private fun printSheet(context: Context, sheet: LiveGroup.RecoverySheet, made: I
 /** One page: the title, the date, the QR code, the key and what to do with it. */
 private class SheetAdapter(
     private val context: Context,
-    private val sheet: LiveGroup.RecoverySheet,
+    private val sheet: RecoverySheet,
     private val made: Instant,
     private val name: String,
 ) : PrintDocumentAdapter() {

@@ -29,6 +29,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
@@ -79,7 +80,7 @@ internal fun Orbit(
         devices.firstOrNull { it.isSelf }?.let { me ->
             val middle = 96.dp
             val middlePx = with(density) { middle.toPx() }
-            val label = stringResource(R.string.this_phone)
+            val label = stringResource(R.string.device)
             Box(
                 Modifier.offset { IntOffset((center.x - middlePx / 2).roundToInt(), (center.y - middlePx / 2).roundToInt()) }
                     .size(middle).clip(CircleShape).background(palette.accent)
@@ -111,11 +112,14 @@ internal fun Orbit(
 
 /** Where each device stands: up to INNER on the inner orbit, the rest on the outer, from the top clockwise. */
 private fun spots(n: Int, center: Offset, inner: Float, outer: Float): List<Offset> {
+    fun at(radius: Float, turn: Double): Offset {
+        val a = -Math.PI / 2 + 2 * Math.PI * turn
+        return Offset(center.x + radius * cos(a).toFloat(), center.y + radius * sin(a).toFloat())
+    }
     val onInner = min(n, INNER)
     val onOuter = n - onInner
-    fun ring(count: Int, radius: Float, turn: Double) = (0 until count).map {
-        val a = -Math.PI / 2 + turn + 2 * Math.PI * it / count
-        Offset(center.x + radius * cos(a).toFloat(), center.y + radius * sin(a).toFloat())
+    return List(onInner) { at(inner, it.toDouble() / onInner) } + List(onOuter) {
+        // Between two of the inner ones while there is such a place for each, so that no name lies under an icon.
+        at(outer, if (onOuter <= INNER) ((it * INNER / onOuter) + 0.5) / INNER else (it + 0.5) / onOuter)
     }
-    return ring(onInner, inner, 0.0) + ring(onOuter, outer, if (onOuter > 0) Math.PI / onOuter else 0.0)
 }

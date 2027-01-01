@@ -11,34 +11,58 @@ import android.os.Looper
 import android.util.Log
 import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import cbb.api.v1.Notice
-import cbb.api.v1.ProcessOpen
-import cbb.api.v1.ProcessState
-import tools.cbb.kit.Engine
-import tools.cbb.kit.RecoveryCard
+import androidx.compose.ui.semantics.getOrNull
+import cbb.api.v1.CreateScreen
+import cbb.api.v1.Error
+import cbb.api.v1.JoiningScreen
+import cbb.api.v1.LeaveScreen
+import cbb.api.v1.MoveScreen
+import cbb.api.v1.ProcessAnswer
+import cbb.api.v1.Screen
+import cbb.api.v1.ScreenOpen
+import cbb.api.v1.ScreenPress
+import java.io.File
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import okio.ByteString.Companion.decodeHex
 import tools.cbb.kit.Arrangement
 import tools.cbb.kit.BugReports
 import tools.cbb.kit.Content
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
-import java.io.File
-import java.time.Instant
+import tools.cbb.kit.Engine
+import tools.cbb.kit.OpenedFiles
+import tools.cbb.kit.Outbox
+import tools.cbb.kit.RecoveryCard
+import tools.cbb.kit.Screens.AD
+import tools.cbb.kit.Screens.CR
+import tools.cbb.kit.Screens.FL
+import tools.cbb.kit.Screens.HM
+import tools.cbb.kit.Screens.IN
+import tools.cbb.kit.Screens.JI
+import tools.cbb.kit.Screens.JN
+import tools.cbb.kit.Screens.LV
+import tools.cbb.kit.Screens.MV
+import tools.cbb.kit.Screens.PS
 
 /**
  * What the app shows and does; the screens only read it and call it. Its
  * state is Compose state, changed on the main thread.
  */
 class AppModel(private val app: Context) {
-    enum class Phase { START, JOINING, HOME }
+    enum class Phase { START, HOME }
 
     /** One line about the last action, in plain words, and the error underneath when details are on. */
-    data class Note(@StringRes val text: Int, val detail: String? = null, val error: Boolean = false, val args: List<String> = emptyList())
+    data class Note(@StringRes val text: Int, val detail: String? = null, val error: Boolean = false, val args: List<String> = emptyList()) {
+        internal constructor(words: Words, detail: String? = null, error: Boolean = false) : this(words.text, detail, error, words.args)
+    }
 
     val settings = Settings(app)
 
@@ -52,9 +76,10 @@ class AppModel(private val app: Context) {
         g.onCopy = { text, kind, ttlMS -> Clipboard.write(app, text, kind, ttlMS) }
         g.onImage = { file, alt -> Clipboard.writeImage(app, file, alt) }
         g.onReceived = { Handler(Looper.getMainLooper()).post { received = g.lastReceived } }
-        // In the background too: the service keeps the connections that bring the records.
-        // Off the node's thread, which may hold its own lock while it hands records over.
-        g.onRecords = { Thread({ notifier.observe(g.devices) }, "events").start() }
+        // Each revision of the app's state reaches the screens, and in the background the
+        // notifications too; nothing asks on a timer (docs/api.md, "The app's state").
+        g.onState = { Handler(Looper.getMainLooper()).post { scope.launch { pull() } } }
+        g.onFiles = { notifier.filesArrived(it) }
         // With the app in the background too.
         g.onOver = { Handler(Looper.getMainLooper()).post { groupOver() } }
         // A group that was over while the app was not here.
@@ -76,6 +101,24 @@ class AppModel(private val app: Context) {
     var phase by mutableStateOf(if (group.hasGroup) Phase.HOME else Phase.START)
         private set
     private var listed by mutableStateOf(group.devices)
+    private val scope: CoroutineScope get() = group.scope
+
+    /** What the person said once, which the screens of the shared logic open with. */
+    private val kept = app.getSharedPreferences("screens", Context.MODE_PRIVATE)
+
+    /** The screens of the shared logic (docs/screens.md). */
+    internal val screens: ScreenStore by lazy {
+        ScreenStore(group.logic, scope, group::confirming).also {
+            it.changed = ::changed
+            it.refused = { screen, why -> if (screen == CR.name) createEnded(why) }
+            it.broke = ::screensBroke
+        }
+    }
+
+    /** The files that came and those that go (docs/scenario.md, FL and SF). */
+    internal val files by lazy {
+        FileDesk(screens, scope, Outbox(File(app.noBackupFilesDir, "outbox")), File(app.cacheDir, "opened"), { message = describe(it, R.string.files_not_opened) }) { notifier.filesWait(it) }
+    }
 
     /**
      * The devices and collections, this phone among them, in the user's
@@ -91,7 +134,7 @@ class AppModel(private val app: Context) {
     var devices: List<LiveGroup.Device>
         get() = listed
         private set(v) {
-            listed = v
+            if (listed != v) listed = v
             loadTiles()
         }
 
@@ -143,12 +186,12 @@ class AppModel(private val app: Context) {
     var over by mutableStateOf(group.over)
         internal set
 
-    /** The member's notices about the group (docs/apps.md, "Notices"), on Home. */
-    var notices by mutableStateOf<List<Notice>>(emptyList())
-        internal set
+    /** The devices with an action that waits for them, by their IDs: their card says so (docs/apps.md, "Waiting for a device"). */
+    var waiting by mutableStateOf<Set<String>>(emptySet())
+        private set
 
-    /** The group's root changed, until the person saw it (docs/apps.md, "Changing the main device"). */
-    var rootChanged by mutableStateOf<LiveGroup.RootChange?>(null)
+    /** The server of the group, as a person names it; null without a group. */
+    var serverTitle by mutableStateOf<String?>(null)
         private set
 
     var theme by mutableStateOf(settings.theme)
@@ -170,6 +213,14 @@ class AppModel(private val app: Context) {
     var keyLevel by mutableStateOf<String?>(null)
         private set
 
+    /** Whether the devices of admins come in without a question here; null where this phone is not the main device. */
+    internal var adminsAlone by mutableStateOf<AdminsAlone?>(null)
+        private set
+
+    /** What the last change to it said. */
+    internal var adminsAloneNote by mutableStateOf<Note?>(null)
+        private set
+
     /** What the last change to the key level said. */
     var keyLevelNote by mutableStateOf<Note?>(null)
         private set
@@ -182,28 +233,6 @@ class AppModel(private val app: Context) {
     var ttlNote by mutableStateOf<Note?>(null)
         private set
 
-    /** What the last change to the recovery key said. */
-    var recoveryNote by mutableStateOf<Note?>(null)
-
-    /** What the screen asks while the phone waits for a YubiKey over NFC: a string, or null when it does not wait. */
-    var cardPrompt by mutableStateOf<Int?>(null)
-        private set
-
-    /**
-     * A remote invitation as Home's + shows it: its text for the QR code,
-     * when it expires, the file to share as the fallback, and the device
-     * waiting for the user's answer.
-     */
-    data class Invite(val text: String, val expires: Instant, val file: File, val ownServer: Boolean = false, val request: LiveGroup.Asking? = null)
-
-    // Set here only; internal for the unit tests that show its screen.
-    var invite by mutableStateOf<Invite?>(null)
-        internal set
-
-    /** How the last invitation ended, or why it did not open. */
-    var inviteNote by mutableStateOf<Note?>(null)
-        private set
-
     /** The update of an APK installed from a release (ApkUpdate), and its state for Settings. */
     val apkUpdate = ApkUpdate(app)
     var apkState by mutableStateOf(apkUpdate.state)
@@ -212,10 +241,6 @@ class AppModel(private val app: Context) {
     init {
         apkUpdate.onChange = { apkState = apkUpdate.state }
     }
-
-    private var invitation: LiveGroup.Invitation? = null
-    private var answer: CompletableDeferred<Boolean>? = null
-    private val main = Handler(Looper.getMainLooper())
 
     fun choose(theme: String) {
         settings.theme = theme
@@ -250,198 +275,386 @@ class AppModel(private val app: Context) {
         guardsLikeAPhone = withContext(Dispatchers.IO) { Keys.guardsLikeAPhone(app) }
     }
 
-    /** Opens the screen that joins another device's group, always as a member. */
-    fun startJoining() {
-        message = null
-        joiningInvite = null
-        phase = Phase.JOINING
+    // A device that joins (docs/scenario.md, AD, IN, JN and JI)
+
+    /** A screen of a device that joins, as the app opens it: with the code of a link, or about the new device that a notice names. */
+    internal data class Joins(val screen: String, val code: String? = null, val request: String = "")
+
+    /** The one that is open. Start and Home show it over themselves. */
+    internal var joins by mutableStateOf<Joins?>(null)
+        private set
+
+    /** The one that a link opens; Start shows its notice first. */
+    internal var linked by mutableStateOf<Joins?>(null)
+
+    /** What SV opens with; null while it is not open. A link opens it, or what WH advises. */
+    internal data class ServerOpens(val link: String = "")
+
+    internal var server by mutableStateOf<ServerOpens?>(null)
+
+    /** The group was just made here: "+" is highlighted until its first press or until the app closes, and never again (CR6). */
+    var highlightAdd by mutableStateOf(false)
+        private set
+
+    /** Opens such a screen. A phone without a group that adds a device makes the group first. */
+    internal fun join(it: Joins) {
+        val open = joins
+        joins = it
+        if (it.screen == AD.name || it.screen == IN.name) highlightAdd = false
+        scope.launch {
+            // A link, while the screen is open.
+            if (open?.screen == it.screen && screens[it.screen] != null) giveCode(it) else if (!openJoining(it)) joins = null
+        }
     }
 
-    /** A remote invitation the user scanned, opened or pasted, which waits to be accepted or declined (docs/apps.md, Start). */
-    data class PendingInvite(val text: String)
+    /** False when the group was not made. */
+    private suspend fun openJoining(it: Joins): Boolean {
+        message = null
+        if (it.screen == AD.name && !group.hasGroup && !showcasing) {
+            try {
+                makeGroup()
+            } catch (e: CancellationException) {
+                return false
+            } catch (e: Exception) {
+                message = describe(e)
+                return false
+            }
+        }
+        val camera = if (hasCamera(app)) ScreenOpen.Camera.FIRST else ScreenOpen.Camera.CAMERA_UNSPECIFIED
+        screens.open(ScreenOpen(screen = it.screen, request = it.request, camera = camera))
+        giveCode(it)
+        return true
+    }
 
-    var pendingInvite by mutableStateOf<PendingInvite?>(null)
-        private set
+    /** Hands the code of a link to the open screen. */
+    private suspend fun giveCode(it: Joins) {
+        if (it.code != null) screens.press(codeButton(it.screen), it.screen, ScreenPress(code = it.code))
+    }
 
-    /** The invitation the join screen joins by, once accepted. */
-    var joiningInvite by mutableStateOf<PendingInvite?>(null)
-        private set
+    private var joiningEnds = false
 
-    /** The fingerprint this phone shows while it joins by an invitation. */
-    var inviteFingerprint by mutableStateOf<String?>(null)
-        private set
+    /** The device is in the group: this phone, or one that it let in. */
+    private suspend fun joiningDone(screen: Screen) {
+        val name = screen.joining?.name.orEmpty()
+        val here = screen.name == JN.name || screen.name == JI.name
+        val failed = if (here) joinedHere() else null
+        update()
+        joins = null
+        screens.close(screen.name)
+        if (here) phase = Phase.HOME
+        message = failed ?: when {
+            screen.name == JN.name -> null
+            screen.name == JI.name -> Note(R.string.invitation_joined)
+            screen.name == AD.name && name.isNotEmpty() -> Note(R.string.event_added, args = listOf(name))
+            else -> Note(R.string.invite_admitted)
+        }
+    }
 
-    /**
-     * Reads a remote invitation the user scanned, opened or pasted, for the
-     * screen that accepts or declines it; false with a message when it is
-     * none or the phone is in a group already.
-     * It carries no expiry: the group refuses one whose time is over.
-     */
-    fun readInvitation(text: String): Boolean {
-        val t = text.trim()
-        if (phase != Phase.START) {
+    /** This phone made or joined a group; why its sync mode could not be kept, or null. */
+    private suspend fun joinedHere(): Note? = try {
+        withContext(Dispatchers.IO) { group.joinedHere() }
+        null
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        describe(e)
+    }
+
+    /** The person left the screen. A phone that made its group for a new device goes Home now. */
+    internal fun leaveJoining() {
+        val it = joins ?: return
+        joins = null
+        scope.launch {
+            screens.close(it.screen)
+            if (group.hasGroup && phase == Phase.START && over == null) phase = Phase.HOME
+        }
+    }
+
+    /** A cbb:// link that the system opened in the app (docs/scenario.md, ST7 and SV6). */
+    fun open(link: String) {
+        val text = link.trim()
+        if (isServerLink(text)) {
+            if (group.hasGroup) server = ServerOpens(text) else message = Note(R.string.link_server_open, error = true)
+            return
+        }
+        val screen = JoiningLink.screen(text)
+        if (screen == null) {
+            Log.w(TAG, "a link this app does not open: ${text.substringBefore('?').substringBefore('#')}")
+            return
+        }
+        if (screen == AD.name) {
+            if (group.hasGroup && !group.isAdmin) {
+                message = Note(R.string.join_on_main, error = true)
+                return
+            }
+        } else if (phase != Phase.START) {
             message = Note(R.string.invitation_has_group, error = true)
-            return false
+            return
         }
-        return try {
-            group.readInvite(t)
-            message = null
-            pendingInvite = PendingInvite(t)
-            true
-        } catch (e: Engine.Failure) {
-            if (e.code != "join/not_invite") throw e
-            Log.i(TAG, "not an invitation: ${e.error.message}: ${e.error.details}")
-            message = Note(R.string.invitation_not_one, if (settings.showsErrorDetails) e.toString() else null, error = true)
-            false
-        } catch (e: Exception) {
-            message = describe(e)
-            false
-        }
+        linked = Joins(screen, code = text)
     }
 
-    /** The user declined the invitation: nothing is sent. */
-    fun declineInvitation() {
-        pendingInvite = null
-    }
+    // Making a group (docs/scenario.md, CR)
 
-    /** The user accepted the invitation: the join screen joins by it. */
-    fun acceptInvitation() {
-        val p = pendingInvite ?: return
-        pendingInvite = null
-        message = null
-        joiningInvite = p
-        phase = Phase.JOINING
-    }
-
-    /**
-     * Joins by the accepted invitation: shows the fingerprint for the
-     * inviting admin to compare, then goes Home once admitted. The join
-     * screen runs it as its effect, so leaving the screen cancels it.
-     */
-    suspend fun joinByInvite() {
-        val p = joiningInvite ?: return
-        try {
-            group.joinByInvite(p.text) { fp -> main.post { inviteFingerprint = fp } }
-            joiningInvite = null
-            update()
-            phase = Phase.HOME
-            message = Note(R.string.invitation_joined)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            message = describe(e)
-        } finally {
-            inviteFingerprint = null
-        }
-    }
-
-    // Pairing on 0.6: the window and the joiner
-
-    /** The recovery sheet of the group this phone is making, shown once until the person says it is kept. */
-    var newSheet by mutableStateOf<LiveGroup.RecoverySheet?>(null)
+    /** The screen CR is open: Start, or the screen that adds a device, shows it. */
+    var creates by mutableStateOf(false)
         private set
 
+    /** The recovery key of the group being made, shown once until the person says it is kept. */
+    internal var newSheet by mutableStateOf<RecoverySheet?>(null)
+        private set
+
+    /** What waits until CR is over, with the group made or not. */
+    private var made: CompletableDeferred<Unit>? = null
+
+    /** The key goes to a YubiKey: its sheet stays to be printed too. */
+    private var seals = false
+
     /**
-     * Start's Create a group: begins to make the group and shows its recovery
-     * sheet (docs/apps.md, Start); [sheetDone] makes the group.
+     * Start's Create a group: makes the group and shows its recovery sheet; the
+     * phone goes Home once the sheet is kept, and Add a device is a button there
+     * (docs/apps.md, Start).
      */
-    suspend fun createGroup() {
-        if (group.hasGroup || busy) return
+    fun createGroup() {
+        if (group.hasGroup || creates || busy) return
         message = null
-        busy = true
+        scope.launch {
+            try {
+                makeGroup()
+                phase = Phase.HOME
+                highlightAdd = true
+            } catch (e: CancellationException) {
+                // The person left it.
+            } catch (e: Exception) {
+                message = describe(e)
+            }
+        }
+    }
+
+    /** Opens CR, and returns once the phone is in the group that it made and the person is done with the recovery key. */
+    private suspend fun makeGroup() {
+        val done = CompletableDeferred<Unit>()
+        made = done
+        creates = true
+        screens.open(CR.name)
+        done.await()
+        update()
+    }
+
+    private fun changedCreate(screen: Screen) {
+        val create = screen.create ?: return
+        create.key?.let { newSheet = RecoverySheet(it) }
+        when (create.step) {
+            CreateScreen.Step.DONE -> if (made != null) {
+                val stays = seals
+                scope.launch {
+                    joinedHere()?.let { message = it }
+                    if (!stays) createEnded(null)
+                }
+            }
+            CreateScreen.Step.OVER -> createEnded(Engine.Failure(screen.problem ?: Error(message = "the group was not made")))
+            else -> {}
+        }
+    }
+
+    /** The screen goes, and with it the recovery key. Without a group [why] says what kept it. */
+    private fun createEnded(why: Exception?) {
+        val waits = made ?: return
+        made = null
+        creates = false
+        newSheet = null
+        scope.launch {
+            screens.close(CR.name)
+            if (why != null) withContext(Dispatchers.IO) { group.dropUnusedKey() }
+            if (why == null) waits.complete(Unit) else waits.completeExceptionally(why)
+        }
+    }
+
+    /** The person left CR before there was a recovery key. */
+    fun createLeft() = createEnded(CancellationException("the person left"))
+
+    /**
+     * The person kept the recovery sheet of the group being made, or with kept
+     * false goes on without one, and the group is made. The sheet stays after an
+     * error, since no group was made and the answer can be given again.
+     */
+    suspend fun sheetKept(kept: Boolean) = own {
+        if (busy) return@own
+        if (screens[CR.name]?.create?.step == CreateScreen.Step.DONE) return@own createEnded(null)
+        pressing { screens.press(if (kept) CR.keySaved else CR.keySkip, CR.name) }
+    }
+
+    /** Writes the recovery key of the group being made to a YubiKey; true once it is there, and the group with it. */
+    suspend fun sealNewKey(pin: String): Boolean = own {
+        if (busy) return@own false
+        seals = true
         try {
-            newSheet = group.newGroup()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            message = describe(e)
+            pressing { screens.press(CR.keyCard, CR.name, ScreenPress(card = ProcessAnswer.Card(pin = pin))) }
+        } finally {
+            seals = false
+        }
+        sealed(screens[CR.name]?.create?.step == CreateScreen.Step.DONE)
+    }
+
+    private fun sealed(done: Boolean): Boolean {
+        if (done) message = Note(R.string.yubikey_sealed)
+        return done
+    }
+
+    /** Runs work to its end, though the view that began it may go meanwhile. */
+    private suspend fun <T> own(work: suspend () -> T): T = scope.async { work() }.await()
+
+    private suspend fun pressing(press: suspend () -> Unit) {
+        busy = true
+        message = null
+        try {
+            press()
         } finally {
             busy = false
         }
     }
 
-    /**
-     * The person kept the new group's recovery sheet, or with kept false
-     * chose to keep no copy: the phone is in the group and goes Home. The
-     * sheet stays after an error, since no group was made and the answer can
-     * be given again; unless the engine started again meanwhile, when the key
-     * on the sheet is no group's.
-     */
-    suspend fun sheetDone(kept: Boolean) {
-        if (busy) return
+    // Moving the group here (docs/scenario.md, MV)
+
+    /** The screen MV is open. */
+    var moves by mutableStateOf(false)
+        private set
+
+    /** The new recovery key that the move made, until the person is done with it. */
+    internal var movedKey by mutableStateOf<RecoverySheet?>(null)
+        private set
+
+    /** What follows once the group is here. */
+    private var moving: Job? = null
+
+    fun openMove() {
+        if (moves) return
         message = null
-        busy = true
-        try {
-            withContext(Dispatchers.IO) { group.sheetKept(kept) }
-            newSheet = null
-            update()
-            phase = Phase.HOME
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            if ((e as? Engine.Failure)?.code == "process/unknown") newSheet = null
-            message = describe(e)
-        } finally {
-            busy = false
+        movedKey = null
+        moves = true
+        scope.launch { screens.open(MV.name) }
+    }
+
+    private fun changedMove(screen: Screen) {
+        val move = screen.move ?: return
+        move.key?.let { movedKey = RecoverySheet(it) }
+        when (move.step) {
+            MoveScreen.Step.NEW_KEY -> {}
+            MoveScreen.Step.DONE -> moving = scope.launch {
+                try {
+                    withContext(Dispatchers.IO) { group.moved(move.restores) }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    message = describe(e)
+                }
+                // Written to a YubiKey, and the person may print the sheet yet.
+                if (movedKey == null) moveEnded(move.restores)
+            }
+            else -> movedKey = null
         }
     }
 
-    /** How far a device that joins is, on this phone or through it; [joiningRun] follows it. */
-    internal var joining by mutableStateOf(Joining())
-        private set
+    /** The person is done with the new key: the group moves, unless a YubiKey that took the key moved it already. */
+    suspend fun movedKeyKept(kept: Boolean) = own {
+        if (busy) return@own
+        val move = screens[MV.name]?.move ?: return@own
+        if (move.step == MoveScreen.Step.NEW_KEY) {
+            pressing { screens.press(if (kept) MV.newKeySaved else MV.newKeySkip, MV.name) }
+        }
+        val now = screens[MV.name]?.move ?: return@own
+        if (now.step != MoveScreen.Step.DONE) return@own
+        moving?.join()
+        movedKey = null
+        moveEnded(now.restores)
+    }
 
-    /** The line that says what went wrong there. */
-    var joiningWhy by mutableStateOf<Note?>(null)
-        private set
-    internal var joiningRun: JoiningRun? = null
-        private set
+    /** Writes the new recovery key to a YubiKey, which moves the group; true once it did. */
+    suspend fun sealMovedKey(pin: String): Boolean = own {
+        if (busy) return@own false
+        pressing { screens.press(MV.newKeyCard, MV.name, ScreenPress(card = ProcessAnswer.Card(pin = pin))) }
+        sealed(screens[MV.name]?.move?.step == MoveScreen.Step.DONE)
+    }
 
-    /**
-     * Adds a device to the group of this phone, or joins one, as kind says.
-     * The screen runs it, so leaving it leaves the joining. Answers whether
-     * the device is in the group.
-     */
-    internal suspend fun join(kind: ProcessOpen): Boolean {
-        // The screen before this one still closes its process.
-        while (joiningRun != null) delay(50)
-        message = null
-        val run = JoiningRun(group::joining, ::show)
-        joiningRun = run
-        joining = Joining()
-        joiningWhy = null
-        var joined = false
-        try {
-            val name = run.run(kind)
-            joined = true
-            Log.i(TAG, "$name joined")
-            group.joiningEnded(joins = kind.join != null)
-            message = if (kind.join == null) Note(R.string.event_added, args = listOf(name)) else null
-            update()
-            if (kind.join != null) phase = Phase.HOME
-            return true
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            show(Joining(Joining.Step.Over, why = e))
-            return false
-        } finally {
-            if (!joined) group.joiningEnded(joins = false)
-            joiningRun = null
+    /** The group is on this phone, and the person is done with the new key. */
+    private suspend fun moveEnded(restored: Boolean) {
+        if (!moves) return
+        moves = false
+        update()
+        phase = Phase.HOME
+        message = Note(
+            if (restored) R.string.group_restored_device
+            else R.string.device_groups_main,
+        )
+        screens.close(MV.name)
+    }
+
+    /** The person left the move. */
+    fun leaveMove() {
+        moves = false
+        movedKey = null
+        scope.launch {
+            screens.close(MV.name)
+            withContext(Dispatchers.IO) { group.dropUnusedKey() }
         }
     }
 
-    private fun show(j: Joining) {
-        joining = j
-        // describe writes each one to the log.
-        joiningWhy = j.why?.let { describe(it) }
+    // The screens of the shared logic
+
+    /** One of them changed. */
+    private fun changed(screen: Screen) {
+        when (screen.name) {
+            MV.name -> changedMove(screen)
+            CR.name -> changedCreate(screen)
+            LV.name -> changedLeave(screen)
+        }
+        when (screen.joining?.step) {
+            JoiningScreen.Step.DONE -> if (joins?.screen == screen.name && !joiningEnds) {
+                joiningEnds = true
+                scope.launch {
+                    try {
+                        joiningDone(screen)
+                    } finally {
+                        joiningEnds = false
+                    }
+                }
+            }
+            JoiningScreen.Step.CLOSED -> if (joins?.screen == screen.name) leaveJoining()
+            else -> {}
+        }
+        kept.keep(screen)
+        files.changed(screen)
     }
 
-    /** Leaves the join screen without joining. */
-    fun cancelJoin() {
-        joiningInvite = null
-        inviteFingerprint = null
-        message = null
-        phase = Phase.START
+    /** A defect of the shared logic closed its screens: what shows them goes, and the person reads why. */
+    private fun screensBroke(why: Engine.Failure) {
+        joins = null
+        covering = null
+        leaves = Leaves.NO
+        server = null
+        moves = false
+        movedKey = null
+        createEnded(why)
+        files.broke()
+        message = describe(why, log = false)
+        scope.launch {
+            files.start(group.hasGroup)
+            screens.stay(group.hasGroup, kept)
+        }
+    }
+
+    /** The app came to the front: FL is open from now on, and what it shows is fresh. */
+    fun shown() {
+        scope.launch {
+            files.start(group.hasGroup)
+            if (group.hasGroup) update()
+        }
+    }
+
+    /** A press on the notification about files, whose ID the system handed over in hex. */
+    fun openFiles(id: String) {
+        val files = files
+        scope.launch { files.press(runCatching { id.decodeHex() }.getOrNull() ?: return@launch) }
     }
 
     /** The last copy that came from another device, which Home shows with Copy. */
@@ -553,12 +766,90 @@ class AppModel(private val app: Context) {
         return message!!
     }
 
-    /**
-     * Images or files that were shared with the app, or dropped beside its
-     * tiles, without a device to go to: they go to one device, from its page.
-     * Returns what it says.
-     */
-    fun sharedMedia(): Note = describe(LiveGroup.Failure(LiveGroup.Failure.Kind.MEDIA_ONE_DEVICE)).also { message = it }
+    /** Keeps images or files that another app shared until the person chose their device (docs/scenario.md, SF). */
+    fun share(uris: List<Uri>) {
+        message = null
+        scope.launch {
+            try {
+                files.share(withContext(Dispatchers.IO) { PickedFile.files(app, uris) })
+                // SF asks for the device at once.
+                files.start(group.hasGroup)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                message = describe(e)
+            }
+        }
+    }
+
+    /** The person leaves SF: the files that another app shared go nowhere. */
+    fun leaveFiles() {
+        scope.launch { files.leave() }
+    }
+
+    /** The person is done with the open files, by this button of FL. */
+    fun filesDone(button: String) {
+        scope.launch { files.done(button) }
+    }
+
+    /** Saves the open files where the button of FL says; why it did not, or null. */
+    internal suspend fun saveFiles(open: OpenedFiles, button: String): Note? = own {
+        try {
+            withContext(Dispatchers.IO) { Files.save(app, open.files, gallery = button == FL.photos) }
+            files.done(button)
+            null
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            describe(e, R.string.files_not_saved)
+        }
+    }
+
+    /** Sends the files that [chosen] finds to the device with this ID (FL10). */
+    internal fun send(to: String, chosen: () -> List<Outbox.Source>) {
+        message = null
+        scope.launch {
+            try {
+                files.send(to) { add(chosen()) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                message = describe(e)
+            }
+        }
+    }
+
+    /** Pastes the chosen files on the device of PS; why they do not read, or null. */
+    suspend fun pasteFiles(uris: List<Uri>, enter: Boolean): Note? = own {
+        try {
+            val lot = files.copy { add(PickedFile.files(app, uris)) }
+            try {
+                screens.press(PS.files, PS.name, ScreenPress(paste = ScreenPress.Paste(parts = lot.parts, enter = enter)))
+            } finally {
+                files.remove(lot)
+            }
+            null
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            describe(e)
+        }
+    }
+
+    /** Pastes what was dropped on the tile of the device with this ID, with no screen of its own. */
+    suspend fun drop(device: String, text: String?, uris: List<Uri>) = own {
+        message = null
+        screens.open(ScreenOpen(screen = PS.name, device = device.decodeHex()))
+        val unread = if (text == null) pasteFiles(uris, enter = false) else null
+        if (text != null) screens.press(PS.paste, PS.name, ScreenPress(paste = ScreenPress.Paste(text = text)))
+        val screen = screens[PS.name]
+        message = when {
+            unread != null -> unread
+            screen?.paste?.done == true -> Note(R.string.pasted)
+            else -> screen?.let(::problem)
+        }
+        screens.close(PS.name)
+    }
 
     /** Updates the devices and which of them are online. */
     suspend fun refresh() {
@@ -574,13 +865,24 @@ class AppModel(private val app: Context) {
      * root false, an ordinary member, as a TV joins), for the
      * stores' screenshots (StoreScreenshotsTest; docs/testing.md, "The apps'
      * languages, accessibility and screenshots"): Robolectric has no
-     * Keystore, so no live group. Nothing reaches the member.
+     * Keystore, so no live group. Nothing reaches the member. [also] are
+     * screens of the shared logic that show as they are given.
      */
-    internal fun showcase(devices: List<LiveGroup.Device>, root: Boolean = true, admin: Boolean = root) {
+    internal fun showcase(devices: List<LiveGroup.Device>, root: Boolean = true, admin: Boolean = root, also: List<Screen> = emptyList()) {
         showcasing = true
+        screens.showcase(
+            listOf(
+                Screen(
+                    name = HM.name,
+                    buttons = listOf(HM.off, HM.internetOff, HM.mute).map { Screen.Button(name = it, can = true) },
+                    home = cbb.api.v1.HomeScreen(on = true, internet = true, mark = cbb.api.v1.HomeScreen.Mark.GOOD),
+                ),
+            ) + also,
+        )
         isAdmin = admin
         isRoot = root
         this.devices = devices
+        serverTitle = "cbb.tools"
         phase = Phase.HOME
     }
 
@@ -597,19 +899,26 @@ class AppModel(private val app: Context) {
     }
 
     private suspend fun update() {
-        val (d, admin) = withContext(Dispatchers.IO) { group.devices to group.isAdmin }
-        devices = d
-        isAdmin = admin
-        val root = withContext(Dispatchers.IO) { group.isRoot }
-        isRoot = root
+        withContext(Dispatchers.IO) { group.refresh() }
+        pull()
+    }
+
+    /** Takes what the group holds now into what the screens read. */
+    private suspend fun pull() {
+        if (showcasing) return
+        waiting = group.pendingIDs
+        devices = group.devices
+        isAdmin = group.isAdmin
+        isRoot = group.isRoot
         // Only the main device stays in a group that is closed.
-        groupClosed = root && withContext(Dispatchers.IO) { group.why() }.any { it.code == "group_closed" }
-        notices = withContext(Dispatchers.IO) { group.notices }
-        rootChanged = group.rootChanged
+        groupClosed = isRoot && group.why.any { it.code == "group_closed" }
         if (group.over != null && phase == Phase.HOME) groupOver() else over = group.over
-        keyLevel = withContext(Dispatchers.IO) { group.keyLevel }
-        ttlMS = if (root) withContext(Dispatchers.IO) { group.ttlMS } else null
-        notifier.observe(d)
+        keyLevel = group.keyLevel
+        adminsAlone = group.adminsAlone
+        ttlMS = if (isRoot) group.ttlMS else null
+        serverTitle = group.server?.let(::serverName)
+        screens.stay(group.hasGroup, kept)
+        notifier.observe(listed)
         updateAway()
         if (shownMessage != null) {
             val now = situation()
@@ -619,65 +928,13 @@ class AppModel(private val app: Context) {
     }
 
     /** Sync over the internet, from where the engine says it stands. */
-    private suspend fun updateAway() {
-        val a = withContext(Dispatchers.IO) { group.awayState }
+    private fun updateAway() {
+        val a = group.awayState
         val status = ServerLink.status(a)
         val failed = a?.server?.takeIf { status == ServerLink.Status.CONNECTING && it.error.isNotEmpty() }?.let { Exception(if (it.detail.isEmpty()) it.error else "${it.error} (${it.detail})") }
         notifier.away(failed != null)
         if (failed != null) Log.w(TAG, "sync over the internet: ${failed.message}")
         away = Away(a != null && status != ServerLink.Status.OFF, status, failed?.let { describe(it, R.string.away_error, log = false) })
-    }
-
-    /**
-     * Opens a remote invitation for a device far away (docs/protocol.md,
-     * section 12), valid for an hour: Settings shares its file, and asks
-     * the user about the device that uses it.
-     */
-    suspend fun openInvite() {
-        if (invite != null) return
-        inviteNote = try {
-            val inv = withContext(Dispatchers.IO) { group.invite(INVITE_SECONDS, ::ask) { r -> main.post { inviteEnded(r) } } }
-            val file = withContext(Dispatchers.IO) { Invitations.write(app, inv.text) }
-            invitation = inv
-            invite = Invite(inv.text, inv.expires, file, inv.ownServer)
-            null
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            describe(e)
-        }
-    }
-
-    /** Asks the user about a device that used the invitation, until they answer or the invitation ends. */
-    private suspend fun ask(req: LiveGroup.Asking): Boolean = withContext(Dispatchers.Main) {
-        val d = CompletableDeferred<Boolean>()
-        answer = d
-        invite = invite?.copy(request = req)
-        try {
-            d.await()
-        } finally {
-            invite = invite?.copy(request = null)
-        }
-    }
-
-    /** The user's answer about the device that used the invitation. */
-    fun answer(yes: Boolean) {
-        answer?.complete(yes)
-        answer = null
-    }
-
-    /** Cancels the open invitation. */
-    fun cancelInvite() {
-        invitation?.cancel?.invoke()
-    }
-
-    private fun inviteEnded(r: Result<String>) {
-        invite?.file?.let(Invitations::delete)
-        invite = null
-        invitation = null
-        answer?.complete(false)
-        answer = null
-        inviteNote = r.fold({ Note(R.string.invite_admitted) }, { e -> describe(e as? Exception ?: Exception(e)) })
     }
 
     /** Turns sync over the internet on or off. */
@@ -693,25 +950,6 @@ class AppModel(private val app: Context) {
         update()
     }
 
-    /** Removes a device from the group. */
-    suspend fun remove(id: String) {
-        message = try {
-            group.remove(id)
-            Note(R.string.removed)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            describe(e)
-        }
-        update()
-    }
-
-    /** The other devices for which the group ends when this phone closes it, as the engine named them when it refused to leave; LeaveButton asks about them. */
-    var closesFor by mutableStateOf(emptyList<String>())
-
-    /** The key that closes the group is gone from this phone for good: LeaveButton asks whether to leave the group to the others. */
-    var keysGone by mutableStateOf(false)
-
     /** The group is closed and this phone still in it, so that the devices that were off learn it. */
     var groupClosed by mutableStateOf(false)
         internal set
@@ -723,237 +961,94 @@ class AppModel(private val app: Context) {
     var covering by mutableStateOf<Int?>(null)
         private set
 
-    /**
-     * Takes this phone out of its group and goes back to the Start
-     * screen, with a new key of its own for the next group. True when it
-     * left. The main device of a group with other devices closes the group
-     * instead, after the person saw them ([closesFor]): true once it is
-     * closed, with the phone still in it. Where the key for that is gone,
-     * [keysGone] asks once more.
-     */
-    suspend fun leave(how: LiveGroup.Leaving = LiveGroup.Leaving.LEAVE): Boolean {
-        covering = if (how == LiveGroup.Leaving.CLOSE) R.string.closing_now else R.string.leaving_now
-        try {
-            return leaveHere(how)
-        } finally {
-            covering = null
+    /** What LeaveDialog shows: nothing, the next question of LV, or why the last yes did nothing. */
+    enum class Leaves { NO, ASKS, FAILED }
+
+    var leaves by mutableStateOf(Leaves.NO)
+        internal set
+
+    /** What follows once the engine did it. */
+    private var leaving: Job? = null
+
+    /** Opens LV, whose questions LeaveDialog asks over every screen. */
+    fun askToLeave() {
+        message = null
+        scope.launch {
+            screens.open(LV.name)
+            // A defect of the logic leaves no screen, and the app says so.
+            if (screens[LV.name]?.buttons?.isNotEmpty() == true) leaves = Leaves.ASKS
         }
     }
 
-    private suspend fun leaveHere(how: LiveGroup.Leaving): Boolean {
+    /**
+     * The person said yes to a question of LV. The phone is on Start when it
+     * left; the main device that closed the group stays in it.
+     */
+    fun leave(button: String) {
+        if (busy) return
+        leaves = Leaves.NO
         busy = true
-        closesFor = emptyList()
-        keysGone = false
-        val closed: Boolean
-        try {
-            closed = group.leave(how)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: LiveGroup.RootLeaves) {
-            closesFor = e.others
-            message = Note(R.string.error_root_leaves, error = true)
-            return false
-        } catch (e: Exception) {
-            message = describe(e)
-            keysGone = how == LiveGroup.Leaving.CLOSE && (e as? Engine.Failure)?.code == "records/key_lost"
-            return false
-        } finally {
-            busy = false
+        scope.launch {
+            try {
+                screens.press(button, LV.name)
+                leaving?.join()
+            } finally {
+                busy = false
+            }
+            val now = screens[LV.name] ?: return@launch
+            val next = now.buttons.firstOrNull()
+            leaves = if (problem(now) != null) Leaves.FAILED else if (next?.can == true) Leaves.ASKS else Leaves.NO
         }
-        if (closed) {
-            message = Note(R.string.group_closed_done)
-            update()
-            return true
+    }
+
+    /** Leaves with no more questions, as the person said yes to one already: the change of the main device was not theirs (NT2). */
+    fun leaveAtOnce() {
+        message = null
+        scope.launch {
+            screens.open(LV.name)
+            leave(LV.leave)
         }
+    }
+
+    private fun changedLeave(screen: Screen) {
+        when (screen.leave?.step) {
+            LeaveScreen.Step.LEFT -> leaving = scope.launch { left() }
+            LeaveScreen.Step.CLOSED -> leaving = scope.launch {
+                update()
+                message = Note(R.string.group_closed_done)
+                covering = null
+                screens.close(LV.name)
+            }
+            else -> LeaveQuestion.covering(screen)?.let { covering = it } ?: run { if (screen.waits == null) covering = null }
+        }
+    }
+
+    /** The engine erased the group here: the phone is on Start, with a new key of its own for the next group. */
+    private suspend fun left() {
         SyncService.stop(app)
         notifier.forget()
-        withContext(Dispatchers.IO) { PushSetup.left(app) }
-        try {
-            withContext(Dispatchers.IO) { group.prepare() }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.e(TAG, "no new key after leaving", e)
+        withContext(Dispatchers.IO) {
+            PushSetup.left(app)
+            group.left()
+            runCatching { group.prepare() }.onFailure { Log.e(TAG, "no new key after leaving", it) }
         }
         phase = Phase.START
         message = null
         update()
-        WatchLink.update(app, this)
-        return true
+        covering = null
+        screens.close(LV.name)
     }
 
-    /** Gives a device another name. */
-    suspend fun rename(id: String, name: String) = waitingOn(id) {
-        message = try {
-            group.rename(id, name)
-            Note(R.string.renamed)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Engine.Failure) {
-            if (e.code == LiveGroup.INVALID_NAME) Note(R.string.rename_invalid, error = true) else describe(e)
-        } catch (e: Exception) {
-            describe(e)
-        }
-        update()
-    }
+    /** Whether the device's tile shows it muted: for this phone, its sync turned off. */
+    fun shownMuted(d: LiveGroup.Device): Boolean = if (d.isSelf) d.syncOff != null else d.muted != null
 
-    /** Runs a quick action on a computer; true when it did, else the reason shows under the message. */
-    suspend fun runAction(id: String, name: String): Boolean = command(R.string.action_done, R.string.error_action_refused) { group.runAction(id, name) }
+    /** Whether the device's tile has the button: one that the engine lets this phone mute or unmute now. */
+    fun mayMute(d: LiveGroup.Device): Boolean = !d.isSelf && ("mute" in d.may || "unmute" in d.may)
 
-    /** Turns every quick action off on a computer. */
-    suspend fun actionsOff(id: String): Boolean = command(R.string.actions_off_done, R.string.error_action_refused) { group.actionsOff(id) }
-
-    private suspend fun command(done: Int, refused: Int, run: suspend () -> Unit): Boolean {
-        var ok = false
-        message = try {
-            run()
-            ok = true
-            Note(done)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: LiveGroup.CommandRefused) {
-            Log.e(TAG, app.getString(refused), e)
-            refusal(e)
-        } catch (e: Exception) {
-            describe(e)
-        }
-        update()
-        return ok
-    }
-
-    /** Puts text where a computer's focus is; true when it did, else the reason shows under the message. */
-    suspend fun paste(id: String, text: String, method: String, enter: Boolean, secret: Boolean): Boolean {
-        var done = false
-        message = try {
-            group.paste(id, text, method, enter, secret)
-            done = true
-            Note(R.string.pasted)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: LiveGroup.CommandRefused) {
-            Log.e(TAG, app.getString(R.string.error_paste_refused), e)
-            refusal(e)
-        } catch (e: Exception) {
-            describe(e)
-        }
-        return done
-    }
-
-    /** Pastes an image or files the user picked where a computer's focus is; true when it did, else the reason shows. */
-    suspend fun pasteShared(id: String, uris: List<Uri>, enter: Boolean): Boolean {
-        var done = false
-        message = try {
-            val shared = withContext(Dispatchers.IO) { Files.read(app, uris) }
-            group.pasteShared(id, shared, enter)
-            done = true
-            Note(R.string.pasted)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: LiveGroup.CommandRefused) {
-            Log.e(TAG, app.getString(R.string.error_paste_refused), e)
-            refusal(e)
-        } catch (e: Exception) {
-            describe(e)
-        }
-        return done
-    }
-
-    /** Hides a notice that may be hidden. */
-    suspend fun dismiss(notice: Notice) {
-        try {
-            withContext(Dispatchers.IO) { group.dismissNotice(notice.id) }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            message = describe(e)
-        }
-        update()
-    }
-
-    /** The person saw that the group's root changed. */
-    fun rootChangeSeen() {
-        group.rootChangeSeen()
-        rootChanged = null
-    }
-
-    /**
-     * Starts a change of root with the recovery key (a YubiKey's after its
-     * PIN): the "who stays" list, every device staying; null after a
-     * failure, which [message] says.
-     */
-    suspend fun changePreview(recovery: LiveGroup.RecoveryInput): ProcessState.Preview? = try {
-        if (recovery is LiveGroup.RecoveryInput.Card) cardPrompt = R.string.yubikey_hold
-        group.changePreview(recovery) { cardPrompt = R.string.yubikey_touch_usb }
-            .also { if (recovery is LiveGroup.RecoveryInput.Card) message = Note(R.string.yubikey_opened) }
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        message = describe(e)
-        null
-    } finally {
-        cardPrompt = null
-    }
-
-    /** The "who stays" list again with leaveOut unticked; null after a failure, which [message] says. */
-    suspend fun changePreview(leaveOut: List<String>): ProcessState.Preview? = try {
-        group.changePreview(leaveOut)
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        message = describe(e)
-        null
-    }
-
-    /** The person left the change of root. */
-    fun cancelChangeRoot() = group.cancelChangeRoot()
-
-    /** Makes this phone the group's root as the last preview showed it, after the fingerprint or the screen lock; whether it did. */
-    suspend fun changeRoot(): Boolean {
-        var done = false
-        message = try {
-            group.changeRoot()
-            done = true
-            Note(R.string.root_changed_here)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            describe(e)
-        }
-        update()
-        return done
-    }
-
-    /** The mutes asked for and not yet answered, by device: the tile shows the new state at once and goes back only when it is refused. */
-    /** The devices asked to change (admin, name) that have not answered yet: their card says "Waiting for … to confirm" and sends nothing again meanwhile (docs/apps.md, "Waiting for a device"). */
-    val waiting = mutableStateMapOf<String, Boolean>()
-
-    private suspend fun waitingOn(id: String, change: suspend () -> Unit) {
-        if (waiting.containsKey(id)) return
-        waiting[id] = true
-        try {
-            change()
-        } finally {
-            waiting.remove(id)
-        }
-    }
-
-    val pendingMute = mutableStateMapOf<String, Boolean>()
-
-    /** Whether a device's tile shows it muted: the answer still awaited, else its mute; for this phone, its sync turned off. */
-    fun shownMuted(d: LiveGroup.Device): Boolean =
-        pendingMute[d.id] ?: if (d.isSelf) d.syncOff != null else d.muted != null
-
-    /** Whether the device's tile has the button: this phone's own sync always, another device that the engine lets it mute or unmute now. */
-    fun mayMute(d: LiveGroup.Device): Boolean = d.isSelf || "mute" in d.may || "unmute" in d.may
-
-    /** The button in a tile's corner: this phone's sync off or on, or another device muted for the group or unmuted. */
-    suspend fun muteFromTile(d: LiveGroup.Device, on: Boolean, forMS: Long = 0) {
-        pendingMute[d.id] = on
-        try {
-            if (d.isSelf) turnSync(!on, forMS) else setMuted(d.id, on, forMS)
-        } finally {
-            pendingMute.remove(d.id)
-        }
+    /** The button in a tile's corner: the device muted for the group, for forMS milliseconds or 0 for until it is unmuted, or unmuted. */
+    suspend fun mute(d: LiveGroup.Device, on: Boolean, forMS: Long = 0) = own {
+        message = null
+        screens.mute(d.id, on, forMS)
     }
 
     /** Until when this phone's sync is off; null while it syncs. */
@@ -975,74 +1070,17 @@ class AppModel(private val app: Context) {
         update()
     }
 
-    /** Mutes a device for the whole group for forMS milliseconds, 0 for until it is unmuted, or unmutes it. */
-    suspend fun setMuted(id: String, on: Boolean, forMS: Long = 0) {
-        message = try {
-            group.setMuted(id, on, forMS)
-            Note(if (on) R.string.mute_done else R.string.unmute_done)
+    /** Sets whether the devices of admins come in without a question. */
+    suspend fun setAdminsAlone(on: Boolean) {
+        adminsAloneNote = try {
+            group.setAdminsAlone(on)
+            null
         } catch (e: CancellationException) {
             throw e
-        } catch (e: LiveGroup.CommandRefused) {
-            Log.e(TAG, app.getString(R.string.error_command_refused), e)
-            refusal(e)
         } catch (e: Exception) {
             describe(e)
         }
         update()
-    }
-
-    /** An admin turns another device's sync on or off with a command; this phone's own is the house. The reason a device refused, if it does, shows under the message. */
-    suspend fun setSync(id: String, on: Boolean) {
-        if (devices.firstOrNull { it.id == id }?.isSelf == true) return turnSync(on)
-        message = try {
-            group.setMode(id, if (on) "shared" else "own")
-            Note(if (on) R.string.sync_turned_on else R.string.sync_turned_off)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: LiveGroup.CommandRefused) {
-            Log.e(TAG, app.getString(R.string.error_command_refused), e)
-            refusal(e)
-        } catch (e: Exception) {
-            describe(e)
-        }
-        update()
-    }
-
-    /**
-     * Waits for a YubiKey plugged in or held to the phone, before its PIN is
-     * asked: true when it is on USB, false over NFC, null after a failure,
-     * which failed gets.
-     */
-    suspend fun findKey(failed: (Note) -> Unit): Boolean? = try {
-        cardPrompt = R.string.yubikey_insert_or_hold
-        group.findCard()
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        failed(describe(e))
-        null
-    } finally {
-        cardPrompt = null
-    }
-
-    /**
-     * Seals the new group's recovery key onto the YubiKey found, after its
-     * PIN, into its first empty retired slot: on USB it says the key is
-     * being written (sealing needs no touch), over NFC to hold it to the
-     * phone again. It returns what to tell the person, and whether the key
-     * is on the card.
-     */
-    suspend fun sealOnCard(pin: String, usb: Boolean): Pair<Note, Boolean> = try {
-        cardPrompt = if (usb) R.string.yubikey_writing else R.string.yubikey_hold
-        group.sealOnCard(pin) { cardPrompt = R.string.yubikey_writing }
-        Log.i(TAG, "yubikey: the recovery key is sealed")
-        Note(R.string.yubikey_sealed) to true
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        describe(e) to false
-    } finally {
-        cardPrompt = null
     }
 
     /** Sets which keys may be the group's admins. */
@@ -1065,32 +1103,6 @@ class AppModel(private val app: Context) {
         ttlNote = try {
             group.setTtl(ttlMS, secretTtlMS)
             Note(R.string.ttl_saved)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            describe(e)
-        }
-        update()
-    }
-
-    /** Makes a device an admin; never one whose key is in a file. */
-    suspend fun makeAdmin(id: String) = waitingOn(id) {
-        message = try {
-            group.makeAdmin(id)
-            Note(R.string.made_admin)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            describe(e)
-        }
-        update()
-    }
-
-    /** Takes an admin's rights back; the device stays in the group. */
-    suspend fun takeAdmin(id: String) = waitingOn(id) {
-        message = try {
-            group.takeAdmin(id)
-            Note(R.string.taken_admin)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -1186,90 +1198,44 @@ class AppModel(private val app: Context) {
 
     private fun collectionIds(): List<String> = arranged.mapNotNull { (it as? Arranged.Collection)?.collection?.id }
 
-
     /** The message for an error, with the error itself below it when details are on. The error is logged either way. */
-    /**
-     * What to do about a command a device refused, by the catalogue's word
-     * (docs/reference/errors.md, "Refused commands"), with the device by
-     * name; the device's own text goes to the log, and under the message
-     * only with the error details on.
-     */
-    fun refusal(e: LiveGroup.CommandRefused): Note {
-        val name = devices.firstOrNull { it.id == e.device }?.name ?: app.getString(R.string.refused_device)
-        val text = when (e.why) {
-            "paste_off" -> R.string.refused_paste_off
-            "enter_off" -> R.string.refused_enter_off
-            "console_off" -> R.string.refused_console_off
-            "app_closed" -> R.string.refused_app_closed
-            "no_target", "no_user" -> R.string.refused_no_target
-            "locked" -> R.string.refused_locked
-            "busy", "late" -> R.string.refused_busy
-            "too_many" -> R.string.refused_too_many
-            "copy_missing" -> R.string.refused_copy_missing
-            "action_off" -> R.string.refused_action_off
-            "action_missing" -> R.string.refused_action_missing
-            "action_not_for_you" -> R.string.refused_action_not_for_you
-            "action_key_in_file" -> R.string.refused_action_key_in_file
-            "no_files" -> R.string.refused_no_files
-            "too_large" -> R.string.refused_too_large
-            "no_room" -> R.string.refused_no_room
-            "sync_off" -> R.string.refused_sync_off
-            "no_command" -> R.string.refused_no_command
-            "no_answer" -> R.string.refused_no_answer
-            else -> R.string.refused_other
-        }
-        return Note(text, if (settings.showsErrorDetails) e.message else null, error = true, args = listOf(name))
+    fun describe(e: Exception, @StringRes text: Int? = null, log: Boolean = true): Note = said(e, text?.let { Words(it) } ?: summary(e), log)
+
+    private fun said(e: Exception, words: Words, log: Boolean): Note {
+        if (log) Log.e(TAG, words.say(app), e)
+        return Note(words, if (settings.showsErrorDetails) e.toString() + (e.cause?.let { "\n" + it } ?: "") else null, error = true)
     }
 
-    fun describe(e: Exception, @StringRes text: Int = summary(e), log: Boolean = true): Note {
-        if (log) Log.e(TAG, app.getString(text), e)
-        return Note(text, if (settings.showsErrorDetails) e.toString() + (e.cause?.let { "\n" + it } ?: "") else null, error = true)
+    /** Why the last step of a screen of the shared logic did not work. The cause is in the log already. */
+    fun problem(screen: Screen): Note? {
+        screens.unconfirmed(screen.name)?.let { return describe(it, log = false) }
+        val e = screen.problem ?: return null
+        return said(Engine.Failure(e), words(app, screen, e), log = false)
     }
+
+    /** Why files did not go to the device with this name. */
+    internal fun problem(e: Error, device: String): Note =
+        said(Engine.Failure(e), if (e.code.startsWith("command/")) commandText(app, e.code.removePrefix("command/"), device) else summary(e), log = false)
 
     companion object {
         private const val TAG = "cbb"
 
-        /** How long an invitation from the phone is valid: an hour, as cbb invite's default. */
-        const val INVITE_SECONDS = 3600
+        /** What the problem [e] of a screen of the shared logic says in the app's words. */
+        internal fun words(context: Context, screen: Screen, e: Error): Words =
+            screen.deviceText(context) ?: filesText(e, saves = screen.name == FL.name) ?: summary(e)
 
+        internal fun summary(e: Exception): Words = when (e) {
+            is Engine.Failure -> if (e.code == "records/key_lost" && e.cause is Keys.OldKey) Words(R.string.error_old_key) else summary(e.error)
+            is RecoveryCard.Failure -> cardText(e)
+            is Outbox.Failure -> Words(outboxText(e))
+            else -> Words(plain(e))
+        }
 
-        /** What a device that joins shows for its errors. */
-        private val JOINING = mapOf(
-            "join/not_code" to R.string.join_not_code,
-            "join/newer" to R.string.join_newer,
-            "join/digits" to R.string.join_no_digits,
-            "join/own_code" to R.string.join_own_code,
-            "join/group_code" to R.string.join_group_code,
-            "join/digits_wrong" to R.string.join_digits_wrong,
-            "join/digits_late" to R.string.join_digits_late,
-            "join/digits_tried" to R.string.join_digits_tried,
-            "join/wrong_digits" to R.string.join_wrong_digits,
-            "join/refused" to R.string.join_refused,
-            "join/lost" to R.string.join_lost,
-            "join/not_invite" to R.string.invitation_not_one,
-            "join/invite_over" to R.string.join_invite_over,
-            "join/invite_late" to R.string.join_invite_late,
-            "join/invite_used" to R.string.join_invite_used,
-            "join/invite_refused" to R.string.join_invite_refused,
-            "join/invite_ended" to R.string.join_invite_ended,
-            "away/off" to R.string.error_away_off,
-            "away/not_yet" to R.string.error_away_not_yet,
-            "server/another" to R.string.error_server_another,
-            "server/old_http" to R.string.error_server_old_http,
-            "server/full" to R.string.error_server_full,
-            "share/full" to R.string.error_server_full,
-            "mailbox/full" to R.string.error_server_full,
-            "mailbox/busy" to R.string.error_server_full,
-            "join/no_answer" to R.string.join_no_answer,
-            "join/late" to R.string.join_late,
-            "join/tried" to R.string.join_tried,
-            "join/not_saved" to R.string.join_not_saved,
-            "join/unfinished" to R.string.join_unfinished,
-            "join/no_network" to R.string.join_no_network,
-        )
+        /** What an error of the engine or of the shared logic says in the app's words, by its code. */
+        internal fun summary(e: Error): Words = moveText(e) ?: joiningText(e) ?: filesText(e) ?: serverText(e) ?: Words(plain(e))
 
         @StringRes
-        fun summary(e: Exception): Int = when (e) {
+        private fun plain(e: Exception): Int = when (e) {
             is LiveGroup.Failure -> when (e.kind) {
                 LiveGroup.Failure.Kind.NOT_CONFIRMED -> R.string.error_not_confirmed
                 LiveGroup.Failure.Kind.NO_NETWORK -> R.string.error_no_network
@@ -1283,17 +1249,6 @@ class AppModel(private val app: Context) {
                 LiveGroup.Failure.Kind.ONLY_ROOT -> R.string.error_not_root
                 LiveGroup.Failure.Kind.MEDIA_ONE_DEVICE -> R.string.error_media_one_device
             }
-            is RecoveryCard.Failure -> when (e.kind) {
-                RecoveryCard.Kind.WRONG_PIN -> R.string.error_yubikey_wrong_pin
-                RecoveryCard.Kind.BLOCKED -> R.string.error_yubikey_blocked
-                RecoveryCard.Kind.OLD_FIRMWARE -> R.string.error_yubikey_old
-                RecoveryCard.Kind.NO_KEY -> R.string.error_yubikey_no_key
-                RecoveryCard.Kind.HOLDS_ONE -> R.string.error_yubikey_holds_one
-                RecoveryCard.Kind.NO_FREE_SLOT -> R.string.error_yubikey_no_free_slot
-                RecoveryCard.Kind.TWO_SLOTS -> R.string.error_yubikey_two_slots
-                RecoveryCard.Kind.MANAGEMENT_KEY -> R.string.error_yubikey_management_key
-                RecoveryCard.Kind.CARD -> R.string.error_yubikey
-            }
             is YubiKeyNfc.Unavailable -> if (e.off) R.string.error_nfc_off else R.string.error_no_nfc
             is YubiKeys.Unavailable -> R.string.error_no_nfc
             is YubiKeys.NoCard -> R.string.error_yubikey_none
@@ -1303,47 +1258,46 @@ class AppModel(private val app: Context) {
             is Content.Unread -> R.string.error_copy_unread
             is LiveGroup.Muted -> R.string.error_muted
             is LiveGroup.Unavailable -> R.string.error_image_unavailable
-            is Engine.Failure -> when {
-                e.code == "commands/not_done" -> R.string.error_device_not_connected
-                e.code == "rights/not_root" -> R.string.error_not_root
-                e.code == "rights/admins" -> R.string.error_admins_full
-                e.code.startsWith("rights/") -> R.string.error_not_admin
-                e.code == "group/refused" -> R.string.error_group_refused
-                // Not built on the bus, or not written in CBB (docs/bus.md,
-                // "Not built"): never as another device's refusal.
-                e.code == "bus/not_built" || e.code == "engine/not_written" -> R.string.error_not_yet
-                e.code == "clip/too_long" -> R.string.error_too_long
-                e.code == "clip/over_limit" -> R.string.error_over_limit
-                e.code == "clip/no_files" -> R.string.error_no_files
-                e.code == "records/newer" -> R.string.error_saved_newer
-                e.code == "records/older" -> R.string.why_group_older_t
-                e.code == "records/key_lost" && e.cause is Keys.OldKey -> R.string.error_old_key
-                e.code == "records/key_lost" -> R.string.why_key_lost_t
-                e.code == "records/damaged" || e.code == "bus/broken_record" -> R.string.error_saved_damaged
-                e.code == "records/full" -> R.string.error_storage_full
-                e.code == "process/unknown" || e.code == "process/closed" -> R.string.error_not_finished
-                e.code in JOINING -> JOINING.getValue(e.code)
-                e.code.startsWith("server/") -> R.string.error_server_unreachable
-                e.code == "records/key" || e.code == "owner/chip" -> R.string.error_chip
-                e.code == "admins/chip_key" -> R.string.error_admins_chip_key
-                e.code == "owner/asking" -> R.string.error_owner_asking
-                e.code == "owner/declined" -> R.string.error_not_authenticated
-                e.code == "group/already" -> R.string.error_in_group
-                e.code == "group/keys" -> R.string.error_group_keys
-                e.code == "group/settings_full" -> R.string.error_group_full
-                e.code == "group/closed" -> R.string.error_group_closed
-                e.code == "group/unfinished" -> R.string.error_unfinished
-                e.code == "group/none" -> R.string.why_not_in_group_t
-                e.code == "away/consent" -> R.string.error_consent
-                // The engine cannot do it on this phone (engine/unavailable):
-                // said as such, never as a network fault.
-                e.error.kind == cbb.api.v1.Error.Kind.UNAVAILABLE -> R.string.error_unavailable_here
-                else -> R.string.error_generic
-            }
             is LiveGroup.BelowKeyLevel -> R.string.key_level_own_key
             is Keys.NoScreenLock -> R.string.error_no_screen_lock
             is Authenticator.Cancelled -> R.string.error_not_authenticated
             is java.io.IOException -> R.string.error_unreachable
+            else -> R.string.error_generic
+        }
+
+        @StringRes
+        private fun plain(e: Error): Int = when {
+            e.code == "commands/not_done" -> R.string.error_device_not_connected
+            e.code == "rights/not_root" -> R.string.error_not_root
+            e.code == "rights/admins" -> R.string.error_admins_full
+            e.code.startsWith("rights/") -> R.string.error_not_admin
+            e.code == "group/refused" -> R.string.error_group_refused
+            // Not built on the bus, or not written in CBB (docs/bus.md,
+            // "Not built"): never as another device's refusal.
+            e.code == "bus/not_built" || e.code == "engine/not_written" -> R.string.error_not_yet
+            e.code == "clip/too_long" -> R.string.error_too_long
+            e.code == "clip/over_limit" -> R.string.error_over_limit
+            e.code == "clip/no_files" -> R.string.error_no_files
+            e.code == "clip/gone" -> R.string.these_files_longer
+            e.code == "records/newer" -> R.string.error_saved_newer
+            e.code == "records/older" -> R.string.why_group_older_t
+            e.code == "records/key_lost" -> R.string.why_key_lost_t
+            e.code == "records/damaged" || e.code == "bus/broken_record" -> R.string.error_saved_damaged
+            e.code == "records/full" -> R.string.error_storage_full
+            e.code == "process/unknown" || e.code == "process/closed" -> R.string.error_not_finished
+            e.code == "records/key" || e.code == "owner/chip" -> R.string.error_chip
+            e.code == "admins/chip_key" -> R.string.error_admins_chip_key
+            e.code == "owner/asking" -> R.string.error_owner_asking
+            e.code == "group/already" -> R.string.error_in_group
+            e.code == "group/keys" -> R.string.error_group_keys
+            e.code == "group/settings_full" -> R.string.error_group_full
+            e.code == "group/closed" -> R.string.error_group_closed
+            e.code == "group/unfinished" -> R.string.error_unfinished
+            e.code == "group/none" -> R.string.why_not_in_group_t
+            e.code == "away/consent" -> R.string.error_consent
+            // The engine cannot do it on this phone (engine/unavailable):
+            // said as such, never as a network fault.
+            e.kind == Error.Kind.UNAVAILABLE -> R.string.error_unavailable_here
             else -> R.string.error_generic
         }
     }

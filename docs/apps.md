@@ -44,13 +44,13 @@ In the user interface, the device that holds the group's root key is called the 
      key screen once (**Write on a sheet** and **Write to YubiKey**), and the group is made as the
      person leaves it: **Leave without saving** asks first, and Home then reminds of it. After an
      error the screen stays with the message, and the same button tries again. When CBB stopped before the group was
-     made, the screen closes and Start says to destroy that recovery key. The iPhone, iPad and Mac take the steps from
-     [the shared screens](screens.md) (`CreateView.swift` and each app's `CreateSheet.swift`). The
+     made, the screen closes and Start says to destroy that recovery key. The iPhone, iPad, Mac and Android take the steps
+     from [the shared screens](screens.md) (`CreateView`). The
      phone goes **Home** then, where **+** (**Add a device**, on iOS in the accent color, pulsing
      until its first press while the app stays open, as on the Mac) adds the next device. Because the recovery key is part of the group ID,
      nothing replaces or removes it afterward; losing it prevents changing the main device, so
      recovery requires creating a new group.
-   - **Restore a group** (iPhone, iPad and Mac, small under the ways in): the recovery key
+   - **Restore a group** (iPhone, iPad, Mac and Android, small under the ways in): the recovery key
      brings the group back on a device in no group, without joining first ("Changing the main
      device").
    - **Join a group** ([Joining a group](bus-joining.md)): opens the camera for the QR code that
@@ -119,7 +119,7 @@ In the user interface, the device that holds the group's root key is called the 
        **Share > Connect Beyond Borders** (`ShareViewController.swift`) accepts text and links,
        stores them in `ShareQueue` inside the `group.tools.cbb` app group,
        and sends them on the next foreground launch; images and files ask for their device there
-       ([Files](#files-on-the-iphone-ipad-and-mac)). For a text or a link it offers **Send** and
+       ([Files](#files-on-phones-and-tablets)). For a text or a link it offers **Send** and
        **Send as a secret** (the item's `secret` flag). The quick action **Send as a secret** in the
        menu of a long press on the app's icon (`UIApplicationShortcutItems`, `QuickActions.swift`)
        makes that opening sync as the button does, the clipboard's text going as a secret. Ad-hoc debug builds lack the app group
@@ -146,9 +146,8 @@ In the user interface, the device that holds the group's root key is called the 
    - **Muting from the tile:** Each device tile includes a corner button (at the trailing end of the
      row, so on the left in Arabic and Hebrew) with a 28 pt/dp visual icon inside a 44 pt/dp touch
      target, while the rest of the tile opens the device card. On the tile of another device that this
-     one may mute or unmute now it does that for the group. On the iPhone, iPad and Mac this
-     device's own tile has none: its sync is the switch at the top of Home. On Android `MuteCorner`
-     uses the speaker glyph on all tiles including this phone; on the tray app and Aurora OS this
+     one may mute or unmute now it does that for the group. On the iPhone, iPad, Mac and Android this
+     device's own tile has none: its sync is the switch at the top of Home. On the tray app and Aurora OS this
      device's tile toggles its own sync switch. When muted, the button fills with the danger color and the
      tile border becomes dashed. The UI updates optimistically and reverts with an error only if the
      command fails. Aurora OS knows another device's mute state while that peer is connected.
@@ -157,10 +156,8 @@ In the user interface, the device that holds the group's root key is called the 
      or GIF (converting other formats such as HEIC to JPEG, or PNG when alpha is present). Received
      images enter the clipboard automatically while the app is open (through `FileProvider` on
      Android). Received files save once when the app is open:
-     - **Android:** `Downloads/CBB` for files; `Pictures/CBB` or `Movies/CBB` via MediaStore for a
-       single image or video. Share accepts up to 100 MiB.
-     - **iPhone and iPad:** they wait in CBB until the person saves or deletes them
-       ([Files](#files-on-the-iphone-ipad-and-mac)); a fetched clipboard image goes to **Photos**
+     - **iPhone, iPad and Android:** they wait in CBB until the person saves, shares or deletes them
+       ([Files](#files-on-phones-and-tablets)). On iOS a fetched clipboard image goes to **Photos**
        (write-only `NSPhotoLibraryAddUsageDescription`).
      - **Aurora OS:** `Downloads/CBB/<timestamp>` for files, `Pictures/CBB` for a single image (also
        copied to the clipboard), and `Videos/CBB` for a single video.
@@ -168,14 +165,13 @@ In the user interface, the device that holds the group's root key is called the 
        save through `DocumentViewPicker`. Only the latest copy's files are kept in the app's
        `received/` folder: the next copy, a restart and leaving the group delete them.
 
-3. **Add a device** ([Joining a group](bus-joining.md)). On the main device; on iPhone, iPad and Mac on an
+3. **Add a device** ([Joining a group](bus-joining.md)). On the main device; on iPhone, iPad, Mac and Android on an
    [admin](bus-joining.md#an-admin-carries-the-code) too, which elsewhere does it with `cbb pair` alone. Opens the camera for the
    QR code of the new device, beside a field for its eight digits. **Show QR Code** shows this phone's code instead, for a new device with a
    camera. The app then asks **Add <name>?**, and the owner key opens after the person's yes. Wrong digits and a code
    of another kind say so, and the camera or the field stays. An iPhone, iPad or Mac on which the app may not use the camera
-   counts as one without a camera. One screen does both ends: on iOS and the Mac
-   [the shared logic](screens.md) leads it and `JoiningView.swift` draws it, with the invitations; on Android it is `Joining.kt` and
-   `JoiningSteps.kt`, on Aurora OS `joining.cpp` and `JoiningPage.qml`, on HarmonyOS `Joining.ets`. Another code
+   counts as one without a camera. One screen does both ends: on iOS, the Mac and Android
+   [the shared logic](screens.md) leads it and `JoiningView` draws it, with the invitations; on Aurora OS it is `joining.cpp` and `JoiningPage.qml`, on HarmonyOS `Joining.ets`. Another code
    replaces the joining before it (`ProcessOpen.replaces`), and leaving the screen ends it.
    - **On an admin** the screen has the camera and the field alone, and says that the code goes to the main device and is
      confirmed there. The code goes to the engine only once the person confirmed it with their face, finger or
@@ -192,7 +188,7 @@ In the user interface, the device that holds the group's root key is called the 
    a screenshot, so there those pages and the recovery sheet only go blank in the app switcher
    (`Shielded.swift`); Aurora OS shows the app's cover there, never a page, and has no way to
    refuse a screenshot either.
-   The iPhone and Mac apps open `cbb://` links (`CFBundleURLTypes`): on iOS an invitation (`cbb://join#...`) opens the screen
+   The iPhone, Mac and Android apps open `cbb://` links: an invitation (`cbb://join#...`) opens the screen
    that accepts it, a window's link (`cbb://pair?...`) the join screen, which dials it, and a
    joining device's code (`cbb://joiner?...`) **Add a device**, which asks about it
    (`AppModel.open`, and `MacModel.open` on the Mac). The link of a server (`cbb://server?...`) opens **Server**,
@@ -201,35 +197,32 @@ In the user interface, the device that holds the group's root key is called the 
 4. **Devices** (tiles on Home and each device's detail card). Each tile shows the device glyph
    (laptop, computer, phone, tablet, TV, board, server, router, game console, watch, retro computer,
    or other; SF Symbols on Apple platforms, `FormGlyph` on Android), an online status dot, name, OS,
-   and role/status marks (**This device** on the iPhone and iPad, **This phone** in the other
-   apps until they follow them, **main device**, **admin**). A device this one reaches now, on the
+   and role/status marks (**This device**, **main device**, **admin**). A device this one reaches now, on the
    local network or over the internet, is online. Tapping a tile opens its detail card:
    - **Header and details:** Icon, name, online/offline status, badges (**main device**, **admin**,
-     plus **This device** on iOS), a line of OS, CBB version and where its keys
+     **This device**), a line of OS, CBB version and where its keys
      are (in a file, in hardware, in proven hardware), and a **More**
      section listing device type, MAC address, role, copy flags, standing, and device ID.
-     (On Android, `LiveGroup.devices06` populates `osVersion`, `version`, `mac`, and `form` for
-     this phone only.)
    - **Controls**, each shown only while the engine lists it for the device (`Device.actions`):
-     On the iPhone, iPad and Mac [the shared logic](screens.md) leads the card and `DeviceCard.swift` draws it: a button
+     On the iPhone, iPad, Mac and Android [the shared logic](screens.md) leads the card and `DeviceCard` draws it: a button
      that cannot be pressed now is grey with its reason, and an action that waits for the device has **Cancel**.
      - **Sync switch** (house): Turns sync on or off on a connected computer by signing a `mode`
-       command ([protocol.md](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 15). The iPhone's card has none: muting is
+       command ([protocol.md](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 15). The iPhone's and Android's cards have none: muting is
        the one way it keeps a device's copies apart, as on the Mac.
      - **Mute / Unmute:** Signs a `mute` command.
      - **Paste on it…** ([design.md](design.md), "Remote paste"): Sends text as a paste (the
        computer types it where the paste does not go in; there is no typing switch), with optional
        Enter and secret flag, or picked images/files to a computer or small
-       device by signing a `paste` command. On iOS, `PasteView.swift` reads `UIPasteboard.general`
-       when the text field is left empty and offers `PhotosPicker` and `fileImporter`; the sheet stays
+       device by signing a `paste` command. On iOS `PasteView.swift` and on Android `PasteForm.kt` take the clipboard
+       when the text field is left empty and offer the system's pickers of photos and files; the sheet stays
        until the computer took the paste, and says why it did not.
      - **Quick actions** ([protocol.md](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 15; iOS and Android): Lists the preset
        and user-defined actions enabled on an online computer; reboot and shutdown ask for a second
        confirmation. **Turn all off** signs `actions-off`.
      - **Overflow menu (`…`):** **Make it an admin** or **Remove admin rights** (main device
        only), and **Remove** (main device only; asks once, then requires biometric, passcode, or PIN confirmation). Moving
-       the main-device role uses the recovery key rather than device removal. On the iPhone and
-       iPad these are buttons on the card ([The reference apps](#the-reference-apps)).
+       the main-device role uses the recovery key rather than device removal. On the iPhone,
+       iPad and Android these are buttons on the card ([The reference apps](#the-reference-apps)).
    - **Every other device:** Displays device information without these actions and states that only the
      main device can add or remove devices.
 
@@ -238,8 +231,8 @@ In the user interface, the device that holds the group's root key is called the 
    - **Basic settings:** Appearance (**System**, **Dark**, **Light**) icons, language selector, and
      the **12 themes** (iOS and Android; Aurora OS follows system ambience and omits the theme
      selector), **Notifications**, **Apple Watch** / **Wear OS watch** (on main device when
-     applicable), **Recovery key** (main device, Android and HarmonyOS; the iPhone shows the key
-     only once, when the group is made) or **Move the group to this device** (other devices; among the advanced settings on iPhone, iPad and Mac), **Advanced settings**, **Admin PIN** (Aurora OS 5; see
+     applicable), **Recovery key** (main device, HarmonyOS; the iPhone and Android show the key
+     only once, when the group is made) or **Move the group to this device** (other devices; among the advanced settings on iPhone, iPad, Mac and Android), **Advanced settings**, **Admin PIN** (Aurora OS 5; see
      [The admin PIN on Aurora](#the-admin-pin-on-aurora)), **Leave the group**, and **About**.
      Tapping the version row 7 times reveals **Show error details**, which prints the underlying
      error under each user-facing message (enabled by default in debug builds; overridden by launch
@@ -253,16 +246,16 @@ In the user interface, the device that holds the group's root key is called the 
      is on Home ([The reference apps](#the-reference-apps)).
    - **Advanced settings:** [Why it does not sync](#why-it-does-not-sync), **Group** (on Aurora OS outside
      **Advanced settings**; on the main device alone: **Copy lifetime**, **Secret lifetime** and
-     **Require attestation**; on iPhone, iPad and Mac also **Add without asking**, which lets the devices of an
+     **Require attestation**; on iPhone, iPad, Mac and Android also **Add without asking**, which lets the devices of an
      admin in after one question about that admin, and is off where the owner key is in the chip), and **Lab** (Android, Aurora OS, HarmonyOS). Brief inline tips explain complex
      settings until dismissed (`TipKit` on iOS).
    - **Over the internet:** The globe on Home is the one switch; turning it on asks for consent,
      and Home says where it stands. The devices meet at [the server of the group](bus-group.md#the-server-of-the-group).
-     On the iPhone, iPad and Mac **Server** shows it, and on the main device changes it by the link or the QR code
-     that the server printed (`ServerForm.swift`); elsewhere `cbb global server` does.
-   - **Copy of the group** (iPhone, iPad and Mac, among the advanced settings of the main device): which devices
+     On the iPhone, iPad, Mac and Android **Server** shows it, and on the main device changes it by the link or the QR code
+     that the server printed (`ServerForm`); elsewhere `cbb global server` does.
+   - **Copy of the group** (iPhone, iPad, Mac and Android, among the advanced settings of the main device): which devices
      [keep a copy](bus-owner.md#the-copy-of-the-group), from which the recovery key brings the group back
-     (`CopiesForm.swift`).
+     (`CopiesForm`).
    - **Remote invitations:** On the main phone, **+ > Send an invitation** (or the pull-down menu on
      Aurora OS) creates a 1-hour invitation for one device through the group's server
      ([Joining a group](bus-joining.md#from-another-network)), displays its QR code, and shares `cbb.cbbinvite`
@@ -284,8 +277,8 @@ In the user interface, the device that holds the group's root key is called the 
      first ([When the key for closing is gone](bus-group.md#when-the-key-for-closing-is-gone)). The Mac app
      and the tray app do the same; the tray app knows it by exit code `78` of `cbb leave -close -yes`. From the answer until it is done, **Leaving the group…** or **Closing the group…** with
      a spinner covers the whole window, so the old screen never stays in sight. If it fails, the app
-     shows why and the button stays. The iPhone, iPad and Mac take the questions and their order from
-     [the shared screens](screens.md) (`LeaveQuestion.swift`).
+     shows why and the button stays. The iPhone, iPad, Mac and Android take the questions and their order from
+     [the shared screens](screens.md) (`LeaveQuestion`).
    - **A group that is over** ([bus-group.md](bus-group.md#when-the-group-is-over)): the engine of a
      removed device, or of one whose group was closed, erases the group by itself. The app hears that
      it is in no group, forgets what it kept of the group as after a leave, and shows **Start**. Until
@@ -304,7 +297,7 @@ each notice above the device list (under alerts on macOS and the tray app):
 
 | Notice kind | Parameters | Dismissable | Meaning |
 |---|---|---|---|
-| `asks_to_join` | `request`, `name`, `by` | no | On the main device: the admin `by` forwarded a new device ([An admin carries the code](bus-joining.md#an-admin-carries-the-code)). **Answer** opens the question, an `admit_request` process with this `request`. The iPhone, iPad and Mac apps show it. |
+| `asks_to_join` | `request`, `name`, `by` | no | On the main device: the admin `by` forwarded a new device ([An admin carries the code](bus-joining.md#an-admin-carries-the-code)). **Answer** opens the question, an `admit_request` process with this `request`. The iPhone, iPad, Mac and Android apps show it. |
 | `device_left` | `device`, `name` | yes | The device left the group by itself and is gone from the list: "X left the group.", by the name that comes with the notice. |
 | `refused` | `why`, `by`, `at_ms`, `action` | yes | On a computer: it refused a command for a switch its user can turn on here ([Refused commands](#refused-commands)). |
 | `action_refused` | `device`, `action`, `code` | yes | From the app's state ([api.md](api.md#actions-that-wait)): the device refused an action (NT8); the text comes by `code`. |
@@ -322,8 +315,8 @@ Dismissable notices show a **Hide** button that sends `dismiss` over the member 
 without administrator elevation; non-dismissable notices have no button and stay until the
 condition clears. Unknown notice kinds are ignored.
 
-On the iPhone, iPad and Mac [the shared logic](screens.md) chooses the notices and their buttons, and
-`NoticesCard.swift` draws them (NT in [the app scenario](scenario.md)). Every notice that stays shows,
+On the iPhone, iPad, Mac and Android [the shared logic](screens.md) chooses the notices and their buttons, and
+`NoticesCard` draws them (NT in [the app scenario](scenario.md)). Every notice that stays shows,
 and of the dismissable ones one at a time, with a close button: a closed notice never shows again
 on that device (its ID kept in `ClosedNotices`), but a command that is refused again does. The used recovery key goes from there too, with **Erase from the
 YubiKey** or **The sheet is destroyed**; in the other apps `cbb recovery -destroy` does it. **Move the group**
@@ -384,8 +377,8 @@ A device that refuses a command of another one answers with a word of the messag
 device's own words, what to do and where, with the device by name: for example "Remote paste is
 off on Desk. Turn it on there: Settings, Advanced, Paste from other devices." The device's reason
 goes to the app's log, and under the message only with **Show error details** on. The words are
-in `core/src/refusal.rs`; each app keeps one text per word in `apps/l10n` (iPhone and Mac
-`commandText` in `DeviceTexts.swift`, Android `AppModel.refusal` with `refused_*`, HarmonyOS
+in `core/src/refusal.rs`; each app keeps one text per word in `apps/l10n` (iPhone, Mac
+and Android `commandText` in `DeviceTexts`, HarmonyOS
 `refusal` in `AppModel.ets`, Aurora `refusal` in `app.cpp`), and `cbb` in `member/src/cli.rs`,
 which the tray app shows as `cbb` prints it.
 
@@ -414,8 +407,8 @@ The engine's `change_root` lists the devices of the group, each as it stays or l
 uncheck devices to remove them in the same operation; the previous main device is named in the list and stays unless
 the user unchecks it. Then comes the group's new recovery key: a sheet, a YubiKey, or **Leave without saving**.
 Biometric, passcode, or PIN confirmation signs the change. The process is in
-[Moving the group](bus-owner.md#moving-the-group), and each step in [the app scenario](scenario.md#mv-move-the-group-to-this-device). The iPhone, iPad and Mac
-take the steps from [the shared screens](screens.md). On Android, HarmonyOS, Aurora OS, Windows and Linux the
+[Moving the group](bus-owner.md#moving-the-group), and each step in [the app scenario](scenario.md#mv-move-the-group-to-this-device). The iPhone, iPad, Mac
+and Android take the steps from [the shared screens](screens.md). On HarmonyOS, Aurora OS, Windows and Linux the
 screens end at the list: they do not show the new key, and the move does not happen there. On Android,
 the recovery and change-root dialogs set `SecureFlagPolicy.SecureOn` (`FLAG_SECURE`) to prevent
 screenshots.
@@ -434,7 +427,7 @@ their screens, words and behaviour. What they share:
 - **Words.** One label everywhere, from the termbase (`apps/l10n/terms.json`): **This device**
   for the device the app runs on (never This Mac or This phone), **Main device**, **Admin**,
   **Server**, **Internet**, **Local network**.
-- **Tiles.** All tiles of a screen have one height. On the iPhone, iPad and Mac a tile shows its
+- **Tiles.** All tiles of a screen have one height (on Android, all tiles of a row). On the iPhone, iPad and Mac a tile shows its
   chips as symbols at the end of its last line, beside the system, and a legend under the tiles
   names the symbols the group's devices carry; the device card shows the chips with their words; at the accessibility text
   sizes an iPhone or iPad tile grows with its text. This device always comes first and cannot be
@@ -479,35 +472,39 @@ their screens, words and behaviour. What they share:
 - **Apple Watch.** Every device opens its card; the iPhone's admin actions are in the code,
   though nothing is approved from the watch yet ([Apple Watch](#apple-watch)).
 
-### Files on the iPhone, iPad and Mac
+### Files on phones and tablets
 
 The logic of the screens FL (files that came, files on their way) and SF (which device gets them) is the
-[shared](screens.md) one; `FilesViews.swift` draws them. On the iPhone and iPad they are cards on the home screen
-and two sheets (`FileSheets.swift`). The Mac shows the cards of what goes; its service saves what comes.
+[shared](screens.md) one; `FilesViews` draws them. On the iPhone, iPad and Android they are cards on the home screen
+and two sheets (`FileSheets.swift`, and `FilesPages` in `Pages.kt`). The Mac shows the cards of what goes; its service saves what comes.
 Below the screens:
 
-- **What goes** is one choice of the person (`FileTree` in `CBBModel`): files, and folders with all that is in
+- **What goes** is one choice of the person (`FileTree` in `CBBModel`, `Outbox.Draft` in the Kotlin kit): files, and folders with all that is in
   them, without links. Each gets a name that every system takes, and two of one name a number. More than 1 GiB or
   10,000 files go nowhere.
-- **The outbox** (`Outbox` in `CBBKit`) holds the choices on an iPhone and iPad, in the app group: Share and the
+- **The outbox** (`Outbox` in `CBBKit` and in the Kotlin kit) holds the choices on a phone or tablet, on iOS in the app group: Share and the
   app copy the files there in pieces, as an extension gets little memory, and the app sends them from
-  there. What Share left asks for its device (SF) when the app opens. A choice that was not copied whole is not sent. The folder stays out of the backups, its files close when
+  there. What Share left asks for its device (SF) when the app opens. A choice that was not copied whole is not sent. The folder stays out of the backups, on iOS its files close when
   the phone is locked, and leaving the group erases it. A choice goes once it was sent, or after a day.
 - **Where files come from:** another app through Share or a drop (`HandedFiles`), Photos, as they were taken, and
   Files, also from iCloud Drive (`PickedFiles`). A device's card and its tile's menu have **Send files**, and files
   dropped on the tile or the card go to that device. On the Mac it is the system's panel (`FileSender.pick`). The Mac
   app reads the files itself, since the service may not open what the person keeps in private, and sends
   their bytes to the service ([core-api.md](core-api.md), `send_media`).
+  On Android the system's pickers of photos, files and folders give them, Share, and a drop on a tile
+  (`PickedFile`): only what another app's provider hands over, never a path or a file of CBB itself.
 - **In the background** iOS lets an app run for about half a minute. While files are on their way, in either
   direction, the iPhone stays on the network for that time (`FilesInBackground`), and leaves it when the last is
   there. A longer transfer to another device stops, and the app says that it was not on the screen. So a large one
-  needs the app open.
+  needs the app open. On Android the service that syncs carries the files on.
 - **The person's part** is `FileDesk`: it holds the outbox and the folder of the open files, gives both to the screens
   by their numbers, and erases what the screens do not need any more.
 - **The largest size** is a setting of each device (`FileSizes.swift`), one for the local network and one for the internet.
-- **Files of another device** are opened into the temporary folder (`OpenedFiles`), which closes while the
-  phone is locked and is erased when the person is done and at the app's next start. They go to Files or to another app through the
-  system's sheets (`FileSheets.swift`), or to Photos when all are images and videos (`Gallery`). The phone
+- **Files of another device** are opened into the temporary folder (`OpenedFiles`), which on iOS closes while the
+  phone is locked, and which is erased when the person is done and at the app's next start. They go to Files or to another app through the
+  system's sheets (`FileSheets.swift`), or to Photos when all are images and videos (`Gallery`). On Android **Save to
+  Photos** puts images and videos into `Pictures/CBB` and `Movies/CBB`, and **Save to Files** the files into `Download/CBB`
+  (`Files.save`). The phone
   forgets them (`clip.files_took`) only after one of these went well, or when the person deletes them.
 - **A notification** says **Files from NAME** when they come while the app is not in front, and never what they
   are. It goes once the person has them.
@@ -516,14 +513,14 @@ Below the screens:
 
 Every app (iPhone, Android, Aurora OS, HarmonyOS, macOS, and the tray app) includes a
 **Why it does not sync** screen that displays the highest-priority
-reason first in large type and secondary reasons below it. The reference apps (Mac, iPhone, iPad)
+reason first in large type and secondary reasons below it. The reference apps (Mac, iPhone, iPad) and Android
 open it from the connection mark on their main screen, which is always there; the
 other apps still open it under **Advanced settings** until they follow them. The engine finds the
 reasons (`engine/src/cpb/show.rs`, in the order of `core/src/why.rs`) and answers a sorted
 list of `{code, level, until_ms?, device?, devices?, value?, detail?}` objects. Desktop apps read
 `why` from `cbb status`, phone apps call `why` (or `view.warnings`) on the member
 ([core-api.md](core-api.md)), and `cbb status` prints the first blocking reason. When **Show error
-details** is on, each row also shows its code and `detail` text. In the reference apps
+details** is on, each row also shows its code and `detail` text. In the same apps
 [the shared logic](screens.md) gives a reason its button (WH in [the app scenario](scenario.md)): **Turn on** for
 `sync_off`, **Turn on Internet** where nobody is near (the consent question the first time), **Server**
 when the server of the group does not answer, **Trust this network** and **Update CBB** on the Mac, **Restore the
@@ -595,7 +592,7 @@ phone-level trust; without both, the device warns before creating a group.
   - **Pointer and drag-and-drop:** Tiles lift on hover; right-click or touch-and-hold opens a
     context menu with remote paste, mute/unmute, and arrangement actions. Dropping
     text or an image onto a tile of a device that takes remote paste now pastes it there, and files go to the
-    device ([Files](#files-on-the-iphone-ipad-and-mac));
+    device ([Files](#files-on-phones-and-tablets));
     dropping text or an image beside tiles copies it to the group.
   - **Narrow windows and platform limits:** Compact widths (Slide Over, split screen) switch to the
     phone layout. Start and Join constrain content to 560 pt (`Tokens.readableWidth`). The iPad app
@@ -686,7 +683,7 @@ snapshot, posting local notifications for each enabled event kind (all enabled b
   waiting up to 20 seconds for an online peer plus 3 seconds for records without touching the
   clipboard. Turning the switch on requests notification permission (`PushSetup.set(on:)`);
   otherwise `Notifier.askOnce()` asks when first joining a group. Files that came have
-  a notification of their own ([Files](#files-on-the-iphone-ipad-and-mac)).
+  a notification of their own ([Files](#files-on-phones-and-tablets)).
 - **Android** (`apps/android/app/src/main/kotlin/tools/cbb/GroupEvents.kt`, `SyncService.kt`,
   `PushSetup.kt`, `PushPlatform.kt`): Same 5 switches and 7 events (sorted by name, removals last,
   2 minutes for the server) posted on channel `"The group's events"`. The foreground service (`SyncService`,

@@ -2053,3 +2053,7 @@ member/src/pushd/unifiedpush.rs one_names_429_closes_neither_the_address_nor_ano
 member/src/pushd/unifiedpush.rs full_tables_make_room_from_the_group_with_most_entries: the budgets go by who asks; full_tables_make_room_from_the_asker_with_most_entries tests it
 apps/android/kit/src/test/kotlin/tools/cbb/kit/EngineTest.kt pushIsNotWrittenYet: the engine takes the push token now; theEngineTakesThePushToken tests it
 apps/ios/CBBKit/Tests/CBBKitTests/EngineTests.swift testPushIsNotWrittenYet: the engine takes the push token now; testAnEngineOfNoGroupAsksForNoAddress tests it
+apps/android/app/src/test/kotlin/tools/cbb/JoiningTest.kt aDeviceIsAdded: the steps of a joining are the shared logic's (screens/src/joining.rs), with the examples screens/examples/ad.json and jn.json and the walk on the real engine in engine/tests/joining/screens.rs; ExamplesTest draws them on Android
+apps/android/app/src/test/kotlin/tools/cbb/JoiningTest.kt aLateYes: a yes to another device than the person saw is the shared logic's, in screens/examples/ad.json
+apps/android/app/src/test/kotlin/tools/cbb/JoiningTest.kt digitsAndAnotherTry: the digits and another try are the shared logic's, in screens/examples/ad.json and jn.json
+apps/android/app/src/test/kotlin/tools/cbb/JoiningTest.kt whatIsScanned: what a code is the engine says, and the shared logic its answer, in screens/examples/ad.json, jn.json and ji.json

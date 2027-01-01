@@ -5,6 +5,7 @@ package tools.cbb
 
 import android.app.Application
 import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -40,12 +41,33 @@ class MainActivity : ComponentActivity() {
         }
         enableEdgeToEdge()
         setContent { Root(model) }
+        // An activity that Android makes again got its intent before.
+        if (savedInstanceState == null) take(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        take(intent)
+    }
+
+    /**
+     * What opened the app: a press on the notification about files, files that
+     * another app shared (SendActivity), or a cbb:// link (docs/scenario.md,
+     * ST7 and SV6). Any app can send it: each only opens a screen, which asks.
+     */
+    private fun take(intent: Intent) {
+        // From the recent apps the same intent comes again.
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        intent.getStringExtra(Notifier.EXTRA_FILES)?.let { model.openFiles(it) }
+        SendActivity.sharedStreams(intent).takeIf { it.isNotEmpty() && model.group.hasGroup }?.let { model.share(it) }
+        intent.takeIf { it.action == Intent.ACTION_VIEW }?.dataString?.let { model.open(it) }
     }
 
     override fun onStart() {
         super.onStart()
         // A copy that arrives goes on the clipboard while the app is in front.
         model.group.setForeground(true)
+        model.shown()
         PushSetup.shown(this, model.group.hasGroup)
         // Turning the screen makes the activity again; that is no opening.
         if (!model.turning) model.sentOnOpen = false

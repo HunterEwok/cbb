@@ -10,10 +10,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -58,6 +61,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontFamily
@@ -83,6 +88,9 @@ internal class ArrangeState {
     var dragging by mutableStateOf<Tiles.Ref?>(null)
     var offset by mutableStateOf(Offset.Zero)
     var over by mutableStateOf<Tiles.Ref?>(null)
+
+    /** The device that a tile's menu pastes on, by its ID. */
+    var pasting by mutableStateOf<String?>(null)
 
     /** The name prompt that is open. */
     var prompt by mutableStateOf<Prompt?>(null)
@@ -220,8 +228,8 @@ private fun TileGrid(keys: List<String>, tile: @Composable (String, Modifier) ->
         val columns = maxOf(2, (maxWidth / 160.dp).toInt())
         Column(verticalArrangement = Arrangement.spacedBy(Tokens.spacingMedium)) {
             for (row in all.chunked(columns)) {
-                Row(Modifier.zIndex(if (row.any { it == dragged }) 1f else 0f), horizontalArrangement = Arrangement.spacedBy(Tokens.spacingMedium)) {
-                    for (key in row) tile(key, Modifier.weight(1f))
+                Row(Modifier.height(IntrinsicSize.Max).zIndex(if (row.any { it == dragged }) 1f else 0f), horizontalArrangement = Arrangement.spacedBy(Tokens.spacingMedium)) {
+                    for (key in row) tile(key, Modifier.weight(1f).fillMaxHeight())
                     repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
@@ -323,20 +331,14 @@ private fun ArrangeMenu(model: AppModel, ref: Tiles.Ref, level: List<Tiles.Ref>,
     val moves = Moves(ref, level, model)
     val scope = rememberCoroutineScope()
     var into by remember { mutableStateOf(false) }
-    var pasting by remember { mutableStateOf(false) }
     var muting by remember { mutableStateOf(false) }
-    if (ref is Tiles.Ref.Device) {
-        val d = model.devices.firstOrNull { it.id == ref.id }
-        if (d != null && pasting) PasteOn(model, d, dismiss = { pasting = false })
-        if (d != null && muting) MuteChoice(dismiss = { muting = false }) { ms -> scope.launch { model.setMuted(d.id, true, ms) } }
-    }
     DropdownMenu(expanded = open && !into, onDismissRequest = close) {
         if (ref is Tiles.Ref.Device) {
             // What this phone does with the device at once: paste on it, mute it or end its mute.
             model.devices.firstOrNull { it.id == ref.id }?.takeIf { it.takesPaste || "mute" in it.may || "unmute" in it.may }?.let { d ->
-                if (d.takesPaste) MenuItem(R.string.paste_on_it, close) { pasting = true }
+                if (d.takesPaste) MenuItem(R.string.paste_on_it, close) { arrange.pasting = d.id }
                 if ("unmute" in d.may) {
-                    MenuItem(R.string.unmute, close) { scope.launch { model.setMuted(d.id, false) } }
+                    MenuItem(R.string.unmute, close) { scope.launch { model.mute(d, false) } }
                 } else if ("mute" in d.may) {
                     MenuItem(R.string.mute, close) { muting = true }
                 }
@@ -358,6 +360,16 @@ private fun ArrangeMenu(model: AppModel, ref: Tiles.Ref, level: List<Tiles.Ref>,
         }
         if (moves.canMoveEarlier) MenuItem(R.string.move_start, close) { moves.toStart() }
         if (moves.canMoveLater) MenuItem(R.string.move_end, close) { moves.toEnd() }
+    }
+    if (ref is Tiles.Ref.Device) {
+        DropdownMenu(expanded = muting, onDismissRequest = { muting = false }) {
+            for (t in MuteTime.entries) {
+                DropdownMenuItem(text = { Text(stringResource(t.title)) }, onClick = {
+                    muting = false
+                    model.devices.firstOrNull { it.id == ref.id }?.let { d -> scope.launch { model.mute(d, true, t.ms()) } }
+                })
+            }
+        }
     }
     // Move to collection: each collection, or a new one.
     if (ref is Tiles.Ref.Device) {

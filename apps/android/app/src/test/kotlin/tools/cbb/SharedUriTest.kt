@@ -13,7 +13,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.ConscryptMode
-import java.io.IOException
+import tools.cbb.kit.Outbox
 
 /**
  * What another app shares, or puts on the clipboard, is read only through
@@ -45,6 +45,6 @@ class SharedUriTest {
     @Test
     fun aShareOfThisAppsOwnFileIsRefused() {
         val f = context.filesDir.resolve("probe.txt").apply { writeText("inside") }
-        assertThrows(IOException::class.java) { Files.read(context, listOf(Uri.fromFile(f))) }
+        assertThrows(Outbox.Failure.Unread::class.java) { PickedFile.files(context, listOf(Uri.fromFile(f))) }
     }
 }

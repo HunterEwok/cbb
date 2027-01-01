@@ -20,11 +20,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -67,11 +69,15 @@ import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -80,6 +86,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import tools.cbb.kit.Screens.AD
 
 private const val TAG = "cbb"
 
@@ -105,7 +112,7 @@ internal enum class SettingsPart(@StringRes val title: Int, val symbol: String) 
             LOOK, ABOUT -> true
             NOTIFICATIONS, GROUP, WHY -> home
             SHARE -> home && !model.isTv
-            RECOVERY -> home
+            RECOVERY -> home && !model.isRoot
         }
     }
 }
@@ -205,8 +212,8 @@ internal fun TabletHome(model: AppModel, open: (HomePage) -> Unit) {
                     choose(TabletSection.Settings(SettingsPart.LOOK))
                     true
                 }
-                ctrl && e.key == Key.N && model.isRoot -> {
-                    open(HomePage.ADD)
+                ctrl && e.key == Key.N && model.isAdmin -> {
+                    model.join(AppModel.Joins(AD.name))
                     true
                 }
                 ctrl && e.key == Key.F && search.offered -> {
@@ -357,7 +364,7 @@ private fun SettingsPane(model: AppModel, part: SettingsPart, showSidebar: (() -
             SidebarButton(showSidebar)
             Text(stringResource(part.title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         }
-        Column(Modifier.widthIn(max = readableWidth), verticalArrangement = Arrangement.spacedBy(Tokens.spacingMedium)) {
+        Column(Modifier.widthIn(max = READABLE), verticalArrangement = Arrangement.spacedBy(Tokens.spacingMedium)) {
             SettingsContent(model, part)
         }
     }
@@ -453,26 +460,53 @@ private fun DeviceSection(
                 layout = it
                 model.settings.wideLayout = it
             }
-            AddButton(model, open)
+            if (model.isAdmin) {
+                Spacer(Modifier.width(Tokens.spacingSmall))
+                AddButton(model)
+            }
         }
-        Alerts(model)
-        LostPhoneCard(model)
-        AutoSendCard(model)
-        model.message?.let { NoteText(it, dim = true) }
-        FallbackSend(model)
-        LastReceived(model)
+        val cards: @Composable ColumnScope.() -> Unit = {
+            Alerts(model) { select(it) }
+            HomeFiles(model)
+            AutoSendCard(model)
+            model.message?.let { NoteText(it, dim = true) }
+            FallbackSend(model)
+            LastReceived(model)
+        }
         // The orbit keeps the group's order; Arrange mode, a search and the other sections show tiles.
         if (section == TabletSection.All && layout == DeviceLayout.ORBIT && !arrange.on && !search.active) {
-            Orbit(model.devices, selected, select = { select(it) }, modifier = Modifier.weight(1f).fillMaxWidth())
+            OrbitBelow(Modifier.weight(1f), cards) { Orbit(model.devices, selected, select = { select(it) }, modifier = it) }
+            HomeFooter(model, open = { openSection(TabletSection.Settings(SettingsPart.WHY)) })
             return@Column
         }
         val tiles = if (layout == DeviceLayout.ORBIT) DeviceLayout.TILES else layout
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Tokens.spacingMedium)) {
+            cards()
             when (section) {
                 is TabletSection.Collection -> CollectionDevices(model, section.id, tiles) { select(it) }
                 // A collection's tile opens its section.
                 else -> Devices(model, search, tiles, { select(it) }) { openSection(TabletSection.Collection(it)) }
             }
+            LostPhoneCard(model)
+        }
+        HomeFooter(model, open = { openSection(TabletSection.Settings(SettingsPart.WHY)) })
+    }
+}
+
+/** The orbit in the height that [cards] leave; where they leave too little for its devices, it goes below them and the two scroll. */
+@Composable
+private fun OrbitBelow(modifier: Modifier, cards: @Composable ColumnScope.() -> Unit, orbit: @Composable (Modifier) -> Unit) {
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val all = maxHeight
+        var taken by remember { mutableStateOf(0.dp) }
+        val density = LocalDensity.current
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            Column(
+                Modifier.fillMaxWidth().onSizeChanged { taken = with(density) { it.height.toDp() } },
+                verticalArrangement = Arrangement.spacedBy(Tokens.spacingMedium),
+                content = cards,
+            )
+            orbit(Modifier.fillMaxWidth().height(maxOf(all - taken, minOf(all, 400.dp))))
         }
     }
 }
@@ -549,27 +583,6 @@ private fun DevicesMenu(model: AppModel, section: TabletSection, layout: DeviceL
     }
 }
 
-/** + on the main device: scan a code (Ctrl+N), or send an invitation. */
-@Composable
-private fun AddButton(model: AppModel, open: (HomePage) -> Unit) {
-    if (!model.isRoot) return
-    var adding by remember { mutableStateOf(false) }
-    Spacer(Modifier.width(Tokens.spacingSmall))
-    Box {
-        IconText("+", stringResource(R.string.add_device)) { adding = true }
-        DropdownMenu(expanded = adding, onDismissRequest = { adding = false }) {
-            DropdownMenuItem(text = { Text(stringResource(R.string.add_device)) }, onClick = {
-                adding = false
-                open(HomePage.ADD)
-            })
-            DropdownMenuItem(text = { Text(stringResource(R.string.invite_send)) }, onClick = {
-                adding = false
-                open(HomePage.INVITE)
-            })
-        }
-    }
-}
-
 /**
  * What a drop carries: its text, or the content URIs of its pictures and
  * files, which the app may read once Android grants it the drop.
@@ -590,8 +603,8 @@ private fun acceptsDrop(event: DragAndDropEvent): Boolean =
     event.mimeTypes().any { it.startsWith("text/") || it.startsWith("image/") || it == ClipDescription.MIMETYPE_TEXT_URILIST || it.contains('/') }
 
 /**
- * A text, a picture or files dropped beside the tiles go to the group, as
- * Share sends them; the pane's outline shows where a drop lands.
+ * A text dropped beside the tiles goes to the group, and pictures or files
+ * to the device that the person chooses, as Share sends them; the pane's outline shows where a drop lands.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -608,7 +621,7 @@ private fun Modifier.groupDrop(model: AppModel): Modifier {
             override fun onDrop(event: DragAndDropEvent): Boolean {
                 over = false
                 val d = dropped(event, activity) ?: return false
-                if (d.text != null) scope.launch { model.syncFromOutside(d.text, waitMS = 0) } else model.sharedMedia()
+                if (d.text != null) scope.launch { model.syncFromOutside(d.text, waitMS = 0) } else model.share(d.uris)
                 return true
             }
         }
@@ -618,19 +631,23 @@ private fun Modifier.groupDrop(model: AppModel): Modifier {
 }
 
 /**
- * A text, a picture or files dropped on a device's tile paste there
- * (remote paste), on an admin device and a device that takes pastes.
+ * What is dropped on a device's tile goes there. Where the device takes
+ * remote paste now, a text, pictures or files are pasted where its keyboard
+ * focus is, as from its card; any other device that takes files saves them
+ * (docs/scenario.md, FL10).
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun Modifier.pasteDrop(d: LiveGroup.Device): Modifier {
     val model = LocalTileDrop.current ?: return this
-    if (!d.takesPaste) return this
+    val context = LocalContext.current
+    val takesFiles = !d.isSelf && "send_files" in d.may
+    if (!d.takesPaste && !takesFiles) return this
     val activity = LocalActivity.current
     val scope = rememberCoroutineScope()
     var over by remember { mutableStateOf(false) }
     val palette = LocalPalette.current
-    val target = remember(model, d.id) {
+    val target = remember(model, d.id, d.takesPaste) {
         object : DragAndDropTarget {
             override fun onEntered(event: DragAndDropEvent) { over = true }
             override fun onExited(event: DragAndDropEvent) { over = false }
@@ -638,8 +655,10 @@ internal fun Modifier.pasteDrop(d: LiveGroup.Device): Modifier {
             override fun onDrop(event: DragAndDropEvent): Boolean {
                 over = false
                 val x = dropped(event, activity) ?: return false
-                scope.launch {
-                    if (x.text != null) model.paste(d.id, x.text, "paste", enter = false, secret = false) else model.pasteShared(d.id, x.uris, enter = false)
+                when {
+                    d.takesPaste -> scope.launch { model.drop(d.id, x.text, x.uris) }
+                    x.uris.isEmpty() -> return false
+                    else -> model.send(d.id) { PickedFile.files(context.applicationContext, x.uris) }
                 }
                 return true
             }
@@ -659,6 +678,3 @@ internal fun Modifier.chosen(d: LiveGroup.Device): Modifier {
 /** Whether it takes a paste from this phone now, as the engine says. */
 internal val LiveGroup.Device.takesPaste: Boolean
     get() = !isSelf && "paste" in may
-
-/** The widest a part of Settings stands beside the sidebar, for lines a person reads at a glance. */
-private val readableWidth = 640.dp
