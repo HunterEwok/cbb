@@ -24,7 +24,6 @@ struct CreateSheet: View {
                     .font(.title2.weight(.semibold))
                     .padding([.horizontal, .top], Tokens.spacingLarge)
                 CreateView(screen: screen, problem: nil) { button in Task { await screens.press(button, on: Name.name) } }
-                    .scrollContentBackground(.hidden)
                 HStack {
                     Spacer()
                     Button(role: .cancel) { model.createLeft() } label: { Text("Cancel") }

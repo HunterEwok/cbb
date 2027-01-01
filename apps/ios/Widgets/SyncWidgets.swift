@@ -22,7 +22,7 @@ struct SyncWidget: Widget {
             SyncWidgetView()
         }
         .configurationDisplayName("Sync clipboard")
-        .description("Sends what this phone copied to your computers, or fetches what a computer copied a moment ago.")
+        .description("Sends what this device copied to your computers, or fetches what a computer copied a moment ago.")
         .supportedFamilies([.systemSmall, .accessoryCircular])
     }
 }
@@ -69,7 +69,7 @@ struct SyncControl: ControlWidget {
             }
         }
         .displayName("Sync")
-        .description("Turns sync on this phone on or off.")
+        .description("Turns sync on this device on or off.")
     }
 }
 

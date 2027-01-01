@@ -374,7 +374,7 @@ void App::startJoinByInvite(const QString &text)
         return;
     }
     if (m_node.running()) {
-        show(Errors::shown({QCoreApplication::translate("Errors", "This phone is in a group already. Leave it first to join another."),
+        show(Errors::shown({QCoreApplication::translate("Errors", "This device is in a group already. Leave it first to join another."),
                             QStringLiteral("join: in a group")}));
         return;
     }

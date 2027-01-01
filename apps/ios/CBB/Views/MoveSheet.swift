@@ -31,7 +31,7 @@ struct MoveSheet: View {
                     MoveView(screen: screen, problem: model.problem(of: screen)) { button, with in
                         Task { await screens.press(button, on: Name.name, with: with) }
                     }
-                    .navigationTitle(screen.move.restores ? Text("Restore a group") : Text("Move the group to this phone"))
+                    .navigationTitle(screen.move.restores ? Text("Restore a group") : Text("Move the group to this device"))
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbar {
                         ToolbarItem(placement: .cancellationAction) {
@@ -41,6 +41,7 @@ struct MoveSheet: View {
                         }
                     }
                 }
+                .sheetBackground()
             }
         }
         .interactiveDismissDisabled(newKey != nil || !screen.can(Name.cancel))

@@ -138,7 +138,7 @@ struct ExampleScreen: View {
             ScrollView {
                 JoiningView(screen: screen, problem: problem, describe: { String(reflecting: $0) }) { _, _ in }.padding(Tokens.spacingLarge)
             }
-        case .create: CreateView(screen: screen, problem: problem) { _ in }.scrollContentBackground(Self.background)
+        case .create: CreateView(screen: screen, problem: problem) { _ in }
         case .leave: leave
         case .device:
             part {

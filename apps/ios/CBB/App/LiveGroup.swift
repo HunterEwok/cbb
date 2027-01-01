@@ -1134,7 +1134,7 @@ final class LiveGroup: GroupController {
         case Screens.CR.create:
             try await unlockOwnerKey(reason: String(localized: "Create a group", bundle: .app), anew: true)
         default:
-            try await unlockOwnerKey(reason: String(localized: "Make this phone the group's main device", bundle: .app), anew: true)
+            try await unlockOwnerKey(reason: String(localized: "Make this device the group's main device", bundle: .app), anew: true)
         }
         defer { host.lock(token) }
         await work()

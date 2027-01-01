@@ -85,7 +85,7 @@ final class ShareModel: ObservableObject {
     private func fail(_ error: Error) {
         let summary: String
         switch error {
-        case OneShot.Failure.noGroup: summary = String(localized: "This phone is in no group yet: open CBB to make one or join one.")
+        case OneShot.Failure.noGroup: summary = String(localized: "This device is in no group yet: open CBB to make one or join one.")
         case FileTree.Failure.nothing: summary = String(localized: "There are no files to send.")
         case FileTree.Failure.tooLarge: summary = String(localized: "The files are larger than 1 GB together.")
         case FileTree.Failure.tooMany: summary = String(localized: "These are more than 10,000 files. Send fewer at once.")

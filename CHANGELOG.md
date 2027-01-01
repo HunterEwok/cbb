@@ -751,6 +751,10 @@ All notable changes to cbb are documented in this file. The format follows
 ### Fixed
 - On the iPhone and iPad a button that cannot be pressed looks so: it is paler, as on the Mac. Its name stays
   readable in the dark, and a name of two lines stands in the middle.
+- The iPhone and iPad app says "this device" of the device it runs on, as the Mac app does: on an iPad it spoke of
+  "this phone", and told its person to hold a YubiKey to it, which no iPad can read that way. The same texts of the
+  other phone apps say "this device" too.
+- Creating a group and moving it stand on the app's own background on the iPhone and iPad, as its other sheets do.
 - The Hindi and Spanish apps call the button Join a group by one name, on the button and in the hints.
 - An iPhone or iPad that changes its network with the app open looks at once whether its connections still live, and sends
   on over the new network without waiting.

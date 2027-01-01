@@ -238,7 +238,7 @@ In the user interface, the device that holds the group's root key is called the 
      the **12 themes** (iOS and Android; Aurora OS follows system ambience and omits the theme
      selector), **Notifications**, **Apple Watch** / **Wear OS watch** (on main device when
      applicable), **Recovery key** (main device, Android and HarmonyOS; the iPhone shows the key
-     only once, when the group is made) or **Move the group to this phone** (other devices; among the advanced settings on iPhone, iPad and Mac), **Advanced settings**, **Admin PIN** (Aurora OS 5; see
+     only once, when the group is made) or **Move the group to this device** (other devices; among the advanced settings on iPhone, iPad and Mac), **Advanced settings**, **Admin PIN** (Aurora OS 5; see
      [The admin PIN on Aurora](#the-admin-pin-on-aurora)), **Leave the group**, and **About**.
      Tapping the version row 7 times reveals **Show error details**, which prints the underlying
      error under each user-facing message (enabled by default in debug builds; overridden by launch
@@ -247,7 +247,7 @@ In the user interface, the device that holds the group's root key is called the 
    - **iPhone and iPad:** the main page's **Notifications** shows **Turn on notifications** only
      while iOS does not let the app notify: the first press asks iOS, a later one opens the app's
      page in iOS's settings, where notifications also turn off. **Advanced settings** has the event
-     switches (**Notify me when**), the group's settings, **Move the group to this phone** (on the
+     switches (**Notify me when**), the group's settings, **Move the group to this device** (on the
      Mac **Move the group to this device**, also among the advanced ones). Why it does not sync
      is on Home ([The reference apps](#the-reference-apps)).
    - **Advanced settings:** [Why it does not sync](#why-it-does-not-sync), **Group** (on Aurora OS outside
@@ -403,7 +403,7 @@ devices** with **Enter and line breaks** (`computer.paste_receive`), and on the 
 ### Changing the main device
 
 Only the group's recovery key changes the main device, and the change takes effect immediately. On a
-non-main phone, **Settings > Move the group to this phone** accepts the recovery sheet (QR scan or
+non-main phone, **Settings > Move the group to this device** accepts the recovery sheet (QR scan or
 text entry) or a YubiKey holding the recovery secret; the key stays in memory only for this
 operation. On the iPhone, iPad and Mac the text goes into the sheet's own grid of four rows of four
 groups of four characters (`RecoveryKeyField`): a full group moves on to the next, letters become
@@ -1570,7 +1570,8 @@ actions follow platform sheets (plug in over USB-C, hold to the phone for NFC, t
     listening to both simultaneously.
   - **iPhone and iPad (`App/YubiKeyNfc.swift`, `App/YubiKeyUsb.swift`):** Core NFC sheet (requires
     the NFC entitlement from the Apple developer account; `CBB_NFC=1` in `device.sh`) and
-    CryptoTokenKit (`TKSmartCardSlotManager`) for USB-C.
+    CryptoTokenKit (`TKSmartCardSlotManager`) for USB-C. Where there is no NFC, as on an iPad, the
+    texts name the USB-C port alone.
   - **Aurora OS (`PivThread` in `src/app.cpp`):** USB-C only through the system `pcscd` socket
     (transport `pcsc`).
 - Shared user-facing terminology lives in [the glossary](reference/glossary.md) and

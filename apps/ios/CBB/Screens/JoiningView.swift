@@ -286,7 +286,7 @@ struct JoiningView: View {
                 let text = typed
                 typed = ""
                 given(text)
-            } label: { adds ? Text("Add") : byInvitation ? Text("Continue") : Text("Join") }
+            } label: { adds ? Text("Add") : byInvitation ? Text.hairSpaced(Text("Continue")) : Text("Join") }
                 .buttonStyle(AccentButtonStyle())
                 #if os(macOS)
                 .keyboardShortcut(.defaultAction)
@@ -294,7 +294,7 @@ struct JoiningView: View {
                 .disabled(!screen.can(codeButton) || typed.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 .accessibilityIdentifier(codeButton)
             if byInvitation {
-                Button { picking = true } label: { Text("Open a file") }
+                Button { picking = true } label: { Text.hairSpaced(Text("Open a file")) }
                     .buttonStyle(GlassButtonStyle())
                     .disabled(!screen.can(codeButton))
                     .accessibilityIdentifier("JI.file")

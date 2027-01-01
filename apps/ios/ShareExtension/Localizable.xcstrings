@@ -645,48 +645,48 @@
         }
       }
     },
-    "This phone is in no group yet: open CBB to make one or join one.": {
+    "This device is in no group yet: open CBB to make one or join one.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "هذا الهاتف ليس في أي مجموعة بعد: افتح CBB لإنشاء مجموعة أو الانضمام إليها."
+            "value": "هذا الجهاز ليس في أي مجموعة بعد: افتح CBB لإنشاء مجموعة أو الانضمام إليها."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Este teléfono aún no está en ningún grupo: abre CBB para crear uno o unirte a uno."
+            "value": "Este dispositivo aún no está en ningún grupo: abre CBB para crear uno o unirte a uno."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הטלפון הזה עדיין לא בשום קבוצה: פתחו את CBB כדי ליצור קבוצה או להצטרף לאחת."
+            "value": "המכשיר הזה עדיין לא בשום קבוצה: פתחו את CBB כדי ליצור קבוצה או להצטרף לאחת."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "यह फ़ोन अभी किसी समूह में नहीं है: समूह बनाने या उससे जुड़ने के लिए CBB खोलें।"
+            "value": "यह डिवाइस अभी किसी समूह में नहीं है: समूह बनाने या उससे जुड़ने के लिए CBB खोलें।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Этот телефон ещё не в группе: откройте CBB, чтобы создать группу или вступить в неё."
+            "value": "Это устройство ещё не в группе: откройте CBB, чтобы создать группу или вступить в неё."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Simu hii bado haiko kwenye kikundi chochote: fungua CBB ili kuunda au kujiunga na kikundi."
+            "value": "Kifaa hiki bado hakiko kwenye kikundi chochote: fungua CBB ili kuunda au kujiunga na kikundi."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "这部手机还不在任何群组中：打开 CBB 创建或加入群组。"
+            "value": "此设备还不在任何群组中：打开 CBB 创建或加入群组。"
           }
         }
       }

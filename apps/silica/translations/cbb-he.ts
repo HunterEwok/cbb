@@ -193,16 +193,16 @@
         <translation>המשך</translation>
     </message>
     <message>
-        <source>Make this phone the main device</source>
-        <translation>להפוך את הטלפון הזה למכשיר הראשי</translation>
+        <source>Make this device the main device</source>
+        <translation>להפוך את המכשיר הזה למכשיר הראשי</translation>
     </message>
     <message>
         <source>Making this phone the main device</source>
         <translation>הטלפון הזה הופך למכשיר הראשי</translation>
     </message>
     <message>
-        <source>Move the group to this phone</source>
-        <translation>להעביר את הקבוצה לטלפון הזה</translation>
+        <source>Move the group to this device</source>
+        <translation>להעביר את הקבוצה למכשיר הזה</translation>
     </message>
     <message>
         <source>Next</source>
@@ -245,8 +245,8 @@
         <translation>מי נשאר בקבוצה</translation>
     </message>
     <message>
-        <source>With the group's recovery key, this phone becomes the main device, for example when the old one is lost.</source>
-        <translation>בעזרת מפתח השחזור של הקבוצה, הטלפון הזה הופך למכשיר הראשי, למשל כשהקודם אבד.</translation>
+        <source>With the group's recovery key, this device becomes the main device, for example when the old one is lost.</source>
+        <translation>בעזרת מפתח השחזור של הקבוצה, המכשיר הזה הופך למכשיר הראשי, למשל כשהקודם אבד.</translation>
     </message>
 </context>
 <context>
@@ -833,6 +833,10 @@
         <translation>המכשיר הזה כבר בקבוצה.</translation>
     </message>
     <message>
+        <source>This device is in a group already. Leave it first to join another.</source>
+        <translation>המכשיר הזה כבר בקבוצה. צאו ממנה קודם כדי להצטרף לאחרת.</translation>
+    </message>
+    <message>
         <source>This device is in no group.</source>
         <translation>המכשיר הזה לא בשום קבוצה.</translation>
     </message>
@@ -843,6 +847,10 @@
     <message>
         <source>This device keeps its keys in a file, so it cannot make a group.</source>
         <translation>המכשיר הזה שומר את המפתחות שלו בקובץ, ולכן אי אפשר ליצור בו קבוצה.</translation>
+    </message>
+    <message>
+        <source>This device's security chip did not answer. Try again.</source>
+        <translation>שבב האבטחה של המכשיר הזה לא ענה. נסו שוב.</translation>
     </message>
     <message>
         <source>This device's security chip does not have the key to its group.</source>
@@ -877,16 +885,8 @@
         <translation>בטלפון הזה אין רכיב מאובטח למפתחות.</translation>
     </message>
     <message>
-        <source>This phone is in a group already. Leave it first to join another.</source>
-        <translation>הטלפון הזה כבר בקבוצה. צאו ממנה קודם כדי להצטרף לאחרת.</translation>
-    </message>
-    <message>
         <source>This phone keeps no keys for apps.</source>
         <translation>הטלפון הזה לא שומר מפתחות לאפליקציות.</translation>
-    </message>
-    <message>
-        <source>This phone's security chip did not answer. Try again.</source>
-        <translation>שבב האבטחה של הטלפון הזה לא ענה. נסו שוב.</translation>
     </message>
     <message>
         <source>This quick action is off on %1. Its user turns it on there.</source>
@@ -1707,8 +1707,8 @@
 <context>
     <name>RecoveryPage</name>
     <message>
-        <source>A saved file is the group's key: copy it off the phone to paper or a drive kept safe, then delete it here.</source>
-        <translation>קובץ שנשמר הוא המפתח של הקבוצה: העבירו אותו מהטלפון לנייר או לכונן שנשמר במקום בטוח, ואז מחקו אותו כאן.</translation>
+        <source>A saved file is the group's key: copy it off this device to paper or a drive kept safe, then delete it here.</source>
+        <translation>קובץ שנשמר הוא המפתח של הקבוצה: העבירו אותו מהמכשיר הזה לנייר או לכונן שנשמר במקום בטוח, ואז מחקו אותו כאן.</translation>
     </message>
     <message>
         <source>Back</source>
@@ -1759,8 +1759,8 @@
         <translation>שמירה כ-PDF</translation>
     </message>
     <message>
-        <source>Save it on a sheet, on a YubiKey, or both. Only with it can the group move to another main device if this phone is lost. It is shown only now.</source>
-        <translation>שמרו אותו על דף, על YubiKey או בשניהם. רק בעזרתו הקבוצה יכולה לעבור למכשיר ראשי אחר אם הטלפון הזה יאבד. הוא מוצג רק עכשיו.</translation>
+        <source>Save it on a sheet, on a YubiKey, or both. Only with it can the group move to another main device if this device is lost. It is shown only now.</source>
+        <translation>שמרו אותו על דף, על YubiKey או בשניהם. רק בעזרתו הקבוצה יכולה לעבור למכשיר ראשי אחר אם המכשיר הזה יאבד. הוא מוצג רק עכשיו.</translation>
     </message>
     <message>
         <source>Save the group's recovery key</source>
@@ -1783,8 +1783,8 @@
         <translation>הדף נשמר במסמכים.</translation>
     </message>
     <message>
-        <source>Without it, losing this phone means making a new group and joining every device to it again.</source>
-        <translation>בלעדיו, אובדן הטלפון הזה פירושו ליצור קבוצה חדשה ולצרף אליה מחדש כל מכשיר.</translation>
+        <source>Without it, losing this device means making a new group and joining every device to it again.</source>
+        <translation>בלעדיו, אובדן המכשיר הזה פירושו ליצור קבוצה חדשה ולצרף אליה מחדש כל מכשיר.</translation>
     </message>
     <message>
         <source>Write on a sheet</source>
@@ -1928,8 +1928,8 @@
         <translation>נוצר</translation>
     </message>
     <message>
-        <source>Move the group to this phone</source>
-        <translation>להעביר את הקבוצה לטלפון הזה</translation>
+        <source>Move the group to this device</source>
+        <translation>להעביר את הקבוצה למכשיר הזה</translation>
     </message>
     <message>
         <source>None yet</source>

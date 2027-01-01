@@ -43,7 +43,6 @@ struct MoveSheet: View {
             MoveView(screen: screen, problem: model.problem(of: screen)) { button, with in
                 Task { await screens.press(button, on: Name.name, with: with) }
             }
-            .scrollContentBackground(.hidden)
             HStack {
                 Spacer()
                 Button(role: .cancel) { leave() } label: { Text("Cancel") }
