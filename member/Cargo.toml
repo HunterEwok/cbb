@@ -136,4 +136,4 @@ ml-dsa = { workspace = true }
 # The other programs of a session's X server, for the agent's tests
 # (tests/agent/x11.rs).
 [target.'cfg(any(target_os = "linux", target_os = "freebsd"))'.dev-dependencies]
-x11rb = "0.14"
+x11rb = { version = "0.14", features = ["xtest"] }

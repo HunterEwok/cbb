@@ -367,3 +367,21 @@ pub fn keyboard(s: &Session) -> Vec<u32> {
     let (min, max) = (setup.min_keycode, setup.max_keycode);
     c.x.get_keyboard_mapping(min, max - min + 1).unwrap().reply().unwrap().keysyms
 }
+
+/// A keyboard that reaches the X server another way than the agent's own
+/// keys, as a compositor's does XWayland.
+pub struct Keys(Client);
+
+impl Keys {
+    pub fn new(s: &Session) -> Keys {
+        Keys(Client::new(s))
+    }
+
+    /// Presses the key with the evdev code, or lets it go.
+    pub fn key(&self, code: u32, down: bool) {
+        use x11rb::protocol::xtest::ConnectionExt as _;
+        let typ = if down { KEY_PRESS_EVENT } else { KEY_RELEASE_EVENT };
+        let code = u8::try_from(code + 8).unwrap(); // X11's are 8 above evdev's
+        self.0.x.xtest_fake_input(typ, code, 0, self.0.root, 0, 0, 0).unwrap().check().unwrap();
+    }
+}

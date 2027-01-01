@@ -9,13 +9,20 @@
 
 #![cfg(any(target_os = "linux", target_os = "freebsd"))]
 
+mod bus;
 #[path = "../common/mod.rs"]
 mod common;
+mod desktops;
+mod fds;
 mod link;
 mod media;
 mod paste;
+mod portal;
 mod service;
 mod session;
+mod sway;
+mod wayland;
+mod wayland_session;
 mod x11;
 
 /// The examples in testdata/agent, which the Go agent's tests write: inputs
