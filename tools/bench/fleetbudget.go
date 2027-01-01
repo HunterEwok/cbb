@@ -152,17 +152,23 @@ func budgetOf(ctx context.Context, r *Report, g *benchGroup, main, d *Device, b 
 		b.within(r, p, "p95", "ms", float64(p95.Milliseconds()), b.p95)
 	}
 
+	const many = 200
+	before, hz, _ := cpuTicks(ctx, d, pid)
 	if r.Do(p+"many-copies", func() error {
-		for i := range 200 {
+		for i := range many {
 			if err := Copy(ctx, main, fmt.Sprintf("cbb-bench %s e12 many %d", g.run, i)); err != nil {
 				return err
 			}
 			time.Sleep(50 * time.Millisecond)
 		}
-		last := fmt.Sprintf("cbb-bench %s e12 many 199", g.run)
+		last := fmt.Sprintf("cbb-bench %s e12 many %d", g.run, many-1)
 		return arrives(ctx, d, last, timeout)
 	}) == nil {
 		time.Sleep(10 * time.Second)
+		// No limit yet: the number is written down to see what it is over many runs.
+		if after, _, err := cpuTicks(ctx, d, pid); err == nil && hz > 0 {
+			r.Note(p+"many-copies", fmt.Sprintf("a copy takes %.2f ms of the processor", float64(after-before)/float64(hz)*1000/many))
+		}
 		now, rss, _, err := serviceUse(ctx, d)
 		if err == nil && now != pid {
 			err = fmt.Errorf("the %s's service restarted (pid %s, then %s)", b.class, pid, now)
