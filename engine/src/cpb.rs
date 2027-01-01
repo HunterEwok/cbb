@@ -607,9 +607,11 @@ impl Inner {
     /// asks the group nothing.
     fn told(self: &Arc<Self>, m: &Member<'_>, now: u64, e: Event) {
         match e {
-            Event::Sent { reached, .. } => {
+            Event::Sent { id, reached } => {
                 if !reached && !m.devices().is_empty() {
-                    (self.setup.log)(&cbb_core::said!("the copy made here reached no other device and no mailbox"));
+                    (self.setup.log)(&cbb_core::said!(
+                        "no other device said in time that it has copy {id}, and no mailbox has it"
+                    ));
                 }
             }
             Event::Arrived(id) => {

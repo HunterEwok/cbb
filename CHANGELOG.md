@@ -417,6 +417,9 @@ All notable changes to cbb are documented in this file. The format follows
   iPhone, iPad, Mac, Android and tray apps.
 
 ### Changed
+- The log names each copy by its number ([docs/bus-exchange.md](docs/bus-exchange.md)): which device did not answer
+  for it in time, which one answered later, and that a newer copy took its place before its turn. When no device
+  said in time that it has a copy, the log says just that.
 - The desktop agent of Linux and FreeBSD is `cbb` itself: the clipboard of Wayland and X11, remote paste into
   the desktop's programs, quick actions and the virtual keyboard of `--uinput` no longer need `cbb-helper`, which keeps
   Bluetooth keyboards, TVs and the checks of attestations. The installer's `--no-helper` leaves out the agent

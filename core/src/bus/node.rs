@@ -34,7 +34,9 @@ use cpb::device::peers::PeerLink;
 use cpb::device::session::SIGNING_KEY_DEVICE;
 use cpb::device::transmit::Destination;
 use cpb::status::Status;
-use cpb_application_protocols::{ApplicationProtocols, Handled, Outcome, ProtocolDefinition, ProtocolEvent, Refusal};
+use cpb_application_protocols::{
+    ApplicationProtocols, Handled, LogCause, Outcome, ProtocolDefinition, ProtocolEvent, Refusal,
+};
 pub use cpb_application_protocols::{ErrorCode, ExchangeId, RequestHandle};
 use zeroize::Zeroizing;
 
@@ -84,6 +86,8 @@ const MAX_KEPT: usize = KEPT_EPOCHS as usize + 4;
 /// each answer brings all of it: the last one is enough. The one before it
 /// stays too, since the requests may come in another order.
 const MAX_LONG: usize = 2;
+/// How many things whose answer may still come this device remembers for the log.
+const GIVEN_UP: usize = 64;
 /// A longer packet carries a signature of the owner key or a device key and
 /// what it signs; the bus makes few of them.
 const LONG: usize = 4627;
@@ -406,6 +410,9 @@ pub struct Node<'m> {
     /// The transfers that did not all come yet, and the places there are.
     unfinished: unfinished::Unfinished,
     places: usize,
+    /// What this device stopped waiting for an answer to, in the words of the log:
+    /// the answer may still come.
+    given_up: VecDeque<(ExchangeId, String)>,
     /// The messages of the request that is given to the bus now.
     caught: Option<Caught>,
     happened: VecDeque<Happened>,
@@ -554,6 +561,7 @@ impl<'m> Node<'m> {
             ways: ways::Ways::default(),
             unfinished: unfinished::Unfinished::default(),
             places,
+            given_up: VecDeque::new(),
             caught: None,
             happened: VecDeque::new(),
             data: VecDeque::new(),
@@ -1029,6 +1037,16 @@ impl<'m> Node<'m> {
         let _ = self.protocols.stop_waiting(&mut self.core, now, exchange);
     }
 
+    /// No answer to `exchange` came in time. Should it still come, the log says so of
+    /// `what`.
+    pub fn give_up(&mut self, now: u64, exchange: ExchangeId, what: String) {
+        self.stop(now, exchange);
+        if self.given_up.len() >= GIVEN_UP {
+            self.given_up.pop_front();
+        }
+        self.given_up.push_back((exchange, what));
+    }
+
     /// Answers a request with `body`. The next [`Node::drive`] sends it.
     pub fn reply(&mut self, now: u64, request: RequestHandle, body: &[u8]) {
         self.above("an answer", |library, core| library.send_response(core, now, request, body).map(drop));
@@ -1355,7 +1373,12 @@ impl<'m> Node<'m> {
             self.notice.announced();
         }
         while let Some(l) = self.protocols.poll_log() {
-            self.say(&format!("bus: {l}"));
+            let late = l.exchange.filter(|_| l.cause == LogCause::NoSuchExchange);
+            let at = late.and_then(|x| self.given_up.iter().position(|(given_up, _)| *given_up == x));
+            match at.and_then(|at| self.given_up.remove(at)).zip(DeviceId::from_reference(l.device.as_bytes())) {
+                Some(((_, what), from)) => self.say(&format!("{from:?} answered {what}, later than this device waits")),
+                None => self.say(&format!("bus: {l}")),
+            }
         }
         while let Ok(Some(l)) = self.core.poll_log() {
             // A step of the bus is told in debug mode only.

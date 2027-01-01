@@ -33,52 +33,45 @@ func memoryOf(ctx context.Context, d *Device) (int, error) {
 	return strconv.Atoi(strings.TrimSpace(out))
 }
 
-// notTaken is what the log of a device says of a copy that nobody took.
-const notTaken = "the copy made here reached no other device"
+// notTaken is what the log of a device says of a copy that nobody took, before
+// and after the number of the copy.
+const notTaken = "no other device said in time that it has copy "
 
-// What the log of a device says of each copy that another did not answer in
-// time, and of an answer that came after that: that one has the copy.
-const (
-	notAnswered  = " did not answer a copy"
-	notWent      = " for a copy" // "no way to DEVICE for a copy"
-	refused      = " did not take a copy: "
-	answeredLate = "no exchange waits for this answer; protocol 0xf011"
+// What the log of a device says of a copy, by its number: why another device may
+// not have it, and the answer that came after the device stopped waiting, which
+// tells that it arrived.
+var (
+	copyNotTakenRE = regexp.MustCompile(`(?:did not answer|did not take|no way to \S+ for|said in time that it has) copy ([0-9a-f]{8})\b|copy ([0-9a-f]{8}) does not go to`)
+	copyLateRE     = regexp.MustCompile(`answered copy ([0-9a-f]{8}), later than this device waits`)
 )
 
 // copiesLost reads in the log of a device with one other how many of its copies
 // that one does not have, and how many it has and said so late. A device waits
 // two seconds for an answer and sends no copy twice, so its own word that nobody
 // has a copy tells only that the answer was late; the answer itself tells that
-// the copy arrived.
+// the copy arrived. Each answer counts for its own copy alone: one to a copy made
+// before the log begins says nothing of these.
 func copiesLost(log string) (lost, late int) {
-	silent, told := 0, 0
+	missing := map[string]bool{}
 	for l := range strings.Lines(log) {
-		switch {
-		case strings.Contains(l, notAnswered):
-			silent++
-			told++
-		case strings.Contains(l, answeredLate):
-			late++
-		case strings.Contains(l, refused), strings.Contains(l, "no way to ") && strings.Contains(l, notWent):
-			lost++
-			told++
-		case strings.Contains(l, notTaken):
-			// Said after the line of a device that did not take it. Without
-			// one it went to nobody at all.
-			if told == 0 {
-				lost++
-			}
-			told = 0
+		if m := copyNotTakenRE.FindStringSubmatch(l); m != nil {
+			missing[m[1]+m[2]] = true
 		}
 	}
-	return lost + max(0, silent-late), late
+	for l := range strings.Lines(log) {
+		if m := copyLateRE.FindStringSubmatch(l); m != nil && missing[m[1]] {
+			delete(missing, m[1])
+			late++
+		}
+	}
+	return len(missing), late
 }
 
 const (
 	// atATime is how many copies go before the other device has to have the last
 	// of them. In a small group a device waits for the answers of 12 things at
-	// once, and a copy that a newer one replaces before its turn goes to nobody,
-	// which no log tells: with fewer on their way each of them goes.
+	// once, and a copy that a newer one replaces before its turn goes to nobody:
+	// with fewer on their way each of them goes.
 	atATime = 8
 	// neverComes is when the last of them is lost. A connection ends after 15
 	// seconds of silence, and nothing goes again over the next one.

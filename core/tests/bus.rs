@@ -319,6 +319,50 @@ fn a_copy_goes_once_whatever_is_lost() {
     }
 }
 
+/// A device that is held up has the copy and answers late. The log of the one that
+/// copied says that nobody answered in time, and then that this one did.
+#[test]
+fn the_log_tells_of_an_answer_that_came_late() {
+    let mut g = Group::with(&[HOST, ONE]);
+    let lost = {
+        g.net.lose(2);
+        g.copy(ONE, "lost")
+    };
+    g.pass(2_100);
+    g.net.hold();
+    let late = g.copy(ONE, "late");
+    g.pass(2_100);
+    let silent = |id| format!("did not answer copy {id}");
+    let answered = |id| format!("answered copy {id}, later than this device waits");
+    for id in [lost, late] {
+        assert!(g.log(ONE).contains(&silent(id)) && !g.log(ONE).contains(&answered(id)), "{}", g.log(ONE));
+    }
+    overtakes(&mut g, Vec::new());
+    g.settle();
+    let log = g.log(ONE);
+    assert!(log.contains(&answered(late)) && !log.contains(&answered(lost)), "{log}");
+    assert_eq!(log.matches("later than this device waits").count(), 1, "{log}");
+    assert!(!log.contains("no exchange waits"), "{log}");
+    assert_eq!(g.arrived(HOST), [late]);
+}
+
+/// More copies than a device may have on their way: one that a newer one replaces
+/// before its turn goes to nobody, and the log says so of each. All the others
+/// arrive.
+#[test]
+fn the_log_tells_of_a_copy_that_a_newer_one_replaced() {
+    let mut g = Group::with(&[HOST, ONE]);
+    g.net.hold();
+    let made: Vec<_> = (0..20).map(|n| g.copy(ONE, &format!("copy {n}"))).collect();
+    overtakes(&mut g, Vec::new());
+    g.pass(5_000);
+    let log = g.log(ONE);
+    let replaced = |id| log.contains(&format!("copy {id} does not go to "));
+    let (never, went): (Vec<_>, Vec<_>) = made.iter().copied().partition(|id| replaced(*id));
+    assert_eq!(g.arrived(HOST), went, "{log}");
+    assert!(!never.is_empty() && went.last() == made.last(), "{never:?}: {log}");
+}
+
 /// A device starts anew while the host still waits for the rest of what it sent
 /// before. The numbers of its transfers begin anew too, so the host gives up those
 /// of the session before without shutting out the ones of this session.
