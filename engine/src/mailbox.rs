@@ -24,7 +24,7 @@ use cbb_core::mailbox::ask::{Ask, Owner, Putter};
 use cbb_core::mailbox::code::Kind;
 use cbb_core::mailbox::tiers::Tier;
 use cbb_core::mailbox::unit::UNIT;
-use cbb_core::wake::WAKE;
+use cbb_core::wake::{REGISTER, WAKE, read_address};
 
 pub use keeper::{Keeper, News, Start};
 use link::{Hears, Link, Links};
@@ -158,6 +158,12 @@ impl Client {
     /// phone. Once: the service may have done it when its answer does not come.
     pub(crate) fn wake(&self, body: Vec<u8>, done: impl FnOnce(Result<(), Failure>) + Send + 'static) {
         self.sends(Ask::post(WAKE), body, true, |r| done(r.map(drop)));
+    }
+
+    /// Asks the same service for an address of this phone: `body` has its token.
+    pub(crate) fn registers(&self, body: Vec<u8>, done: impl FnOnce(Result<Vec<u8>, Failure>) + Send + 'static) {
+        let address = |a: Answer| read_address(&a.body).ok_or_else(|| Failure::unread("no address of a phone"));
+        self.sends(Ask::post(REGISTER), body, true, move |r| done(r.and_then(address)));
     }
 
     /// Erases what the owner has taken: the unit of this number and all before

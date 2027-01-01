@@ -30,6 +30,11 @@ pub const LOUD_MS: u64 = 30_000;
 pub const ACTS_MS: u64 = 60_000;
 /// A phone asks the push service for a new address after this long: 30 days.
 pub const ADDRESS_MS: u64 = 2_592_000_000;
+/// After a failure it asks again after this long, then after twice the time, up to
+/// [`ADDRESS_MOST_MS`].
+pub const ADDRESS_AGAIN_MS: u64 = 60_000;
+/// The longest such wait: an hour.
+pub const ADDRESS_MOST_MS: u64 = 3_600_000;
 
 /// What a device says of itself is asked again after this long when no answer
 /// came, then after twice the time, up to [`STATE_MOST_MS`].

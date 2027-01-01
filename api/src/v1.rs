@@ -2012,246 +2012,44 @@ pub struct HostAttestVerifyResult {
     #[prost(uint32, tag = "2")]
     pub pending: u32,
 }
-/// host.push.face: the group's tag for the push service.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct HostPushFace {}
+/// host.push: how the system of this phone wakes the app (docs/wake.md). The app says it
+/// at each start, and when the system gives another token or the person turns pushes off
+/// or on. The engine keeps the address that the others need: it asks the push service for
+/// another one when it gets old or a device leaves the group. In a group that uses the
+/// internet the answer comes once the address is there, or says why there is none.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct HostPushFaceResult {
-    #[prost(bytes = "vec", tag = "1")]
-    pub face: ::prost::alloc::vec::Vec<u8>,
+pub struct HostPush {
+    /// Without one no push wakes this phone.
+    #[prost(oneof = "host_push::Token", tags = "1, 2, 3, 4")]
+    pub token: ::core::option::Option<host_push::Token>,
 }
-/// host.push.key: a new push key, send key and slot.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct HostPushKey {}
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct HostPushKeyResult {
-    #[prost(bytes = "vec", tag = "1")]
-    pub key: ::prost::alloc::vec::Vec<u8>,
-    #[prost(bytes = "vec", tag = "2")]
-    pub send_key: ::prost::alloc::vec::Vec<u8>,
-    #[prost(bytes = "vec", tag = "3")]
-    pub slot: ::prost::alloc::vec::Vec<u8>,
-}
-/// host.push.limits
-#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct HostPushLimits {
-    #[prost(uint32, tag = "1")]
-    pub env: u32,
-}
-#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct HostPushLimitsResult {
-    #[prost(bool, tag = "1")]
-    pub known: bool,
-    #[prost(uint32, tag = "2")]
-    pub body: u32,
-    #[prost(uint32, tag = "3")]
-    pub token: u32,
-    #[prost(uint32, tag = "4")]
-    pub kinds: u32,
-}
-/// host.push.registration: the frame that registers this phone for push.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct HostPushRegistration {
-    #[prost(uint64, tag = "1")]
-    pub now_ms: u64,
-    #[prost(uint64, tag = "2")]
-    pub highest_seq: u64,
-    #[prost(bool, tag = "3")]
-    pub restart: bool,
-    /// 0 turns push off.
-    #[prost(uint32, tag = "4")]
-    pub kinds: u32,
-    #[prost(uint32, tag = "5")]
-    pub env: u32,
-    #[prost(bytes = "vec", tag = "6")]
-    pub key: ::prost::alloc::vec::Vec<u8>,
-    #[prost(bytes = "vec", tag = "7")]
-    pub send_key: ::prost::alloc::vec::Vec<u8>,
-    #[prost(bytes = "vec", tag = "8")]
-    pub slot: ::prost::alloc::vec::Vec<u8>,
-    #[prost(bytes = "vec", tag = "9")]
-    pub face: ::prost::alloc::vec::Vec<u8>,
-    #[prost(bytes = "vec", tag = "10")]
-    pub challenge: ::prost::alloc::vec::Vec<u8>,
-    #[prost(oneof = "host_push_registration::Target", tags = "11, 12")]
-    pub target: ::core::option::Option<host_push_registration::Target>,
-}
-/// Nested message and enum types in `HostPushRegistration`.
-pub mod host_push_registration {
+/// Nested message and enum types in `HostPush`.
+pub mod host_push {
     #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
     pub struct UnifiedPush {
+        /// The endpoint that the distributor gave.
         #[prost(string, tag = "1")]
         pub url: ::prost::alloc::string::String,
+        /// The phone's public key and its secret of RFC 8291: 65 and 16 bytes.
         #[prost(bytes = "vec", tag = "2")]
         pub p256dh: ::prost::alloc::vec::Vec<u8>,
         #[prost(bytes = "vec", tag = "3")]
         pub auth: ::prost::alloc::vec::Vec<u8>,
     }
+    /// Without one no push wakes this phone.
     #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
-    pub enum Target {
-        #[prost(bytes, tag = "11")]
-        Token(::prost::alloc::vec::Vec<u8>),
-        #[prost(message, tag = "12")]
-        Unifiedpush(UnifiedPush),
-    }
-}
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct HostPushRegistrationResult {
-    #[prost(bytes = "vec", tag = "1")]
-    pub frame: ::prost::alloc::vec::Vec<u8>,
-    #[prost(uint64, tag = "2")]
-    pub seq: u64,
-    #[prost(uint64, tag = "3")]
-    pub highest: u64,
-    #[prost(bytes = "vec", tag = "4")]
-    pub key_hint: ::prost::alloc::vec::Vec<u8>,
-}
-/// host.push.send: send the registration frame to the group (empty clears).
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct HostPushSend {
-    #[prost(bytes = "vec", tag = "1")]
-    pub frame: ::prost::alloc::vec::Vec<u8>,
-}
-/// host.push.renewals: renewal requests that arrived since the last call.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct HostPushRenewals {}
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct HostPushRenewalsResult {
-    #[prost(message, repeated, tag = "1")]
-    pub renewals: ::prost::alloc::vec::Vec<host_push_renewals_result::Renewal>,
-}
-/// Nested message and enum types in `HostPushRenewalsResult`.
-pub mod host_push_renewals_result {
-    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-    pub struct Renewal {
-        #[prost(bytes = "vec", tag = "1")]
-        pub slot: ::prost::alloc::vec::Vec<u8>,
-        #[prost(bool, tag = "2")]
-        pub ahead: bool,
-    }
-}
-/// host.push.open: open a push body in the notification extension.
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct HostPushOpen {
-    #[prost(message, repeated, tag = "1")]
-    pub keys: ::prost::alloc::vec::Vec<host_push_open::Key>,
-    #[prost(bytes = "vec", tag = "2")]
-    pub body: ::prost::alloc::vec::Vec<u8>,
-    #[prost(bytes = "vec", tag = "3")]
-    pub me: ::prost::alloc::vec::Vec<u8>,
-    #[prost(message, repeated, tag = "4")]
-    pub origins: ::prost::alloc::vec::Vec<host_push_open::Origin>,
-    #[prost(message, repeated, tag = "5")]
-    pub sealing: ::prost::alloc::vec::Vec<host_push_open::Sealing>,
-    #[prost(bool, tag = "6")]
-    pub too_old: bool,
-    #[prost(bool, tag = "7")]
-    pub halted: bool,
-    #[prost(bool, tag = "8")]
-    pub hints_only: bool,
-    #[prost(uint64, tag = "9")]
-    pub now_ms: u64,
-    #[prost(uint64, tag = "10")]
-    pub window_ms: u64,
-}
-/// Nested message and enum types in `HostPushOpen`.
-pub mod host_push_open {
-    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-    pub struct Key {
-        #[prost(bytes = "vec", tag = "1")]
-        pub key: ::prost::alloc::vec::Vec<u8>,
-        #[prost(uint64, tag = "2")]
-        pub seq: u64,
-    }
-    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-    pub struct Origin {
-        #[prost(bytes = "vec", tag = "1")]
-        pub key: ::prost::alloc::vec::Vec<u8>,
-        #[prost(uint64, tag = "2")]
-        pub rights: u64,
-    }
-    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-    pub struct Sealing {
-        #[prost(uint64, tag = "1")]
-        pub epoch: u64,
-        #[prost(bytes = "vec", tag = "2")]
-        pub secret: ::prost::alloc::vec::Vec<u8>,
-    }
-}
-/// host.push.opening: what opens a copy in a push while the app is closed,
-/// for the push vault, which the app writes again whenever it changes: this
-/// phone's sealing secrets of the epochs it holds, the group's devices as
-/// origins, the window of an ordinary copy and the group's standing.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct HostPushOpening {}
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct HostPushOpeningResult {
-    #[prost(message, repeated, tag = "1")]
-    pub sealing: ::prost::alloc::vec::Vec<host_push_open::Sealing>,
-    #[prost(message, repeated, tag = "2")]
-    pub origins: ::prost::alloc::vec::Vec<host_push_open::Origin>,
-    #[prost(uint64, tag = "3")]
-    pub window_ms: u64,
-    #[prost(bool, tag = "4")]
-    pub halted: bool,
-    #[prost(bool, tag = "5")]
-    pub too_old: bool,
-}
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct HostPushOpenResult {
-    #[prost(uint32, tag = "1")]
-    pub key_index: u32,
-    #[prost(oneof = "host_push_open_result::Kind", tags = "2, 3, 4, 5")]
-    pub kind: ::core::option::Option<host_push_open_result::Kind>,
-}
-/// Nested message and enum types in `HostPushOpenResult`.
-pub mod host_push_open_result {
-    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-    pub struct PushCopy {
-        #[prost(bytes = "vec", tag = "1")]
-        pub id: ::prost::alloc::vec::Vec<u8>,
-        #[prost(bytes = "vec", tag = "2")]
-        pub origin: ::prost::alloc::vec::Vec<u8>,
-        /// "text", "media", "files" or "other".
+    pub enum Token {
+        /// Apple's, for the app from a store.
+        #[prost(bytes, tag = "1")]
+        Apple(::prost::alloc::vec::Vec<u8>),
+        /// Apple's, for the app that a developer builds.
+        #[prost(bytes, tag = "2")]
+        AppleSandbox(::prost::alloc::vec::Vec<u8>),
+        /// Firebase Cloud Messaging's.
         #[prost(string, tag = "3")]
-        pub r#type: ::prost::alloc::string::String,
-        #[prost(bool, tag = "4")]
-        pub secret: bool,
-        #[prost(uint64, tag = "5")]
-        pub ttl_ms: u64,
-        #[prost(string, tag = "6")]
-        pub text: ::prost::alloc::string::String,
-    }
-    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-    pub struct PushWaits {
-        #[prost(bytes = "vec", tag = "1")]
-        pub id: ::prost::alloc::vec::Vec<u8>,
-        #[prost(bytes = "vec", tag = "2")]
-        pub origin: ::prost::alloc::vec::Vec<u8>,
-    }
-    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-    pub struct PushEvent {
-        #[prost(bytes = "vec", tag = "1")]
-        pub id: ::prost::alloc::vec::Vec<u8>,
-        /// The event as the core numbers it (docs/core-api.md, "Push"): 1 joined,
-        /// 2 removed, 3 waiting, 4 root, 5 own record, 6 stopped.
-        #[prost(uint64, tag = "2")]
-        pub event: u64,
-        #[prost(bytes = "vec", tag = "3")]
-        pub device: ::prost::alloc::vec::Vec<u8>,
-        #[prost(uint64, tag = "4")]
-        pub time_ms: u64,
-    }
-    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
-    pub enum Kind {
-        #[prost(message, tag = "2")]
-        Copy(PushCopy),
-        #[prost(message, tag = "3")]
-        Waits(PushWaits),
+        Google(::prost::alloc::string::String),
         #[prost(message, tag = "4")]
-        Event(PushEvent),
-        #[prost(bool, tag = "5")]
-        Hint(bool),
+        Unifiedpush(UnifiedPush),
     }
 }
 /// host.bug.outbox (an engine inside the app, which posts nothing itself):
@@ -3257,7 +3055,7 @@ pub struct Request {
     pub auth: ::prost::alloc::string::String,
     #[prost(
         oneof = "request::Op",
-        tags = "3, 4, 5, 6, 7, 8, 9, 10, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 40, 41, 42, 44, 45, 46, 60, 61, 62, 63, 64, 65, 66, 68, 70, 71, 72, 73, 80, 84, 85, 86, 74, 90, 91, 92, 93, 100, 101, 106, 105, 110, 111, 112, 113, 114, 120, 121, 122, 130, 131, 132, 200, 201, 202, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 215, 216, 217, 218, 219, 220, 221, 222, 230, 231, 232, 233, 234, 235, 236, 237, 240, 241, 250, 251, 252, 253, 254, 255, 256, 260, 261"
+        tags = "3, 4, 5, 6, 7, 8, 9, 10, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 40, 41, 42, 44, 45, 46, 60, 61, 62, 63, 64, 65, 66, 68, 70, 71, 72, 73, 80, 84, 85, 86, 74, 90, 91, 92, 93, 100, 101, 106, 105, 110, 111, 112, 113, 114, 120, 121, 122, 130, 131, 132, 200, 201, 202, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 215, 216, 217, 218, 219, 220, 221, 222, 230, 240, 241, 250, 251, 252, 253, 254, 255, 256, 260, 261"
     )]
     pub op: ::core::option::Option<request::Op>,
 }
@@ -3430,21 +3228,7 @@ pub mod request {
         #[prost(message, tag = "222")]
         HostAttestVerify(super::HostAttestVerify),
         #[prost(message, tag = "230")]
-        HostPushFace(super::HostPushFace),
-        #[prost(message, tag = "231")]
-        HostPushKey(super::HostPushKey),
-        #[prost(message, tag = "232")]
-        HostPushLimits(super::HostPushLimits),
-        #[prost(message, tag = "233")]
-        HostPushRegistration(super::HostPushRegistration),
-        #[prost(message, tag = "234")]
-        HostPushSend(super::HostPushSend),
-        #[prost(message, tag = "235")]
-        HostPushRenewals(super::HostPushRenewals),
-        #[prost(message, tag = "236")]
-        HostPushOpen(super::HostPushOpen),
-        #[prost(message, tag = "237")]
-        HostPushOpening(super::HostPushOpening),
+        HostPush(super::HostPush),
         #[prost(message, tag = "240")]
         HostBugOutbox(super::HostBugOutbox),
         #[prost(message, tag = "241")]
@@ -3478,7 +3262,7 @@ pub struct Response {
     pub id: u64,
     #[prost(
         oneof = "response::Result",
-        tags = "2, 3, 4, 5, 6, 7, 20, 21, 22, 23, 24, 25, 26, 40, 41, 43, 44, 45, 60, 61, 62, 63, 65, 68, 70, 71, 80, 83, 85, 86, 74, 91, 100, 110, 111, 112, 120, 121, 122, 130, 200, 201, 210, 211, 212, 213, 221, 222, 230, 231, 232, 233, 235, 236, 237, 240, 250, 251, 253, 256, 260"
+        tags = "2, 3, 4, 5, 6, 7, 20, 21, 22, 23, 24, 25, 26, 40, 41, 43, 44, 45, 60, 61, 62, 63, 65, 68, 70, 71, 80, 83, 85, 86, 74, 91, 100, 110, 111, 112, 120, 121, 122, 130, 200, 201, 210, 211, 212, 213, 221, 222, 240, 250, 251, 253, 256, 260"
     )]
     pub result: ::core::option::Option<response::Result>,
 }
@@ -3582,20 +3366,6 @@ pub mod response {
         HostAttestStatus(super::HostAttestStatusResult),
         #[prost(message, tag = "222")]
         HostAttestVerify(super::HostAttestVerifyResult),
-        #[prost(message, tag = "230")]
-        HostPushFace(super::HostPushFaceResult),
-        #[prost(message, tag = "231")]
-        HostPushKey(super::HostPushKeyResult),
-        #[prost(message, tag = "232")]
-        HostPushLimits(super::HostPushLimitsResult),
-        #[prost(message, tag = "233")]
-        HostPushRegistration(super::HostPushRegistrationResult),
-        #[prost(message, tag = "235")]
-        HostPushRenewals(super::HostPushRenewalsResult),
-        #[prost(message, tag = "236")]
-        HostPushOpen(super::HostPushOpenResult),
-        #[prost(message, tag = "237")]
-        HostPushOpening(super::HostPushOpeningResult),
         #[prost(message, tag = "240")]
         HostBugOutbox(super::HostBugOutboxResult),
         #[prost(message, tag = "250")]

@@ -163,7 +163,7 @@ fn an_app_runs_on_the_service_socket() {
 
     // Operations of the phones' apps are unavailable, and bytes that are no
     // request are refused.
-    let e = app.error(Op::HostPushKey(Default::default()));
+    let e = app.error(Op::HostPush(Default::default()));
     assert_eq!(e.kind, api::error::Kind::Unavailable as i32);
     write_frame(&mut app.conn, &[0xff, 0xff]).unwrap();
     let r = api::Response::decode(read_frame(&mut app.conn, None).unwrap().unwrap().as_slice()).unwrap();

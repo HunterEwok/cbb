@@ -14,7 +14,7 @@ use cbb_core::bus::error::FULL;
 use cbb_core::bus::group_copy::{Former, NAME};
 use cbb_core::bus::mark::{DeviceKind, KeyPlace};
 use cbb_core::bus::member::{Member, Met, Waiting};
-use cbb_core::bus::message::{Carries, Id, Mac};
+use cbb_core::bus::message::{Id, Mac};
 use cbb_core::bus::node::{Role as BusRole, StopReason};
 
 use super::content::{html, shown};
@@ -205,20 +205,27 @@ pub fn devices(m: &Member<'_>, now: u64, names: &Names, setup: &Setup, near: &[V
     // The bus has the person's changes of the group on its host alone. A
     // new name for a device is not among them: it is not built yet.
     let host = m.standing().role == BusRole::Host;
-    let actions = |d: DeviceId, near: bool, muted: bool, carries: Carries, files: bool| -> Vec<String> {
+    let actions = |d: &Met, muted: bool| -> Vec<String> {
+        let (near, carries, wakes) = (d.near, d.carries, m.push_address(d.peer.id).is_some());
+        // A closed phone is woken for what it alone gets. One that this device has not met
+        // since its start says then whether it takes files.
+        let files = d.takes_files.unwrap_or(wakes) && (near || wakes);
+        let d = d.peer.id;
         let mark = if m.settings().is_admin(d) { "take_admin" } else { "make_admin" };
         let copy = if m.settings().lets_keep(d) { "drop_copy" } else { "keep_copy" };
         let copy = m.settings().says(d).kind.keeps_copy().then_some(copy);
         let ask = m.adds_alone(d).then_some("ask_again");
         let owner = ["remove", mark].into_iter().chain(copy).chain(ask).filter(|_| host);
-        // Any device mutes another one that hears it now.
-        let mute = near.then_some(if muted { "unmute" } else { "mute" });
-        let does = [("paste", carries.paste), ("actions", carries.actions), ("send_files", files)];
-        let does = does.into_iter().filter(|(_, on)| near && *on).map(|(a, _)| a);
+        // Any device mutes another one that hears it now, or wakes for it.
+        let mute = (near || wakes).then_some(if muted { "unmute" } else { "mute" });
+        let does = [("paste", near && carries.paste), ("actions", near && carries.actions), ("send_files", files)];
+        let does = does.into_iter().filter(|(_, on)| *on).map(|(a, _)| a);
         owner.chain(mute).chain(does).map(String::from).collect()
     };
     let wall = wall_ms();
     let other = |d: Met| {
+        let muted = d.muted.filter(|o| !o.over(now));
+        let actions = actions(&d, muted.is_some());
         let about = d.about.unwrap_or_default();
         let id = d.peer.id.0.to_vec();
         let close = !d.near && near.contains(&id);
@@ -227,7 +234,6 @@ pub fn devices(m: &Member<'_>, now: u64, names: &Names, setup: &Setup, near: &[V
         // device says of itself later.
         let noted = m.says_now(d.peer.id);
         let is = if noted.kind == DeviceKind::Unknown { DeviceKind::of(&about.form) } else { noted.kind };
-        let muted = d.muted.filter(|o| !o.over(now));
         let standing = api::Standing {
             sync_off: d.off,
             muted: muted.is_some(),
@@ -252,7 +258,7 @@ pub fn devices(m: &Member<'_>, now: u64, names: &Names, setup: &Setup, near: &[V
             leaving: d.left,
             group_copy: d.copy,
             adds_alone: m.adds_alone(d.peer.id),
-            actions: actions(d.peer.id, d.near, muted.is_some(), d.carries, d.takes_files),
+            actions,
             standing: (d.off || muted.is_some()).then_some(standing),
             ..Default::default()
         }

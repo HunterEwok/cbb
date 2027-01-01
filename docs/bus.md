@@ -397,10 +397,9 @@ The rest that CBB has not written yet:
 - the proof that a device's key is in its hardware;
 - a screen of the phone apps for [a server of your own](admin/server.md): the link goes to the group on a main device
   that is a computer;
-- the project's server for this version at `cbb.tools`: until it runs there, a group needs a server of its own;
-- the push address of a phone: the devices wake a phone that has one
-  ([Waking a device](bus-exchange.md#waking-a-device)), but the apps do not ask for one yet, so a sleeping phone gets
-  what lies in its mailbox once it wakes up by itself.
+- the project's server and its [push service](wake.md) for this version at `cbb.tools`: until they run there, a group
+  needs a server of its own, and a phone whose app is closed gets what lies in its mailbox once it wakes up by itself;
+- the phones' apps do not say their push token yet ([`host.push`](api.md#what-the-host-tells)).
 
 ## Tests
 

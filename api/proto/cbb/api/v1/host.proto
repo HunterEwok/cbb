@@ -202,155 +202,29 @@ message HostAttestVerifyResult {
   uint32 pending = 2;
 }
 
-// host.push.face: the group's tag for the push service.
-message HostPushFace {}
-
-message HostPushFaceResult {
-  bytes face = 1;
-}
-
-// host.push.key: a new push key, send key and slot.
-message HostPushKey {}
-
-message HostPushKeyResult {
-  bytes key = 1 [(cbb.api.v1.secret) = true];
-  bytes send_key = 2 [(cbb.api.v1.secret) = true];
-  bytes slot = 3;
-}
-
-// host.push.limits
-message HostPushLimits {
-  uint32 env = 1;
-}
-
-message HostPushLimitsResult {
-  bool known = 1;
-  uint32 body = 2;
-  uint32 token = 3;
-  uint32 kinds = 4;
-}
-
-// host.push.registration: the frame that registers this phone for push.
-message HostPushRegistration {
-  uint64 now_ms = 1;
-  uint64 highest_seq = 2;
-  bool restart = 3;
-  // 0 turns push off.
-  uint32 kinds = 4;
-  uint32 env = 5;
-  bytes key = 6 [(cbb.api.v1.secret) = true];
-  bytes send_key = 7 [(cbb.api.v1.secret) = true];
-  bytes slot = 8;
-  bytes face = 9;
-  bytes challenge = 10;
-  oneof target {
-    bytes token = 11 [(cbb.api.v1.secret) = true];
-    UnifiedPush unifiedpush = 12;
+// host.push: how the system of this phone wakes the app (docs/wake.md). The app says it
+// at each start, and when the system gives another token or the person turns pushes off
+// or on. The engine keeps the address that the others need: it asks the push service for
+// another one when it gets old or a device leaves the group. In a group that uses the
+// internet the answer comes once the address is there, or says why there is none.
+message HostPush {
+  // Without one no push wakes this phone.
+  oneof token {
+    // Apple's, for the app from a store.
+    bytes apple = 1 [(cbb.api.v1.secret) = true];
+    // Apple's, for the app that a developer builds.
+    bytes apple_sandbox = 2 [(cbb.api.v1.secret) = true];
+    // Firebase Cloud Messaging's.
+    string google = 3 [(cbb.api.v1.secret) = true];
+    UnifiedPush unifiedpush = 4;
   }
 
   message UnifiedPush {
+    // The endpoint that the distributor gave.
     string url = 1 [(cbb.api.v1.secret) = true];
+    // The phone's public key and its secret of RFC 8291: 65 and 16 bytes.
     bytes p256dh = 2;
     bytes auth = 3 [(cbb.api.v1.secret) = true];
-  }
-}
-
-message HostPushRegistrationResult {
-  bytes frame = 1;
-  uint64 seq = 2;
-  uint64 highest = 3;
-  bytes key_hint = 4;
-}
-
-// host.push.send: send the registration frame to the group (empty clears).
-message HostPushSend {
-  bytes frame = 1;
-}
-
-// host.push.renewals: renewal requests that arrived since the last call.
-message HostPushRenewals {}
-
-message HostPushRenewalsResult {
-  repeated Renewal renewals = 1;
-
-  message Renewal {
-    bytes slot = 1;
-    bool ahead = 2;
-  }
-}
-
-// host.push.open: open a push body in the notification extension.
-message HostPushOpen {
-  repeated Key keys = 1;
-  bytes body = 2;
-  bytes me = 3;
-  repeated Origin origins = 4;
-  repeated Sealing sealing = 5;
-  bool too_old = 6;
-  bool halted = 7;
-  bool hints_only = 8;
-  uint64 now_ms = 9;
-  uint64 window_ms = 10;
-
-  message Key {
-    bytes key = 1 [(cbb.api.v1.secret) = true];
-    uint64 seq = 2;
-  }
-  message Origin {
-    bytes key = 1;
-    uint64 rights = 2;
-    reserved 3;
-    reserved "frozen";
-  }
-  message Sealing {
-    uint64 epoch = 1;
-    bytes secret = 2 [(cbb.api.v1.secret) = true];
-  }
-}
-
-// host.push.opening: what opens a copy in a push while the app is closed,
-// for the push vault, which the app writes again whenever it changes: this
-// phone's sealing secrets of the epochs it holds, the group's devices as
-// origins, the window of an ordinary copy and the group's standing.
-message HostPushOpening {}
-
-message HostPushOpeningResult {
-  repeated HostPushOpen.Sealing sealing = 1;
-  repeated HostPushOpen.Origin origins = 2;
-  uint64 window_ms = 3;
-  bool halted = 4;
-  bool too_old = 5;
-}
-
-message HostPushOpenResult {
-  uint32 key_index = 1;
-  oneof kind {
-    PushCopy copy = 2;
-    PushWaits waits = 3;
-    PushEvent event = 4;
-    bool hint = 5;
-  }
-
-  message PushCopy {
-    bytes id = 1;
-    bytes origin = 2;
-    // "text", "media", "files" or "other".
-    string type = 3;
-    bool secret = 4;
-    uint64 ttl_ms = 5;
-    string text = 6 [(cbb.api.v1.secret) = true];
-  }
-  message PushWaits {
-    bytes id = 1;
-    bytes origin = 2;
-  }
-  message PushEvent {
-    bytes id = 1;
-    // The event as the core numbers it (docs/core-api.md, "Push"): 1 joined,
-    // 2 removed, 3 waiting, 4 root, 5 own record, 6 stopped.
-    uint64 event = 2;
-    bytes device = 3;
-    uint64 time_ms = 4;
   }
 }
 

@@ -112,7 +112,10 @@ fn an_app_in_no_group_hears_what_cbb_cannot_do_yet() {
     // What the app provides and nothing here takes is not listed.
     assert_eq!(h.capabilities, ["qr.read", "media.send", "recovery.card", "presence"]);
     assert_eq!(c.code(Op::ClipSend(api::ClipSend { text: "x".into(), secret: false })), "group/none");
-    assert_eq!(c.code(Op::HostPushFace(Default::default())), "group/none");
+    assert_eq!(c.code(Op::HostAttestStatus(Default::default())), "group/none");
+    // Nobody could wake it: the token stays in the phone.
+    let token = api::host_push::Token::Google("its token".into());
+    assert!(matches!(c.ok(Op::HostPush(api::HostPush { token: Some(token) })), R::Done(_)));
     // This app keeps no key of a group owner.
     assert_eq!(c.code(process(K::CreateGroup(Default::default()))), "records/key");
     let invite = api::process_open::join::Code::Invite("x".into());
@@ -488,7 +491,7 @@ fn the_first_start_erases_the_group_of_0_6() {
 fn an_extension_opens_an_engine_without_keys() {
     let d = dir("tools");
     let mut c = Calls::open(api::EngineConfig { dir: d.clone(), ..Default::default() });
-    assert_eq!(c.code(Op::HostPushKey(Default::default())), "engine/not_written");
+    assert_eq!(c.code(Op::HostAttestStatus(Default::default())), "group/none");
     c.done();
     let _ = std::fs::remove_dir_all(&d);
 }
@@ -581,15 +584,6 @@ fn a_yubikey_is_reached_through_the_app() {
 fn the_host_operations_without_a_group_answer() {
     let d = dir("host");
     let mut c = Calls::open(config(&d));
-
-    for op in [
-        Op::HostPushKey(Default::default()),
-        Op::HostPushLimits(Default::default()),
-        Op::HostPushRegistration(Default::default()),
-        Op::HostPushOpen(Default::default()),
-    ] {
-        assert_eq!(c.code(op), "engine/not_written");
-    }
 
     // Bug reports: the app files its break, the person allows it, and the
     // report waits for the app to post it to the robot.

@@ -31,6 +31,7 @@ use std::sync::{Arc, Condvar, Mutex, MutexGuard, Weak};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use cbb_api::v1::{self as api, request::Op, response::Result as R};
+use cbb_core::bus::limits::WAKE_MS;
 use prost::Message as _;
 
 use crate::error;
@@ -48,6 +49,9 @@ pub struct Timing {
     /// A pending action ends with a notice after this long: the lifetime
     /// of a command.
     pub pending: Duration,
+    /// The same for a closed phone, which is woken first (docs/bus-exchange.md, "Waking a
+    /// device").
+    pub woken: Duration,
 }
 
 impl Default for Timing {
@@ -57,6 +61,7 @@ impl Default for Timing {
             internet: Duration::from_secs(1),
             merge: Duration::from_millis(100),
             pending: Duration::from_secs(30),
+            woken: Duration::from_millis(WAKE_MS) + Duration::from_secs(30),
         }
     }
 }
@@ -418,13 +423,17 @@ impl Keeper {
         st.next_intent += 1;
         let id = format!("i{}", st.next_intent);
         let since_ms = now_ms();
+        // Of a device that is not there only a phone that can be woken lets this be asked.
+        let wakes = spec.shown_at_once.is_some();
+        let closed = wakes && st.last.devices.iter().any(|d| d.id == spec.device && !d.online);
+        let pending = if closed { self.timing.woken } else { self.timing.pending };
         st.intents.push(Intent {
             id: id.clone(),
             action: spec.action,
             device: spec.device,
             since_ms,
-            until: Instant::now() + self.timing.pending,
-            until_ms: since_ms + self.timing.pending.as_millis() as u64,
+            until: Instant::now() + pending,
+            until_ms: since_ms + pending.as_millis() as u64,
             stage: api::pending::Stage::Sent,
             outcome: spec.outcome,
             reverse: spec.reverse,

@@ -69,6 +69,10 @@ All notable changes to cbb are documented in this file. The format follows
   where the device is not there, into its mailbox. Nothing goes again. What is for a device that just started
   waits for its first word. `cbb copy` and the apps do not wait for the other devices: a copy that nobody took
   stays here, and the log says so.
+- What is for one phone alone wakes it while its app is closed ([docs/bus-exchange.md](docs/bus-exchange.md#waking-a-device)):
+  files, a switch, or a code that its person has to confirm. It waits 5 minutes for the phone, and goes once. The push says
+  nothing of what it is for. A copy for everybody wakes nobody. The app gives its push token to the engine by `host.push`
+  ([docs/api.md](docs/api.md#what-the-host-tells)), in place of the operations `host.push.*` of 0.6.
 - The copies of a group stand in the order of one time that its devices agree on: the date of a device
   may be wrong.
 - The computers and small devices of a group have a signed release for each other

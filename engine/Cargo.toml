@@ -102,3 +102,7 @@ required-features = ["cpb"]
 [[test]]
 name = "others_off"
 required-features = ["cpb"]
+
+[[test]]
+name = "waking"
+required-features = ["cpb"]

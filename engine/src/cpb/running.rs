@@ -233,6 +233,12 @@ impl Running {
         answered.recv().map_err(|_| self.ended())
     }
 
+    /// Does `f` on the group's thread, and does not wait for it. A group that ends does it
+    /// no more.
+    pub fn does(&self, f: impl FnOnce(&mut Member<'_>, u64) + Send + 'static) {
+        drop(self.ask.send(Ask::Do(Box::new(f))));
+    }
+
     /// Why the thread takes nothing more, once it is gone.
     fn ended(&self) -> api::Error {
         let mut thread = lock(&self.thread);

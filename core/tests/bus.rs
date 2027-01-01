@@ -1060,13 +1060,13 @@ fn a_device_says_whether_it_takes_files() {
         let one = g.ids[ONE];
         g.member(HOST).devices().into_iter().find(|d| d.peer.id == one).unwrap().takes_files
     };
-    assert!(!says(&mut g));
+    assert_ne!(says(&mut g), Some(true));
     for (takes, off, shows) in [(true, false, true), (true, true, false), (true, false, true), (false, false, false)] {
         let now = g.now;
         g.member(ONE).takes_files(now, takes);
         g.member(ONE).turn(now, off.then_some(Off { until: None, wall: 0, by: None })).unwrap();
         g.settle();
-        assert_eq!(says(&mut g), shows, "takes {takes}, off {off}");
+        assert_eq!(says(&mut g), Some(shows), "takes {takes}, off {off}");
         assert!(had(&mut g, HOST, &Event::Devices), "takes {takes}, off {off}: the app hears of it");
     }
 }

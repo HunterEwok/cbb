@@ -58,6 +58,7 @@ pub mod owner;
 mod posts;
 mod process;
 mod progress;
+mod reach;
 mod received;
 mod releases;
 mod running;
@@ -364,6 +365,7 @@ struct Inner {
     /// The mailbox of this device.
     mail: Mail,
     wakes: wakes::Wakes,
+    reach: reach::Reach,
     /// Held from a question to the place whether the connections go on until
     /// it is done, so that a later answer is never undone by an earlier one.
     linking: Mutex<()>,
@@ -449,6 +451,7 @@ impl Cpb {
             leaving: Mutex::default(),
             erasing: Mutex::default(),
             wakes: wakes::Wakes::default(),
+            reach: reach::Reach::default(),
             own: button::Own::default(),
             tiles: Mutex::default(),
             near: Mutex::default(),
@@ -523,7 +526,11 @@ impl Inner {
     /// What the group's thread does between two things that happen.
     fn looks(self: &Arc<Self>) -> running::Looks {
         let engine = Arc::downgrade(self);
-        Box::new(move |m, now| engine.upgrade().and_then(|inner| inner.tells_progress(m, now)))
+        Box::new(move |m, now| {
+            let inner = engine.upgrade()?;
+            let again = [inner.tells_progress(m, now), inner.looks_reached(m, now)];
+            again.into_iter().flatten().min()
+        })
     }
 
     /// What a group that runs from now on is told and asked first.
@@ -553,6 +560,7 @@ impl Inner {
             self.no_away();
             g.stop();
             self.no_progress();
+            self.reach.ends();
             self.count();
         }
     }
@@ -675,6 +683,7 @@ impl Inner {
         self.offers.close();
         group.stop();
         self.no_progress();
+        self.reach.ends();
         drop(group);
         self.mail.over();
         let gone = self.place.forget_group(over);
@@ -770,6 +779,10 @@ impl Inner {
         self.place.moved();
         self.mail.moved();
         self.way(Lan::moved);
+        self.reach.moved();
+        if let Ok(group) = self.group() {
+            group.wake();
+        }
     }
 
     /// Wakes those who wait for something in the group.
@@ -808,6 +821,7 @@ impl Inner {
         self.way(Lan::close);
         self.no_away();
         self.no_progress();
+        self.reach.ends();
         self.lets_nobody_in(e);
         self.emit(E::EngineBug(e.clone()));
         self.poke();
@@ -1098,9 +1112,9 @@ impl Engine for Cpb {
                 let wait = Duration::from_millis(w.timeout_ms.into());
                 Ok(R::HostWait(api::HostWaitResult { connected: s.connected(wait)? }))
             }
-            Op::HostPushFace(_) | Op::HostPushSend(_) | Op::HostPushRenewals(_) | Op::HostPushOpening(_) => {
-                s.group()?;
-                Err(not_written("pushes of a group"))
+            Op::HostPush(p) => {
+                s.reached_by(p)?;
+                done()
             }
             Op::HostAttestEvidence(_) | Op::HostAttestStatus(_) | Op::HostAttestVerify(_) => {
                 s.group()?;

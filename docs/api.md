@@ -101,9 +101,8 @@ each callable from any thread with its `ctx`, also briefly after `cbb_engine_clo
 - `host.near` names the devices the app reaches now over a link of its own that wakes their
   app, beside the group's connections: on Apple's devices WatchConnectivity, an iPhone's own
   watch while the watch's app is open and a watch's own iPhone while it is in reach. Online
-  means a device this one reaches now, without a push: `devices.list` shows a device online when
-  it is connected through the group or near, and `Device.near` when only the app's link reaches
-  it; a device that only a push would wake is offline. Each call replaces the last list.
+  means a device this one reaches now, through the group or near (`Device.near` when only the app's link reaches
+  it); one that only a push would wake is offline. Each call replaces the last list.
 
 `EngineConfig.fake` starts the fake engine. Otherwise the engine runs [on the bus](bus.md): the app
 is the program around it (`ffi/src/engine/phone.rs`), which has the app's folder, its keys, the
@@ -365,8 +364,7 @@ One keeper (`engine/src/state.rs`) makes the state for every engine: in the app 
 front of the engine (`Stateful`), and the service keeps one for all its clients, so every client
 sees the same revisions. It reads the engine's own answers whenever the engine says something
 changed (a connection began or ended, a hello, a reach came, the link to the server
-changed, the records changed, an operation ran), never on a timer, and sends a revision only when
-the state differs from the last one sent:
+changed, the records changed, an operation ran), never on a timer, and sends a revision only when the state differs from the last one sent:
 
 | Rule | |
 |---|---|
@@ -383,9 +381,8 @@ commands `paste`, `action`, `mute` and `unmute`. The app calls its operation as 
 runs, `pending` holds it with its `stage`, `can` refuses every other action on the device with
 `waiting`, and the engine refuses one with `intent/waiting` (DC15). It leaves `pending` in the revision where its outcome shows in the state.
 Refused, it ends with the notice `action_refused` (`device`, `action`, `code`); without an answer
-for 30 seconds, with `action_no_answer` (DC14). These notices close with `group.dismiss`; an app
-that showed the refusal on the open card closes the notice itself (NT8). Mute and unmute show at
-once and go back when refused.
+for 30 seconds, or 5 and a half minutes for a phone that a push has to wake, with `action_no_answer` (DC14). These notices close with `group.dismiss`; an app
+that showed the refusal on the open card closes the notice itself (NT8). Mute and unmute show at once and go back when refused.
 
 `intent.cancel` cancels a pending action whose `can_cancel` is true (DC20): its stage becomes
 `cancelling`, the device shows as it was, and the keeper sends the reverse (the opposite action,
@@ -403,6 +400,9 @@ app notify, a paired watch), which `capabilities` adds to what the device's own 
 `host.entered {until_ms}` tells the engine that the person entered the app on a phone by face,
 finger or passcode; until then the same check counts as human confirmation, and the state shows it
 as `entered_until_ms` to every client.
+`host.push {token}` says at each start of a phone's app how its system [wakes it](bus-exchange.md#waking-a-device), or without a
+token that nobody may. The call waits for the service, so never on the main thread; its error says why nobody can wake the phone,
+and the engine tries again by itself. Without a group, or with the internet off, the token stays in the engine.
 
 ## Errors and logs
 
@@ -449,8 +449,7 @@ event, and the app files it with `engine.bug_report`. The app then posts what
 `host.bug.outbox` hands out (the URL and the sealed body of each report allowed or waiting to go
 again) and tells how each went with `host.bug.sent` (whether it went, and the version the server
 named as fixing it); a report that did not go waits for the next outbox, as when the network is
-back. A phone app keeps its reports in an engine of its own that holds no group key, so they
-survive leaving a group.
+back. A phone app keeps its reports in an engine of its own that holds no group key, so they survive leaving a group.
 
 ## Secrets
 
@@ -487,8 +486,7 @@ CBB_API_WRITE=1 cargo test -p cbb-api   # write src/v1.rs and the vectors
 cargo test -p cbb-api                   # check them
 ```
 
-The apps' messages are generated from the same schema and committed too, and CI writes each again
-and fails when a file differs:
+The apps' messages are generated from the same schema and committed too, and CI writes each again and fails when a file differs:
 
 | App | Written by | Where | CI job |
 |---|---|---|---|
@@ -497,5 +495,4 @@ and fails when a file differs:
 | Aurora OS | `apps/silica/api/gen.sh` | `apps/silica/src/api` | `phonelogic` |
 | HarmonyOS | `apps/harmony/api/gen.sh` | `apps/harmony/entry/src/main/ets/api` | `phonelogic` |
 
-A changed vector is a changed contract: a field's number or type changed, which breaks the apps
-that use it.
+A changed vector is a changed contract: a field's number or type changed, which breaks the apps that use it.

@@ -1119,10 +1119,7 @@ fn the_order_of_the_tiles_is_kept_with_this_device_first() {
 #[test]
 fn what_waits_for_the_bus_and_what_cbb_has_not_written_say_which() {
     use api::process_open::{self as p, Kind as K};
-    let unwritten = [
-        Op::HostPushRenewals(api::HostPushRenewals::default()),
-        Op::HostAttestStatus(api::HostAttestStatus::default()),
-    ];
+    let unwritten = [Op::HostAttestStatus(api::HostAttestStatus::default())];
     let mut host = App::start(HOST, &[ONE]);
     host.meet(1);
     let mut member = App::start(ONE, &[HOST]);
@@ -1762,7 +1759,7 @@ fn the_program_around_answers_the_rest_with_the_names_of_the_group() {
     a.meet(1);
     let Ok(R::EngineBug(b)) = a.call(Op::EngineBug(api::EngineBug {})) else { panic!("no answer") };
     assert_eq!(b.details, format!("device {HOST}, This phone"));
-    assert_eq!(a.code(Op::HostPushKey(api::HostPushKey {})), "engine/unavailable");
+    assert_eq!(a.code(Op::HostReleaseCheck(api::HostReleaseCheck::default())), "engine/unavailable");
 }
 
 #[test]
