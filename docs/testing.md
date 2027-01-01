@@ -619,13 +619,19 @@ column numbers) and fails on any unlisted surviving mutant. Write a test to kill
 if a mutant is strictly equivalent and unobservable to callers, document why in
 `tools/mutants/missed.txt`.
 
+A mutant can make a loop endless and take memory until the machine stops. `mutants-service` and `mutants-go`
+give each test process 4 GiB (`prlimit --data` and `ulimit -d`), so the mutant dies and counts as caught. The
+tests of the whole core, which `mutants-rust` runs, need more than that by themselves.
+
 To run mutation testing locally:
 
 ```sh
 cargo mutants --in-place -p cbb-core -f core/src/strict.rs
+export CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER="prlimit --data=4294967296"
 cargo mutants --in-place -p cbb-core -f core/src/seal.rs --cargo-test-arg=--lib
 cargo mutants --in-place -p cbb-member -f member/src/control.rs
 tools/mutants/check.sh mutants.out/missed.txt tools/mutants/missed.txt
+ulimit -d 4194304
 GOFLAGS=-count=1 go tool -modfile=.github/tools/go/go.mod gremlins unleash --workers 2 --timeout-coefficient 30 ./internal/mdns
 ```
 
