@@ -49,6 +49,12 @@ func TestWhatDoesNotFitIsSaid(t *testing.T) {
 		"MV2 of docs/scenario.md has no example", "shows MV5, which", "no example presses MV7", "MV7 is no row", "MV9 is no row",
 	}
 	got := Check(read)
+	for _, path := range []string{rust, swift} {
+		files[path] = strings.ReplaceAll(files[path], "\n", "\r\n")
+	}
+	if windows := Check(read); !slices.Equal(windows, got) {
+		t.Errorf("in a checkout of Windows: %q", windows)
+	}
 	for _, w := range want {
 		if !slices.ContainsFunc(got, func(p string) bool { return strings.Contains(p, w) }) {
 			t.Errorf("nothing says %q: %q", w, got)

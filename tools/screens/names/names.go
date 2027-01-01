@@ -117,7 +117,9 @@ func Check(read func(string) ([]byte, error)) []string {
 	}
 	var problems []string
 	for path, want := range src.Generate() {
-		if have, _ := read(path); !bytes.Equal(have, want) {
+		have, _ := read(path)
+		// Git gives a Windows checkout CR LF.
+		if have = bytes.ReplaceAll(have, []byte("\r\n"), []byte("\n")); !bytes.Equal(have, want) {
 			problems = append(problems, path+" is not what "+source+" makes: run go run ./tools/screens")
 		}
 	}
