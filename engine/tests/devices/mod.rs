@@ -166,6 +166,8 @@ pub struct Ways {
     pub form: Arc<Mutex<Option<&'static str>>>,
     /// The service that wakes closed phones, where the test has one.
     pub push: Arc<Mutex<Option<Address>>>,
+    /// Whether its app sends the requests to the servers, and it opens no socket.
+    pub sends_requests: bool,
     /// Whether it has a chip for its keys.
     pub chip: bool,
     /// Whether the keys of a group owner lie in a file as well, and nobody is
@@ -295,6 +297,10 @@ impl Place for Around {
         self.ways.push.lock().unwrap().clone().unwrap_or_else(|| Address::typed("127.0.0.1:1").unwrap())
     }
 
+    fn sends_requests(&self) -> bool {
+        self.ways.sends_requests
+    }
+
     fn strange(&self) -> Vec<String> {
         self.ways.strange.lock().unwrap().0.clone()
     }
@@ -341,6 +347,13 @@ impl Device {
     /// The same, with a chip that keeps its keys.
     pub fn with_chip(tag: &str, name: &'static str) -> Device {
         Device::with(tag, name, Ways { chip: true, ..Ways::default() })
+    }
+
+    /// The same, on a watch: its app sends the requests to the servers.
+    pub fn without_sockets(tag: &str, name: &'static str) -> Device {
+        let d = Device::with(tag, name, Ways { sends_requests: true, ..Ways::default() });
+        *d.strange.lock().unwrap() = (Vec::new(), true);
+        d
     }
 
     /// The same, on a device that can keep every key in a file only.

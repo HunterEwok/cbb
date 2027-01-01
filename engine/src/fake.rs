@@ -1433,9 +1433,12 @@ impl Engine for Fake {
             Op::HostPause(_) | Op::HostResume(_) | Op::HostNetwork(_) | Op::HostFound(_) | Op::HostLost(_) => {
                 Ok(R::Done(api::Done {}))
             }
-            Op::HostWireOpen(_) | Op::HostWireCame(_) | Op::HostWireTook(_) | Op::HostWireClose(_) => {
-                Ok(R::Done(api::Done {}))
-            }
+            Op::HostWireOpen(_)
+            | Op::HostWireCame(_)
+            | Op::HostWireTook(_)
+            | Op::HostWireClose(_)
+            | Op::HostRequestServer(_)
+            | Op::HostRequestAnswer(_) => Ok(R::Done(api::Done {})),
             Op::HostNear(n) => {
                 let mut st = self.lock();
                 let changed = st.near != n.devices;

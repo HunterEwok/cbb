@@ -61,6 +61,7 @@ mod progress;
 mod reach;
 mod received;
 mod releases;
+mod requests;
 mod running;
 mod show;
 mod tiles;
@@ -135,6 +136,12 @@ pub trait Place: Send + Sync {
     /// The system said that this device is on another network, or that it slept:
     /// whoever looks where it is does so at once.
     fn moved(&self) {}
+
+    /// Whether the app sends the requests to the servers (docs/mailbox-client.md, "Over
+    /// the app"), since this device has no sockets.
+    fn sends_requests(&self) -> bool {
+        false
+    }
 
     /// Whether a bug report waits for the person.
     fn bug_waits(&self) -> bool;
@@ -433,7 +440,11 @@ impl Cpb {
     /// service goes on.
     pub fn open(setup: Setup, place: Box<dyn Place>, start: Option<Result<Start, api::Error>>) -> Cpb {
         let inner = Arc::new_cyclic(|engine: &Weak<Inner>| Inner {
-            mail: Mail::new(Box::new(changed(engine.clone())), setup.log.clone()),
+            mail: Mail::new(
+                Box::new(changed(engine.clone())),
+                setup.log.clone(),
+                place.sends_requests().then(|| requests::out(engine.clone())),
+            ),
             setup,
             place,
             group: Mutex::default(),
@@ -1117,6 +1128,7 @@ impl Engine for Cpb {
                 let wait = Duration::from_millis(w.timeout_ms.into());
                 Ok(R::HostWait(api::HostWaitResult { connected: s.connected(wait)? }))
             }
+            Op::HostRequestServer(_) | Op::HostRequestAnswer(_) => s.requested(op),
             Op::HostPush(p) => {
                 s.reached_by(p)?;
                 done()

@@ -129,6 +129,8 @@ message Request {
     HostAttestStatus host_attest_status = 221;
     HostAttestVerify host_attest_verify = 222;
     HostPush host_push = 230;
+    HostRequestServer host_request_server = 231;
+    HostRequestAnswer host_request_answer = 232;
     HostBugOutbox host_bug_outbox = 240;
     HostBugSent host_bug_sent = 241;
     HostReleaseCheck host_release_check = 250;
@@ -248,6 +250,7 @@ message Event {
     AppState state_changed = 130;
 
     HostWire host_wire = 200;
+    HostRequest host_request = 201;
 
     // Debug mode only.
     string engine_log = 1;

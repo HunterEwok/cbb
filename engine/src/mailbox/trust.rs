@@ -12,18 +12,31 @@ use cbb_core::error::{Error, Result};
 use cbb_core::mailbox::address::{Address, Host};
 use cbb_core::tls::rustls::ClientConfig;
 use cbb_core::tls::rustls::client::danger::ServerCertVerifier;
-use cbb_core::tls::rustls::pki_types::ServerName;
-use cbb_core::tls::{verifier_of_key, web};
+use cbb_core::tls::rustls::pki_types::{CertificateDer, ServerName};
+use cbb_core::tls::{TlsError, verifier_of_key, web};
 
 use crate::cpb::lan::tls_clock;
 
 /// What both ends speak, as ALPN names it.
 pub const PROTOCOL: &[u8] = b"h2";
 
+fn verifier(to: &Address) -> Result<Arc<dyn ServerCertVerifier>> {
+    to.key.map_or_else(of_system, |key| Ok(verifier_of_key(key)))
+}
+
 /// The TLS of a connection to the server at an address.
 pub fn config(to: &Address) -> Result<ClientConfig> {
-    let verifier = to.key.map_or_else(of_system, |key| Ok(verifier_of_key(key)))?;
-    web::client(verifier, PROTOCOL, &tls_clock())
+    web::client(verifier(to)?, PROTOCOL, &tls_clock())
+}
+
+/// The same check where the system does the handshake, which proves that the server
+/// has the key of the first of these certificates.
+pub fn is_server(to: &Address, certificates: &[Vec<u8>]) -> Result<()> {
+    let all: Vec<_> = certificates.iter().map(|c| CertificateDer::from(c.as_slice())).collect();
+    let (own, rest) = all.split_first().ok_or_else(|| Error::msg("the server showed no certificate"))?;
+    let now = tls_clock().current_time().ok_or_else(|| Error::msg("this device has no clock"))?;
+    let is = verifier(to)?.verify_server_cert(own, rest, &name(to)?, &[], now);
+    is.map(drop).map_err(|e| Error::with("the certificate is not the one of this server", TlsError(e)))
 }
 
 /// The name that the server's certificate must have.
