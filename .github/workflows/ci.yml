@@ -942,6 +942,47 @@ jobs:
           sudo chmod 666 /dev/kvm
           sh tools/e2e/openwrt.sh vm "$RUNNER_TEMP/release"
 
+  labels:
+    name: labels (${{ matrix.system }})
+    needs: changes
+    if: needs.changes.outputs.core == 'true' || needs.changes.outputs.rust == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [AppArmor, SELinux]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: cbb with cbb-helper beside it
+        run: |
+          rustup toolchain install
+          rustup target add x86_64-unknown-linux-musl
+          cargo build --locked --release -p cbb-member --bin cbb --target x86_64-unknown-linux-musl
+          mkdir -p "$RUNNER_TEMP/full"
+          cp target/x86_64-unknown-linux-musl/release/cbb "$RUNNER_TEMP/full/cbb"
+          CGO_ENABLED=0 go build -trimpath -o "$RUNNER_TEMP/full/cbb-helper" ./cmd/cbb-helper
+      - name: on the runner's own kernel with AppArmor
+        if: matrix.system == 'AppArmor'
+        run: sudo sh tools/e2e/labels.sh "$RUNNER_TEMP/full/cbb"
+      - name: apt packages for the next step
+        if: matrix.system == 'SELinux'
+        uses: ./.github/actions/apt # zizmor: ignore[self-repository]
+        with:
+          packages: qemu-system-x86 qemu-utils genisoimage
+          cache: labels-vm
+      - name: on Fedora booted in QEMU, with SELinux
+        if: matrix.system == 'SELinux'
+        run: |
+          sudo chmod 666 /dev/kvm
+          sh tools/e2e/labels-vm.sh "$RUNNER_TEMP/full/cbb" "$RUNNER_TEMP/labels-vm"
+
   avahi:
     name: mdns with avahi
     needs: changes
@@ -3810,7 +3851,7 @@ jobs:
   ci-ok:
     name: ci-ok
     if: always()
-    needs: [changes, check, website, test, gocover, coverage, build, buildmac, mips, freebsd, openwrt, avahi, packaging, windows, kit, app, trayapp, android, mobsf, androidemu, fdroid, phonecore, hooks, service, rustcheck, rust-build, rust, rust-coverage, rustinstall, rustmips, esp32, zxnext, silica, harmony, phonelogic, advisories, docker, differential]
+    needs: [changes, check, website, test, gocover, coverage, build, buildmac, mips, freebsd, openwrt, labels, avahi, packaging, windows, kit, app, trayapp, android, mobsf, androidemu, fdroid, phonecore, hooks, service, rustcheck, rust-build, rust, rust-coverage, rustinstall, rustmips, esp32, zxnext, silica, harmony, phonelogic, advisories, docker, differential]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

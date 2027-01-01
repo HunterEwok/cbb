@@ -145,3 +145,6 @@ fn peer(conn: &UnixStream) -> Option<String> {
         buf.resize(len, 0);
     }
 }
+
+#[cfg(test)]
+mod tests;
