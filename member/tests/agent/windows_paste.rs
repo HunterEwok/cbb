@@ -71,19 +71,20 @@ impl Field {
         let (ready, started) = mpsc::channel();
         let (to, pastes) = mpsc::channel();
         let pump = std::thread::spawn(move || {
-            let (class, title) = (wide("EDIT"), wide("CBB's test"));
+            // Without a title: a field takes the one it is made with as its text.
+            let class = wide("EDIT");
             let style = match kind {
                 Kind::Password => ES_PASSWORD as u32,
                 _ => (ES_MULTILINE | ES_WANTRETURN | ES_AUTOVSCROLL) as u32,
             };
-            // SAFETY: the names end with a NUL and outlive the call; the
+            // SAFETY: the name ends with a NUL and outlives the call; the
             // window belongs to this thread, which takes its messages and
             // destroys it.
             unsafe {
                 let w = CreateWindowExW(
                     WS_EX_TOPMOST,
                     class.as_ptr(),
-                    title.as_ptr(),
+                    null(),
                     WS_OVERLAPPEDWINDOW | WS_VISIBLE | style,
                     100,
                     100,
