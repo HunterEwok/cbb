@@ -111,8 +111,7 @@ the main device invites it. **Internet** has to be on there.
 2. Send the QR code, the text or the file to whoever has the new device, in a way that only they read.
 3. On the new device, open the invitation:
 
-   - **Phone:** choose **Join with an invitation**, then scan its QR code or paste its text. On iPhone, Android and
-     HarmonyOS you can also open its file.
+   - **Phone:** choose **Join with an invitation**, then scan its QR code, paste its text or open its file.
    - **Mac app and tray app:** choose **Join with an invitation** and paste its text.
      The Mac app opens its file too.
    - **Terminal:** run `sudo cbb pair -invite cbb.cbbinvite`.
