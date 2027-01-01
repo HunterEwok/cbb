@@ -263,6 +263,12 @@ struct JoiningView: View {
 
     private var field: some View {
         VStack(spacing: Tokens.spacingMedium) {
+            // Over the field, since a line in it would be cut in most languages.
+            fieldLabel
+                .foregroundStyle(palette.textDim)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityHidden(true)
             TextField(text: $typed, prompt: prompt, axis: .vertical) { fieldLabel }
                 .font(.system(.body, design: .monospaced))
                 .lineLimit(1 ... 4)
@@ -301,7 +307,7 @@ struct JoiningView: View {
             : byInvitation ? Text("Invitation text") : Text("The code of the main device")
     }
 
-    private var prompt: Text { byInvitation ? Text(verbatim: "cbb://join#…") : fieldLabel }
+    private var prompt: Text { Text(verbatim: byInvitation ? "cbb://join#…" : adds ? "cbb://joiner?…" : "cbb://pair?…") }
 
     private func given(_ text: String) {
         unread = nil

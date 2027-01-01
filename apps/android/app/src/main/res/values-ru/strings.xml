@@ -100,7 +100,7 @@
     <string name="device_keys_file">Ключи в файле</string>
     <string name="device_keys_hardware">Аппаратные ключи</string>
     <string name="device_keys_proven">Проверенные аппаратные ключи</string>
-    <string name="device_keys_unknown">Где ключи, неизвестно</string>
+    <string name="device_keys_unknown">Место ключей неизвестно</string>
     <string name="devices">Устройства</string>
     <string name="dont_show_again">Больше не показывать</string>
     <string name="error_action_refused">Устройство не выполнило действие.</string>

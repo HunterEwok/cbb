@@ -86,4 +86,6 @@ extension SharedScreen {
     /// The button, where the screen has it.
     func button(_ name: String) -> Button? { buttons.first { $0.name == name } }
     func can(_ name: String) -> Bool { button(name)?.can == true }
+    /// What the screen waits for, if it does.
+    var waits: Wait.What? { hasWait ? wait.what : nil }
 }

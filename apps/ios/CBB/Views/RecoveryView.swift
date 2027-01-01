@@ -18,6 +18,8 @@ struct RecoverySheetView: View {
     var moves = false
     /// Why the group is not made, or did not move.
     var problem: String?
+    /// What the screen waits for: nothing can be answered then.
+    var waits: SharedScreen.Wait.What?
     /// The screen of the shared logic that has the key.
     var name = Screens.MV.name
     /// Writes the key to a YubiKey with this PIN; false when it did not.
@@ -31,6 +33,8 @@ struct RecoverySheetView: View {
     @Environment(\.scenePhase) private var phase
     @Environment(\.themeStyle) private var style
     @EnvironmentObject private var model: AppModel
+
+    private var busy: Bool { model.busy || waits != nil }
 
     private enum Step { case choice, sheet, yubikey }
     @State private var step = Step.choice
@@ -56,6 +60,14 @@ struct RecoverySheetView: View {
                     case .choice: choice
                     case .sheet: sheetStep
                     case .yubikey: yubikeyStep
+                    }
+                    if let waits {
+                        HStack(spacing: Tokens.spacingMedium) {
+                            ProgressView()
+                            MoveView.waiting(waits).fixedSize(horizontal: false, vertical: true)
+                        }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityIdentifier(name + ".wait")
                     }
                     if let problem {
                         Text(verbatim: problem).foregroundStyle(palette.danger).multilineTextAlignment(.center)
@@ -87,7 +99,7 @@ struct RecoverySheetView: View {
                         }
                     }
                     ToolbarItem(placement: .confirmationAction) {
-                        Button { leave() } label: { Text("Done") }.disabled(model.busy)
+                        Button { leave() } label: { Text("Done") }.disabled(busy)
                     }
                 } else {
                     ToolbarItem(placement: .cancellationAction) {
@@ -147,7 +159,7 @@ struct RecoverySheetView: View {
             .buttonStyle(GlassButtonStyle())
         Button { step = .yubikey; failure = nil; model.message = nil } label: { Label { Text("Write to YubiKey") } icon: { Image(systemName: "key") } }
             .buttonStyle(GlassButtonStyle())
-            .disabled(onCard || model.busy)
+            .disabled(onCard || busy)
     }
 
     /// The sheet: printing it, or saving it as a PDF to Files.
@@ -187,11 +199,11 @@ struct RecoverySheetView: View {
                 .foregroundStyle(palette.textDim)
             Button { write() } label: { Text("Continue") }
                 .buttonStyle(GlassButtonStyle())
-                .disabled(!YubiKeyPinField.fits(pin) || model.busy)
+                .disabled(!YubiKeyPinField.fits(pin) || busy)
         } else if YubiKeyNfc.available {
             Button { write() } label: { Label { Text("Scan with NFC") } icon: { Image(systemName: "wave.3.right") } }
                 .buttonStyle(GlassButtonStyle())
-                .disabled(!YubiKeyPinField.fits(pin) || model.busy)
+                .disabled(!YubiKeyPinField.fits(pin) || busy)
         }
         // A key plugged in while this step shows is found within a second.
         Color.clear.frame(height: 0).task(id: step) {

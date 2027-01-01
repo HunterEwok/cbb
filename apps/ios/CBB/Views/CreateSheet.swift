@@ -16,7 +16,7 @@ struct CreateSheet: View {
     var body: some View {
         let screen = screens.screens[Name.name] ?? SharedScreen()
         if let key = model.newSheet {
-            RecoverySheetView(sheet: key, made: Date(), problem: model.problem(of: screen), name: Name.name,
+            RecoverySheetView(sheet: key, made: Date(), problem: model.problem(of: screen), waits: screen.waits, name: Name.name,
                               seal: { await model.sealNewKey(pin: $0) }, done: { await model.sheetKept($0) })
         } else {
             NavigationStack {
