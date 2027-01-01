@@ -385,3 +385,28 @@ impl Keys {
         self.0.x.xtest_fake_input(typ, code, 0, self.0.root, 0, 0, 0).unwrap().check().unwrap();
     }
 }
+
+/// Plays a compositor that carries X11's selections over to Wayland: each
+/// time one gets an owner it asks the owner for its types, as mutter does
+/// (src/x11/meta-x11-selection.c).
+pub fn bridge(s: &Session) {
+    use x11rb::protocol::xfixes::{ConnectionExt as _, SelectionEventMask};
+    // One connection hears of the owners, the other asks them.
+    let (hears, asks) = (Client::new(s), Client::new(s));
+    hears.x.xfixes_query_version(5, 0).unwrap().reply().unwrap();
+    for selection in ["CLIPBOARD", "PRIMARY"] {
+        let of = hears.atom(selection);
+        hears.x.xfixes_select_selection_input(hears.root, of, SelectionEventMask::SET_SELECTION_OWNER).unwrap();
+    }
+    hears.x.sync().unwrap();
+    std::thread::spawn(move || {
+        // Until the X server ends.
+        while let Ok(e) = hears.x.wait_for_event() {
+            if let Event::XfixesSelectionNotify(n) = e
+                && n.owner != 0
+            {
+                asks.targets(&hears.name(n.selection));
+            }
+        }
+    });
+}

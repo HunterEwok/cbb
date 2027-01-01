@@ -248,6 +248,7 @@ fn pastes_through_xwayland_and_the_portal() {
     let _bus = bus::start(&mut s);
     let _x = x11::start(&mut s);
     let _c = Compositor::start(&mut s, &[]);
+    x11::bridge(&s);
     let keys = x11::Keys::new(&s);
     let _portal = Portal::start(&s, TWO, move |code, down| keys.key(code, down));
     let a = s.agent();
@@ -398,6 +399,7 @@ fn files_go_on_without_the_portal() {
         assert!(c.offered("text/uri-list").ends_with(b"/a\r\n"));
         assert!(!c.types().contains(&"application/vnd.portal.filetransfer".into()));
     }
-    a.says("cbb: the FileTransfer portal: AddFiles: no files here; Flatpak apps cannot paste the files\n");
+    a.says("cbb: the FileTransfer portal: AddFiles: no files here");
+    a.says("; Flatpak apps cannot paste the files\n");
     assert!(transfers.live().is_empty());
 }

@@ -205,7 +205,8 @@ impl Agent {
         let mut log = self.log.text.lock().unwrap();
         while !log.contains(text) {
             let Some(left) = until.checked_duration_since(Instant::now()) else {
-                panic!("the agent's log lacks {text:?}:\n{log}");
+                drop(log); // the log is shown as the agent goes
+                panic!("the agent's log lacks {text:?}");
             };
             log = self.log.grew.wait_timeout(log, left).unwrap().0;
         }
