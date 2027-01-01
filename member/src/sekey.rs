@@ -637,7 +637,7 @@ pub(crate) mod tests {
 
         fn agree(&self, peer: &[u8]) -> Result<Vec<u8>> {
             let p = p256::PublicKey::from_sec1_bytes(peer).map_err(|_| Error::msg("not on P-256"))?;
-            Ok(p256::ecdh::diffie_hellman(&self.0, p.as_affine()).raw_secret_bytes().to_vec())
+            Ok(p256::ecdh::diffie_hellman(self.0, p.as_affine()).raw_secret_bytes().to_vec())
         }
     }
 

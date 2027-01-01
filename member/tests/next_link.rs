@@ -362,10 +362,7 @@ fn the_links_flags_and_the_next_as_a_paste_target() {
     // asks for the image that arrived.
     let mut ops = Vec::new();
     let deadline = std::time::Instant::now() + Duration::from_secs(60);
-    while !(ops.contains(&"paste_receive".to_string())
-        && ops.contains(&"injected".to_string())
-        && ops.contains(&"paste_media".to_string()))
-    {
+    while !["paste_receive", "injected", "paste_media"].iter().all(|op| ops.iter().any(|o: &String| o == op)) {
         let left = deadline.saturating_duration_since(std::time::Instant::now());
         let h: serde_json::Value = got.recv_timeout(left).unwrap_or_else(|_| panic!("asked only {ops:?}"));
         let op = h["op"].as_str().unwrap_or("").to_string();
