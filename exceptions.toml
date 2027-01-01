@@ -1139,6 +1139,13 @@ review = 2027-06-01
 
 [[exception]]
 kind = "lint"
+file = "apps/android/app/src/main/kotlin/tools/cbb/MainActivity.kt"
+what = "Suppress DEPRECATION,OVERRIDE_DEPRECATION"
+reason = "the new API for other apps' answers starts them through the old one, and only there the app sees that the person goes to one and comes back"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
 file = "apps/android/app/src/main/kotlin/tools/cbb/OwnerKeys.kt"
 what = "Suppress DEPRECATION"
 reason = "the old API is the only one on the oldest Android the app supports; the new one is used where the system has it"
