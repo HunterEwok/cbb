@@ -181,7 +181,7 @@ internal static class KeySheets
                                 given.Focus = next != i ? next : given.Focus;
                             })
                             {
-                                Id = "MV.group." + i, Name = T("The recovery key") + " " + (i + 1), Mono = true, Align = TextAlignment.Center, Grows = true, Enabled = able, Focus = focus == i, MinWidth = 40,
+                                Id = "MV.group." + i, Name = T("Recovery key") + " " + (i + 1), Mono = true, Align = TextAlignment.Center, Grows = true, Enabled = able, Focus = focus == i, MinWidth = 40,
                             }),
                         ],
                     }),

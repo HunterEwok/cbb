@@ -204,13 +204,13 @@ public sealed partial class GroundPanel : Panel
 {
     private const double Step = 24;
     private readonly Skin _skin;
-    private readonly Microsoft.UI.Xaml.Shapes.Path _lines = new() { StrokeThickness = 1 };
+    private readonly Microsoft.UI.Xaml.Shapes.Path _lines = new();
 
     public GroundPanel(Skin skin)
     {
         _skin = skin;
         Background = skin.Background;
-        _lines.Stroke = skin.Grid;
+        _lines.Fill = skin.Grid;
         if (skin.Style.Grid)
         {
             Children.Add(_lines);
@@ -228,14 +228,15 @@ public sealed partial class GroundPanel : Panel
         {
             return;
         }
-        var all = new GeometryGroup();
+        // Where two lines cross they are no darker.
+        var all = new GeometryGroup { FillRule = FillRule.Nonzero };
         for (double x = Step; x < size.Width; x += Step)
         {
-            all.Children.Add(new LineGeometry { StartPoint = new(x, 0), EndPoint = new(x, size.Height) });
+            all.Children.Add(new RectangleGeometry { Rect = new(x, 0, 1, size.Height) });
         }
         for (double y = Step; y < size.Height; y += Step)
         {
-            all.Children.Add(new LineGeometry { StartPoint = new(0, y), EndPoint = new(size.Width, y) });
+            all.Children.Add(new RectangleGeometry { Rect = new(0, y, size.Width, 1) });
         }
         _lines.Data = all;
     }

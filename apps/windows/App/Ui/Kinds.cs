@@ -320,6 +320,8 @@ public enum Look
 /// <summary>Something to press.</summary>
 public sealed class Push : Node
 {
+    public Push() => Down = VerticalAlignment.Center;
+
     public Look Look { get; set; }
 
     public Node? Kid { get; set; }
@@ -436,6 +438,10 @@ public sealed class Push : Node
         if (b is ToggleButton t && t.IsChecked != On)
         {
             t.IsChecked = On;
+        }
+        if (Look != Look.Bare && Kid is { Down: VerticalAlignment.Stretch } kid)
+        {
+            kid.Down = VerticalAlignment.Center;
         }
         Tree.Content(b, Kid);
     }

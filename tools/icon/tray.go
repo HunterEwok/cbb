@@ -84,6 +84,7 @@ func trayOutputs() (map[string][]byte, error) {
 				return nil, err
 			}
 			out[desktopTray+s.drawing+"-"+c.name+".ico"] = ico
+			out[windowsIcons+s.drawing+"-"+c.name+".ico"] = ico
 			// Linux's StatusNotifierItem takes one PNG and scales it.
 			var b bytes.Buffer
 			if err := png.Encode(&b, rasterize(shape, linuxTraySize, c.col)); err != nil {
@@ -193,10 +194,19 @@ func rasterize(shape [][]point, size int, col color.NRGBA) *image.NRGBA {
 
 // makeICO writes an ICO with a PNG of the shape at each of traySizes.
 func makeICO(shape [][]point, col color.NRGBA) ([]byte, error) {
-	var pngs [][]byte
+	var images []image.Image
 	for _, size := range traySizes {
+		images = append(images, rasterize(shape, size, col))
+	}
+	return packICO(images)
+}
+
+// packICO is a Windows icon of the square images, each as a PNG.
+func packICO(images []image.Image) ([]byte, error) {
+	var pngs [][]byte
+	for _, img := range images {
 		var b bytes.Buffer
-		if err := png.Encode(&b, rasterize(shape, size, col)); err != nil {
+		if err := png.Encode(&b, img); err != nil {
 			return nil, err
 		}
 		pngs = append(pngs, b.Bytes())
@@ -206,7 +216,8 @@ func makeICO(shape [][]point, col color.NRGBA) ([]byte, error) {
 	out.Write(le.AppendUint16(le.AppendUint16(le.AppendUint16(nil, 0), 1), uint16(len(pngs)))) //nolint:gosec // G115: icon sizes and offsets of a few kilobytes; a color average within 0 to 255
 	offset := 6 + 16*len(pngs)
 	for i, p := range pngs {
-		size := byte(traySizes[i]) //nolint:gosec // G115: icon sizes and offsets of a few kilobytes; a color average within 0 to 255
+		// 256 pixels are written as 0.
+		size := byte(images[i].Bounds().Dx()) //nolint:gosec // G115: icon sizes and offsets of a few kilobytes; a color average within 0 to 255
 		entry := []byte{size, size, 0, 0}
 		entry = le.AppendUint16(entry, 1)              // colour planes
 		entry = le.AppendUint16(entry, 32)             // bits per pixel

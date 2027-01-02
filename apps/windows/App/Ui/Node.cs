@@ -133,11 +133,12 @@ public abstract class Node
         {
             e.Margin = Margin;
         }
-        if (Across != (b?.Across ?? HorizontalAlignment.Stretch))
+        // The system's own controls have a place of their own, which the node's replaces.
+        if (Across != b?.Across)
         {
             e.HorizontalAlignment = Across;
         }
-        if (Down != (b?.Down ?? VerticalAlignment.Stretch))
+        if (Down != b?.Down)
         {
             e.VerticalAlignment = Down;
         }

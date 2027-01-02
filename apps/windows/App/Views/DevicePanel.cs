@@ -280,11 +280,11 @@ internal static class DevicePanel
                 Gap = Small,
                 Kids =
                 [
-                    Dim(T("Device ID")),
+                    At(Dim(T("Device ID")), down: VerticalAlignment.Center),
                     copied
                         ? new Label(T("Copied")) { Color = Paint.Accent, Align = TextAlignment.End, Grows = true, Live = true }
-                        : new Label(id) { Mono = true, Size = 13, Lines = 1, Grows = true },
-                    new Picture(copied ? Shapes.Check : Shapes.Copy, 16, copied ? Paint.Accent : Paint.Dim),
+                        : new Label(id) { Mono = true, Size = 13, Lines = 1, Grows = true, Down = VerticalAlignment.Center },
+                    new Picture(copied ? Shapes.Check : Shapes.Copy, 16, copied ? Paint.Accent : Paint.Dim) { Down = VerticalAlignment.Center },
                 ],
             },
         };

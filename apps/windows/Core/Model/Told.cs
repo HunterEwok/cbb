@@ -362,7 +362,7 @@ public static class Told
             "paste_off" => T("%@ tried to paste here, and remote paste is off on this computer.", by),
             "enter_off" => T("%@ tried to paste with Enter or line breaks, which this computer does not take.", by),
             "console_off" => T("%@ tried to paste into a text console, and pasting into consoles is off on this computer.", by),
-            "app_closed" => T("%@ tried to paste here while the CBB app was closed. Keep it open to take pastes.", by),
+            "app_closed" => T("%s tried to paste here while the CBB app was closed. Keep it open to take pastes.", by),
             "action_off" => T("%@ asked for a quick action that is off here.", by),
             "action_key_in_file" => T("%@ asked for a quick action that runs here only for devices whose keys are in hardware.", by),
             _ => T("This computer refused a command from %@.", by),
