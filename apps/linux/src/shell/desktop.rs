@@ -15,7 +15,7 @@ use cbb_desk::engine::Failure;
 use cbb_desk::log::Log;
 use cbb_desk::model::told::Teller;
 use cbb_desk::settings::Settings;
-use cbb_desk::system::System;
+use cbb_desk::system::{PasteConsent, System};
 use cbb_desk::{Later, aside, t};
 use gtk::{gdk, gio, glib};
 
@@ -115,6 +115,15 @@ fn was_closed(e: &glib::Error) -> bool {
 }
 
 impl System for Desktop {
+    fn allow_enter(&self, consent: PasteConsent) -> Result<(), String> {
+        // The app with the engine inside puts no text in other apps.
+        if cfg!(feature = "inside") {
+            return Ok(());
+        }
+        let folder = glib::user_config_dir().join("cbb");
+        consent.keep(&folder).map_err(|e| format!("{}: {e}", folder.display()))
+    }
+
     fn keys_lie_open(&self) -> bool {
         self.0.open_keys.load(Ordering::Relaxed)
     }

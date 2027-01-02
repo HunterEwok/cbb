@@ -15,6 +15,7 @@ use crate::api::{
     process_answer, screen::wait::What, screen_press::With,
 };
 use crate::engine::Failure;
+use crate::system::PasteConsent;
 use crate::{aside, content, names, t, words};
 
 /// The screen and the buttons of the new recovery key, of CR or of MV.
@@ -74,11 +75,20 @@ impl App {
             (names::AD, name) => t!("%@ joined the group.", name),
             _ => t!("Joined the group."),
         };
+        let came = !matches!(screen.name.as_str(), names::AD | names::IN);
         let app = self.shared();
         self.go(async move {
             app.refresh().await;
             app.says(Some(text));
+            if came {
+                app.allow_enter_as_new();
+            }
         });
+    }
+
+    /// The service turns everything on for a device that came into a group (docs/api.md, "The engine on the bus").
+    fn allow_enter_as_new(&self) {
+        self.allow_enter(PasteConsent { enter: true, no_lock_check: false });
     }
 
     // MARK: Links
@@ -235,6 +245,9 @@ impl App {
         } else {
             t!("This device is the group's main device now. Check the list of devices. Keep the recovery key you used until another phone or computer of the group has the new copy, then destroy it.")
         }));
+        if restored {
+            self.allow_enter_as_new();
+        }
     }
 
     // MARK: This device leaves (LV)

@@ -4,13 +4,51 @@
 //! What the app asks of the system it runs on. The model and the views know
 //! nothing else of it, so the tests give them another one.
 
-use std::path::PathBuf;
+use std::fs::{self, OpenOptions};
+use std::io::Write;
+use std::os::unix::fs::OpenOptionsExt;
+use std::path::{Path, PathBuf};
 
 use crate::Later;
 use crate::api::Notice;
 use crate::engine::Failure;
 
+/// What the person allows a remote paste in their own session beyond putting
+/// text in, beside the service's switches: the service cannot have the session
+/// press Enter on its own word (`member/src/actions.rs`, `PasteConsent`).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct PasteConsent {
+    pub enter: bool,
+    /// Also where nothing tells whether the session is locked.
+    pub no_lock_check: bool,
+}
+
+impl PasteConsent {
+    /// Keeps it where the session's helper of the service reads it: `folder`
+    /// is `cbb` in the person's own settings.
+    pub fn keep(self, folder: &Path) -> std::io::Result<()> {
+        let values = serde_json::json!({ "enter": self.enter, "no_lock_check": self.no_lock_check });
+        whole(&folder.join("paste-consent.json"), &serde_json::to_vec_pretty(&values)?)
+    }
+}
+
+/// Writes a file of the person's own, whole or not at all.
+pub(crate) fn whole(file: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    if let Some(folder) = file.parent() {
+        fs::create_dir_all(folder)?;
+    }
+    let next = file.with_extension("new");
+    _ = fs::remove_file(&next);
+    let mut new = OpenOptions::new().write(true).create_new(true).mode(0o600).open(&next)?;
+    new.write_all(bytes)?;
+    new.sync_all()?;
+    fs::rename(&next, file)
+}
+
 pub trait System {
+    /// Keeps what the person allows a remote paste in their session; why not, where it did not work.
+    fn allow_enter(&self, consent: PasteConsent) -> Result<(), String>;
+
     /// The files, or the folders, that the person chose to send; none when they closed the picker.
     fn pick_files(&self, folder: bool) -> Later<Vec<PathBuf>>;
 
@@ -66,3 +104,6 @@ pub trait System {
     /// A folder of the app in which the engine inside it leaves files for a moment.
     fn incoming(&self) -> PathBuf;
 }
+
+#[cfg(test)]
+mod tests;

@@ -22,6 +22,7 @@ use cbb_desk::files::hex;
 use cbb_desk::model::logic::Function;
 use cbb_desk::model::sheet::Kind;
 use cbb_desk::model::tray::{self, Face};
+use cbb_desk::system::PasteConsent;
 use cbb_desk::views::main;
 use cbb_desktop::ui::{Chord, Dragging, Key};
 use cbb_screens::{Screens, names};
@@ -350,7 +351,8 @@ async fn a_refusal_needs_the_person_once() {
     let (app, engine) = with(group(devices([(2, "Phone")])), |_| {}).await;
     let phone = key(2);
     next(&app, &engine, |s| {
-        s.engine.as_mut().expect("the engine").paste = Some(ComputerPasteReceive { on: true, ..Default::default() });
+        let paste = ComputerPasteReceive { on: true, no_lock_check: true, ..Default::default() };
+        s.engine.as_mut().expect("the engine").paste = Some(paste);
         s.notices.push(notice("r1", "refused", &[("by", &phone), ("why", "enter_off")]));
         s.notices.push(notice("r2", "refused", &[("by", &phone), ("why", "app_closed")]));
     })
@@ -374,6 +376,18 @@ async fn a_refusal_needs_the_person_once() {
         app.app.allow(why).await;
     }
     assert_eq!(pastes().len(), 3);
+    // The session follows the switches, and nothing of a change that the service refused.
+    let (enter, text) = (|on| PasteConsent { enter: on, no_lock_check: true }, PasteConsent::default());
+    assert_eq!(app.system.consents.take(), [enter(true), enter(false), enter(false)]);
+    app.app.set_paste(false, Some(true), None).await;
+    assert_eq!(app.system.consents.take(), [text]);
+    engine.answer(|op| match op {
+        Op::ComputerPasteReceive(_) => Some(Ok(refused("host/authorize", ErrorKind::Refused, "no"))),
+        _ => None,
+    });
+    app.app.set_paste(true, Some(true), None).await;
+    assert!(app.system.consents.borrow().is_empty());
+    engine.answer(|_| None);
     app.go(nt::CLOSE).await;
     assert_eq!(dismissed(&engine), ["r1"]);
     next(&app, &engine, |s| s.notices.clear()).await;

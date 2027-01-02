@@ -694,11 +694,29 @@ public sealed partial class AppModel
     public Task SetAdminsAlone(bool on) => Change(new Request { AdminsAlone = new AdminsAlone { On = on } }, Saved);
 
     /// <summary>Paste from other devices; what is not given stays.</summary>
-    public Task SetPaste(bool on, bool? enter = null, bool? console = null)
+    public async Task SetPaste(bool on, bool? enter = null, bool? console = null)
     {
         var p = State?.Engine?.Paste?.Clone() ?? new ComputerPasteReceive();
         (p.On, p.Enter, p.Console) = (on, enter ?? p.Enter, console ?? p.Console);
-        return Change(new Request { ComputerPasteReceive = p });
+        if (await Change(new Request { ComputerPasteReceive = p }))
+        {
+            AllowEnter(new PasteConsent(on && p.Enter, on && p.NoLockCheck));
+        }
+    }
+
+    /// <summary>Enter needs the person's own word in their session beside the service's switch.</summary>
+    private void AllowEnter(PasteConsent consent)
+    {
+        try
+        {
+            _system.AllowEnter(consent);
+        }
+        catch (Exception e)
+        {
+            Message = Tell.Error(new SaidError(
+                T("Enter and line breaks stay off: this computer did not save your choice. Turn them on again in Settings."), e.ToString()));
+            Show();
+        }
     }
 
     /// <summary>The settings of the engine, after it took the change.</summary>

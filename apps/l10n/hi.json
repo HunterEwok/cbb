@@ -320,6 +320,7 @@
   "Drag to arrange. Drop a device on a collection to put it in. Option and the arrow keys move the focused tile.": "व्यवस्थित करने के लिए खींचें। किसी डिवाइस को संग्रह पर छोड़ें ताकि वह उसमें चला जाए। Option और तीर कुंजियाँ चुनी हुई टाइल को खिसकाती हैं।",
   "English (US) [android:keyboard_layout_us]": "अंग्रेज़ी (US)",
   "Enter and line breaks": "Enter और नई पंक्तियाँ",
+  "Enter and line breaks stay off: this computer did not save your choice. Turn them on again in Settings.": "Enter और नई पंक्तियाँ बंद रहेंगी: इस कंप्यूटर ने आपकी पसंद सहेजी नहीं। इन्हें सेटिंग्स में फिर से चालू करें।",
   "Enter runs a command in a terminal, so the computer takes it only when its user allowed that. A secret leaves no trace in the computer's log or clipboard.": "Enter टर्मिनल में कमांड चला देता है, इसलिए कंप्यूटर इसे तभी लेता है जब उसके उपयोगकर्ता ने अनुमति दी हो। सीक्रेट कंप्यूटर के लॉग या क्लिपबोर्ड में कोई निशान नहीं छोड़ता।",
   "Erase": "मिटाएँ",
   "Erase from the YubiKey": "YubiKey से मिटाएँ",

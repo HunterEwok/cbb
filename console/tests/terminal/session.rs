@@ -42,6 +42,7 @@ impl Ran {
             home: folder.to_path_buf(),
             details: true,
             owner: None,
+            allows: |_| Ok(()),
         };
         let copied: Rc<RefCell<String>> = Rc::default();
         let (ends, keeps) = (channel(), copied.clone());

@@ -322,6 +322,7 @@
   "Drag to arrange. Drop a device on a collection to put it in. Option and the arrow keys move the focused tile.": {"in": ["mac"]},
   "English (US) [android:keyboard_layout_us]": {"en": "English (US)", "in": ["android:keyboard_layout_us", "aurora:keyboard_layout_us", "harmony:keyboard_layout_us"]},
   "Enter and line breaks": {"in": ["desk", "mac", "tray", "windows"]},
+  "Enter and line breaks stay off: this computer did not save your choice. Turn them on again in Settings.": {"in": ["desk", "windows"]},
   "Enter runs a command in a terminal, so the computer takes it only when its user allowed that. A secret leaves no trace in the computer's log or clipboard.": {"in": ["android:paste_note", "aurora:paste_note", "harmony:paste_note", "ios"]},
   "Erase": {"in": ["android:erase", "aurora:erase", "desk", "harmony:erase", "ios", "mac", "windows"]},
   "Erase from the YubiKey": {"in": ["android:erase_yubikey", "aurora:erase_yubikey", "desk", "harmony:erase_yubikey", "ios", "mac", "windows"]},

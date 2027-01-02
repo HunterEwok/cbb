@@ -821,8 +821,9 @@ All notable changes to cbb are documented in this file. The format follows
   have too little stack for the post-quantum signatures, and the phones' library works on a thread of its own now.
 - `cbb action enable reboot` and the other presets turn on on a Mac and on Windows: cbb asked there for
   polkit, which only Linux has.
-- The Mac app presses Return after a remote paste once its Mac joined a group, or when **Enter** is turned on in its
-  Settings: the user's own consent for it was written only by `cbb paste-receive` in a terminal.
+- A computer that joined a group in its app, or in `cbb ui`, presses Enter after a remote paste, as does one where
+  **Enter** is turned on in Settings: the user's own consent for it was written only by `cbb pair` and
+  `cbb paste-receive` in a terminal.
 - An admin whose rights are taken while it asks for the code of a new device says so at once: the question stayed open,
   though the main device would have refused the code.
 - With the internet off a device sends nothing to a server: what it copied still went to the mailboxes of devices in

@@ -19,11 +19,11 @@ use cbb_desk::api::Notice;
 use cbb_desk::engine::Failure;
 use cbb_desk::model::App;
 use cbb_desk::model::sheet::{Line, Question};
-use cbb_desk::system::System;
+use cbb_desk::system::{PasteConsent, System};
 use cbb_desk::{Later, t};
 use futures_channel::oneshot;
 
-use crate::{End, Said};
+use crate::{End, Said, Start};
 
 pub struct Console {
     app: RefCell<Weak<App>>,
@@ -31,6 +31,7 @@ pub struct Console {
     paths: Paths,
     owner: Option<(u32, u32)>,
     copies: Box<dyn Fn(&str)>,
+    allows: fn(PasteConsent) -> Result<(), String>,
 }
 
 /// What a path means that the person types.
@@ -41,8 +42,9 @@ struct Paths {
 }
 
 impl Console {
-    pub fn new(says: Sender<Said>, home: PathBuf, owner: Option<(u32, u32)>, copies: Box<dyn Fn(&str)>) -> Console {
-        Console { app: RefCell::default(), says, paths: Paths { home }, owner, copies }
+    pub fn new(says: Sender<Said>, start: &Start, copies: Box<dyn Fn(&str)>) -> Console {
+        let paths = Paths { home: start.home.clone() };
+        Console { app: RefCell::default(), says, paths, owner: start.owner, copies, allows: start.allows }
     }
 
     /// The app whose questions it asks.
@@ -124,6 +126,10 @@ fn written(path: &Path, text: &str, owner: Option<(u32, u32)>) -> std::io::Resul
 }
 
 impl System for Console {
+    fn allow_enter(&self, consent: PasteConsent) -> Result<(), String> {
+        (self.allows)(consent)
+    }
+
     fn pick_files(&self, folder: bool) -> Later<Vec<PathBuf>> {
         let title = if folder { t!("Folder") } else { t!("Files") };
         let asked = self.asks("send.path", title, t!("Send"), t!("Path"), "");

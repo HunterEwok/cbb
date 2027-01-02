@@ -320,6 +320,7 @@
   "Drag to arrange. Drop a device on a collection to put it in. Option and the arrow keys move the focused tile.": "גררו כדי לסדר. שחררו מכשיר על אוסף כדי להכניס אותו אליו. Option ומקשי החצים מזיזים את האריח שבמיקוד.",
   "English (US) [android:keyboard_layout_us]": "אנגלית (ארה״ב)",
   "Enter and line breaks": "Enter ומעברי שורה",
+  "Enter and line breaks stay off: this computer did not save your choice. Turn them on again in Settings.": "Enter ומעברי שורה נשארים כבויים: המחשב הזה לא שמר את הבחירה שלך. הפעל אותם שוב בהגדרות.",
   "Enter runs a command in a terminal, so the computer takes it only when its user allowed that. A secret leaves no trace in the computer's log or clipboard.": "‏Enter מריץ פקודה במסוף, ולכן המחשב מקבל אותו רק אם המשתמש שלו התיר זאת. סוד לא משאיר עקבות ביומן או בלוח של המחשב.",
   "Erase": "מחיקה",
   "Erase from the YubiKey": "מחיקה מה-YubiKey",

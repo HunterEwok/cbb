@@ -35,6 +35,23 @@ public sealed class LocalTests
         return file;
     }
 
+    // MARK: What the person allows a remote paste
+
+    /// <summary>The words that the session's helper reads (member/src/actions.rs, PasteConsent).</summary>
+    [TestMethod]
+    public void TheSessionReadsWhatThePersonAllows()
+    {
+        string folder = Path.Combine(_dir, "own", "cbb");
+        foreach (var consent in (PasteConsent[])[new(true), new(true, true), new(false)])
+        {
+            consent.Keep(folder);
+            var kept = JsonNode.Parse(File.ReadAllText(Path.Combine(folder, "paste-consent.json")))!.AsObject();
+            Assert.HasCount(2, kept);
+            Assert.AreEqual((consent.Enter, consent.NoLockCheck), ((bool)kept["enter"]!, (bool)kept["no_lock_check"]!));
+        }
+        Assert.HasCount(1, Directory.GetFiles(folder));
+    }
+
     // MARK: Names of files
 
     /// <summary>The names that every part of CBB takes alike (testdata/interop).</summary>

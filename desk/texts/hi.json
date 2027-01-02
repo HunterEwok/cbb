@@ -137,6 +137,7 @@
   "Drag devices here, or add them with Move to collection in a device's menu.": "डिवाइस यहाँ खींचें, या डिवाइस के मेनू में संग्रह में ले जाएँ से जोड़ें।",
   "Drag to arrange. Drop a device on a collection to put it in. Alt and the arrow keys move the focused tile.": "व्यवस्थित करने के लिए खींचें। किसी डिवाइस को संग्रह पर छोड़ें ताकि वह उसमें चला जाए। Alt और तीर कुंजियाँ चुनी हुई टाइल को खिसकाती हैं।",
   "Enter and line breaks": "Enter और नई पंक्तियाँ",
+  "Enter and line breaks stay off: this computer did not save your choice. Turn them on again in Settings.": "Enter और नई पंक्तियाँ बंद रहेंगी: इस कंप्यूटर ने आपकी पसंद सहेजी नहीं। इन्हें सेटिंग्स में फिर से चालू करें।",
   "Erase": "मिटाएँ",
   "Erase from the YubiKey": "YubiKey से मिटाएँ",
   "Erase the recovery key from the YubiKey?": "YubiKey से रिकवरी कुंजी मिटाएँ?",

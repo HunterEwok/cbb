@@ -296,7 +296,7 @@ public sealed class WindowTests
         static Notice Refused(string id, string why) => new() { Id = id, Kind = "refused", Dismissable = true, Args = { ["by"] = Key(2), ["why"] = why } };
         await Next(app, engine, s =>
         {
-            s.Engine.Paste = new ComputerPasteReceive { On = true };
+            s.Engine.Paste = new ComputerPasteReceive { On = true, NoLockCheck = true };
             s.Notices.AddRange([Refused("r1", "enter_off"), Refused("r2", "app_closed")]);
         });
         CollectionAssert.AreEqual((bool[])[true, false], app.System.Asked.Where(a => a.StartsWith("notify", StringComparison.Ordinal)).Select(a => a.Contains("True", StringComparison.Ordinal)).ToList());
@@ -309,6 +309,12 @@ public sealed class WindowTests
         await app.Model.Allow("paste_off");
         await app.Model.Allow("app_closed");
         Assert.HasCount(3, engine.Asked.Where(r => r.ComputerPasteReceive is not null).ToList());
+        // The session follows the switches, and nothing of a change that the service refused.
+        await app.Model.SetPaste(false, enter: true);
+        engine.Answer = r => r.ComputerPasteReceive is null ? null : new Response { Error = new Error { Code = "host/authorize", Kind = Error.Types.Kind.Refused } };
+        await app.Model.SetPaste(true, enter: true);
+        engine.Answer = _ => null;
+        CollectionAssert.AreEqual((PasteConsent[])[new(true, true), new(false, true), new(false, true), new(false)], app.System.Consents);
         await app.Go(NT.Close);
         Assert.AreEqual("r1", engine.Asked.Select(r => r.GroupDismiss).OfType<GroupDismiss>().Single().Id);
         await Next(app, engine, s => s.Notices.Clear());

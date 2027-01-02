@@ -123,6 +123,7 @@ public sealed class AppTests
         app.Model.Join(IN.Screen);
         await app.Go(IN.Accept);
         await app.Says("The device joined the group;");
+        Assert.IsEmpty(app.System.Consents);
     });
 
     // MARK: This device joins
@@ -142,6 +143,7 @@ public sealed class AppTests
         await app.Until(() => app.Model.InGroup, "the group");
         Assert.IsFalse(app.Model.IsAdmin);
         Assert.IsFalse(app.Has("add"));
+        Assert.AreEqual(new PasteConsent(Enter: true), app.System.Consents.Single());
     });
 
     [TestMethod]
@@ -158,8 +160,12 @@ public sealed class AppTests
             await File.WriteAllTextAsync(file, "cbb://join#fake\n");
             app.System.Invitation = file;
             await app.Go("JI.file");
+            app.System.Breaks = new IOException("the folder is read-only");
             await app.Go(JI.Join);
-            await app.Says("Joined the group.");
+            await app.Says("Enter and line breaks stay off");
+            Assert.Contains(l => l.Contains("the folder is read-only", StringComparison.Ordinal), app.Logged);
+            Assert.IsTrue(app.Model.InGroup);
+            Assert.AreEqual(new PasteConsent(Enter: true), app.System.Consents.Single());
         }
         finally
         {
@@ -414,6 +420,7 @@ public sealed class AppTests
         await app.Go("MV.skip");
         await app.Yes("unsaved");
         await app.Says("main device now");
+        Assert.IsEmpty(app.System.Consents);
         await app.IsRoot();
         await app.Until(() => app.Model.Devices.Count == 2, "the group without the unticked device");
     });
@@ -436,6 +443,7 @@ public sealed class AppTests
         await app.Until(() => app.Model.NewKey?.OnCard == true, "the key on the card");
         await app.Go("MV.done");
         await app.Says("The group is restored");
+        Assert.AreEqual(new PasteConsent(Enter: true), app.System.Consents.Single());
         await app.IsRoot();
     });
 

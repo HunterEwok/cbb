@@ -320,6 +320,7 @@
   "Drag to arrange. Drop a device on a collection to put it in. Option and the arrow keys move the focused tile.": "拖动以整理。把设备放到合集上即可放入其中。Option 加方向键可移动聚焦的图块。",
   "English (US) [android:keyboard_layout_us]": "英语（美国）",
   "Enter and line breaks": "回车和换行",
+  "Enter and line breaks stay off: this computer did not save your choice. Turn them on again in Settings.": "回车和换行保持关闭：此电脑未保存你的选择。请在设置中重新开启。",
   "Enter runs a command in a terminal, so the computer takes it only when its user allowed that. A secret leaves no trace in the computer's log or clipboard.": "回车会在终端中执行命令，所以只有电脑的用户允许时才会接受。机密不会在电脑的日志或剪贴板中留下痕迹。",
   "Erase": "抹掉",
   "Erase from the YubiKey": "从 YubiKey 抹掉",

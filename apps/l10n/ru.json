@@ -320,6 +320,7 @@
   "Drag to arrange. Drop a device on a collection to put it in. Option and the arrow keys move the focused tile.": "Перетаскивайте плитки, чтобы расставить их. Бросьте устройство на коллекцию, чтобы положить его туда. Option и стрелки двигают плитку в фокусе.",
   "English (US) [android:keyboard_layout_us]": "Английская (США)",
   "Enter and line breaks": "Enter и переводы строк",
+  "Enter and line breaks stay off: this computer did not save your choice. Turn them on again in Settings.": "Enter и переводы строк остаются выключенными: компьютер не сохранил ваш выбор. Включите их снова в настройках.",
   "Enter runs a command in a terminal, so the computer takes it only when its user allowed that. A secret leaves no trace in the computer's log or clipboard.": "Enter в терминале запускает команду, поэтому компьютер примет его, только если его пользователь это разрешил. Секрет не остаётся ни в журнале компьютера, ни в его буфере.",
   "Erase": "Стереть",
   "Erase from the YubiKey": "Стереть с YubiKey",

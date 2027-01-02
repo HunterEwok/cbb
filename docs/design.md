@@ -1110,8 +1110,8 @@ no secrets and BASIC's lines need Enter.
   a text is refused on every target, and a paste can at most put text in front of the
   user, not run it.
 - **The user's own consent, as that user.** The service's switches alone do not make a
-  session press Enter or skip the lock check: `cbb pair`, as the device joins, and
-  `cbb paste-receive on -enter` and `-no-lock-check` also write them in the settings of the user who runs it
+  session press Enter or skip the lock check: `cbb pair` and the computers' apps, as the device joins, and
+  `cbb paste-receive on -enter` and `-no-lock-check` and the apps' switches also write them in the settings of the user who runs it
   (`paste-consent.json` in the user's cbb settings folder, under `sudo` for the user who
   ran it and for root, whose text console helper reads root's), and the session's agent,
   the tmux and console helpers and the Mac app press Return (after a paste, or for a line

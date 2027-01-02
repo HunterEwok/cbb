@@ -320,6 +320,7 @@
   "Drag to arrange. Drop a device on a collection to put it in. Option and the arrow keys move the focused tile.": "Arrastra para ordenar. Suelta un dispositivo sobre una colección para meterlo en ella. Opción y las flechas mueven el mosaico enfocado.",
   "English (US) [android:keyboard_layout_us]": "Inglés (EE. UU.)",
   "Enter and line breaks": "Intro y saltos de línea",
+  "Enter and line breaks stay off: this computer did not save your choice. Turn them on again in Settings.": "Intro y los saltos de línea siguen desactivados: este ordenador no guardó tu elección. Vuelve a activarlos en Ajustes.",
   "Enter runs a command in a terminal, so the computer takes it only when its user allowed that. A secret leaves no trace in the computer's log or clipboard.": "Intro ejecuta una orden en una terminal, así que el ordenador lo acepta solo si su usuario lo permitió. Un secreto no deja rastro en el registro ni en el portapapeles del ordenador.",
   "Erase": "Borrar",
   "Erase from the YubiKey": "Borrar de la YubiKey",

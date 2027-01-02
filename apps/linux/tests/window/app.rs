@@ -14,6 +14,7 @@ use cbb_desk::engine::Failure;
 use cbb_desk::look::tokens::THEMES;
 use cbb_desk::model::devices::{Connection, Reads};
 use cbb_desk::model::sheet::{Kind, Sheet};
+use cbb_desk::system::PasteConsent;
 use cbb_desk::views::main;
 use cbb_desktop::inside::core::Core;
 use cbb_desktop::ui::{Chord, Key};
@@ -138,6 +139,7 @@ async fn an_admin_adds_a_device_by_its_digits() {
     app.types("AD.field", "12345678").await;
     app.go(ad::CODE).await;
     app.says("Pixel joined the group.").await;
+    assert!(app.system.consents.borrow().is_empty());
     sound(&app);
 }
 
@@ -147,10 +149,14 @@ async fn an_invitation_brings_a_device() {
     app.app.join(names::IN);
     app.go(names::r#in::ACCEPT).await;
     app.says("The device joined the group;").await;
+    assert!(app.system.consents.borrow().is_empty());
     sound(&app);
 }
 
 // This device joins.
+
+/// What the service turns on for a device that came into a group.
+const ENTER: PasteConsent = PasteConsent { enter: true, no_lock_check: false };
 
 #[gtk::test]
 async fn this_device_joins_by_its_own_code() {
@@ -167,6 +173,7 @@ async fn this_device_joins_by_its_own_code() {
     app.until(|| app.app.in_group(), "the group").await;
     assert!(!app.app.is_admin());
     assert!(!app.has("add"));
+    assert_eq!(app.system.consents.take(), [ENTER]);
     sound(&app);
 }
 
@@ -181,8 +188,12 @@ async fn this_device_joins_by_an_invitation() {
     app.comes("JI.problem").await;
     fs::write(&file, "cbb://join#fake\n").expect("the invitation");
     app.go("JI.file").await;
+    app.system.breaks.replace(Some(Failure::Said(String::new(), "the folder is read-only".into())));
     app.go(ji::JOIN).await;
-    app.says("Joined the group.").await;
+    app.says("Enter and line breaks stay off").await;
+    assert!(app.logged.borrow().iter().any(|l| l.contains("the folder is read-only")));
+    assert!(app.app.in_group());
+    assert_eq!(app.system.consents.take(), [ENTER]);
     sound(&app);
 }
 
@@ -448,6 +459,7 @@ async fn the_group_moves_here() {
     app.go("MV.skip").await;
     app.yes("unsaved").await;
     app.says("main device now").await;
+    assert!(app.system.consents.borrow().is_empty());
     app.until(|| app.app.is_root(), "the main device").await;
     app.until(|| app.app.devices().len() == 2, "the group without the unticked device").await;
     sound(&app);
@@ -471,6 +483,7 @@ async fn a_group_is_restored() {
     app.until(|| app.app.new_key().is_some_and(|k| k.on_card.get()), "the key on the card").await;
     app.go("MV.done").await;
     app.says("The group is restored").await;
+    assert_eq!(app.system.consents.take(), [ENTER]);
     app.until(|| app.app.is_root(), "the main device").await;
     sound(&app);
 }

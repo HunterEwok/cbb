@@ -137,6 +137,7 @@
   "Drag devices here, or add them with Move to collection in a device's menu.": "把设备拖到这里，或在设备菜单中用“移到合集”添加。",
   "Drag to arrange. Drop a device on a collection to put it in. Alt and the arrow keys move the focused tile.": "拖动以整理。把设备放到合集上即可放入其中。Alt 加方向键可移动聚焦的图块。",
   "Enter and line breaks": "回车和换行",
+  "Enter and line breaks stay off: this computer did not save your choice. Turn them on again in Settings.": "回车和换行保持关闭：此电脑未保存你的选择。请在设置中重新开启。",
   "Erase": "抹掉",
   "Erase from the YubiKey": "从 YubiKey 抹掉",
   "Erase the recovery key from the YubiKey?": "从 YubiKey 抹掉恢复密钥？",

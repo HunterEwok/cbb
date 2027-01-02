@@ -744,6 +744,12 @@ mod own_tests {
             let mode = std::fs::metadata(dir.join(PASTE_CONSENT_FILE)).unwrap().permissions().mode();
             assert_eq!(mode & 0o777, 0o600);
         }
+        // The apps of this system write the same.
+        #[cfg(feature = "ui")]
+        for (enter, no_lock_check) in [(false, false), (true, true), (true, false)] {
+            cbb_console::PasteConsent { enter, no_lock_check }.keep(&dir).unwrap();
+            assert_eq!(paste_consent(&dir).unwrap(), PasteConsent { enter, no_lock_check });
+        }
         let _ = std::fs::remove_dir_all(dir.parent().unwrap());
     }
 

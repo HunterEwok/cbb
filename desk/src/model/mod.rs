@@ -24,7 +24,7 @@ use crate::api::{
 use crate::engine::{Away, Engine, Failure, Says, ask};
 use crate::log::Log;
 use crate::settings::Settings;
-use crate::system::System;
+use crate::system::{PasteConsent, System};
 use crate::{Later, aside, content, files, names, t, words};
 use devices::Reads;
 use logic::{Function, ScreenReads, done};
@@ -874,7 +874,19 @@ impl App {
             console: console.unwrap_or(now.console),
             ..now
         };
-        self.change(Op::ComputerPasteReceive(paste), None).await;
+        if self.change(Op::ComputerPasteReceive(paste), None).await {
+            self.allow_enter(PasteConsent { enter: on && paste.enter, no_lock_check: on && paste.no_lock_check });
+        }
+    }
+
+    /// Enter needs the person's own word in their session beside the service's switch.
+    fn allow_enter(&self, consent: PasteConsent) {
+        if let Err(cause) = self.system.allow_enter(consent) {
+            let text = t!(
+                "Enter and line breaks stay off: this computer did not save your choice. Turn them on again in Settings."
+            );
+            self.failed(&Failure::Said(text, cause));
+        }
     }
 
     /// The settings of the engine, after it took the change.

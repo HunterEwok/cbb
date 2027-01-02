@@ -320,6 +320,7 @@
   "Drag to arrange. Drop a device on a collection to put it in. Option and the arrow keys move the focused tile.": "Buruta ili kupanga. Dondosha kifaa juu ya mkusanyiko ili kukiweka ndani. Option na vitufe vya mishale husogeza kigae kilichochaguliwa.",
   "English (US) [android:keyboard_layout_us]": "Kiingereza (Marekani)",
   "Enter and line breaks": "Enter na mistari mipya",
+  "Enter and line breaks stay off: this computer did not save your choice. Turn them on again in Settings.": "Enter na mistari mipya zinabaki zimezimwa: kompyuta hii haikuhifadhi chaguo lako. Ziwashe tena katika Mipangilio.",
   "Enter runs a command in a terminal, so the computer takes it only when its user allowed that. A secret leaves no trace in the computer's log or clipboard.": "Enter huendesha amri kwenye terminal, kwa hiyo kompyuta huikubali tu ikiwa mtumiaji wake aliruhusu. Siri haiachi alama kwenye kumbukumbu au ubao wa kunakili wa kompyuta.",
   "Erase": "Futa",
   "Erase from the YubiKey": "Futa kwenye YubiKey",

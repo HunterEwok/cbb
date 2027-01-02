@@ -320,6 +320,7 @@
   "Drag to arrange. Drop a device on a collection to put it in. Option and the arrow keys move the focused tile.": "اسحب للترتيب. أفلت جهازًا على تجميعة لوضعه فيها. ‏Option ومفاتيح الأسهم تنقل المربع الذي عليه التركيز.",
   "English (US) [android:keyboard_layout_us]": "الإنجليزية (الولايات المتحدة)",
   "Enter and line breaks": "Enter وفواصل الأسطر",
+  "Enter and line breaks stay off: this computer did not save your choice. Turn them on again in Settings.": "يبقى Enter وفواصل الأسطر متوقفة: لم يحفظ هذا الكمبيوتر اختيارك. فعّلها مرة أخرى في الإعدادات.",
   "Enter runs a command in a terminal, so the computer takes it only when its user allowed that. A secret leaves no trace in the computer's log or clipboard.": "‏Enter يشغّل أمرًا في الطرفية، لذا لا يقبله الحاسوب إلا إذا سمح مستخدمه بذلك. السرّ لا يترك أثرًا في سجل الحاسوب أو حافظته.",
   "Erase": "مسح",
   "Erase from the YubiKey": "المسح من YubiKey",

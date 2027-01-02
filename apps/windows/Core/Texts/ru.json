@@ -135,6 +135,7 @@
   "Drag devices here, or add them with Move to collection in a device's menu.": "Перетащите сюда устройства или добавьте их пунктом «В коллекцию» в меню устройства.",
   "Drag to arrange. Drop a device on a collection to put it in. Alt and the arrow keys move the focused tile.": "Перетаскивайте плитки, чтобы расставить их. Бросьте устройство на коллекцию, чтобы положить его туда. Alt и стрелки двигают плитку в фокусе.",
   "Enter and line breaks": "Enter и переводы строк",
+  "Enter and line breaks stay off: this computer did not save your choice. Turn them on again in Settings.": "Enter и переводы строк остаются выключенными: компьютер не сохранил ваш выбор. Включите их снова в настройках.",
   "Erase": "Стереть",
   "Erase from the YubiKey": "Стереть с YubiKey",
   "Erase the recovery key from the YubiKey?": "Стереть ключ восстановления с YubiKey?",

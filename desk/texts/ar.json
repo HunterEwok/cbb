@@ -137,6 +137,7 @@
   "Drag devices here, or add them with Move to collection in a device's menu.": "اسحب الأجهزة إلى هنا، أو أضفها بـ«نقل إلى تجميعة» في قائمة الجهاز.",
   "Drag to arrange. Drop a device on a collection to put it in. Alt and the arrow keys move the focused tile.": "اسحب للترتيب. أفلت جهازًا على تجميعة لوضعه فيها. ‏Alt ومفاتيح الأسهم تنقل المربع الذي عليه التركيز.",
   "Enter and line breaks": "Enter وفواصل الأسطر",
+  "Enter and line breaks stay off: this computer did not save your choice. Turn them on again in Settings.": "يبقى Enter وفواصل الأسطر متوقفة: لم يحفظ هذا الكمبيوتر اختيارك. فعّلها مرة أخرى في الإعدادات.",
   "Erase": "مسح",
   "Erase from the YubiKey": "المسح من YubiKey",
   "Erase the recovery key from the YubiKey?": "هل تريد مسح مفتاح الاسترداد من YubiKey؟",

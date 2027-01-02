@@ -137,6 +137,7 @@
   "Drag devices here, or add them with Move to collection in a device's menu.": "Arrastra dispositivos aquí, o añádelos con Mover a colección en el menú de un dispositivo.",
   "Drag to arrange. Drop a device on a collection to put it in. Alt and the arrow keys move the focused tile.": "Arrastra para ordenar. Suelta un dispositivo sobre una colección para meterlo en ella. Alt y las flechas mueven el mosaico enfocado.",
   "Enter and line breaks": "Intro y saltos de línea",
+  "Enter and line breaks stay off: this computer did not save your choice. Turn them on again in Settings.": "Intro y los saltos de línea siguen desactivados: este ordenador no guardó tu elección. Vuelve a activarlos en Ajustes.",
   "Erase": "Borrar",
   "Erase from the YubiKey": "Borrar de la YubiKey",
   "Erase the recovery key from the YubiKey?": "¿Borrar la clave de recuperación de la YubiKey?",

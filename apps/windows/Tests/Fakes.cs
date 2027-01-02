@@ -47,6 +47,17 @@ public sealed class FakeSystem : ISystem
 
     public void CopyText(string text) => Copied = text;
 
+    public List<PasteConsent> Consents { get; } = [];
+
+    public void AllowEnter(PasteConsent consent)
+    {
+        Consents.Add(consent);
+        if (Breaks is { } e)
+        {
+            throw e;
+        }
+    }
+
     public void Browse(Uri link) => Ask("browse " + link);
 
     public bool HasCamera { get; set; } = true;
