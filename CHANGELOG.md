@@ -829,7 +829,7 @@ All notable changes to cbb are documented in this file. The format follows
   administrator where something is missing ([docs/bus-group.md](docs/bus-group.md), "When the server changes"). Until now sync over the
   internet did not work there after that.
 - The keys stay on the same button in `cbb ui` and in the windows of Linux and Windows when a line above it
-  comes or goes. The next Enter could press another one.
+  comes or goes. The next Enter could press another one, in **Copy of the group** that of another device.
 - An admin whose rights are taken while it asks for the code of a new device says so at once: the question stayed open,
   though the main device would have refused the code.
 - With the internet off a device sends nothing to a server: what it copied still went to the mailboxes of devices in

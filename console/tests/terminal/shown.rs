@@ -137,6 +137,12 @@ impl Shown {
                     frame.set_cursor_position(cursor);
                 }
             });
+            // The focus is kept by this: two that are one to it would take an Enter from each other.
+            let spots = stage.spots();
+            for (i, one) in spots.iter().enumerate().filter(|(_, s)| !s.id.is_empty()) {
+                let same = spots[i + 1..].iter().find(|s| s.is(&one.id, &one.path));
+                assert!(same.is_none(), "{} is there twice: {} {}", one.id, one.path, same.map_or("", |s| &s.path));
+            }
             // The test terminal keeps what was under the second half of a wide sign, a real one does not.
             self.cells.replace(drawn.expect("the cells are drawn").buffer.clone());
         }

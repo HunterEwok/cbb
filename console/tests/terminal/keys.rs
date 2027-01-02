@@ -9,13 +9,22 @@ use std::rc::Rc;
 use cbb_console::End;
 use cbb_console::face::Face;
 use cbb_desk::api::{
-    Allowed, AppState, Can, CommandSend, DeviceCan, DevicesArrange, DevicesViewResult, EngineStatusResult,
-    JoiningScreen, Screen, command_send::Command, devices_arrange::Op as Change, error::Kind as ErrorKind,
-    joining_screen::Step, process_state::ShowCode, request::Op, screen::Content, tile::Tile as Of,
+    Allowed, AppState, Can, CommandSend, ComputerPasteReceive, CopiesScreen, DeviceCan, DeviceRef, DevicesArrange,
+    DevicesViewResult, EngineStatusResult, JoiningScreen, ProcessState, Screen,
+    command_send::Command,
+    copies_screen::{Row, State},
+    devices_arrange::Op as Change,
+    error::Kind as ErrorKind,
+    event::Event,
+    joining_screen::Step,
+    process_state::ShowCode,
+    request::Op,
+    screen::{Button, Content, Wait, wait::What},
+    tile::Tile as Of,
 };
 use cbb_desk::model::sheet::{Join, Kind, Question};
 use cbb_screens::{Screens, names};
-use names::dc;
+use names::{dc, gc};
 use ratatui_crossterm::crossterm::event::{KeyCode, KeyModifiers};
 
 use super::fakes::{FakeEngine, FakeScreens, Told, refused};
@@ -98,6 +107,89 @@ fn the_focus_stays_when_something_above_it_goes() {
     says(Some("Created."));
     app.press("settings.message.close");
     assert!(!app.at().is_empty() && app.at() != "settings.message.close");
+}
+
+/// The message goes, and each row stands where the one above it stood: on the way of the
+/// switch there is a menu now, and the Enter must not open it.
+#[test]
+fn the_focus_does_not_go_to_what_stands_in_the_old_place() {
+    let mut state = group(devices([(2, "Phone")]));
+    let paste = ComputerPasteReceive { on: true, ..ComputerPasteReceive::default() };
+    state.engine.as_mut().expect("the engine").paste = Some(paste);
+    let engine = FakeEngine::new(state);
+    engine.hello.borrow_mut().capabilities.push("paste.receive".into());
+    let app = Shown::with(engine.clone(), Box::new(Screens::default()), "en", PLAIN, (80, 24));
+    app.app.start();
+    app.app.settings.set_advanced(true);
+    app.draw();
+    app.press("settings");
+    let way = || app.stage.borrow().focused().map(|s| s.path.clone()).expect("a focus");
+    let says = |text: Option<&str>| {
+        app.app.says(text.map(str::to_owned));
+        app.draw();
+    };
+    says(Some("Created."));
+    app.go("max-copy-away");
+    let (with_it, ()) = (way(), says(None));
+    assert_eq!(app.at(), "max-copy-away");
+    let without = way();
+    app.go("paste.enter");
+    says(Some("Created."));
+    // What makes this case: the way of the one is that of the other without the message.
+    assert!(with_it != without && way() == without, "{with_it} {without} {}", way());
+    says(None);
+    assert_eq!(app.at(), "paste.enter");
+    app.key(KeyCode::Enter);
+    assert!(app.stage.borrow().menu().is_none(), "{}", app.screen());
+    let enters = engine.of(|op| match op {
+        Op::ComputerPasteReceive(p) => Some(p.enter),
+        _ => None,
+    });
+    assert_eq!(enters, [true]);
+}
+
+/// Rows of one kind have buttons of one name: the Enter falls on that of the chosen device.
+#[test]
+fn the_focus_stays_in_its_row() {
+    let all = [(2, "Phone"), (3, "Laptop"), (4, "Tablet")];
+    let (app, engine) = with(group(devices(all)));
+    app.go_named("tile", "Laptop");
+    engine.says(AppState { revision: 2, ..group(devices(all.into_iter().skip(1))) });
+    app.draw();
+    app.key(KeyCode::Enter);
+    assert_eq!(app.app.selected(), Some(key(3)));
+
+    // The line that the engine is away comes above the rows, and goes.
+    let screens = Rc::new(FakeScreens::default());
+    let row = |(n, name): (u8, &str)| Row {
+        device: Some(DeviceRef { id: vec![n], name: name.into() }),
+        state: State::Present as i32,
+        keeps: true,
+        can: true,
+    };
+    let copies = CopiesScreen { devices: all.map(row).into(), recovery: true, ..CopiesScreen::default() };
+    let screen = Screen {
+        name: names::GC.into(),
+        content: Some(Content::Copies(copies)),
+        buttons: vec![Button { name: gc::DROP.into(), can: true, ..Button::default() }],
+        ..Screen::default()
+    };
+    let away = Screen { wait: Some(Wait { what: What::Engine as i32 }), ..screen.clone() };
+    screens.shown.borrow_mut().insert(names::GC.into(), screen.clone());
+    let engine = FakeEngine::new(group(devices(all)));
+    let app = Shown::with(engine.clone(), Box::new(Told(screens.clone())), "en", PLAIN, (80, 24));
+    app.app.start();
+    app.app.open(Kind::Copies);
+    app.draw();
+    app.go_named(gc::DROP, "Laptop");
+    let at = || app.stage.borrow().focused().map(|s| (s.path.clone(), s.name.clone())).expect("a focus");
+    let before = at();
+    for (screen, same) in [(away, false), (screen, true)] {
+        screens.coming.borrow_mut().push_back(screen);
+        engine.event(Event::Process(ProcessState::default()));
+        app.draw();
+        assert_eq!((at().1, at().0 == before.0), (before.1.clone(), same));
+    }
 }
 
 #[test]

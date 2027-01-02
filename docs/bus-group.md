@@ -185,6 +185,10 @@ asks for the administrator, through polkit or User Account Control:
 
 - **Before** the service tries a server that the system does not let it reach: a joining by an invitation, and a change
   to a server of one's own. Without the administrator nothing changes, and the screen says so.
+  For a joining, `cbb allow invitation` also writes at once what comes with the group, so that the person is asked
+  once: the consent to Enter after a remote paste, and the polkit rule for every preset of the quick actions. When the
+  joining then fails, all of it stays, with the server's addresses. Nobody can use it until this device is in a
+  group, since its service takes pastes and actions only from the devices of its group.
 - **After** this device came into a group or got it back with the recovery key, and after the person turned
   **Internet** on. Joining also writes the polkit rule of the quick actions again, where it is missing. Without the
   administrator the group stays and the window says what does not work yet. Turning **Internet** off and on asks again.

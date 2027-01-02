@@ -512,6 +512,9 @@ mod tests {
         ));
         assert!(rule.contains(r#"subject.user != "cbb""#));
         assert!(stands(&dir, &[REBOOT.into(), RESTART.into()]) && !stands(&dir, &[REBOOT.into(), LOCK.into()]));
+        // The longer name of the two alone: reboot itself is not given.
+        std::fs::write(&path, js_rule(&["org.freedesktop.login1.reboot-multiple-sessions"])).unwrap();
+        assert!(!stands(&dir, &[REBOOT.into()]));
         grant(&dir, &[RESTART.into()]).unwrap();
         assert!(!path.exists(), "the rule goes with the last right");
         assert!(stands(&dir, &[RESTART.into()]) && !stands(&dir, &[REBOOT.into()]));
@@ -520,6 +523,10 @@ mod tests {
         let path = grant(&old, &[REBOOT.into()]).unwrap();
         assert!(path.ends_with("cbb.pkla"));
         assert!(stands(&old, &[REBOOT.into()]) && !stands(&old, &[SHUTDOWN.into()]));
+        let whole = std::fs::read_to_string(&path).unwrap();
+        std::fs::write(&path, whole.replace("login1.reboot;", "")).unwrap();
+        assert!(!stands(&old, &[REBOOT.into()]));
+        std::fs::write(&path, whole).unwrap();
         assert!(std::fs::read_to_string(&path).unwrap().contains(
             "Identity=unix-user:cbb\nAction=org.freedesktop.login1.reboot;org.freedesktop.login1.reboot-multiple-sessions\n"
         ));

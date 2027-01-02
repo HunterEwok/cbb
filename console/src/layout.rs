@@ -64,6 +64,15 @@ pub struct Spot {
     pub keys: Vec<Takes>,
 }
 
+impl Spot {
+    /// Whether it is the part of this name that was drawn on this way, also where its
+    /// neighbours came or went since: the keys on the way tell the same button of two rows apart.
+    pub fn is(&self, id: &str, path: &str) -> bool {
+        let keys = |path: &str| path.split('/').filter(|s| !s.starts_with('#')).map(str::to_owned).collect::<Vec<_>>();
+        self.id == id && (self.path == path || keys(&self.path) == keys(path))
+    }
+}
+
 #[derive(Clone)]
 pub enum What {
     Does(Act),
@@ -176,7 +185,7 @@ impl Layout {
     pub fn page(&self, node: &Node, width: usize, height: usize) -> Block {
         let path = name_of(node, "", 0);
         let block = self.lay(node, width, Some(height), &path);
-        if block.h <= height { block } else { self.scrolled(node, width, height, &path, &format!("{path}/all")) }
+        if block.h <= height { block } else { self.scrolled(node, width, height, &path, &format!("{path}/#all")) }
     }
 
     fn lay(&self, node: &Node, width: usize, height: Option<usize>, path: &str) -> Block {
@@ -207,8 +216,8 @@ impl Layout {
                 self.spot(node, path, block, what)
             }
             Kind::Scroll(kid) => match height {
-                Some(height) => self.scrolled(kid, width, height, &format!("{path}/in"), path),
-                None => self.lay(kid, width, None, &format!("{path}/in")),
+                Some(height) => self.scrolled(kid, width, height, &format!("{path}/#in"), path),
+                None => self.lay(kid, width, None, &format!("{path}/#in")),
             },
             Kind::Progress(part) => self.bar(*part, width),
             Kind::Ring => self.ring(node),
@@ -557,7 +566,7 @@ impl Layout {
                 (Look::Plain | Look::PlainDanger, Some(false), _) => "+",
                 _ => ">",
             };
-            let kid = self.lay(&push.kid, width.saturating_sub(2), None, &format!("{path}/in"));
+            let kid = self.lay(&push.kid, width.saturating_sub(2), None, &format!("{path}/#in"));
             self.marked(mark, &kid)
         } else {
             let p = paint();
@@ -712,8 +721,8 @@ fn said(node: &Node) -> String {
     }
 }
 
-/// The way to a part: by its key or its place among its neighbours.
+/// The way to a part: by its key, or behind a # by its place among its neighbours.
 fn name_of(node: &Node, path: &str, at: usize) -> String {
-    let own = if node.key.is_empty() { at.to_string() } else { node.key.clone() };
+    let own = if node.key.is_empty() { format!("#{at}") } else { node.key.clone() };
     format!("{path}/{own}")
 }

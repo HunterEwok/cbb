@@ -46,18 +46,8 @@ struct Place {
 /// Where the part is that had the focus. The way to it has the numbers of its
 /// neighbours in it, so a part of another name that stands there now is not it.
 fn found(spots: &[Spot], place: &Place) -> Option<usize> {
-    let own = |path: &str| path.rsplit('/').next().unwrap_or_default().to_owned();
-    let by_way = spots.iter().position(|s| s.path == place.path);
-    if place.id.is_empty() || by_way.is_some_and(|at| spots[at].id == place.id) {
-        return by_way;
-    }
-    let named: Vec<usize> = (0..spots.len()).filter(|i| spots[*i].id == place.id).collect();
-    match named[..] {
-        [] => by_way,
-        [one] => Some(one),
-        // Tiles have one name together, and each a key of its own.
-        _ => named.into_iter().find(|i| own(&spots[*i].path) == own(&place.path)),
-    }
+    let by_way = || spots.iter().position(|s| s.path == place.path);
+    if place.id.is_empty() { by_way() } else { spots.iter().position(|s| s.is(&place.id, &place.path)).or_else(by_way) }
 }
 
 pub struct Stage {
