@@ -56,6 +56,9 @@ public sealed partial class AppModel
     /// <summary>What <c>engine.hello</c> said; null until the engine answered.</summary>
     public EngineHelloResult? Hello { get; private set; }
 
+    /// <summary>This device may hold a group: make one, or take it over with its recovery key. The engine of a sandbox holds none.</summary>
+    public bool MayHold => Hello?.Capabilities.Contains("group.create") == true;
+
     /// <summary>The state of the engine; null until it answered.</summary>
     public AppState? State { get; private set; }
 

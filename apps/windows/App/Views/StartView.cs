@@ -30,6 +30,8 @@ internal static class StartView
             (push.Across, push.Enabled, push.Padding) = (HorizontalAlignment.Stretch, !model.Busy, new(14, 9, 14, 10));
             return push;
         }
+        // A device that may not hold a group can only join one.
+        bool holds = model.MayHold;
         return new Scroll(new Column
         {
             Gap = Large, MaxWidth = 420, Across = HorizontalAlignment.Center, Down = VerticalAlignment.Center, Margin = new(0, Large, 0, Large),
@@ -46,12 +48,12 @@ internal static class StartView
                     Gap = Medium, Width = 260, Across = HorizontalAlignment.Center,
                     Kids =
                     [
-                        Wide("start.create", T("Create a group"), model.CreateGroup, Cbb.Ui.Look.Accent),
-                        Wide("start.join", T("Join a group"), () => model.Join(JN.Screen)),
+                        holds ? Wide("start.create", T("Create a group"), model.CreateGroup, Cbb.Ui.Look.Accent) : null,
+                        Wide("start.join", T("Join a group"), () => model.Join(JN.Screen), holds ? Cbb.Ui.Look.Normal : Cbb.Ui.Look.Accent),
                         Wide("start.invitation", T("Join with an invitation"), () => model.Join(JI.Screen)),
                     ],
                 },
-                At(Cards.Link("start.restore", T("Restore a group"), () => model.Open(new Sheet.Move())), HorizontalAlignment.Center),
+                holds ? At(Cards.Link("start.restore", T("Restore a group"), () => model.Open(new Sheet.Move())), HorizontalAlignment.Center) : null,
                 // Out of a group the message says here why a step failed.
                 model.Message is { } message ? Note("message", message) : null,
             ],

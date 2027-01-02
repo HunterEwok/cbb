@@ -716,4 +716,34 @@ public sealed class WindowTests
         Assert.IsFalse(TileMetrics.Choose("auto", 30, 900, 600).Large);
         Assert.AreEqual(1, new TileMetrics(false).Columns(10));
     }
+
+    /// <summary>The engine of a sandbox holds no group: nothing offers to make one or to take one over.</summary>
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public async Task ADeviceThatMayHoldNoGroupOnlyJoins(bool holds)
+    {
+        void First(FakeEngine engine)
+        {
+            if (holds)
+            {
+                engine.Hello.Capabilities.Add("group.create");
+            }
+        }
+        await With(new AppState { Revision = 1 }, async (app, _) =>
+        {
+            await app.Until("start.join");
+            Assert.IsTrue(app.Has("start.invitation"));
+            Assert.AreEqual((holds, holds), (app.Has("start.create"), app.Has("start.restore")));
+        }, First);
+        var state = Group(Of(2, "Phone"));
+        state.Devices[0].Root = false;
+        await With(state, async (app, _) =>
+        {
+            app.Settings.Advanced = true;
+            await app.Go("settings");
+            await app.Until("max-copy");
+            Assert.AreEqual(holds, app.Has("move.open"));
+        }, First);
+    }
 }

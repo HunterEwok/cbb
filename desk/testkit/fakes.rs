@@ -180,8 +180,12 @@ pub struct FakeEngine {
 
 impl FakeEngine {
     pub fn new(state: AppState) -> Rc<FakeEngine> {
-        let hello =
-            EngineHelloResult { version: "0.7.0".into(), place: "service".into(), ..EngineHelloResult::default() };
+        let hello = EngineHelloResult {
+            version: "0.7.0".into(),
+            place: "service".into(),
+            capabilities: vec!["group.create".into()],
+            ..EngineHelloResult::default()
+        };
         Rc::new(FakeEngine { state: RefCell::new(state), hello: RefCell::new(hello), ..FakeEngine::default() })
     }
 

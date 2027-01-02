@@ -282,7 +282,7 @@ fn advanced_ones(ui: &Rc<Ui>, own: &Rc<Own>) -> Vec<Option<Node>> {
     )));
     if app.is_root() {
         kids.extend(of_group(ui, free).map(Some));
-    } else {
+    } else if app.may_hold() {
         // The group moves here with its recovery key, for example when the main device is lost (AV12).
         let means = t!(
             "With the group's recovery key, this device becomes the main device, for example when the old one is lost."

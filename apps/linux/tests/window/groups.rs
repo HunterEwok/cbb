@@ -818,3 +818,28 @@ async fn the_menu_of_the_icon() {
     .await;
     assert_eq!(tray::state(&app.app), "This device is in no group yet");
 }
+
+/// The engine of a sandbox holds no group: nothing offers to make one or to
+/// take one over.
+#[gtk::test]
+async fn a_device_that_may_hold_no_group_only_joins() {
+    for holds in [true, false] {
+        let engine = |e: &FakeEngine| {
+            if !holds {
+                e.hello.borrow_mut().capabilities.retain(|c| c != "group.create");
+            }
+        };
+        let (app, _) = with(AppState { revision: 1, ..AppState::default() }, engine).await;
+        app.comes("start.join").await;
+        assert!(app.has("start.invitation"));
+        assert_eq!((app.has("start.create"), app.has("start.restore")), (holds, holds));
+
+        let mut state = group(vec![device(2, "Phone")]);
+        state.devices[0].root = false;
+        let (app, _) = with(state, engine).await;
+        app.settings.set_advanced(true);
+        app.go("settings").await;
+        app.comes("max-copy").await;
+        assert_eq!(app.has("move.open"), holds);
+    }
+}

@@ -213,6 +213,10 @@ internal static class SettingsSheet
             Problem("max-copy.problem", own.SizesProblem));
         if (!model.IsRoot)
         {
+            if (!model.MayHold)
+            {
+                yield break;
+            }
             // The group moves here with its recovery key, for example when the main device is lost (AV12).
             yield return Section(null, T("With the group's recovery key, this device becomes the main device, for example when the old one is lost."),
                 At(Push.Of("move.open", T("Move the group to this device"), () => model.Open(new Sheet.Move())), HorizontalAlignment.Left));

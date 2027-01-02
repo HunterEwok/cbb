@@ -200,6 +200,12 @@ impl App {
         self.hello.borrow().as_ref().is_some_and(|h| h.capabilities.iter().any(|c| c == capability))
     }
 
+    /// This device may hold a group: make one, or take it over with its
+    /// recovery key. The engine of a sandbox holds none.
+    pub fn may_hold(&self) -> bool {
+        self.can("group.create")
+    }
+
     /// The engine is in this app, not in the service.
     pub fn inside(&self) -> bool {
         self.hello.borrow().as_ref().is_some_and(|h| h.place == "inapp")
