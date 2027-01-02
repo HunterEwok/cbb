@@ -521,12 +521,13 @@ All notable changes to cbb are documented in this file. The format follows
 - On the iPhone **Create a group** makes the group and shows its recovery sheet first; Home's **+**,
   in the accent color, opens the camera. **Join a group** offers **Scan QR Code** for a
   computer's window, and the device card's confirmations are alerts of one size.
-- Everything is on when a device joins a group: remote paste with Enter and the text consoles,
-  every quick action, and sync over the internet on every device that joins,
-  phones and watches too. Each is turned off in the device's Settings; an admin still turns them
+- Everything is on when a device joins a group, wherever its keys are: remote paste with Enter and the
+  text consoles, every quick action, the user's own among them, and sync over the internet, on phones and
+  watches too. Each is turned off in the device's Settings; another device still turns them
   off from afar and never on. **Before you join** says so once in every app, with **Don't show
-  again**; the Linux installer writes the polkit rule for every preset. Devices already in a
-  group keep their settings.
+  again**, and `cbb pair` before it joins; the Linux installer writes the polkit rule for every preset.
+  An install without root has no consoles and no action that needs that rule. Leaving the group turns remote
+  paste and the actions off. Devices already in a group keep their settings.
 - `cbb paste-receive` run through the tray app (pkexec) now writes the session's own consent for
   the user who ran it, as under sudo.
 - The group no longer picks a level for its admins' keys: every device keeps its keys in the best
@@ -719,6 +720,9 @@ All notable changes to cbb are documented in this file. The format follows
   `cbb action add`, `ActionInfo.by` of the app API, and the refusal `action_not_for_you`. Whoever may
   send commands to a device runs an action that is on there. A list that was set is dropped, so such
   an action is open to all of them: turn off what should not run.
+- The condition that a reboot and a shutdown are only for devices with keys in hardware: `-any-key` of
+  `cbb action enable` and `cbb action add`, `ActionInfo.any_device` of the app API, and the refusal
+  `action_key_in_file`. They run for whoever sends commands, like every other action that is on.
 - The words of `cbb status` for ten reasons that nothing gives any more, such as a hub that was not met.
 - Freezing an admin and the conflicts of a group's records, which the bus does not have: `cbb freeze`,
   `cbb unfreeze` and `cbb resolve`, **Freeze** and **Unfreeze** in the apps with their mark, notices,
@@ -770,6 +774,10 @@ All notable changes to cbb are documented in this file. The format follows
   before.
 
 ### Fixed
+- `cbb action enable reboot` and the other presets turn on on a Mac and on Windows: cbb asked there for
+  polkit, which only Linux has.
+- The Mac app presses Return after a remote paste once its Mac joined a group, or when **Enter** is turned on in its
+  Settings: the user's own consent for it was written only by `cbb paste-receive` in a terminal.
 - An admin whose rights are taken while it asks for the code of a new device says so at once: the question stayed open,
   though the main device would have refused the code.
 - With the internet off a device sends nothing to a server: what it copied still went to the mailboxes of devices in

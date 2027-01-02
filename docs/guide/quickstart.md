@@ -130,8 +130,8 @@ Once your first phone and computer are syncing, consider these additions:
   [confirm each one on the main device](without-app.md#3-add-a-second-admin-and-keep-your-recovery-sheet-safe). A computer without a hardware security
   chip (TPM or Secure Enclave) keeps its keys in a file: whoever copies it can act as this admin
   ([Keys and attestation](keys.md#admins-and-attestation)).
-- **Turn Internet on:** Turn **Internet** on, on each device, while they are all on the local network. Your devices then
-  keep syncing when they are apart ([Over the internet](over-the-internet.md)).
+- **Turn Internet on:** Devices that joined have **Internet** on. Turn it on, on the device where you made the group too,
+  while they are all on the local network. Your devices then keep syncing when they are apart ([Over the internet](over-the-internet.md)).
 - **Add a second phone:** On the second phone tap **Join a group**, then **Show QR Code**. On your
   main phone tap **+**, choose **Add a device** and scan that code. The second phone joins as a
   member. Keep your recovery key safe in case you ever need to move the group to another main device

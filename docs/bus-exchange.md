@@ -168,7 +168,7 @@ A device whose user allows the internet has a mailbox at the [server of the grou
 - **Who has it.** A device says its card in its state. The host puts the cards of all devices into the
   [settings of the group](bus-group.md#the-settings-of-the-group), which the owner key signs with the next change. Of
   two devices that never met one has to know the card of the other: it announces itself there with its own card beside,
-  and they need no host for it. So a device that turns the internet on after its admission finds all whose cards
+  and they need no host for it. So a device finds all whose cards
   the settings had. If both got their cards after the last change, they find each other after the next one. The host does
   not pass cards on unsigned. A device that was away during an admission does not know the new device, whatever the
   cards say, until it hears the group's new state from the host. A device keeps the cards that others said to it in its record `known`,

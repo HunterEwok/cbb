@@ -13,7 +13,8 @@ your devices send each other, and keeps it up to an hour for a device that sleep
 
 ## 1. Turn it on, on each device
 
-Each device has its own switch, and only its own user turns it on. Nothing else needs to be set up.
+Each device has its own switch, and only its own user turns it on. A device that joins your group has it on already; on the
+device where you made the group, and wherever you turned it off, turn it on. Nothing else needs to be set up.
 
 - **Phones:** Open **CBB** and turn **Internet** (the globe) on from **Home**. A phone syncs over the internet while
   its app may run: on Android also in the background, on the other phones while the app is open.

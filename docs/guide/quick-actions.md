@@ -52,13 +52,6 @@ administrator terminal without `sudo` on Windows):
    writes `/etc/polkit-1/rules.d/60-cbb.rules` granting the service only the polkit rights needed
    for the enabled actions.
 
-3. By default, `reboot` and `shutdown` accept only devices that prove their keys live in hardware.
-   No device can prove that yet, so allow these actions with `-any-key`:
-
-   ```sh
-   sudo cbb action enable reboot -any-key
-   ```
-
 To turn one action off again:
 
 ```sh

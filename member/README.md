@@ -152,8 +152,8 @@ program in `~/.local/bin`, the keys in `~/.local/state/cbb` and the control sock
 in `$XDG_RUNTIME_DIR/cbb`, and its hello and device record say `rootless`. Since
 every program you run can read its keys, the system install stays the advice: a rootless
 install has no firewall rules, no text console target (`paste-receive on -console`
-refuses) and no preset of the system (`lock`, `sleep`, `reboot`, `shutdown`, `cancel-shutdown`: they need a polkit rule; `restart`
-stays), and it starts at boot only when an administrator once runs
+refuses) and no preset of the system but `cancel-shutdown`, `restart` and `keyboard-layout` (`lock`, `sleep`, `reboot`
+and `shutdown` need a polkit rule), and it starts at boot only when an administrator once runs
 `sudo loginctl enable-linger YOUR-USER`. The commands above that take `sudo` take none here.
 For copy and paste in tmux, add the line the installer prints to `~/.tmux.conf`. To remove
 it: `sh ~/.local/share/cbb/uninstall.sh` (`--purge` also deletes the keys).
@@ -178,40 +178,38 @@ the `lan` zone as `CBB_INTERFACES`.
 ### Remote paste
 
 ```sh
-sudo cbb paste-receive on      # the group's devices may paste into tmux here
-sudo cbb paste-receive on -console -enter   # also the text console, and Enter
 cbb paste-receive              # how it stands, and whether a target runs
 sudo cbb paste-receive off
+sudo cbb paste-receive on      # on again: the group's devices may paste into tmux here
+sudo cbb paste-receive on -console -enter   # also the text console, and Enter
 ```
 
 An admin phone's "Paste on it…", or `cbb paste --on` on an admin computer, puts a text where
 this device's keyboard focus is, as on a Linux computer: into the tmux pane in use, through
 the helper that CBB's `tmux.conf` starts in each tmux server, or, with
 `-console`, into the active text console, through the `cbb-console` unit that
-`--console` installs. The device's own user turns it on, never an admin; a text with a line
-break needs `-enter`, since tmux and the console would run it; a locked tmux client or console,
+`--console` installs. All of it is on once the device joins, and after it was turned off only the device's own
+user turns it on again, never an admin; a text with a line break needs `-enter`, since tmux and the console would run it; a locked tmux client or console,
 a login prompt or a console without a logged-in user refuse. The last 100 pastes, never their
 text, are in `/var/lib/cbb/pastes.json`.
 
 ### Quick actions
 
 ```sh
-sudo cbb action enable reboot      # admins with keys in hardware may reboot it
-sudo cbb action enable cancel-shutdown
-sudo cbb action enable restart     # and restart the service
-sudo cbb action add backup -- /usr/local/bin/backup --quick
 cbb action                         # how each stands
 sudo cbb action disable reboot
 sudo cbb action off                # all of them
+sudo cbb action enable reboot      # on again
+sudo cbb action add backup -- /usr/local/bin/backup --quick
 ```
 
 An admin phone's "Quick actions", or `cbb action -on DEVICE NAME` on an admin computer, runs
 one of them here, as on a Linux computer, with the same presets: `lock`, `sleep`, `reboot` and
 `shutdown` (a minute after the admin asks, which `cancel-shutdown` stops), `restart`, which
 restarts the service, and `keyboard-layout`; and your own (`cbb action add NAME -- PROGRAM
-ARGS`, `cbb action remove NAME`), which CBB's agent runs as the user signed in. Each is off
-until the device's own user turns it on, and a reboot or shutdown takes only devices whose keys
-are in hardware unless `-any-key`. Turning a preset of the system on writes a polkit rule that
+ARGS`, `cbb action remove NAME`), which CBB's agent runs as the user signed in. Each is on
+once the device joins, for whoever sends commands, and after it was turned off only the device's own user turns it
+on again. Turning a preset of the system on writes a polkit rule that
 lets the service's user ask logind for exactly the presets that are on
 (`/etc/polkit-1/rules.d/60-cbb.rules`), so the device needs polkit (`polkitd`); `loginctl
 lock-sessions`, `systemctl suspend` and `shutdown -r +1`/`-P +1` run them. Any device of the

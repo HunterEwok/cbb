@@ -1049,9 +1049,11 @@ does not, the screen's own session.
 #### Who may paste where
 
 The devices of a group trust each other: every one is its owner's. So **remote paste is on, with Enter and the text
-consoles, from the moment a computer or small device joins**, and its own user
+consoles, from the moment a computer or small device joins**, also one that keeps its keys in a file, and its own user
 turns it off there (`cbb paste-receive off`, a switch in the apps); another device turns it off
-from afar, never on. CBB cannot join a group yet, and until it can the switch starts off. While it
+from afar, never on. A device joins when it comes into a group from outside, also by taking one over with the
+recovery key. The device on which a group is made keeps the switches as they stand, off in a new install, and so
+does every device over a restart or an update; leaving turns remote paste and the actions off. While it
 is on, every device of the group may paste on it with no further consent. The apps show the button on
 the main device and on admins. Besides the switch, the target's user sets up only the
 permissions the operating system demands once (below); without them the system refuses the
@@ -1059,17 +1061,17 @@ input, and the sender is told so. The ZX Spectrum Next is the one exception: its
 `.cbb install` turns remote paste on there, Enter too, and says so; the Next holds
 no secrets and BASIC's lines need Enter.
 
-- **Enter and root consoles are off by default** even when remote paste is on: the `enter`
-  flag is refused, and so are the Linux text console helper and a tmux session of root,
-  until the device's user turns each on there (`cbb paste-receive on -enter`,
-  `-console`). A line break would run what comes before it in tmux, on a console, in
+- **Enter and root consoles have switches of their own**, on after the join too. Turned on by hand, remote paste
+  comes without them: the `enter` flag is refused, and so are the Linux text console helper and a tmux session
+  of root, until the device's user names them (`cbb paste-receive on -enter`, `-console`). An install without root
+  has no consoles. A line break would run what comes before it in tmux, on a console, in
   typed text and in a desktop's shell or console window that does not take a paste
   bracketed (cmd.exe, sh), which no target can tell, so without the leave for Enter such
-  a text is refused on every target. So a paste can at most put text in front of the
+  a text is refused on every target, and a paste can at most put text in front of the
   user, not run it.
 - **The user's own consent, as that user.** The service's switches alone do not make a
-  session press Enter or skip the lock check: `cbb paste-receive on -enter` and
-  `-no-lock-check` also write them in the settings of the user who runs it
+  session press Enter or skip the lock check: `cbb pair`, as the device joins, and
+  `cbb paste-receive on -enter` and `-no-lock-check` also write them in the settings of the user who runs it
   (`paste-consent.json` in the user's cbb settings folder, under `sudo` for the user who
   ran it and for root, whose text console helper reads root's), and the session's agent,
   the tmux and console helpers and the Mac app press Return (after a paste, or for a line
@@ -1203,8 +1205,8 @@ action is defined on the member that runs it, and the button sends only its name
   the service names only when that very command is there for the action. The service's
   account cannot write the user's settings, so it cannot make the user's session run a
   command of its own. An action that needs root, like reboot, gets exactly that right: the
-  Linux installer writes the polkit rule for the presets, which the service runs only while
-  they are on, `cbb action disable` as root narrows the rule again, and an action of
+  Linux installer writes the polkit rule for the presets, and joining as root does so again after it was narrowed;
+  the service runs them only while they are on, `cbb action disable` as root narrows the rule, and an action of
   the user's own that needs a sudoers line gets it only after a prompt that lists what it
   grants:
   - on Linux the service's unit sets `NoNewPrivileges=yes`, so sudo cannot work for it: the
@@ -1216,16 +1218,15 @@ action is defined on the member that runs it, and the button sends only its name
     agent runs the presets as the signed-in user; for a PC with nobody signed in the service
     gets `SeShutdownPrivilege` and nothing more.
 - **Turned on only on the device.** Every action, preset or own, is on once the device
-  joins; its own user turns one off there and on again (`sudo cbb action enable
-  NAME`), never a command from the network; a request for an action that is off is refused
+  joins, but for those that need a polkit rule in an install without root; its own user turns one off
+  there and on again (`sudo cbb action enable NAME`), never a command from the network; a request for an action that is off is refused
   with that instruction. Any device may turn actions off remotely.
 - The apps ask for a second tap before a reboot and a shutdown.
 
 #### Checks on the member
 
-The member checks that the action exists and is on; whoever may send it commands may run it. Reboot
-and shut down are only for devices whose keys are proven to be in hardware. Nothing proves that yet,
-so until then the device's user allows them with `cbb action enable NAME -any-key`. Commands are
+The member checks that the action exists and is on; whoever may send it commands may run it,
+reboot and shut down too: where a device keeps its keys decides nothing here. Commands are
 limited for each sender, so a stolen device cannot reboot a member in a loop. The member answers with
 the outcome only, never the output. Any device turns quick actions off on any other, and the member
 logs every action it ran and who asked.
@@ -1535,7 +1536,7 @@ has lingering). So a rootless device:
 A rootless install of `cbb` without its helper loses little more than its own account, since
 a rootless install is never the root or an admin anyway: its text console target (the console helper needs
 `CAP_SYS_ADMIN`, so `cbb paste-receive on -console` refuses) and the quick actions that need
-a polkit rule (`reboot` and `cancel-shutdown`; `restart` stays). Remote paste into tmux, sync
+a polkit rule (`lock`, `sleep`, `reboot`, `shutdown`). Remote paste into tmux, sync
 over the internet and updates work as in a system install. It is not the advice for a router or
 a board without a screen: OpenWrt has no user services, and a user service starts at boot
 only when an administrator lets the user linger.

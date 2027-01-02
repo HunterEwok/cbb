@@ -147,8 +147,9 @@ the others whether it takes files: a screen offers to send some only where `Devi
 ## The engine on the bus
 
 `engine/src/cpb.rs` translates each operation into calls of the core's module `bus`, on a thread of its
-own. The program around it implements `Place`: it answers what the bus knows nothing of, and says
-what this device can do.
+own. The program around it implements `Place`: it answers what the bus knows nothing of, says
+what this device can do, and hears when the device came into a group (`joined`), where the computers' service
+turns remote paste and the quick actions on.
 
 | Code | When |
 |---|---|

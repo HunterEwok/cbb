@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 78493b2d58b9 -->
+<!-- source: ad98c36e25c1 -->
 # 快捷操作
 
 适合想从手机或群组中的另一台电脑锁定、睡眠、重启、关闭某台电脑，或在其上运行固定程序的人。
@@ -41,12 +41,6 @@
    阅读该操作所允许的内容并输入 `yes`（或在脚本中传入 `-yes`）。
 
    **结果：**该操作会对群组中的每台设备开启。在 Linux 上，Connect Beyond Borders 会写入 `/etc/polkit-1/rules.d/60-cbb.rules`，仅向服务授予已开启操作所需的 polkit 权限。
-
-3. 默认情况下，`reboot` 和 `shutdown` 只接受能证明其密钥存放在硬件中的设备。目前还没有设备能证明这一点，因此请用 `-any-key` 允许这些操作：
-
-   ```sh
-   sudo cbb action enable reboot -any-key
-   ```
 
 要再次关闭某项操作：
 

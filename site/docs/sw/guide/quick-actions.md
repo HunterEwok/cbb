@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 78493b2d58b9 -->
+<!-- source: ad98c36e25c1 -->
 # Vitendo vya haraka
 
 Kwa yeyote anayetaka kufunga, kulaza, kuwasha upya, kuzima, au kuendesha programu maalum kwenye kompyuta kutoka kwenye simu au kompyuta nyingine katika kikundi.
@@ -41,12 +41,6 @@ Kompyuta inayojiunga na kikundi chako ina vitendo vyote vilivyojengewa ndani vim
    Soma kile ambacho kitendo kinaruhusu na uandike `yes` (au weka `-yes` kwenye hati za amri).
 
    **Matokeo:** Kitendo huwashwa kwa kila kifaa katika kikundi chako. Kwenye Linux, Connect Beyond Borders huandika `/etc/polkit-1/rules.d/60-cbb.rules` ikiipa huduma haki za polkit zinazohitajika kwa vitendo vilivyowashwa pekee.
-
-3. Kwa chaguo-msingi, `reboot` na `shutdown` huvikubali tu vifaa vinavyothibitisha kwamba funguo zao ziko kwenye maunzi. Hakuna kifaa kinachoweza kuthibitisha hilo bado, kwa hiyo ruhusu vitendo hivi kwa `-any-key`:
-
-   ```sh
-   sudo cbb action enable reboot -any-key
-   ```
 
 Ili kuzima kitendo kimoja tena:
 

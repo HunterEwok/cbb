@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 78493b2d58b9 -->
+<!-- source: ad98c36e25c1 -->
 # Acciones rápidas
 
 Para cualquiera que quiera bloquear, suspender, reiniciar, apagar o ejecutar un programa fijo en un ordenador desde un teléfono u otro ordenador del grupo.
@@ -41,12 +41,6 @@ Un ordenador que se une a tu grupo tiene todas las acciones integradas activadas
    Lee lo que permite la acción y escribe `yes` (o pasa `-yes` en scripts).
 
    **Resultado:** La acción se activa para todos los dispositivos de tu grupo. En Linux, Connect Beyond Borders escribe `/etc/polkit-1/rules.d/60-cbb.rules`, otorgando al servicio solo los permisos de polkit necesarios para las acciones activadas.
-
-3. Por defecto, `reboot` y `shutdown` solo aceptan dispositivos que demuestren que sus claves están en hardware. Ningún dispositivo puede demostrarlo todavía, así que permite estas acciones con `-any-key`:
-
-   ```sh
-   sudo cbb action enable reboot -any-key
-   ```
 
 Para volver a desactivar una acción:
 

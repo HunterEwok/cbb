@@ -83,7 +83,7 @@ In the user interface, the device that holds the group's root key is called the 
      both ways. Sync mode is persisted in `mode`, and timed pause or mute expiries in `mute.json`
      ([design.md](design.md), "Sync on and off").
    - **Internet** (globe icon): Toggles syncing over the internet. Turning it on asks for consent
-     the first time only (the Apple apps keep the yes in `InternetConsented`); while **Sync** is off, **Internet** waits in a disabled state and
+     the first time only (the Apple apps keep the yes in `InternetConsented`), and a device that joined has it on already; while **Sync** is off, **Internet** waits in a disabled state and
      keeps its position.
    - On the iPhone and iPad, the reference ([The reference apps](#the-reference-apps)), the two
      are round buttons beside the count, a globe and a power symbol, and the connection symbol stands
@@ -732,7 +732,7 @@ request and the system sends it ([Over the app](mailbox-client.md#over-the-app))
 cellular network when there is nothing else. The app adds no rule and asks for no kind of network.
 
 - **The person's word for the internet.** In the group of its iPhone the watch goes by that one's **Internet** switch, and
-  keeps its last position (`WatchEngine.internet`). Joining by an invitation is that word too, as on every device.
+  keeps its last position (`WatchEngine.internet`). Elsewhere joining is that word, by digits as by an invitation.
 - **Sync without iPhone** off ends it while the iPhone is out of reach. Near the iPhone it changes nothing.
 - **Why it does not sync** is said on the page as on other devices, by the shared logic (`WH`): the internet is off for the
   watch, the server does not answer, or its certificate is none that watchOS takes. Under it stands what to do.
