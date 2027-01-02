@@ -51,8 +51,8 @@ Table markers: **yes** (supported), **OS** (restricted by the operating system; 
 | Detect unknown blocking firewall via home check | yes | yes | yes | `cbb status` warns when home peers cannot connect inbound |
 | Act as a Bluetooth LE keyboard | yes (`cbb keyboard`, BlueZ) | **OS** | **OS** | macOS and Windows reserve the Bluetooth HID service for the OS |
 | Network TV remote (Android TV, Google TV, Apple TV, Roku) | yes (`cbb remote`) | yes | yes | Shared Go helper implementation |
-| Group settings in desktop apps (lifetimes, key level, recovery key on YubiKey) | yes (Linux app) | yes (Mac app) | yes (Windows app) | On FreeBSD through `cbb ttl`, `cbb keys` and `cbb recovery -leave … -yubikey` |
-| Group notices, and invitations in desktop apps | yes (Linux app) | yes (Mac app) | yes (Windows app) | Shows the notices; invites and joins [from another network](bus-joining.md#from-another-network) |
+| Group settings in desktop apps (lifetimes, key level, recovery key on YubiKey) | yes (Linux app) | yes (Mac app) | yes (Windows app) | On FreeBSD in `cbb ui` |
+| Group notices, and invitations in desktop apps | yes (Linux app) | yes (Mac app) | yes (Windows app) | Shows the notices; invites and joins [from another network](bus-joining.md#from-another-network). `cbb ui` does the same on FreeBSD |
 | Tested on physical hardware | yes | yes | not yet | Windows tested in an Arm Windows 11 VM |
 
 ## Phones
@@ -121,6 +121,7 @@ physical hardware.
 | HarmonyOS app (`apps/harmony`) | Rust core, N-API module, ArkTS compiler/linter, and Node logic tests in CI (HAP requires HarmonyOS CLI / DevEco Studio) | Not yet |
 | Mac app (menu bar) | Built and tested in CI | Yes |
 | Linux app (`apps/linux`), with the service and with the engine inside | Its screens, both engines and the service tested in CI under Xvfb, which builds both for amd64 and arm64 | Not yet |
+| App for the terminal (`cbb ui`), on every computer but Windows | Its screens and keys, and `cbb ui` in a pseudo-terminal, tested in CI on Linux; the builds for FreeBSD and OpenWrt only compiled | Not yet |
 | Windows app (`apps/windows`), with the service and for the Microsoft Store | Its screens and logic tested on Linux and on WinUI in CI, which builds both packages too | Not yet |
 | Apple Watch, Wear OS, and HarmonyOS watch apps | Built and tested in CI (Apple Watch, Wear OS, HarmonyOS watch Node tests) | Apple Watch Ultra (device list); Wear OS and HarmonyOS watch not yet |
 | `cbb` without `cbb-helper` on small Linux devices | Built and tested in CI e2e | Yes (joined a group on a Raspberry Pi Zero W) |

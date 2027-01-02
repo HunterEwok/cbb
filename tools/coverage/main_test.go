@@ -120,6 +120,15 @@ func TestLCOV(t *testing.T) {
 	if want := "| js-tray | lines | 4 | 5 | 80.0 |"; !strings.Contains(out.String(), want) {
 		t.Errorf("no %q in\n%s", want, out.String())
 	}
+	// Two runs of one part in one file, and a file that is not the part's.
+	two := write(t, "two.info", "SF:/w/desk/src/qr.rs\nDA:1,1\nDA:2,0\nSF:/w/console/src/lib.rs\nDA:1,0\nSF:/w/desk/src/qr.rs\nDA:1,0\nDA:2,3\n")
+	out.Reset()
+	if err := run(options{lcovFiles: []string{"rust-desk=" + two}, slack: 1}, &out); err != nil {
+		t.Fatal(err)
+	}
+	if want := "| rust-desk | lines | 2 | 2 | 100.0 |"; !strings.Contains(out.String(), want) {
+		t.Errorf("no %q in\n%s", want, out.String())
+	}
 	for _, bad := range []string{"DA:1,1\n", "SF:x\nDA:one,1\n", "SF:x\n"} {
 		if err := run(options{lcovFiles: []string{"js-tray=" + write(t, "bad.info", bad)}, slack: 1}, &out); err == nil {
 			t.Errorf("%q taken", bad)
@@ -249,8 +258,9 @@ func TestTestOnlyFiles(t *testing.T) {
 		t.Error("a test-only file counts")
 	}
 	for part, files := range map[string][3]string{
-		"rust-desk":  {"/w/desk/src/model/mod.rs", "/w/desk/src/model/tests.rs", "/w/desk/src/testing.rs"},
-		"rust-linux": {"/w/apps/linux/src/shell/tray.rs", "/w/apps/linux/src/shell/tray/tests.rs", "/w/desk/src/qr.rs"},
+		"rust-desk":    {"/w/desk/src/model/mod.rs", "/w/desk/src/model/tests.rs", "/w/desk/src/testing.rs"},
+		"rust-console": {"/w/console/src/stage.rs", "/w/console/tests/terminal/keys.rs", "/w/desk/src/qr.rs"},
+		"rust-linux":   {"/w/apps/linux/src/shell/tray.rs", "/w/apps/linux/src/../../../desk/testkit/fakes.rs", "/w/desk/src/qr.rs"},
 	} {
 		if in := llvmParts[part]; !in(files[0]) || in(files[1]) || in(files[2]) {
 			t.Errorf("%s counts the wrong files of %v", part, files)

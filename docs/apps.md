@@ -993,7 +993,8 @@ shared logic decides what each shows ([screens](screens.md)).
 | Folder | What is there |
 |---|---|
 | `desk` | The engine's other end, the shared logic, the app's state, its words (`apps/l10n`), colors and files, without a toolkit |
-| `apps/linux/src/ui`, `src/views` | The views, in GTK |
+| `desk/src/views` | The views: which lines, buttons and fields a screen has, and in what order; [the app for the terminal](#the-app-for-the-terminal) has the same |
+| `apps/linux/src/ui` | The same in GTK's widgets |
 | `apps/linux/src/shell` | What the desktop has: the window, the icon, notifications, the camera, printing, opening at sign-in, the update |
 | `apps/linux/src/inside` | The engine in the app, its clipboard and its YubiKey (the feature `inside`) |
 | `apps/linux/tests` | The tests of the window, on engines of the tests and on a real service |
@@ -1025,7 +1026,7 @@ from other devices, no TV remote and no command line.
 - **An update** replaces the program on the disk. The app goes on as the new one at once when the person
   pressed **Update**, else when nobody uses its window.
 - **Errors:** a debug build shows the error's code and text under the message, and seven clicks on the
-  version in **Settings** do so in a release build; `CBB_DEBUG=1` and `=0` decide before both. Each error
+  version in **Settings** do so in a release build; until **Show error details** is set there, `CBB_DEBUG=1` and `=0` decide. Each error
   that was shown is in `~/.local/state/cbb/app.log`. The app's settings are in `~/.config/cbb/app.json`.
 - **A sandbox** has to let in the network, the tray (`org.kde.StatusNotifierWatcher`), pcscd's socket for a
   YubiKey, the downloads folder and logind, which tells when the computer sleeps. The camera, the key of the
@@ -1035,6 +1036,47 @@ from other devices, no TV remote and no command line.
 ([testing](testing.md)); CI does both in `Linux app (amd64)` and `Linux app (arm64)`. The release puts the app
 into the `linux/amd64` and `linux/arm64` archives, and `install.sh` installs it where GTK and libadwaita
 have what it calls, else it names the packages.
+
+## The app for the terminal
+
+`cbb ui` is the app for computers without a desktop: FreeBSD, OPNsense, OpenWrt, a Linux server, a small
+device, or any of them over SSH. It runs in the terminal, on every system but Windows, and is a part of `cbb`
+(the crate `console/`, the cargo feature `ui`). The service does all the work, as for the Linux app, and the
+screens are the Linux app's own (`desk/src/views`), written in lines instead of widgets
+([ratatui](https://ratatui.rs)'s `ratatui-core` and `ratatui-crossterm`).
+
+| File in `console/src` | What it does |
+|---|---|
+| `layout.rs`, `words.rs` | Puts a page's parts into lines of the terminal's width |
+| `stage.rs` | The page on the screen: the keys, the focus, scrolling, the QR code on the whole screen |
+| `menu.rs` | The menus |
+| `face.rs` | What the terminal can show: colors, Unicode |
+| `terminal.rs`, `tasks.rs`, `system.rs` | The terminal itself, the app's tasks, and what a desktop would do |
+
+- **Size.** Every screen works in 80×24. From 110 columns on the card of the chosen device stands beside the
+  list, in a narrower terminal it is a page.
+- **Keys.** Tab and the arrows move, Enter presses, Space opens the menu of a device, Esc goes back, PgUp and PgDn
+  scroll, Ctrl+C ends the app. The last line names those that do something now. A page begins with the focus
+  on what it is about, and a question about something that cannot be undone on **Cancel**.
+- **Without colors and Unicode** (`NO_COLOR`, a locale that is not UTF-8, `TERM=vt100`) nothing is lost: a
+  button stands in brackets, `[ Add a device ]`, one that cannot be pressed now in `( )`, and the chosen device has `*`.
+- **A QR code** is drawn in half blocks, black on white in every terminal. Where it has no room beside the text, **Show QR Code**
+  puts it alone on the screen.
+- **What a terminal has not:** no camera, so a code goes in as digits or text; no printer, so the recovery key is
+  written down or put on a YubiKey; a file to send is named by its path; a link is shown to be
+  opened elsewhere. What is copied goes to the clipboard of the person's terminal (OSC 52).
+- **Rights.** Run by root, or in a rootless install, it asks for no confirmation, as `cbb` does not. For another
+  user polkit asks; where there is none the app says to run `sudo cbb ui`.
+- **An update** runs `cbb update` in the same terminal, and the app goes on as the new one.
+- **Errors** follow the Linux app's rule: the details in a debug build, after seven presses on the version, or with
+  `cbb -debug ui` or `CBB_DEBUG`. Each error that was shown is in `~/.local/state/cbb/ui.log`, the settings are in `~/.config/cbb/ui.json`; under
+  `sudo` both are in root's home.
+
+`cbb` is about 1.7 MB larger with it. `packaging/mips.sh` builds the routers' `cbb` without (`--no-default-features`);
+there `cbb ui` says so.
+
+`cargo test -p cbb-console` draws each example of the shared screens in 80×24 without colors, and presses the keys;
+`member/tests/ui_terminal.rs` runs `cbb ui` in a real pseudo-terminal ([testing](testing.md)).
 
 ## The tray app
 
@@ -1618,6 +1660,7 @@ actions follow platform sheets (plug in over USB-C, hold to the phone for NFC, t
 - `apps/macos/` — macOS menu bar and desktop app (SwiftUI), generated from `project.yml` via
   XcodeGen.
 - `apps/linux/` — Linux app (Rust, GTK 4 and libadwaita), a workspace of its own, over `desk/`.
+- `console/` — the app for the terminal (`cbb ui`), a part of `cbb`, over `desk/`.
 - `apps/desktop/` — the window that the Windows and Linux apps replace (Go, Wails 3), a standalone Go module.
 - `apps/design/` — Shared design tokens (`tokens.json`) and master icons (`icon/light.png`,
   `icon/dark.png`, `icon/aurora.svg`, `icon/tray/*.svg`):

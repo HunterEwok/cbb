@@ -55,6 +55,10 @@ All notable changes to cbb are documented in this file. The format follows
   app"): the screens, steps and words of the Mac app, the icon in the tray, notifications, the camera for QR codes,
   and the system's own question for what changes the group. It needs GTK 4.14 and libadwaita 1.5, and no WebKit. The
   menu opens `cbb:` links with it. Built with the engine inside it runs in a sandbox without the service.
+- An app for the terminal, `cbb ui` ([docs/apps.md](docs/apps.md), "The app for the terminal"), for FreeBSD, OPNsense,
+  OpenWrt, servers, small devices and SSH: the screens, steps and words of the other apps in text, by keys instead of a
+  mouse, in 80×24, also without colors and Unicode. It shows the QR codes in the terminal, sends files with their
+  progress and updates `cbb`. The `cbb` for MIPS routers is built without it.
 - Android and HarmonyOS ask for the fingerprint, the face or the screen lock each time the app comes to the front on a phone or a
   tablet, as the iPhone does ([docs/apps.md](docs/apps.md), "Entering the app"). The tile, the widget and sharing a text work without it.
 - The iPhone, iPad, Mac, Android, HarmonyOS and Aurora OS show and change the server of the group ([docs/scenario.md](docs/scenario.md), SV): on the main

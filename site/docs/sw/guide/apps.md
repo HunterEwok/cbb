@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 57178d60570b -->
+<!-- source: 18e50ef9dc2e -->
 # Programu
 
 Kwa yeyote anayetumia programu za Connect Beyond Borders kwenye simu, kompyuta kibao, saa, TV, au kompyuta. Kwa kusakinisha huduma ya chinichini kwenye kompyuta, vipanga njia, na seva, tazama [Kusakinisha](install.md). Kwa maelezo ya kihandisi, tazama [Vipimo vya programu](../apps.md).
@@ -168,5 +168,19 @@ Programu zote mbili za kompyuta hutoa:
 - **Vidhibiti vya msimamizi:** Hukuruhusu kunyamazisha vifaa. Kwenye kifaa kikuu pia huondoa na kubadilisha majina ya vifaa, hufanya wasimamizi, na huweka muda wa nakala na uthibitisho wa kikundi. Vitendo vinavyobadilisha kikundi huomba nywila yako ya msimamizi wa mfumo au uthibitisho wa mfumo (Touch ID, Windows Hello, au polkit).
 - **Kubandika kwa mbali kwenye macOS:** Programu ya Mac hufanya kazi kama kipokeaji cha kubandika kwa mbali ikiwa wazi, mara unapoiwekea ruhusa ya Ufikivu katika **Mipangilio ya Mfumo > Faragha na Usalama > Ufikivu**.
 - **Mipangilio:** Mwonekano, mandhari zote kumi na mbili, lugha nane, **Fungua wakati wa kuingia**, **Mipangilio ya kina** (kwenye programu ya trei ikiwemo **Kwa nini haisawazishi**), na **Onyesha maelezo ya hitilafu** (kubofya mara saba kwenye toleo). Programu ya Mac ina vitufe viwili vilevile vya mviringo na alama ileile ya muunganisho chini ya dirisha lake kama iPhone (elekeza kiashiria kwenye alama usome sababu, bofya kwa zaidi).
+
+## Kwenye terminal
+
+Kwenye kompyuta isiyo na eneo-kazi, au kupitia SSH, endesha:
+
+```sh
+cbb ui
+```
+
+Hufungua skrini zilezile za programu za kompyuta, zikiandikwa kwa maandishi: vifaa vyako, kuongeza na kujiunga, faili, na mipangilio. Hufanya kazi kwenye kila kompyuta isipokuwa Windows.
+
+- **Vitufe:** Tab na mishale husogeza, Enter hubonyeza, Space hufungua menyu ya kifaa, Esc hurudi nyuma, na Ctrl+C hufunga programu. Ubao wako wa kunakili huendelea kusawazisha.
+- **Kuongeza simu:** programu huonyesha msimbo wa QR kwenye terminal ili simu iuchanganue. Kompyuta nyingine hujiunga kwa tarakimu zake nane.
+- **Kubadilisha kikundi:** endesha `sudo cbb ui` ikiwa programu inasema kwamba ni msimamizi pekee anayeweza kufanya hivyo.
 
 Kitu kisipofanya kazi kama inavyotarajiwa, tazama [Utatuzi wa matatizo](troubleshooting.md).

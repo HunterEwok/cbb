@@ -51,7 +51,7 @@ name = "helper_faults"
 required-features = ["testhooks"]
 
 [features]
-default = ["web"]
+default = ["web", "ui"]
 # Builds cbbw as well; for Windows.
 windowless = []
 # testhooks lets Go's service tests steer the service through their hooks
@@ -66,6 +66,9 @@ fuzzing = []
 # web: the web's TLS and RSA, which the project's servers (cbb-bug, cbb-digest),
 # the ways to the push platforms and Windows Hello need.
 web = ["cbb-core/web", "dep:rustls", "dep:rsa"]
+# ui: `cbb ui`, the app in a terminal (console/), where there is a Unix; the
+# smallest routers go without it (packaging/mips.sh).
+ui = ["dep:cbb-console"]
 
 [dependencies]
 # The app API on the service's sockets (src/service/api.rs).
@@ -116,6 +119,9 @@ rustls = { version = "0.23.46", default-features = false, features = ["std", "tl
 # asks its system.
 [target.'cfg(not(any(target_os = "ios", target_os = "watchos")))'.dependencies]
 mdns-sd = "0.23.0"
+
+[target.'cfg(unix)'.dependencies]
+cbb-console = { path = "../console", optional = true }
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_Globalization", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_NetworkManagement_NetManagement", "Win32_Networking_WinSock", "Win32_Security", "Win32_Security_Authorization", "Win32_Security_Cryptography", "Win32_Security_Cryptography_Catalog", "Win32_Security_Cryptography_Sip", "Win32_Security_WinTrust", "Win32_Storage_FileSystem", "Win32_System_RemoteDesktop", "Win32_System_Services", "Win32_System_SystemInformation", "Win32_System_Com", "Win32_System_Console", "Win32_System_IO", "Win32_System_Power", "Win32_System_Registry", "Win32_System_Threading", "Win32_System_Time", "Win32_System_TpmBaseServices", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }

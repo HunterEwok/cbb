@@ -78,6 +78,8 @@ mod settings;
 mod sys;
 mod testbuild;
 mod tpm;
+#[cfg(all(unix, feature = "ui"))]
+mod ui_cli;
 mod update;
 mod update_os;
 pub mod uptime;
@@ -111,10 +113,10 @@ Start
   leave                Leave the group
 
 Every day
+  ui                   Open the app in this terminal (not on Windows)
   copy                 Send standard input to the group
   send                 Send files to a device
   paste [-o DIR]       Print the clipboard's text, or save files in DIR
-  watch                Print every text the group sends here
   sync [on|off]        Pause or resume syncing on this device
   status               Show this device, its group and the group's devices
 
@@ -213,6 +215,8 @@ Start
                           keep the settings; then it can join this group or another one.
 
 Every day
+  ui                      Open the app in this terminal, with keys instead of a mouse: the
+                          devices, files, adding and joining, settings (not on Windows).
   copy [-hidden]          Send standard input to the group; -hidden for a password or the
                           like, which lives shorter and is never shown.
   copy -type html -text TEXT FILE
@@ -395,6 +399,10 @@ pub fn main() {
                 "action" => cmd_action(&g, rest),
                 #[cfg(unix)]
                 "paste-helper" => pastehelper::run(&g.socket, rest),
+                #[cfg(all(unix, feature = "ui"))]
+                "ui" => ui_cli::ui(&g, rest),
+                #[cfg(not(all(unix, feature = "ui")))]
+                "ui" => Err(Error::msg(tr!("this build of cbb has no app for the terminal"))),
                 "update" => cmd_update(&g, rest),
                 "remove" => cli::remove(&g, rest),
                 "rename" => cli::rename(&g, rest),

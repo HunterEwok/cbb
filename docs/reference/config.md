@@ -46,6 +46,7 @@ A variable set in the process environment takes precedence over the same key in 
 | `CBB_ROOTLESS` | `cbb` on Linux | `1` (set by rootless systemd user units) switches `cbb` to user-owned paths (`$XDG_RUNTIME_DIR/cbb`, `~/.config/cbb`, `~/.local/state/cbb`) and prevents the device from acting as main device or admin. Unset, running `cbb` from `~/.local/bin` enables rootless mode automatically. |
 | `CBB_SOCKET` | `cbb`, Mac app | Override the control socket path. |
 | `CBB_STATE` | `cbb` | Override the state directory path. |
+| `NO_COLOR` | `cbb ui` | Any value but an empty one: the app in the terminal uses no colors. |
 
 ### Installers and updates
 

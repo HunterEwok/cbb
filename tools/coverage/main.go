@@ -15,7 +15,8 @@
 // --json, swift test --enable-code-coverage), -jacoco a JaCoCo XML report
 // (Gradle's jacoco plugin), -lcov an LCOV tracefile (the tray app's window
 // test writes its scripts' lines so, from the browser's own count; gcovr
-// the Aurora app's, Node the HarmonyOS app's), -cobertura a Cobertura XML
+// the Aurora app's, Node the HarmonyOS app's, llvm-cov those of desk, which
+// two workspaces test), -cobertura a Cobertura XML
 // report (the .NET test runner's, for the Windows app). A part
 // with no input is not measured and not checked, as when CI skipped its jobs.
 //
@@ -127,6 +128,10 @@ var llvmParts = map[string]func(file string) bool{
 	"rust-desk": func(f string) bool {
 		return strings.Contains(f, "/desk/src/") && !forTests(f)
 	},
+	// The app for the terminal.
+	"rust-console": func(f string) bool {
+		return strings.Contains(f, "/console/src/") && !forTests(f)
+	},
 	// The Linux app itself.
 	"rust-linux": func(f string) bool {
 		return strings.Contains(f, "/apps/linux/src/") && !forTests(f)
@@ -141,9 +146,9 @@ var llvmParts = map[string]func(file string) bool{
 	},
 }
 
-// forTests tells a file of the tests of desk or of the Linux app.
+// forTests tells a file of the tests of desk, of the console or of the Linux app.
 func forTests(f string) bool {
-	return strings.Contains(f, "/tests/") || strings.HasSuffix(f, "/tests.rs") || strings.HasSuffix(f, "/testing.rs")
+	return strings.Contains(f, "/tests/") || strings.Contains(f, "/testkit/") || strings.HasSuffix(f, "/tests.rs") || strings.HasSuffix(f, "/testing.rs")
 }
 
 // onBus tells the core's part on the Ciphered Private Bus.
@@ -278,7 +283,7 @@ func run(o options, stdout io.Writer) error {
 		if !ok {
 			return fmt.Errorf("-lcov %q: want PART=FILE", arg)
 		}
-		t, err := readLCOV(file)
+		t, err := readLCOV(file, llvmParts[part])
 		if err != nil {
 			return err
 		}
@@ -485,8 +490,10 @@ type llvmCount struct {
 // readJaCoCo takes the lines and the branches of a JaCoCo XML report's own
 // totals.
 // readLCOV sums an LCOV tracefile's lines (DA records): a line counts
-// once however many records name it, and is covered when one of them ran it.
-func readLCOV(name string) (tally, error) {
+// once however many records name it, and is covered when one of them ran it, so
+// the tracefiles of several runs, one after another in one file, add up. in
+// says which files count, nil that all do.
+func readLCOV(name string, in func(file string) bool) (tally, error) {
 	data, err := os.ReadFile(name)
 	if err != nil {
 		return tally{}, err
@@ -504,6 +511,9 @@ func readLCOV(name string) (tally, error) {
 			c, err := strconv.Atoi(count)
 			if _, err2 := strconv.Atoi(num); !ok || err != nil || err2 != nil || file == "" {
 				return tally{}, fmt.Errorf("%s:%d: a bad line record %q", name, n+1, line)
+			}
+			if in != nil && !in(file) {
+				continue
 			}
 			key := file + ":" + num
 			ran[key] = ran[key] || c > 0

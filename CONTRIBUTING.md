@@ -449,6 +449,7 @@ pwsh apps/windows/build.ps1          # the app for the installer, in dist/window
 apps/windows/api/gen.sh              # the API's messages again, after a change to the schema
 # The Linux app (docs/apps.md; sudo apt-get install libgtk-4-dev libadwaita-1-dev; for the tests also xvfb and GStreamer's plugins):
 cargo build -p cbb-member && sh apps/linux/test.sh && sh apps/linux/build.sh dist/linux-app
+cargo test -p cbb-console   # the app for the terminal, cbb ui; CBB_PICTURES=DIR writes what each example shows
 ```
 
 The Mac app (macOS with Xcode):

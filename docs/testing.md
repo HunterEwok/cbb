@@ -407,6 +407,10 @@ Every app is verified across all eight project languages (`zh`, `en`, `es`, `ru`
 - **Linux app (`apps/linux/tests`, under Xvfb)**: Does the same in GTK, and plays the desktop for what stands
   around the window: its portals, notifications, tray and password store. The program itself runs there too,
   is started a second time with a link, and ends.
+- **The app for the terminal (`console/tests`, `member/tests/ui_terminal.rs`)**: Draws the same examples on a
+  terminal of 80×24 signs without colors and Unicode, compares the buttons, and presses the keys. `cbb ui` then runs in
+  a real pseudo-terminal, where it gives the terminal back at its end and ends when the terminal goes away. The
+  examples and the engine of the tests are those of the Linux app (`desk/testkit`).
 - **Android (`LanguagesTest`, `AccessibilityTest` on Robolectric)**: Verifies Start and Settings
   screens in all eight languages with no truncated text or ellipsis, right-to-left layout in Arabic
   and Hebrew, accessible names, at least 48 dp touch targets, and no clipping at font scale 2.
@@ -547,7 +551,8 @@ Below the coverage table, `tools/coverage` enforces two hard gates that fail CI 
 | `rust-bus` | Lines in `core/src/bus.rs` and `core/src/bus/` | Same as `rust-core` |
 | `rust-mailbox` | Lines in `mailbox/src` | Same as `rust-core` |
 | `rust-member` | Lines in `member/src`, excluding `rustTestOnly` (Rust tests alone) | Same as `rust-core` |
-| `rust-desk` | Lines in `desk/src` | Same as `rust-core` |
+| `rust-desk` | Lines in `desk/src` that the workspace's tests or the Linux app's run | LCOV of `rust-core`'s and `rust-linux`'s runs together |
+| `rust-console` | Lines in `console/src` | Same as `rust-core` |
 | `rust-linux` | Lines in `apps/linux/src` | `apps/linux/test.sh` (llvm-cov) in `Linux app (amd64)` |
 | `rust-service` | Lines in `member/src` from Rust member tests and Go service and connector tests combined | `cargo llvm-cov` in `service tests on the Rust cbb` |
 | `swift-kit` | Lines (and branches) in `apps/ios/CBBKit/Sources`, excluding the generated app API messages (`Sources/CBBAPI`) | `swift test --enable-code-coverage` in `test and build (macOS), homebrew, Mac app` |

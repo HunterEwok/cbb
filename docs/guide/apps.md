@@ -307,4 +307,21 @@ Both desktop apps provide:
   symbol at the bottom of its window as the iPhone (point at the symbol to read why, click it for
   more).
 
+## In a terminal
+
+On a computer without a desktop, or over SSH, run:
+
+```sh
+cbb ui
+```
+
+It opens the same screens as the desktop apps, written in text: your devices, adding and joining, files, and
+settings. It runs on every computer but Windows.
+
+- **Keys:** Tab and the arrows move, Enter presses, Space opens a device's menu, Esc goes back, and Ctrl+C
+  closes the app. Your clipboard goes on syncing.
+- **Adding a phone:** the app shows a QR code in the terminal for the phone to scan. Another computer
+  joins by its eight digits.
+- **Changing the group:** run `sudo cbb ui` if the app says that only the administrator may do it.
+
 When something does not work as expected, see [Troubleshooting](troubleshooting.md).

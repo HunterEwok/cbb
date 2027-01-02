@@ -333,8 +333,13 @@ jobs:
           if [ -f cov/cover-go-all.out ]; then
             for f in cov/cover-go*.out; do set -- "$@" -go "$f"; done
           fi
-          [ -f cov/coverage-rust.json ] && set -- "$@" -llvm rust-core=cov/coverage-rust.json -llvm rust-bus=cov/coverage-rust.json -llvm rust-mailbox=cov/coverage-rust.json -llvm rust-member=cov/coverage-rust.json -llvm rust-desk=cov/coverage-rust.json
+          [ -f cov/coverage-rust.json ] && set -- "$@" -llvm rust-core=cov/coverage-rust.json -llvm rust-bus=cov/coverage-rust.json -llvm rust-mailbox=cov/coverage-rust.json -llvm rust-member=cov/coverage-rust.json -llvm rust-console=cov/coverage-rust.json
           [ -f cov/coverage-rust-linux.json ] && set -- "$@" -llvm rust-linux=cov/coverage-rust-linux.json
+          # The console and the Linux app show desk's views, so it is measured when the tests of both ran.
+          if [ -f cov/coverage-rust.info ] && [ -f cov/coverage-rust-linux.info ]; then
+            cat cov/coverage-rust.info cov/coverage-rust-linux.info >cov/desk.info
+            set -- "$@" -lcov rust-desk=cov/desk.info
+          fi
           [ -f cov/coverage-rust-service.json ] && set -- "$@" -llvm rust-service=cov/coverage-rust-service.json
           [ -f cov/coverage-swift-kit.json ] && set -- "$@" -llvm swift-kit=cov/coverage-swift-kit.json
           [ -f cov/jacocoTestReport.xml ] && set -- "$@" -jacoco kotlin-kit=cov/jacocoTestReport.xml
@@ -2218,7 +2223,9 @@ jobs:
         if: matrix.arch == 'amd64'
         with:
           name: coverage-rust-linux
-          path: coverage-rust-linux.json
+          path: |
+            coverage-rust-linux.json
+            coverage-rust-linux.info
           retention-days: 7
       - name: the app for the installer and the sandboxed one, as at a release
         run: |
@@ -3290,10 +3297,15 @@ jobs:
         run: |
           cargo llvm-cov report --nextest-archive-file "$RUNNER_TEMP/rust-tests/rust-tests.tar.zst" \
             --json --summary-only --output-path "$GITHUB_WORKSPACE/coverage-rust.json"
+          # By lines, to add what the Linux app's tests run of desk.
+          cargo llvm-cov report --nextest-archive-file "$RUNNER_TEMP/rust-tests/rust-tests.tar.zst" \
+            --lcov --output-path "$GITHUB_WORKSPACE/coverage-rust.info"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage-rust
-          path: coverage-rust.json
+          path: |
+            coverage-rust.json
+            coverage-rust.info
           retention-days: 7
   rustinstall:
     name: cbb (Rust), the optimized builds and the installers

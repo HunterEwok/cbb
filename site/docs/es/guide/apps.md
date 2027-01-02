@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 57178d60570b -->
+<!-- source: 18e50ef9dc2e -->
 # Las apps
 
 Para cualquiera que use las apps de Connect Beyond Borders en un teléfono, una tableta, un reloj, un televisor o un ordenador. Para instalar el servicio en segundo plano en ordenadores, routers y servidores, consulta [Instalación](install.md). Para los detalles técnicos, consulta [Especificación de las apps](../apps.md).
@@ -168,5 +168,19 @@ Ambas apps de escritorio ofrecen:
 - **Controles de administrador:** Te permite silenciar dispositivos. En el dispositivo principal también quita y renombra dispositivos, hace administradores y ajusta las duraciones y la atestación del grupo. Las acciones que cambian el grupo piden tu contraseña de administrador o la confirmación del sistema (Touch ID, Windows Hello o polkit).
 - **Pegado remoto en macOS:** La app para Mac actúa como receptor de pegado remoto mientras está abierta, una vez que le concedes permiso de Accesibilidad en **Ajustes del Sistema > Privacidad y seguridad > Accesibilidad**.
 - **Ajustes:** Apariencia, los doce temas, ocho idiomas, **Abrir al iniciar sesión**, **Ajustes avanzados** (en la app de la bandeja, incluido **Por qué no se sincroniza**) y **Mostrar detalles de los errores** (siete clics en la versión). La app para Mac tiene los mismos dos botones redondos y el mismo símbolo de conexión en la parte inferior de su ventana que el iPhone (apunta al símbolo para leer por qué y haz clic para ver más).
+
+## En un terminal
+
+En un ordenador sin escritorio, o por SSH, ejecuta:
+
+```sh
+cbb ui
+```
+
+Abre las mismas pantallas que las apps de escritorio, escritas en texto: tus dispositivos, añadir y unirse, archivos y ajustes. Funciona en todos los ordenadores salvo Windows.
+
+- **Teclas:** Tab y las flechas mueven, Intro pulsa, Espacio abre el menú de un dispositivo, Esc vuelve atrás y Ctrl+C cierra la app. Tu portapapeles sigue sincronizándose.
+- **Añadir un teléfono:** la app muestra en el terminal un código QR para que lo escanee el teléfono. Otro ordenador se une con sus ocho dígitos.
+- **Cambiar el grupo:** ejecuta `sudo cbb ui` si la app dice que solo el administrador puede hacerlo.
 
 Cuando algo no funciona como se esperaba, consulta [Solución de problemas](troubleshooting.md).

@@ -363,6 +363,10 @@ installs:
   console or a locked one (`member/src/pastehelper.rs`).
 - The device's user allows consoles first (`cbb paste-receive on -console`).
 
+`cbb ui` is the app for where there is no desktop ([apps](apps.md#the-app-for-the-terminal)). It is no process of its own
+that stays: it runs while a person looks at it, as a client of the service's socket like the apps with a window, and
+has no rights of its own. As root it takes the administrators' socket, as the other commands do.
+
 ### macOS
 
 - **Service**: the same service as on Linux, as a LaunchDaemon under a hidden service account.

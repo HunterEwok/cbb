@@ -53,6 +53,7 @@ for f in $files; do
 	core/*) rust=true; ios=true; android=true; silica=true; harmony=true ;;
 	# What the Linux app and the console show and do.
 	desk/*) rust=true; linuxapp=true ;;
+	console/*) rust=true ;; # the app for the terminal, a part of cbb
 	ffi/* | Cargo.toml | Cargo.lock) rust=true; ios=true; android=true; silica=true; harmony=true ;;
 	# The shared logic of the screens, which the apps link.
 	screens/*) rust=true; ios=true; macos=true; android=true; silica=true; harmony=true ;;
