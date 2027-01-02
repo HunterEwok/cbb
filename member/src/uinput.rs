@@ -207,7 +207,7 @@ impl Helper {
         let uid = peer_uid(c)?;
         let mut keyboard = self.keyboard.lock().unwrap_or_else(|e| e.into_inner());
         if let Some(why) = (self.refuses)(uid, request, grant) {
-            log(&cbb_core::said!("cbb: refused {}: {}", name, why));
+            log(&cbb_core::said!("cbb: refused {} to {}: {}", name, asker(uid), why));
             return refuse(why);
         }
         if let Err(e) = keyboard.press(keys) {
@@ -250,6 +250,16 @@ fn peer_uid(c: &UnixStream) -> Result<u32> {
         return Err(Error::with("cannot tell who asks", std::io::Error::last_os_error()));
     }
     Ok(cred.uid)
+}
+
+/// Who asks, in words for the log: whether the user uid is the one of the
+/// session on the computer's own screen.
+fn asker(uid: u32) -> &'static str {
+    match lockcheck::active_session("seat0").map(|id| lockcheck::show(&id, &["User"])) {
+        None => "a user, while no session is on the screen",
+        Some(p) if p.get("User").is_some_and(|u| *u == uid.to_string()) => "the user of the session on the screen",
+        Some(_) => "another user than that of the session on the screen",
+    }
 }
 
 /// Why the keys may not go to the user uid now, or None: they go only to the

@@ -103,8 +103,8 @@ mod linux {
     use crate::sys::UnixStream;
 
     /// How often the same label is logged, and how many labels are remembered.
-    const LOG_EVERY: Duration = Duration::from_secs(600);
-    const MOST_LABELS: usize = 64;
+    pub(super) const LOG_EVERY: Duration = Duration::from_secs(600);
+    pub(super) const MOST_LABELS: usize = 64;
 
     /// Takes the program by its label, as the system's profiles ask.
     pub fn labelled(conn: &UnixStream) -> Result<(), String> {
@@ -138,13 +138,28 @@ mod linux {
     /// Logs a line about a label unless one came lately: a program may connect
     /// again and again.
     fn now_and_then(label: &str, line: impl FnOnce() -> String) {
-        static LAST: Mutex<BTreeMap<String, Instant>> = Mutex::new(BTreeMap::new());
-        let mut last = LAST.lock().unwrap_or_else(|e| e.into_inner());
-        last.retain(|_, at| at.elapsed() < LOG_EVERY);
-        if last.len() < MOST_LABELS && !last.contains_key(label) {
-            last.insert(label.into(), Instant::now());
-            drop(last);
+        static LATELY: Mutex<Lately> = Mutex::new(Lately(BTreeMap::new()));
+        let first = LATELY.lock().unwrap_or_else(|e| e.into_inner()).first(label, Instant::now());
+        if first {
             log_line(&line());
+        }
+    }
+
+    /// The labels logged lately, each with its time.
+    #[derive(Default)]
+    pub(super) struct Lately(BTreeMap<String, Instant>);
+
+    impl Lately {
+        /// Whether a line about the label is due at the time now: none came for
+        /// LOG_EVERY, and fewer than MOST_LABELS others did. It then counts as
+        /// logged.
+        pub(super) fn first(&mut self, label: &str, now: Instant) -> bool {
+            self.0.retain(|_, at| now.saturating_duration_since(*at) < LOG_EVERY);
+            if self.0.len() >= MOST_LABELS || self.0.contains_key(label) {
+                return false;
+            }
+            self.0.insert(label.into(), now);
+            true
         }
     }
 }
