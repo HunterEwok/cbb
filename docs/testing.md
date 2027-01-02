@@ -130,6 +130,8 @@ permanent vector.
   enforces or is off, a program that gives itself the label, a second device, an update, a change that fails or has to
   wait, and that the system keeps `cbb` from nothing it needs. CI runs it on Ubuntu, and on Fedora in QEMU
   (`tools/e2e/labels-vm.sh`).
+- **Labels on a real desktop (`tools/e2e/labels-desktop.sh`)**: By hand, with a person at the screen: the agent, the
+  window with a real graphics card, the clipboard and GNOME's portal, all in `enforce`. It changes no firewall and no network.
 - **Installer jobs**: `packaging`, `windows installer`, `OpenWrt`, `test (freebsd)`,
   `cbb (Rust), the optimized builds and the installers`, and the
   macOS installer steps in `test and build (macOS), homebrew, Mac app` install, start, verify,

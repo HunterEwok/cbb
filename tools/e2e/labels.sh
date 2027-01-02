@@ -380,9 +380,16 @@ if [ "$system" = AppArmor ]; then
 	mode enforce
 else
 	step "labels.sh waits for another program that changes the policy"
-	flock /var/lib/selinux/targeted/semanage.trans.LOCK sleep 12 &
-	sleep 1
+	held() {
+		code=0
+		flock -n -E 9 "$1" true || code=$?
+		[ "$code" = 9 ]
+	}
+	lock=/var/lib/selinux/targeted/semanage.trans.LOCK
+	flock "$lock" sleep 12 &
+	until_ok held "$lock"
 	mode enforce
+	if held "$lock"; then die "it did not wait for the other program"; fi
 	wait $!
 fi
 [ "$(sh "$labels" status)" = "$system: enforce" ] || die "status: $(sh "$labels" status)"
