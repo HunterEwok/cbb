@@ -9,6 +9,7 @@
 *.test
 *.out
 coverage.*
+!/apps/windows/Tests/coverage.runsettings
 
 # Go workspace files
 go.work

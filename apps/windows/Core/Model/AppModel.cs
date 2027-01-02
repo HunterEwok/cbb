@@ -837,14 +837,14 @@ public sealed class Teller(AppSettings settings, Log log)
 {
     public bool Details
     {
-        get => settings.ErrorDetails ?? Environment.GetEnvironmentVariable("CBB_DEBUG") switch { "1" => true, "0" => false, _ => s_debug };
+        get => settings.ErrorDetails ?? Environment.GetEnvironmentVariable("CBB_DEBUG") switch { "1" => true, "0" => false, _ => DebugBuild };
         set => settings.ErrorDetails = value;
     }
 
 #if DEBUG
-    private static readonly bool s_debug = true;
+    private const bool DebugBuild = true;
 #else
-    private static readonly bool s_debug = false;
+    private const bool DebugBuild = false;
 #endif
 
     public string Error(Exception e, string? words = null, bool log = true)

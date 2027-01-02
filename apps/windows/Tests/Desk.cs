@@ -61,7 +61,7 @@ public static class Desk
                 UnoPlatformHostBuilder.Create().App(() => new TestApp()).UseX11().Build().Run();
 #else
                 WinRT.ComWrappersSupport.InitializeComWrappers();
-                Application.Start(_ =>
+                Application.Start(start =>
                 {
                     SynchronizationContext.SetSynchronizationContext(new DispatcherQueueSynchronizationContext(DispatcherQueue.GetForCurrentThread()));
                     _ = new TestApp();

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Copyright (C) 2026 HunterEwok -->
+<!-- What the coverage counts: the app's library and its views, which are built
+     into the tests. tools/coverage leaves the tests' own files out. -->
+<Configuration>
+  <IncludeTestAssembly>True</IncludeTestAssembly>
+</Configuration>
