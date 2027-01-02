@@ -11,11 +11,10 @@
 
 #include "engine.h"
 
-#include <QJsonObject>
 #include <QNetworkAccessManager>
 #include <QObject>
 #include <QString>
-#include <QStringList>
+#include <QVariantMap>
 
 class Bugs : public QObject
 {
@@ -38,12 +37,11 @@ public:
     QString fixedIn() const { return m_fixedIn; }
     QString report() const;
 
-    // Files the report of a break: input has kind ("panic" or "error"),
-    // name, message, details, model, arch, log (lines) and names. Returns
+    // Files the report of a break (EngineBugReport). Returns
     // the engine's action, ask (asking turns true), send (it goes without
     // asking) or skip; empty when none waits, or the engine refused the
     // input, which goes to the log.
-    QString file(const QJsonObject &input);
+    QString file(const QVariantMap &report);
 
     // The user allowed the report asked about, and maybe always.
     Q_INVOKABLE void allow(bool always);
@@ -57,10 +55,10 @@ signals:
     void changed();
 
 private:
-    // The process's engine of no group the reports go through.
-    Engine *engine();
+    // Asks the engine, whose refusal goes to the log.
+    QVariantMap ask(const char *op, const QVariantMap &args, const char *what);
     // Takes the report of an engine.bug answer: asking when it says ask.
-    QString take(const Api::Response &answer);
+    QString take(const QVariantMap &answer);
     void answer(bool allow, bool always);
 
     // The report asked about, whether "Always allow" shows, the fixing version.

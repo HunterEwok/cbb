@@ -3,7 +3,7 @@
 
 For developers building and maintaining the Connect Beyond Borders apps (iPhone and iPad, Android,
 Android TV, Aurora OS and Sailfish OS, HarmonyOS, Apple Watch, Wear OS, HarmonyOS watches, macOS,
-and the Linux and Windows tray app). For end-user instructions, see [The apps](guide/apps.md). For
+and the Linux and Windows apps). For end-user instructions, see [The apps](guide/apps.md). For
 system architecture and the core ABI, see [Design](design.md) and
 [The core's entry point](core-api.md). For real-device test coverage, see
 [Platform parity](parity.md#on-real-devices). For planned work, see [What is planned](planned.md).
@@ -34,9 +34,9 @@ In the user interface, the device that holds the group's root key is called the 
 
 1. **Start** (no group configured). Shown on iPhone, Android, Aurora OS, and HarmonyOS:
    - **Settings and language:** iOS (`StartView.swift`) and Android (`Screens.kt`) show both the
-     Settings button and the language menu on Start. Aurora OS (`MainPage.qml`) puts **Settings**
-     in the pull-down menu, with language inside `SettingsPage.qml`. HarmonyOS (`Start.ets`) places
-     language inside **Settings**.
+     Settings button and the language menu on Start. Aurora OS (`StartView.qml`) has **Settings**
+     in the pull-down menu of its one main page, with the language inside (`SettingsPage.qml`). HarmonyOS
+     (`StartView.ets`) places the language inside **Settings**.
    - **Create a group:** Runs the engine's `create_group` process ([api.md](api.md),
      "Processes") with a new key in hardware security storage for the keys of the group owner
      ([The owner of a group](bus-owner.md#on-a-phone)); Aurora OS 4 and Sailfish OS keep their keys in
@@ -44,13 +44,13 @@ In the user interface, the device that holds the group's root key is called the 
      key screen once (**Write on a sheet** and **Write to YubiKey**), and the group is made as the
      person leaves it: **Leave without saving** asks first, and Home then reminds of it. After an
      error the screen stays with the message, and the same button tries again. When CBB stopped before the group was
-     made, the screen closes and Start says to destroy that recovery key. The iPhone, iPad and Mac take the steps from
-     [the shared screens](screens.md) (`CreateView.swift` and each app's `CreateSheet.swift`). The
+     made, the screen closes and Start says to destroy that recovery key. The iPhone, iPad, Mac, Android, HarmonyOS and Aurora OS take the steps
+     from [the shared screens](screens.md) (`CreateView`, `CreatePage.qml`). The
      phone goes **Home** then, where **+** (**Add a device**, on iOS in the accent color, pulsing
      until its first press while the app stays open, as on the Mac) adds the next device. Because the recovery key is part of the group ID,
      nothing replaces or removes it afterward; losing it prevents changing the main device, so
      recovery requires creating a new group.
-   - **Restore a group** (iPhone, iPad and Mac, small under the ways in): the recovery key
+   - **Restore a group** (iPhone, iPad, Mac, Android, HarmonyOS and Aurora OS, small under the ways in): the recovery key
      brings the group back on a device in no group, without joining first ("Changing the main
      device").
    - **Join a group** ([Joining a group](bus-joining.md)): opens the camera for the QR code that
@@ -119,7 +119,7 @@ In the user interface, the device that holds the group's root key is called the 
        **Share > Connect Beyond Borders** (`ShareViewController.swift`) accepts text and links,
        stores them in `ShareQueue` inside the `group.tools.cbb` app group,
        and sends them on the next foreground launch; images and files ask for their device there
-       ([Files](#files-on-the-iphone-ipad-and-mac)). For a text or a link it offers **Send** and
+       ([Files](#files-on-phones-and-tablets)). For a text or a link it offers **Send** and
        **Send as a secret** (the item's `secret` flag). The quick action **Send as a secret** in the
        menu of a long press on the app's icon (`UIApplicationShortcutItems`, `QuickActions.swift`)
        makes that opening sync as the button does, the clipboard's text going as a secret. Ad-hoc debug builds lack the app group
@@ -140,42 +140,35 @@ In the user interface, the device that holds the group's root key is called the 
      page offers **Mute** (15 minutes, 1 hour, 8 hours, or **Until it is unmuted**) or **Unmute**,
      whichever the engine lists for it now (`Device.actions`), never both. Both ask for the face, the
      fingerprint, the passcode or the PIN first. A muted device keeps its copies local, and its Home
-     displays a banner until it is unmuted; on the iPhone, iPad, Mac and in the tray app the banner has **Unmute**. The iPhone and iPad offer the reference's times
+     displays a banner until it is unmuted; on the iPhone, iPad, Mac, HarmonyOS and in the tray app the banner has **Unmute**. The iPhone and iPad offer the reference's times
      (**For an hour**, **For 8 hours**, **Until tomorrow**, **Until I turn it back on**) and a
      greyed mute with its reason while the device is offline.
    - **Muting from the tile:** Each device tile includes a corner button (at the trailing end of the
      row, so on the left in Arabic and Hebrew) with a 28 pt/dp visual icon inside a 44 pt/dp touch
      target, while the rest of the tile opens the device card. On the tile of another device that this
-     one may mute or unmute now it does that for the group. On the iPhone, iPad and Mac this
-     device's own tile has none: its sync is the switch at the top of Home. On Android `MuteCorner`
-     uses the speaker glyph on all tiles including this phone; on the tray app and Aurora OS this
+     one may mute or unmute now it does that for the group. On the iPhone, iPad, Mac, Android, HarmonyOS and Aurora OS this
+     device's own tile has none: its sync is the switch at the top of Home. On the tray app this
      device's tile toggles its own sync switch. When muted, the button fills with the danger color and the
      tile border becomes dashed. The UI updates optimistically and reverts with an error only if the
-     command fails. Aurora OS knows another device's mute state while that peer is connected.
+     command fails.
    - **Images and files** ([design.md](design.md), "Images and files"): Copies up to 100 MiB sync to
      phones (larger copies stay on computers). Images are deduplicated by hash; iOS sends PNG, JPEG,
      or GIF (converting other formats such as HEIC to JPEG, or PNG when alpha is present). Received
      images enter the clipboard automatically while the app is open (through `FileProvider` on
      Android). Received files save once when the app is open:
-     - **Android:** `Downloads/CBB` for files; `Pictures/CBB` or `Movies/CBB` via MediaStore for a
-       single image or video. Share accepts up to 100 MiB.
-     - **iPhone and iPad:** they wait in CBB until the person saves or deletes them
-       ([Files](#files-on-the-iphone-ipad-and-mac)); a fetched clipboard image goes to **Photos**
-       (write-only `NSPhotoLibraryAddUsageDescription`).
-     - **Aurora OS:** `Downloads/CBB/<timestamp>` for files, `Pictures/CBB` for a single image (also
-       copied to the clipboard), and `Videos/CBB` for a single video.
-     - **HarmonyOS:** Single received image goes to the pasteboard; other files wait for the user to
-       save through `DocumentViewPicker`. Only the latest copy's files are kept in the app's
-       `received/` folder: the next copy, a restart and leaving the group delete them.
+     - **iPhone, iPad, Android, HarmonyOS and Aurora OS:** they wait in CBB until the person saves, shares or deletes them
+       ([Files](#files-on-phones-and-tablets)). On iOS a fetched clipboard image goes to **Photos**
+       (write-only `NSPhotoLibraryAddUsageDescription`); on HarmonyOS it goes to the pasteboard.
+       On Aurora OS the images and files of a copy for the whole group go to `Pictures/CBB` (one image, which is in the
+       clipboard too), `Videos/CBB` (one video) or `Downloads/CBB/<timestamp>` at once.
 
-3. **Add a device** ([Joining a group](bus-joining.md)). On the main device; on iPhone, iPad and Mac on an
+3. **Add a device** ([Joining a group](bus-joining.md)). On the main device; on iPhone, iPad, Mac, Android, HarmonyOS and Aurora OS on an
    [admin](bus-joining.md#an-admin-carries-the-code) too, which elsewhere does it with `cbb pair` alone. Opens the camera for the
    QR code of the new device, beside a field for its eight digits. **Show QR Code** shows this phone's code instead, for a new device with a
    camera. The app then asks **Add <name>?**, and the owner key opens after the person's yes. Wrong digits and a code
    of another kind say so, and the camera or the field stays. An iPhone, iPad or Mac on which the app may not use the camera
-   counts as one without a camera. One screen does both ends: on iOS and the Mac
-   [the shared logic](screens.md) leads it and `JoiningView.swift` draws it, with the invitations; on Android it is `Joining.kt` and
-   `JoiningSteps.kt`, on Aurora OS `joining.cpp` and `JoiningPage.qml`, on HarmonyOS `Joining.ets`. Another code
+   counts as one without a camera. One screen does both ends: on iOS, the Mac, Android, HarmonyOS and Aurora OS
+   [the shared logic](screens.md) leads it and `JoiningView` (`JoiningPage.qml`) draws it, with the invitations. Another code
    replaces the joining before it (`ProcessOpen.replaces`), and leaving the screen ends it.
    - **On an admin** the screen has the camera and the field alone, and says that the code goes to the main device and is
      confirmed there. The code goes to the engine only once the person confirmed it with their face, finger or
@@ -192,44 +185,43 @@ In the user interface, the device that holds the group's root key is called the 
    a screenshot, so there those pages and the recovery sheet only go blank in the app switcher
    (`Shielded.swift`); Aurora OS shows the app's cover there, never a page, and has no way to
    refuse a screenshot either.
-   The iPhone and Mac apps open `cbb://` links (`CFBundleURLTypes`): on iOS an invitation (`cbb://join#...`) opens the screen
+   The iPhone, Mac, Android, HarmonyOS and Aurora OS apps open `cbb://` links: an invitation (`cbb://join#...`) opens the screen
    that accepts it, a window's link (`cbb://pair?...`) the join screen, which dials it, and a
    joining device's code (`cbb://joiner?...`) **Add a device**, which asks about it
-   (`AppModel.open`, and `MacModel.open` on the Mac). The link of a server (`cbb://server?...`) opens **Server**,
+   (`AppModel.open`, `MacModel.open` on the Mac and `AppModel.linked` on HarmonyOS, `App::linked` on Aurora OS). A link that starts the app waits until
+   the group runs, since what it does depends on the group. A link only brings the Aurora app that runs already to the front: its
+   sandbox hands it none, so the code goes in by the camera or as text. The link of a server (`cbb://server?...`) opens **Server**,
    which asks on the main device; out of a group the app says where to open it.
 
 4. **Devices** (tiles on Home and each device's detail card). Each tile shows the device glyph
    (laptop, computer, phone, tablet, TV, board, server, router, game console, watch, retro computer,
    or other; SF Symbols on Apple platforms, `FormGlyph` on Android), an online status dot, name, OS,
-   and role/status marks (**This device** on the iPhone and iPad, **This phone** in the other
-   apps until they follow them, **main device**, **admin**). A device this one reaches now, on the
+   and role/status marks (**This device**, **main device**, **admin**). A device this one reaches now, on the
    local network or over the internet, is online. Tapping a tile opens its detail card:
    - **Header and details:** Icon, name, online/offline status, badges (**main device**, **admin**,
-     plus **This device** on iOS), a line of OS, CBB version and where its keys
+     **This device**), a line of OS, CBB version and where its keys
      are (in a file, in hardware, in proven hardware), and a **More**
      section listing device type, MAC address, role, copy flags, standing, and device ID.
-     (On Android, `LiveGroup.devices06` populates `osVersion`, `version`, `mac`, and `form` for
-     this phone only.)
    - **Controls**, each shown only while the engine lists it for the device (`Device.actions`):
-     On the iPhone, iPad and Mac [the shared logic](screens.md) leads the card and `DeviceCard.swift` draws it: a button
+     On the iPhone, iPad, Mac, Android, HarmonyOS and Aurora OS [the shared logic](screens.md) leads the card and `DeviceCard` draws it: a button
      that cannot be pressed now is grey with its reason, and an action that waits for the device has **Cancel**.
      - **Sync switch** (house): Turns sync on or off on a connected computer by signing a `mode`
-       command ([protocol.md](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 15). The iPhone's card has none: muting is
+       command ([protocol.md](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 15). The cards on phones have none: muting is
        the one way it keeps a device's copies apart, as on the Mac.
      - **Mute / Unmute:** Signs a `mute` command.
      - **Paste on it…** ([design.md](design.md), "Remote paste"): Sends text as a paste (the
        computer types it where the paste does not go in; there is no typing switch), with optional
        Enter and secret flag, or picked images/files to a computer or small
-       device by signing a `paste` command. On iOS, `PasteView.swift` reads `UIPasteboard.general`
-       when the text field is left empty and offers `PhotosPicker` and `fileImporter`; the sheet stays
+       device by signing a `paste` command. On iOS `PasteView.swift` and on Android `PasteForm.kt` (`PasteForm.ets` on HarmonyOS, which asks for it with the system's paste button, `PastePage.qml` on Aurora OS) take the clipboard
+       when the text field is left empty and offer the system's pickers of photos and files; the sheet stays
        until the computer took the paste, and says why it did not.
-     - **Quick actions** ([protocol.md](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 15; iOS and Android): Lists the preset
+     - **Quick actions** ([protocol.md](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 15): Lists the preset
        and user-defined actions enabled on an online computer; reboot and shutdown ask for a second
        confirmation. **Turn all off** signs `actions-off`.
      - **Overflow menu (`…`):** **Make it an admin** or **Remove admin rights** (main device
        only), and **Remove** (main device only; asks once, then requires biometric, passcode, or PIN confirmation). Moving
-       the main-device role uses the recovery key rather than device removal. On the iPhone and
-       iPad these are buttons on the card ([The reference apps](#the-reference-apps)).
+       the main-device role uses the recovery key rather than device removal. On the iPhone,
+       iPad, Android, HarmonyOS and Aurora OS these are buttons on the card ([The reference apps](#the-reference-apps)).
    - **Every other device:** Displays device information without these actions and states that only the
      main device can add or remove devices.
 
@@ -238,8 +230,8 @@ In the user interface, the device that holds the group's root key is called the 
    - **Basic settings:** Appearance (**System**, **Dark**, **Light**) icons, language selector, and
      the **12 themes** (iOS and Android; Aurora OS follows system ambience and omits the theme
      selector), **Notifications**, **Apple Watch** / **Wear OS watch** (on main device when
-     applicable), **Recovery key** (main device, Android and HarmonyOS; the iPhone shows the key
-     only once, when the group is made) or **Move the group to this device** (other devices; among the advanced settings on iPhone, iPad and Mac), **Advanced settings**, **Admin PIN** (Aurora OS 5; see
+     applicable), **Move the group to this device** (other devices; among the advanced settings on iPhone, iPad, Mac, Android, HarmonyOS and Aurora OS;
+     the recovery key itself is shown only once, when the group is made), **Advanced settings**, **Admin PIN** (Aurora OS 5; see
      [The admin PIN on Aurora](#the-admin-pin-on-aurora)), **Leave the group**, and **About**.
      Tapping the version row 7 times reveals **Show error details**, which prints the underlying
      error under each user-facing message (enabled by default in debug builds; overridden by launch
@@ -251,22 +243,21 @@ In the user interface, the device that holds the group's root key is called the 
      switches (**Notify me when**), the group's settings, **Move the group to this device** (on the
      Mac **Move the group to this device**, also among the advanced ones). Why it does not sync
      is on Home ([The reference apps](#the-reference-apps)).
-   - **Advanced settings:** [Why it does not sync](#why-it-does-not-sync), **Group** (on Aurora OS outside
-     **Advanced settings**; on the main device alone: **Copy lifetime**, **Secret lifetime** and
-     **Require attestation**; on iPhone, iPad and Mac also **Add without asking**, which lets the devices of an
+   - **Advanced settings:** [Why it does not sync](#why-it-does-not-sync), **Group** (on the main device alone: **Copy lifetime**, **Secret lifetime** and
+     **Require attestation**; on iPhone, iPad, Mac, Android, HarmonyOS and Aurora OS also **Add without asking**, which lets the devices of an
      admin in after one question about that admin, and is off where the owner key is in the chip), and **Lab** (Android, Aurora OS, HarmonyOS). Brief inline tips explain complex
      settings until dismissed (`TipKit` on iOS).
    - **Over the internet:** The globe on Home is the one switch; turning it on asks for consent,
      and Home says where it stands. The devices meet at [the server of the group](bus-group.md#the-server-of-the-group).
-     On the iPhone, iPad and Mac **Server** shows it, and on the main device changes it by the link or the QR code
-     that the server printed (`ServerForm.swift`); elsewhere `cbb global server` does.
-   - **Copy of the group** (iPhone, iPad and Mac, among the advanced settings of the main device): which devices
+     On the iPhone, iPad, Mac, Android, HarmonyOS and Aurora OS **Server** shows it, and on the main device changes it by the link or the QR code
+     that the server printed (`ServerForm`); elsewhere `cbb global server` does.
+   - **Copy of the group** (iPhone, iPad, Mac, Android, HarmonyOS and Aurora OS, among the advanced settings of the main device): which devices
      [keep a copy](bus-owner.md#the-copy-of-the-group), from which the recovery key brings the group back
-     (`CopiesForm.swift`).
+     (`CopiesForm`).
    - **Remote invitations:** On the main phone, **+ > Send an invitation** (or the pull-down menu on
      Aurora OS) creates a 1-hour invitation for one device through the group's server
      ([Joining a group](bus-joining.md#from-another-network)), displays its QR code, and shares `cbb.cbbinvite`
-     (or copies the invitation text on Aurora OS and HarmonyOS). With a server of the group's own it says that the secret path is in the invitation too. When a device
+     (or copies the invitation text on HarmonyOS and Aurora OS). With a server of the group's own it says that the secret path is in the invitation too. When a device
      comes, the app shows its name, its kind and its fingerprint and asks **Admit …?** before
      signing admission. The question stays until the user answers or the invitation ends; a no ends the
      invitation, and the screen offers a new one.
@@ -284,8 +275,8 @@ In the user interface, the device that holds the group's root key is called the 
      first ([When the key for closing is gone](bus-group.md#when-the-key-for-closing-is-gone)). The Mac app
      and the tray app do the same; the tray app knows it by exit code `78` of `cbb leave -close -yes`. From the answer until it is done, **Leaving the group…** or **Closing the group…** with
      a spinner covers the whole window, so the old screen never stays in sight. If it fails, the app
-     shows why and the button stays. The iPhone, iPad and Mac take the questions and their order from
-     [the shared screens](screens.md) (`LeaveQuestion.swift`).
+     shows why and the button stays. The phones, tablets and the Mac take the questions and their order from
+     [the shared screens](screens.md) (`LeaveQuestion`).
    - **A group that is over** ([bus-group.md](bus-group.md#when-the-group-is-over)): the engine of a
      removed device, or of one whose group was closed, erases the group by itself. The app hears that
      it is in no group, forgets what it kept of the group as after a leave, and shows **Start**. Until
@@ -304,7 +295,7 @@ each notice above the device list (under alerts on macOS and the tray app):
 
 | Notice kind | Parameters | Dismissable | Meaning |
 |---|---|---|---|
-| `asks_to_join` | `request`, `name`, `by` | no | On the main device: the admin `by` forwarded a new device ([An admin carries the code](bus-joining.md#an-admin-carries-the-code)). **Answer** opens the question, an `admit_request` process with this `request`. The iPhone, iPad and Mac apps show it. |
+| `asks_to_join` | `request`, `name`, `by` | no | On the main device: the admin `by` forwarded a new device ([An admin carries the code](bus-joining.md#an-admin-carries-the-code)). **Answer** opens the question, an `admit_request` process with this `request`. The iPhone, iPad, Mac, Android, HarmonyOS and Aurora OS apps show it. |
 | `device_left` | `device`, `name` | yes | The device left the group by itself and is gone from the list: "X left the group.", by the name that comes with the notice. |
 | `refused` | `why`, `by`, `at_ms`, `action` | yes | On a computer: it refused a command for a switch its user can turn on here ([Refused commands](#refused-commands)). |
 | `action_refused` | `device`, `action`, `code` | yes | From the app's state ([api.md](api.md#actions-that-wait)): the device refused an action (NT8); the text comes by `code`. |
@@ -322,8 +313,8 @@ Dismissable notices show a **Hide** button that sends `dismiss` over the member 
 without administrator elevation; non-dismissable notices have no button and stay until the
 condition clears. Unknown notice kinds are ignored.
 
-On the iPhone, iPad and Mac [the shared logic](screens.md) chooses the notices and their buttons, and
-`NoticesCard.swift` draws them (NT in [the app scenario](scenario.md)). Every notice that stays shows,
+On the iPhone, iPad, Mac, Android, HarmonyOS and Aurora OS [the shared logic](screens.md) chooses the notices and their buttons, and
+`NoticesCard` draws them (NT in [the app scenario](scenario.md)). Every notice that stays shows,
 and of the dismissable ones one at a time, with a close button: a closed notice never shows again
 on that device (its ID kept in `ClosedNotices`), but a command that is refused again does. The used recovery key goes from there too, with **Erase from the
 YubiKey** or **The sheet is destroyed**; in the other apps `cbb recovery -destroy` does it. **Move the group**
@@ -361,12 +352,17 @@ engine sends the reverse by itself once the device's outcome is known.
 
 ### Entering the app
 
-The iPhone and iPad app asks for Face ID, Touch ID or the passcode each time it comes to the front
-from the background or starts, and shows no screen before (a lock and **Unlock**, which asks
-again after a cancel). A device with no passcode set enters at once. The check counts as human
+The phone and tablet apps ask for the face, the finger or the passcode each time they come to the front
+from the background or start, and show no screen before (a lock and **Unlock**, which asks
+again after a cancel): the iPhone and iPad with Face ID or Touch ID, Android and HarmonyOS with the system's own prompt (`Entry.kt`, `model/Entry.ets`).
+What was open stays as it was under the lock. A device with no passcode set enters at once, and so does a TV.
+Aurora OS and Sailfish OS let no app ask for the finger or the phone's code, so the app there opens without a question.
+Whoever comes back to the Android or HarmonyOS app within two minutes from a choice of files, which may be another app there,
+is not asked again. The check counts as human
 confirmation for the next 30 seconds: the group's keys sign with it, and the engine hears it as
-`host.entered`. The opening's sync runs after the entry. The widget, Share, Back Tap
-and shortcuts do not open the app and work without it. The Mac has no entry; the watch asks its
+`host.entered`. The opening's sync runs after the entry. The widget, Share, Back Tap,
+the tile and shortcuts do not open the app and work without it; files shared to one device of the group from Android do open it. On HarmonyOS the widget and the shortcuts open the app, and
+their sync does not wait for the entry. The Mac has no entry; the watch asks its
 own passcode per action.
 
 ### A message that no longer holds
@@ -384,9 +380,8 @@ A device that refuses a command of another one answers with a word of the messag
 device's own words, what to do and where, with the device by name: for example "Remote paste is
 off on Desk. Turn it on there: Settings, Advanced, Paste from other devices." The device's reason
 goes to the app's log, and under the message only with **Show error details** on. The words are
-in `core/src/refusal.rs`; each app keeps one text per word in `apps/l10n` (iPhone and Mac
-`commandText` in `DeviceTexts.swift`, Android `AppModel.refusal` with `refused_*`, HarmonyOS
-`refusal` in `AppModel.ets`, Aurora `refusal` in `app.cpp`), and `cbb` in `member/src/cli.rs`,
+in `core/src/refusal.rs`; each app keeps one text per word in `apps/l10n` (iPhone, Mac,
+Android and HarmonyOS `commandText` in `DeviceTexts`, Aurora `Words::refused`), and `cbb` in `member/src/cli.rs`,
 which the tray app shows as `cbb` prints it.
 
 On the refusing computer, a refusal its own user can lift (remote paste, Enter, the console, an
@@ -414,8 +409,8 @@ The engine's `change_root` lists the devices of the group, each as it stays or l
 uncheck devices to remove them in the same operation; the previous main device is named in the list and stays unless
 the user unchecks it. Then comes the group's new recovery key: a sheet, a YubiKey, or **Leave without saving**.
 Biometric, passcode, or PIN confirmation signs the change. The process is in
-[Moving the group](bus-owner.md#moving-the-group), and each step in [the app scenario](scenario.md#mv-move-the-group-to-this-device). The iPhone, iPad and Mac
-take the steps from [the shared screens](screens.md). On Android, HarmonyOS, Aurora OS, Windows and Linux the
+[Moving the group](bus-owner.md#moving-the-group), and each step in [the app scenario](scenario.md#mv-move-the-group-to-this-device). The iPhone, iPad, Mac,
+Android, HarmonyOS and Aurora OS take the steps from [the shared screens](screens.md). In the window on Windows and Linux the
 screens end at the list: they do not show the new key, and the move does not happen there. On Android,
 the recovery and change-root dialogs set `SecureFlagPolicy.SecureOn` (`FLAG_SECURE`) to prevent
 screenshots.
@@ -434,7 +429,7 @@ their screens, words and behaviour. What they share:
 - **Words.** One label everywhere, from the termbase (`apps/l10n/terms.json`): **This device**
   for the device the app runs on (never This Mac or This phone), **Main device**, **Admin**,
   **Server**, **Internet**, **Local network**.
-- **Tiles.** All tiles of a screen have one height. On the iPhone, iPad and Mac a tile shows its
+- **Tiles.** All tiles of a screen have one height (on Android, all tiles of a row). On the iPhone, iPad and Mac a tile shows its
   chips as symbols at the end of its last line, beside the system, and a legend under the tiles
   names the symbols the group's devices carry; the device card shows the chips with their words; at the accessibility text
   sizes an iPhone or iPad tile grows with its text. This device always comes first and cannot be
@@ -479,35 +474,43 @@ their screens, words and behaviour. What they share:
 - **Apple Watch.** Every device opens its card; the iPhone's admin actions are in the code,
   though nothing is approved from the watch yet ([Apple Watch](#apple-watch)).
 
-### Files on the iPhone, iPad and Mac
+### Files on phones and tablets
 
 The logic of the screens FL (files that came, files on their way) and SF (which device gets them) is the
-[shared](screens.md) one; `FilesViews.swift` draws them. On the iPhone and iPad they are cards on the home screen
-and two sheets (`FileSheets.swift`). The Mac shows the cards of what goes; its service saves what comes.
+[shared](screens.md) one; `FilesViews` draws them. On the iPhone, iPad, Android, HarmonyOS and Aurora OS they are cards on the home screen
+and two sheets (`FileSheets.swift`, `FilesPages` in `Pages.kt`, `FilesViews.ets`, and `OpenedPage.qml` with `SendPage.qml`). The Mac shows the cards of what goes; its service saves what comes.
 Below the screens:
 
-- **What goes** is one choice of the person (`FileTree` in `CBBModel`): files, and folders with all that is in
+- **What goes** is one choice of the person (`FileTree` in `CBBModel`, `Outbox.Draft` in the Kotlin kit, `Outbox.copy` in `Outbox.ets` and in `outbox.cpp`): files, and folders with all that is in
   them, without links. Each gets a name that every system takes, and two of one name a number. More than 1 GiB or
   10,000 files go nowhere.
-- **The outbox** (`Outbox` in `CBBKit`) holds the choices on an iPhone and iPad, in the app group: Share and the
+- **The outbox** (`Outbox` in `CBBKit`, in the Kotlin kit, in `model/Outbox.ets` and in `src/outbox.cpp`) holds the choices on a phone or tablet, on iOS in the app group: Share and the
   app copy the files there in pieces, as an extension gets little memory, and the app sends them from
-  there. What Share left asks for its device (SF) when the app opens. A choice that was not copied whole is not sent. The folder stays out of the backups, its files close when
+  there. What Share left asks for its device (SF) when the app opens. A choice that was not copied whole is not sent. The folder stays out of the backups, on iOS its files close when
   the phone is locked, and leaving the group erases it. A choice goes once it was sent, or after a day.
 - **Where files come from:** another app through Share or a drop (`HandedFiles`), Photos, as they were taken, and
   Files, also from iCloud Drive (`PickedFiles`). A device's card and its tile's menu have **Send files**, and files
   dropped on the tile or the card go to that device. On the Mac it is the system's panel (`FileSender.pick`). The Mac
   app reads the files itself, since the service may not open what the person keeps in private, and sends
   their bytes to the service ([core-api.md](core-api.md), `send_media`).
+  On Android the system's pickers of photos, files and folders give them, Share, and a drop on a tile
+  (`PickedFile`): only what another app's provider hands over, never a path or a file of CBB itself. On HarmonyOS it is the same
+  with `PhotoViewPicker`, `DocumentViewPicker` and the Share extension (`Source` in `Outbox.ets`). On Aurora OS the system's picker of files gives them (`PickFiles.qml`),
+  and Share; a folder comes only file by file.
 - **In the background** iOS lets an app run for about half a minute. While files are on their way, in either
   direction, the iPhone stays on the network for that time (`FilesInBackground`), and leaves it when the last is
   there. A longer transfer to another device stops, and the app says that it was not on the screen. So a large one
-  needs the app open.
+  needs the app open. On Android the service that syncs carries the files on.
 - **The person's part** is `FileDesk`: it holds the outbox and the folder of the open files, gives both to the screens
   by their numbers, and erases what the screens do not need any more.
 - **The largest size** is a setting of each device (`FileSizes.swift`), one for the local network and one for the internet.
-- **Files of another device** are opened into the temporary folder (`OpenedFiles`), which closes while the
-  phone is locked and is erased when the person is done and at the app's next start. They go to Files or to another app through the
-  system's sheets (`FileSheets.swift`), or to Photos when all are images and videos (`Gallery`). The phone
+- **Files of another device** are opened into the temporary folder (`OpenedFiles`), which on iOS closes while the
+  phone is locked, and which is erased when the person is done and at the app's next start. They go to Files or to another app through the
+  system's sheets (`FileSheets.swift`), or to Photos when all are images and videos (`Gallery`). On Android **Save to
+  the gallery** puts images and videos into `Pictures/CBB` and `Movies/CBB`, and **Save to Downloads** the files into
+  `Download/CBB` at once, without the system's question where (`Files.save`). On HarmonyOS the files go into the app's folder in the
+  downloads, and into the gallery after the system's question (`common/Files.ets`). On Aurora OS they go to `Downloads/CBB`, `Pictures/CBB` and `Videos/CBB`, and
+  **Share** puts them into `Downloads/CBB` first, as the other app cannot read the folder of this one. The phone
   forgets them (`clip.files_took`) only after one of these went well, or when the person deletes them.
 - **A notification** says **Files from NAME** when they come while the app is not in front, and never what they
   are. It goes once the person has them.
@@ -516,14 +519,14 @@ Below the screens:
 
 Every app (iPhone, Android, Aurora OS, HarmonyOS, macOS, and the tray app) includes a
 **Why it does not sync** screen that displays the highest-priority
-reason first in large type and secondary reasons below it. The reference apps (Mac, iPhone, iPad)
-open it from the connection mark on their main screen, which is always there; the
-other apps still open it under **Advanced settings** until they follow them. The engine finds the
+reason first in large type and secondary reasons below it. Every app but the tray app
+opens it from the connection mark on its main screen, which is always there; the
+tray app opens it under **Advanced settings**. The engine finds the
 reasons (`engine/src/cpb/show.rs`, in the order of `core/src/why.rs`) and answers a sorted
 list of `{code, level, until_ms?, device?, devices?, value?, detail?}` objects. Desktop apps read
 `why` from `cbb status`, phone apps call `why` (or `view.warnings`) on the member
 ([core-api.md](core-api.md)), and `cbb status` prints the first blocking reason. When **Show error
-details** is on, each row also shows its code and `detail` text. In the reference apps
+details** is on, each row also shows its code and `detail` text. In the same apps
 [the shared logic](screens.md) gives a reason its button (WH in [the app scenario](scenario.md)): **Turn on** for
 `sync_off`, **Turn on Internet** where nobody is near (the consent question the first time), **Server**
 when the server of the group does not answer, **Trust this network** and **Update CBB** on the Mac, **Restore the
@@ -595,7 +598,7 @@ phone-level trust; without both, the device warns before creating a group.
   - **Pointer and drag-and-drop:** Tiles lift on hover; right-click or touch-and-hold opens a
     context menu with remote paste, mute/unmute, and arrangement actions. Dropping
     text or an image onto a tile of a device that takes remote paste now pastes it there, and files go to the
-    device ([Files](#files-on-the-iphone-ipad-and-mac));
+    device ([Files](#files-on-phones-and-tablets));
     dropping text or an image beside tiles copies it to the group.
   - **Narrow windows and platform limits:** Compact widths (Slide Over, split screen) switch to the
     phone layout. Start and Join constrain content to 560 pt (`Tokens.readableWidth`). The iPad app
@@ -632,16 +635,14 @@ phone-level trust; without both, the device warns before creating a group.
   wide, with a header close button and **Close** pull-down action) stands at the trailing edge beside
   the tiles. At 1060 units and wider, a 300-unit sidebar (**All devices**,
   collections, and **Settings** pushing `SettingsPage.qml`) appears on the leading edge. Because
-  Aurora OS exposes no biometric API to regular apps, `NewGroupPage.qml` always displays the
-  key-guard note. Silica provides no keyboard shortcuts or drag-and-drop.
-- **HarmonyOS tablets and foldables** (`apps/harmony/entry/src/main/ets/pages/Main.ets`): Switches
+  Silica provides no keyboard shortcuts or drag-and-drop of files, there are none.
+- **HarmonyOS tablets and foldables** (`apps/harmony/entry/src/main/ets/components/HomeView.ets`): Switches
   to the wide layout at 720 vp, with tiles, list, or orbit (`Orbit.ets`, for **All devices** only)
   and a 400 vp `DeviceDetail` pane on the trailing edge. Folding below 720 vp clears the selection
   and returns to the phone layout.
   - **Sidebar** (280 vp `SideBarContainer`): Pinned (`Embed`) from 1040 vp and sliding (`Overlay`
     behind `☰`) below 1040 vp. Lists **Devices** (**All devices**, collections)
-    and **Settings** (Language, Notifications, Recovery key [main device] or Move the group [other
-    devices], Group, Lab, Why it does not sync, and About [including 7-tap **Show error
+    and **Settings** (Language, Notifications, Move the group [other than the main device], Group, Lab, Why it does not sync, and About [including 7-tap **Show error
     details**]), opening each section in `components/SettingsBody.ets`. A footer shows keyboard
     shortcuts.
   - **Keyboard, pointer, and drag-and-drop:** `Ctrl+1` through `Ctrl+9`, `Ctrl+,`, `Ctrl+N`
@@ -649,7 +650,7 @@ phone-level trust; without both, the device warns before creating a group.
     long-press opens Arrange. Drag-and-drop pastes onto a paste-capable tile or copies to the group
     beside tiles.
   - **Key-guard check (`Keys.guardsLikeAPhone`):** HUKS stores keys in the TEE, so a fingerprint or
-    face sensor at ATL3 (enrolled or unenrolled) satisfies phone-level protection. `Start.ets` shows
+    face sensor at ATL3 (enrolled or unenrolled) satisfies phone-level protection. `StartView.ets` shows
     the warning when missing, or the always-at-hand note at 600 vp and wider when present.
 
 ## Dynamic Island
@@ -686,7 +687,7 @@ snapshot, posting local notifications for each enabled event kind (all enabled b
   waiting up to 20 seconds for an online peer plus 3 seconds for records without touching the
   clipboard. Turning the switch on requests notification permission (`PushSetup.set(on:)`);
   otherwise `Notifier.askOnce()` asks when first joining a group. Files that came have
-  a notification of their own ([Files](#files-on-the-iphone-ipad-and-mac)).
+  a notification of their own ([Files](#files-on-phones-and-tablets)).
 - **Android** (`apps/android/app/src/main/kotlin/tools/cbb/GroupEvents.kt`, `SyncService.kt`,
   `PushSetup.kt`, `PushPlatform.kt`): Same 5 switches and 7 events (sorted by name, removals last,
   2 minutes for the server) posted on channel `"The group's events"`. The foreground service (`SyncService`,
@@ -704,17 +705,15 @@ snapshot, posting local notifications for each enabled event kind (all enabled b
   `keys.json` from `dl.cbb.tools` at most once a day, when the app starts, keeps the last key if the file does not
   come, and registers without one while the file lists none. Another key gets another endpoint.
 - **Aurora OS** (`apps/silica/src/events.cpp`, `qml/system/Notifier.qml`, `qml/cover/CoverPage.qml`,
-  `qml/system/ShareTarget.qml`): Watches `Member::devicesChanged` while the app or its cover runs
+  `qml/system/ShareTarget.qml`): compares the devices whenever the state changes, while the app or its cover runs,
   and notifies through `Nemo.Notifications` for 3 event kinds (devices joined or removed, admin
   changes, main-device changes; it does not say that the
-  server is unreachable). The app cover displays sync/mute state, connected device count, last copy, and latest
-  event, with **one** cover action to pause or resume sync. System sharing (`ShareProvider`,
-  `X-Share Method text`, `secret` and `files`) sends text, images, and files up to 50 MiB; the
-  `secret` method, **Send as a secret**, sends a text as a secret.
-  Opening the app applies the opening rule via the core's `opened` and `took` calls against
-  a stored clipboard SHA-256 hash (`board/seen`). Incoming copies write to the clipboard only while
-  `ApplicationActive`; single images save to `Pictures/CBB` (and clipboard), single videos to
-  `Videos/CBB`, and other files to `Downloads/CBB/<timestamp>` with a notification.
+  server is unreachable), and of files that came while it is not in front. The app cover shows sync and mute, how many
+  devices are connected, the last copy and the latest event, with **one** action that turns sync off or on.
+  System sharing (`ShareProvider`, `X-Share Method text`, `secret` and `files`) sends a text to the group, with
+  **Send as a secret** as a secret, and asks which device gets files. Opening the app applies the opening rule;
+  the clipboard that it last saw stays in memory. Incoming copies go to the clipboard only while
+  `ApplicationActive`.
   The app has no push while closed: Aurora OS offers push only through an organization's Aurora
   Center, which must enroll the phone.
 
@@ -938,61 +937,150 @@ polls status and devices every 4 seconds.
 Each release packages the Mac app inside the Developer ID-signed and notarized `cbb-X.Y.Z.pkg`. CI builds and tests it ad hoc in
 the `test and build (macOS), homebrew, Mac app` job.
 
+## The Windows app
+
+The Windows app (`apps/windows`, binary `cbb-desktop.exe`) is the Mac app's counterpart: a window and an
+icon in the notification area, in C# with WinUI 3, for Windows 10 1809 and later. Its screens, their
+order and words are those of the Mac app, and the shared logic decides what each shows
+([screens](screens.md)).
+
+| Folder | What is there |
+|---|---|
+| `Core` | The engines, the shared logic, the app's state, its words (`apps/l10n`) and colors. It runs on any system |
+| `App/Ui`, `App/Views` | The views, written in C# without XAML |
+| `App/Shell` | What only Windows has: the window, the icon, Windows Hello, cards, the camera, printing, notifications |
+| `Tests` | The tests. On Linux, Uno Platform draws the views; the app itself does not contain it |
+
+One project gives two apps, and both speak to one interface, `IEngine`:
+
+| | With the service | For the Microsoft Store |
+|---|---|---|
+| The engine | In the service, over its socket (`ServiceEngine`) | In the app, `cbb_ffi.dll` (`InsideEngine`, `AloneEngine`) |
+| Installed by | `install.ps1`, in `app` beside `cbb.exe` | The store, as an MSIX package |
+| Works | From the start of the computer | While the app is open, also as the icon alone |
+| A change of the group is confirmed by | Windows Hello, or an administrator, as the service asks ([the app API](api.md)) | Windows Hello, by the app |
+| Files that came | The service saves them | The app saves them in `CBB` in **Downloads** |
+| Updated by | `cbb update` | The store |
+
+The engine says what it can do (`capabilities`), and a view hides the rest, as **Create a group** and
+**Restore a group** in a sandbox; no view asks which of the two it runs in. With the engine inside there is no
+server of the group on this computer, no paste or quick action from other devices, no TV remote and no command
+line.
+
+- **Opening:** the installer starts it at sign-in with `--quiet`, as the icon alone. Started again, or by a
+  `cbb://` link, it opens the window of the one that runs. Closing the window leaves the icon; **Quit**
+  ends the app.
+- **Passwords:** an app that marks what it copies as a password keeps it from the group, and a secret that
+  came leaves the clipboard when its time is over (the engine in the app; the service's helper does the
+  same beside the service).
+- **Errors:** a debug build shows the error's code and text under the message, and seven clicks on the
+  version in **Settings** do so in a release build. Each error that was shown is in
+  `%LOCALAPPDATA%\cbb\app\log.txt`.
+- **The store's version:** `App/Package.appxmanifest` has a name and a publisher for builds of one's own. The
+  store gives the real ones when the app is reserved in Partner Center; `build.ps1 -Store -Name NAME
+  -Publisher PUBLISHER` writes them into the package, which the store signs.
+
+`sh apps/windows/test.sh` runs the tests on Linux, `build.ps1 -Test` on Windows
+([testing](testing.md)). CI does both, in `Windows app (screens and logic)` and `Windows app (build and WinUI)`.
+
+## The Linux app
+
+The Linux app (`apps/linux`, binary `cbb-desktop`) is the Mac app's counterpart: a window and an icon in
+the tray, in Rust with GTK 4 and libadwaita, for systems with GTK 4.14 and libadwaita 1.5 (Ubuntu 24.04,
+Debian 13, Fedora 40) and later ones. Its screens, their order and words are those of the Mac app, and the
+shared logic decides what each shows ([screens](screens.md)).
+
+| Folder | What is there |
+|---|---|
+| `desk` | The engine's other end, the shared logic, the app's state, its words (`apps/l10n`), colors and files, without a toolkit |
+| `desk/src/views` | The views: which lines, buttons and fields a screen has, and in what order; [the app for the terminal](#the-app-for-the-terminal) has the same |
+| `apps/linux/src/ui` | The same in GTK's widgets |
+| `apps/linux/src/shell` | What the desktop has: the window, the icon, notifications, the camera, printing, opening at sign-in, the update |
+| `apps/linux/src/inside` | The engine in the app, its clipboard and its YubiKey (the feature `inside`) |
+| `apps/linux/tests` | The tests of the window, on engines of the tests and on a real service |
+
+One project gives two apps, and both speak to one interface, `Engine`:
+
+| | With the service | In a sandbox |
+|---|---|---|
+| The engine | In the service, over its socket | In the app (`build.sh --inside`) |
+| Installed by | `install.sh`, beside `cbb` | [The project's own Flatpak](flatpak.md); no release has one |
+| Works | From the start of the computer | While the app is open, also as the icon alone |
+| A change of the group is confirmed by | polkit, as the service asks ([the app API](api.md)) | Nothing: the app cannot make a group or be its main device |
+| The keys | In the TPM where there is one | In a file, under a key that the desktop's password store keeps; without such a store the file is not encrypted, and the card of this device says so |
+| The clipboard under Wayland | The desktop agent's, at all times | While the app's window has the keyboard |
+| Updated by | `cbb update` | What installed it |
+
+The engine says what it can do (`capabilities`), and a view hides the rest, as **Create a group** and **Restore a
+group** in a sandbox; no view asks which of the two it runs in. With the engine inside there is no server of the group on this computer, no paste or quick action
+from other devices, no TV remote and no command line.
+
+- **The icon** (`shell/tray.rs`) is a StatusNotifierItem, which KDE, Xfce, Cinnamon and others show, and GNOME
+  with its AppIndicator extension, as Ubuntu has it. Where nothing shows it, closing the window ends the
+  app, and the service goes on.
+- **Opening:** `cbb-tray.desktop` starts it at sign-in with `--quiet`, as the icon alone. Started again, or by a
+  `cbb://` link, it opens the window of the one that runs; `tools.cbb.CBB.desktop` names it for those
+  links. **Open at sign-in** writes an entry of the same name with `Hidden=true` for the person.
+- **The camera** reads QR codes through GStreamer, which the app loads only then. Without it a code goes in
+  as digits or text.
+- **An update** replaces the program on the disk. The app goes on as the new one at once when the person
+  pressed **Update**, else when nobody uses its window.
+- **Errors:** a debug build shows the error's code and text under the message, and seven clicks on the
+  version in **Settings** do so in a release build; until **Show error details** is set there, `CBB_DEBUG=1` and `=0` decide. Each error
+  that was shown is in `~/.local/state/cbb/app.log`. The app's settings are in `~/.config/cbb/app.json`.
+- **A sandbox** has to let in the network, the tray, the downloads folder and logind. [The Flatpak](flatpak.md#what-the-sandbox-lets-in)
+  says why each.
+
+`sh apps/linux/test.sh` runs the tests and `sh apps/linux/build.sh OUT` builds the app
+([testing](testing.md)); CI does both in `Linux app (amd64)` and `Linux app (arm64)`. The release puts the app
+into the `linux/amd64` and `linux/arm64` archives, and `install.sh` installs it where GTK and libadwaita
+have what it calls, else it names the packages.
+
+## The app for the terminal
+
+`cbb ui` is the app for computers without a desktop: FreeBSD, OPNsense, OpenWrt, a Linux server, a small
+device, or any of them over SSH. It runs in the terminal, on every system but Windows, and is a part of `cbb`
+(the crate `console/`, the cargo feature `ui`). The service does all the work, as for the Linux app, and the
+screens are the Linux app's own (`desk/src/views`), written in lines instead of widgets
+([ratatui](https://ratatui.rs)'s `ratatui-core` and `ratatui-crossterm`).
+
+| File in `console/src` | What it does |
+|---|---|
+| `layout.rs`, `words.rs` | Puts a page's parts into lines of the terminal's width |
+| `stage.rs` | The page on the screen: the keys, the focus, scrolling, the QR code on the whole screen |
+| `menu.rs` | The menus |
+| `face.rs` | What the terminal can show: colors, Unicode |
+| `terminal.rs`, `tasks.rs`, `system.rs` | The terminal itself, the app's tasks, and what a desktop would do |
+
+- **Size.** Every screen works in 80×24. From 110 columns on the card of the chosen device stands beside the
+  list, in a narrower terminal it is a page.
+- **Keys.** Tab and the arrows move, Enter presses, Space opens the menu of a device, Esc goes back, PgUp and PgDn
+  scroll, Ctrl+C ends the app. The last line names those that do something now. A page begins with the focus
+  on what it is about, and a question about something that cannot be undone on **Cancel**.
+- **Without colors and Unicode** (`NO_COLOR`, a locale that is not UTF-8, `TERM=vt100`) nothing is lost: a
+  button stands in brackets, `[ Add a device ]`, one that cannot be pressed now in `( )`, and the chosen device has `*`.
+- **A QR code** is drawn in half blocks, black on white in every terminal. Where it has no room beside the text, **Show QR Code**
+  puts it alone on the screen.
+- **What a terminal has not:** no camera, so a code goes in as digits or text; no printer, so the recovery key is
+  written down or put on a YubiKey; a file to send is named by its path; a link is shown to be
+  opened elsewhere. What is copied goes to the clipboard of the person's terminal (OSC 52).
+- **Rights.** Run by root, or in a rootless install, it asks for no confirmation, as `cbb` does not. For another
+  user polkit asks; where there is none the app says to run `sudo cbb ui`.
+- **An update** runs `cbb update` in the same terminal, and the app goes on as the new one.
+- **Errors** follow the Linux app's rule: the details in a debug build, after seven presses on the version, or with
+  `cbb -debug ui` or `CBB_DEBUG`. Each error that was shown is in `~/.local/state/cbb/ui.log`, the settings are in `~/.config/cbb/ui.json`; under
+  `sudo` both are in root's home.
+
+`cbb` is about 1.7 MB larger with it. `packaging/mips.sh` builds the routers' `cbb` without (`--no-default-features`);
+there `cbb ui` says so.
+
+`cargo test -p cbb-console` draws each example of the shared screens in 80×24 without colors, and presses the keys;
+`member/tests/ui_terminal.rs` runs `cbb ui` in a real pseudo-terminal ([testing](testing.md)).
+
 ## The tray app
 
-The tray app (`apps/desktop`, binary `cbb-desktop`) is the Linux and Windows counterpart to the Mac
-app: a standalone Go module built with [Wails 3](https://v3.wails.io) (pinned to a Wails 3 nightly
-in `apps/desktop/go.mod`; GTK 4 and WebKitGTK 6.0 on Linux, WebView2 on Windows). It talks to the
-local service over the control socket via `internal/control`, while the background service and
-clipboard agent keep syncing independently.
-
-- **Window (`frontend/`):** Plain HTML, CSS, and JavaScript with no build step. Displays the group
-  header with **Sync** (direct control socket `OpSync`; click toggles, hold or right-click picks
-  pause durations) and **Internet** (`cbb global`; **server unreachable** beside it, with the server's address and the
-  reason in its tooltip, while the group's server does not answer), update banner, alerts card, group notices with
-  **Dismiss**, crash bug-report dialog, and devices as tiles, list, or orbit beside a device detail
-  card. Opens automatically on startup when not in a group (`Start` screen: **Create a group**,
-  **Join a group**, **Join with an invitation**, **Recovery key**); closing the window hides it to
-  the tray, and launching `cbb-desktop` again reopens the window. Search and filters appear with
-  more than 12 other devices.
-- **Device card and tiles (`frontend/app.js`):** Shows name, online dot, badges (**This computer**,
-  **main device**, **admin**), OS, CBB version and where its keys are, **Sync** switch, **Mute** /
-  **Unmute** (direct control socket for this computer; `cbb mute -on` / `cbb unmute -on` for other
-  devices), and **More**. Every tile has the corner mute/sync button
-  (`muteCorner`) and is draggable at all times (`draggable="true"`); holding 600 ms without moving
-  or right-clicking opens `#tile-menu`.
-- **Tray item (`desk.go`, `trayicon*.go`):** Shows online device count, **Sync** (with pause
-  submenu), **Internet**, **Open CBB**, **Settings**, available update, and **Quit**. Uses the
-  three-state single-color glyph generated by `tools/icon`: black and white `.ico` files on Windows
-  (switched automatically with taskbar theme) and white or black 48 px `.png` files on Linux
-  (selected once at startup from the desktop portal's `org.freedesktop.appearance` `color-scheme`).
-- **Settings (`frontend/app.js`, `desk.go`):** Stored in `<UserConfigDir>/cbb/desktop.json`.
-  Includes appearance icons, language selector (English plus `frontend/l10n/`), **12 themes**
-  (`frontend/tokens.js`), **Open at sign-in** (`cbb-tray.desktop` with `Hidden=true` in the user's
-  autostart directory on Linux; `StartupApproved\Run` `"cbb tray"` on Windows), **Advanced
-  settings** (Why it does not sync, **Move the
-  group to this computer** via `cbb recovery -leave … -yubikey`, and on the main device **Copy lifetime**,
-  **Secret lifetime** [`cbb ttl`], **Require attestation** [`cbb keys`] and **Add without asking** [`cbb admin -alone`]),
-  and **About** (7 clicks reveal **Show error details**, matching `CBB_DEBUG=1`/`0` or non-release builds).
-- **Privilege confirmation (`admin.go`, `admin_linux.go`, `admin_windows.go`):** Runs `cbb` as the
-  regular user first (`userConfirms = true`) so the service confirms through polkit (Linux) or
-  Windows Hello (Windows). Falls back to administrator elevation—`pkexec` without a shell on Linux,
-  or elevated PowerShell via `ShellExecuteExW` `runas` with single-quoted literal arguments and a
-  temp output file on Windows—only for commands that require root (`update`, `pair -app`) or when
-  `cbb` exits `77` (`needsAdminExit`). A dismissed prompt changes nothing silently.
-- **Joining and invitations (`pairing.go`, `invite.go`, `join.go`):** **Add a device** (`+`) and **Join a group**
-  run `cbb pair -app FILE`, which writes the code of the joining into the pre-created file; the window then goes on
-  with it over the service's socket (`process`, [the core's entry point](core-api.md)): the main device takes the eight
-  digits or shows a QR code and asks about the device by its name, and a computer in no group shows its QR
-  code and digits. **Send an invitation** runs `cbb invite -for 1h -app FILE`, and
-  **Join with an invitation** runs `cbb pair -invite - -yes -app FILE` with the text on standard input. Both write the ID of the
-  process into the file, and the window goes on with it over the socket too.
-
-CI vets, tests, and builds `cbb-desktop` in the `tray app` jobs on Linux and Windows. Windows
-releases bundle `cbb-desktop.exe` (built without cgo); `install.ps1` adds the `cbb tray` Run entry
-and a Start menu shortcut. Linux amd64 and arm64 releases bundle `cbb-desktop`; `install.sh` checks
-GTK 4 and WebKitGTK 6.0 via `ldd`, installing desktop and autostart entries when present or printing
-the required packages otherwise.
+`apps/desktop` (Go, [Wails 3](https://v3.wails.io)) is the window that the Windows and the Linux app replace.
+No release carries it.
 
 ## Android: the clipboard without taps
 
@@ -1137,6 +1225,7 @@ report map from the core's `keyboard` operation. **Settings > Advanced settings 
 keyboard** (`KeyboardPage.qml`) provides the enable switch, 2-minute visibility as `"CBB keyboard"`,
 layout, speed (10, 20, or 40 chars/s), and **Type the clipboard** (also available from the main
 page's pull-down menu while connected). Aurora's system pairing dialog handles pairing.
+Its tests answer as BlueZ on a private D-Bus (`tests/qt/bluetooth`).
 
 ## A computer as a TV's remote
 
@@ -1188,7 +1277,9 @@ app therefore uses an app-specific PIN enforced by OP-TEE wherever iPhone uses F
 - **PIN rules and prompts (`src/pinrule.h`, `tests/pinrule_test.cpp`):** Required on the main
   device only, before generating or using the secret in the second token (creating a group, adding
   devices, changes of devices and settings, closing the group). An admin phone that is not the main
-  device is not asked for it. A new or changed PIN must be 6 to 64 digits and pass
+  device is not asked for it. Making a group and moving it here always ask, also within the 30 seconds after another PIN.
+  Leaving asks for none where the PIN is locked or was never set: the engine finds out by itself that the key is gone.
+  A new or changed PIN must be 6 to 64 digits and pass
   `pinrule.h` checks rejecting repeats, runs, doubled patterns, 5 or more identical digits, two
   simple segments, palindromes, counting pairs, 6- and 8-digit dates, year-suffix repeats, and 80
   common keypad PINs (existing pre-rule PINs of 4+ characters still unlock their token). The PIN
@@ -1217,8 +1308,8 @@ Users can reorder device tiles and organize devices into **collections**—disti
 - **Local only:** Stored by each device's member in `arrangement.json` inside the state directory;
   never sent to other devices or servers. Paired watches display their phone's layout.
 - **Single level:** A device belongs to at most one collection, and collections cannot nest.
-- **This device:** Treated as an ordinary tile (first by default, movable or placeable in a
-  collection).
+- **This device:** Always first, and no part of the arrangement: nothing moves it, puts it into a
+  collection or moves another device before it.
 - **Display only:** Controls tile order, collection summaries, watch sections, and remote-paste
   pickers.
 
@@ -1276,7 +1367,7 @@ Platform interactions:
   `Escape` closes the open detail pane or collection page. Search and filters appear with more than
   12 other devices. Orbit keeps default group order.
 - **Aurora OS** (`qml/pages/DeviceItems.qml`, `ArrangePage.qml`, `CollectionPage.qml`,
-  `App::arranged`): Long press without dragging opens `ArrangePage.qml` with all actions; long press
+  `arrange.js`): Long press without dragging opens `ArrangePage.qml` with all actions; long press
   plus drag lifts and reorders tiles directly with no Arrange mode (holding over the middle of a
   collection drops into it). The main page pull-down menu includes **New collection…** and **Back to
   the group's order**; collection pages put **Rename** and **Ungroup** in their pull-down menu.
@@ -1320,14 +1411,12 @@ compatibility layer) talks to its group only through the engine inside the app (
 with the HUKS key of the group owner's keys, its `transmit` with the YubiKey of `setCard`, and its
 events and log lines on the main thread. The messages are protobuf.js's static code
 (`entry/src/main/ets/api`, written by `apps/harmony/api/gen.sh`); `core/Engine.ets` sets each
-request's version and ID and turns an error into a `Failure` with its code and details. Pairing,
-joining, invitations, making the group and changing its main device run as the engine's processes
-(`model/Pairing06.ets`, `model/Join.ets`, `model/Invite.ets`, `model/AppModel.ets`); the stateless
+request's version and ID and turns an error into a `Failure` with its code and details. Every screen whose
+logic is [shared](screens.md) takes it from the core: `core/ScreenLogic.ets` calls it, `model/ScreenStore.ets`
+keeps what it said, `model/Flows.ets` opens and closes the screens, and `components/` draws them. The stateless
 core stays for the keyboard's layouts, QR codes from the camera and the core's version. Its
-protocol OS identifier is `harmonyos`. It provides all standard phone screens—Start, Home (tiles,
-list, and wide-screen orbit), Device detail (without Quick actions), Open window, Join window,
-Invitations, Recovery key, Change main device, Arrange and collections, Settings, Why it does not
-sync, and Lab.
+protocol OS identifier is `harmonyos`. One page, `pages/Main.ets`, holds Start or Home, and everything else opens
+over it (`components/Covers.ets`, `model/Places.ets`).
 
 - **Keys (`cpp/keys.cpp`, `ets/core/Keys.ets`):** P-256 keys in HUKS inside the TEE (level
   `hardware`), and the AES key of the [group owner's keys](bus-owner.md#on-a-phone). The owner's
@@ -1343,27 +1432,23 @@ sync, and Lab.
   `ShareOption.LOCALDEVICE` and clear on TTL if unchanged). Reading the clipboard uses the system
   `PasteButton` (the app does not request `ohos.permission.READ_PASTEBOARD`). Opening the app uses
   `pasteboard.on('update')` change counts to apply the opening rule; tapping `PasteButton`
-  swaps the clipboard. **Share > CBB** (`ShareExtAbility`, `pages/ShareSheet.ets`) queues text,
-  links, images, or files up to 50 MiB in `${filesDir}/share-queue/` (`ShareQueue.ets`, each item's
+  swaps the clipboard. **Share > CBB** (`ShareExtAbility`, `pages/ShareSheet.ets`) queues text
+  and links in `${filesDir}/share-queue/` (`ShareQueue.ets`, each item's
   `item.json` written last), as the iPhone's Share extension does; the app sends the queue the next
-  time its engine starts, and the sheet says so. A text waits on the sheet for **Send** or **Send as
+  time its engine starts, and the sheet says so. Images and files go into the outbox, and the app asks which device gets
+  them ([Files](#files-on-phones-and-tablets)). A text waits on the sheet for **Send** or **Send as
   a secret**; the app's shortcut **Send as a secret** (`shortcuts_config.json`, action `secret`)
   swaps the clipboard as the paste button does, its text going as a secret. A copy whose share
-  option is not cross-device goes as a secret. Single received images go to the pasteboard; other files wait for saving via
-  `DocumentViewPicker`.
+  option is not cross-device goes as a secret.
 - **QR codes (`common/Scan.ets`, `components/QrView.ets`):** Scan Kit reads the codes of joining devices,
   invitations, and recovery sheets. `QrView.ets` renders QR codes from core modules for **Add a
   device**, **Send an invitation**, and the recovery sheet.
-- **Remote paste (`pages/Paste.ets`):** Sends pasted or typed text (with optional Enter
+- **Remote paste (`components/PasteForm.ets`):** Sends pasted or typed text (with optional Enter
   and secret flag) and up to 20 picked files (`DocumentViewPicker`) to a device that takes remote paste now, as the command `paste`.
-- **Attestations (`model/AppModel.ets`, `model/Member.ets`):** Inside `AppModel.duties()` (1 minute after
-  start, then every 6 hours), the main device fetches `keys.json` and `attest-status.json` from `https://cbb.tools/attest/` at most once
-  every 24 hours and hands them to the engine (`host.attest_status`, `host.attest_verify`) whenever
-  peer attestations are pending ([protocol.md](protocol.md), section 17).
 - **YubiKey (`common/YubiKey.ets`):** Connects the engine's card steps to NFC reader mode
   (`ohos.permission.NFC_TAG`, IsoDep, transport `apdu`) and USB-C CCID devices (`usbManager`,
-  `setCard` bulk flag, transport `ccid_bulk`) for sealing on `Recovery.ets` and opening on
-  `ChangeRoot.ets`.
+  `setCard` bulk flag, transport `ccid_bulk`) for writing the recovery key and for opening it when the group moves
+  (`components/RecoveryView.ets`, `components/MoveView.ets`).
 - **Outside the app (`widget/`, `insightintents/`, `model/Live.ets`):** Form Kit home-screen widget
   **Sync clipboard** (`SyncCard.ets`: sync button plus sync-toggle/online-count row), app-icon
   long-press shortcut, Intents Kit (`SyncClipboard` and `ToggleSync`), and Live View (`Live.ets`:
@@ -1371,7 +1456,7 @@ sync, and Lab.
   The app's ability is exported, so it turns sync off or on only for a tap that carries the random
   token kept with the widget's state (`common/Widgets.ets`); a sync from anywhere sends only to
   the user's own group, after the system lets the app read the pasteboard.
-- **Bluetooth LE keyboard (`model/Keyboard.ets`, `pages/Keyboard.ets`):** Serves HID over GATT via
+- **Bluetooth LE keyboard (`model/Keyboard.ets`, `components/KeyboardPage.ets`):** Serves HID over GATT via
   `@kit.ConnectivityKit` (`ble` GATT server and advertising) using core report maps and reports,
   typing the clipboard on `PasteButton` tap. Omits the report-mode LED output characteristic (`2a4d`
   ref `0002`) because HarmonyOS indexes characteristics by UUID alone, while keeping `BOOT_OUTPUT`
@@ -1379,6 +1464,12 @@ sync, and Lab.
 - **Background (`entryability/EntryAbility.ets`, `module.json5`):** Requests a
   `MULTI_DEVICE_CONNECTION` continuous task while the member runs, falling back to
   `requestSuspendDelay` if unavailable.
+- **Push (`model/Push.ets`):** **Notify me when the app is closed** in the settings is off until the person turns it on.
+  Then the app gives the token of Huawei's Push Kit, with the language of the app, to the engine whenever the engine
+  runs a group ([`host.push`](api.md#what-the-host-tells)). HarmonyOS [starts a closed app](wake.md#a-device-wakes-a-phone)
+  for no push: it shows *New in your group. Open the app.*, which the service sends in that language, and the app takes what
+  waits once the person taps it. Why it does not work stands under the switch. When the phone leaves its group,
+  Push Kit forgets the token. On phones Huawei offers Push Kit in mainland China only.
 - **Notifications and errors (`model/Events.ets`, `core/Errors.ets`, `model/Bugs.ets`):** Posts
   local notifications for 3 event kinds (devices joined/removed, admin changes,
   main-device changes) plus received files. Seven taps on version in Settings reveal **Show error
@@ -1497,6 +1588,7 @@ metadata and icon live in `apps/android/app/fastlane/metadata/android` (`en-US` 
   - Qt translation files (`apps/silica/translations/cbb-<language>.ts`).
   - HarmonyOS resources (`apps/harmony/{entry,wearable}/src/main/resources/*/element/string.json`).
   - Tray app JSON (`apps/desktop/frontend/l10n/<language>.json`).
+  - Linux app JSON (`desk/texts/<language>.json`).
 - `apps/l10n/en.json` defines each string ID, its `"in"` targets, optional `"en"` override, and
   `"translate": false` for untranslated names. `tools/repocheck` verifies that generated files match
   the source, no translations are missing, and format directives (`%@`, `%s`, `%1$s`, `%1`) match
@@ -1560,24 +1652,26 @@ actions follow platform sheets (plug in over USB-C, hold to the phone for NFC, t
   `wear` (Wear OS). Reproducible F-Droid recipe lives in `packaging/fdroid/`.
 - `apps/silica/` — Aurora OS 5, Aurora OS 4, and Sailfish OS app (Qt 5.6, Silica QML, C++ over
   `ffi/`), with platform-specific keystore and shell layers in `src/platform/` and per-target RPM
-  specs in `packaging/`.
+  specs in `packaging/`. Its tests run on the computer, with a stand-in for Silica (`tests/qt`).
 - `apps/harmony/` — HarmonyOS 5 and later phone/tablet app (`entry/`) and watch module
   (`wearable/`) in ArkTS/ArkUI over a Node-API C++ wrapper (`entry/src/main/cpp/`), with
   account-free ArkTS checking (`check.sh`) and Node.js logic tests (`nodetest/`).
 - `apps/macos/` — macOS menu bar and desktop app (SwiftUI), generated from `project.yml` via
   XcodeGen.
-- `apps/desktop/` — Linux and Windows tray app (Go, Wails 3, plain HTML/CSS/JS frontend), a
-  standalone Go module.
+- `apps/linux/` — Linux app (Rust, GTK 4 and libadwaita), a workspace of its own, over `desk/`.
+- `console/` — the app for the terminal (`cbb ui`), a part of `cbb`, over `desk/`.
+- `apps/desktop/` — the window that the Windows and Linux apps replace (Go, Wails 3), a standalone Go module.
 - `apps/design/` — Shared design tokens (`tokens.json`) and master icons (`icon/light.png`,
   `icon/dark.png`, `icon/aurora.svg`, `icon/tray/*.svg`):
   - `go run ./tools/tokens` generates `apps/ios/CBB/Theme/Tokens.swift` (shared with macOS),
     `apps/android/shared/src/main/kotlin/tools/cbb/Tokens.kt`, `apps/desktop/frontend/tokens.js`,
+    `desk/src/look/tokens.rs`,
     and HarmonyOS default-theme color resources
     (`apps/harmony/entry/src/main/resources/{base,dark}/element/color.json` and
     `apps/harmony/wearable/src/main/resources/base/element/color.json`).
   - `go run ./tools/icon` generates launcher icons for iOS (light and dark), Apple Watch, macOS,
-    Android adaptive foreground, and HarmonyOS (app, phone, watch); menu bar template SVGs for macOS
-    and symbolic SVGs, white/black PNGs, and white/black ICOs in `apps/desktop/trayicon/`; and the
+    Android adaptive foreground, HarmonyOS (app, phone, watch), Windows and Linux; menu bar template SVGs for macOS
+    and symbolic SVGs, white/black PNGs, and white/black ICOs in `apps/desktop/trayicon/`, `apps/linux/tray/` and the Windows app; and the
     ZX Spectrum Next logo.
 - **YubiKey recovery integration (`host.card`; [protocol.md](protocol.md), section 9, "The
   recovery key on a YubiKey"):** The Rust core speaks PIV (`seal` and `open` via `RecoveryCard` or
@@ -1592,7 +1686,7 @@ actions follow platform sheets (plug in over USB-C, hold to the phone for NFC, t
     the NFC entitlement from the Apple developer account; `CBB_NFC=1` in `device.sh`) and
     CryptoTokenKit (`TKSmartCardSlotManager`) for USB-C. Where there is no NFC, as on an iPad, the
     texts name the USB-C port alone.
-  - **Aurora OS (`PivThread` in `src/app.cpp`):** USB-C only through the system `pcscd` socket
-    (transport `pcsc`).
+  - **Aurora OS (`Member::send`):** USB-C only, through the system `pcscd` socket, which the core
+    opens itself (transport `pcsc`).
 - Shared user-facing terminology lives in [the glossary](reference/glossary.md) and
   `apps/l10n/terms.json`; the wire protocol is specified in [protocol.md](protocol.md).

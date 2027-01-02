@@ -4,204 +4,367 @@
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import "devices.js" as Devices
+import "logic.js" as Logic
+import "screens.js" as S
+import "text.js" as T
 
-// Adding a device on the group's main device, and joining a group on a new
-// one (docs/scenario.md, AD and JN). The app reads no code with the camera:
-// the phone shows its own, and the field takes what the other device shows.
-// Leaving the page leaves the joining.
-Page {
+// The screens of a device that joins (docs/scenario.md): AD and IN on the
+// phone that lets it in, JN and JI on the new one.
+OverPage {
     id: page
-    readonly property var joining: app.joining
-    readonly property string step: joining.step
-    // Whether the phone adds a device to its group, or joins one.
-    readonly property bool adds: step === "idle" ? app.member.running : joining.adds
-    property bool opened: false
-    property bool gone: false
-
-    // Opened once the page is in place: the page stack takes no dialog while
-    // this page is still being pushed.
-    onStatusChanged: {
-        if (status === PageStatus.Active && !opened) {
-            opened = true
-            app.beginJoining()
-        }
-    }
-    onStepChanged: {
-        // The device is in the group: Home has it.
-        if (step === "done" && !gone) {
-            gone = true
-            pageStack.pop(null)
-        }
-    }
-    Component.onDestruction: joining.stop()
-
-    function take(text) {
-        if (text.trim() === "")
-            return
-        app.beginJoining(text)
-        field.text = ""
+    property string name
+    property var screen: app.screens[name] || { name: name }
+    readonly property var at: screen.joining || {}
+    readonly property string step: at.step || ""
+    readonly property var asks: at.asks || {}
+    readonly property var code: at.code || {}
+    // The button that takes a code.
+    readonly property string codeButton: name === S.AD.screen ? S.AD.code : name === S.JI.screen ? S.JI.code : S.JN.code
+    // The other side goes on without this phone.
+    readonly property bool closes: name === S.IN.screen || at.admin === true || asks.acceptedBy !== undefined
+    // The button of a screen that is over.
+    readonly property string again: {
+        var all = [S.AD.again, S.IN.again, S.JN.again, S.JI.again]
+        for (var i = 0; i < all.length; i++)
+            if (Logic.has(screen, all[i]))
+                return all[i]
+        return ""
     }
 
-    SilicaFlickable {
-        anchors.fill: parent
-        contentHeight: column.height
+    title: T.t(name === S.AD.screen ? "admit_title" : name === S.IN.screen ? "main_invite" : name === S.JI.screen ? "start_invitation" : "start_join")
+    // Going back is no answer to a question, and ends no invitation.
+    stays: step === "ASKS" || name === S.IN.screen && step === "SHOW"
 
-        Column {
-            id: column
-            width: parent.width
-            spacing: Theme.paddingLarge
+    function press(button, given) {
+        app.screens.press(button, name, given || {})
+    }
+    function give(text) {
+        press(codeButton, { code: text })
+    }
 
-            PageHeader { title: page.adds ? qsTr("Add a device") : qsTr("Join a group") }
+    // What the screen waits for.
+    function waiting() {
+        var what = Logic.waits(screen)
+        switch (what) {
+        case "LOOKS": return T.t("join_looking")
+        case "ADDS": return T.t("join_waiting_2", at.name || "")
+        case "SERVER": return T.t("join_dialing")
+        case "MAIN_AWAY": return T.t("open_cbb", at.main || "")
+        case "MAIN_LOOKS": return T.t("looking_new_device", at.main || "")
+        case "MAIN_ASKS": return at.admin && at.name ? T.t("confirm_2", at.name, at.main || "") : T.t("join_confirm")
+        case "MOMENT":
+            if (name === S.IN.screen && step === "WAITS")
+                return T.t("invite_opening")
+        }
+        return Logic.waitText(what)
+    }
 
-            Label {
-                textFormat: Text.PlainText
-                visible: page.step === "asks"
-                x: Theme.horizontalPageMargin
-                width: parent.width - 2 * Theme.horizontalPageMargin
-                wrapMode: Text.Wrap
-                font.pixelSize: Theme.fontSizeLarge
-                color: Theme.highlightColor
-                text: qsTr("Add %1?").arg(page.joining.name)
-            }
+    Loader {
+        id: share
+        source: "../system/Share.qml"
+    }
 
-            // Its own word, which nothing checks.
-            Label {
-                textFormat: Text.PlainText
-                visible: page.step === "asks"
-                x: Theme.horizontalPageMargin
-                width: parent.width - 2 * Theme.horizontalPageMargin
-                wrapMode: Text.Wrap
-                font.pixelSize: Theme.fontSizeSmall
-                color: Theme.secondaryHighlightColor
-                text: qsTr("The device says: %1 · %2").arg(Devices.saidKind(page.joining.kind)).arg(Devices.keyPlace(page.joining.store))
-            }
+    // TAKE: the code of the other device, by the camera first.
+    Scanner {
+        visible: page.step === "TAKE" && page.at.camera === true
+        page: page
+        first: true
+        able: Logic.can(page.screen, page.codeButton)
+        onFound: page.give(code)
+    }
+    Para {
+        kind: "hint"
+        middle: true
+        visible: page.step === "TAKE"
+        text: T.t(page.name === S.JI.screen ? "paste_invitations_text"
+                : page.name !== S.AD.screen ? "join_on_main"
+                : page.at.camera ? "add_scan_hint" : "new_device_choose")
+    }
 
-            // The QR code on white, with the quiet zone the scanners need.
-            Rectangle {
-                visible: page.step === "shows" && page.joining.modules.length > 0
-                anchors.horizontalCenter: parent.horizontalCenter
-                color: "white"
-                property int count: page.joining.modules.length
-                property real cell: Math.floor((page.width - 2 * Theme.horizontalPageMargin) / Math.max(count + 8, 1))
-                width: cell * (count + 8)
-                height: width
+    // SHOW: this phone's own code, a new one's digits too unless they are of
+    // no use any more; or the invitation that it sends.
+    QrCode {
+        objectName: page.name + ".qr"
+        visible: page.step === "SHOW" && count > 0
+        modules: page.code.modules || []
+        what: T.t(page.name === S.IN.screen ? "invite_qr_label" : "join_qr_label")
+    }
+    Para {
+        objectName: page.name + ".digits"
+        readonly property string digits: page.code.digits || ""
+        visible: page.step === "SHOW" && digits !== ""
+        middle: true
+        font.family: "monospace"
+        font.pixelSize: Theme.fontSizeHuge
+        text: digits.length === 8 ? digits.substring(0, 4) + " " + digits.substring(4) : digits
+        Accessible.name: digits.split("").join(" ")
+    }
+    Para {
+        kind: "hint"
+        middle: true
+        visible: page.step === "SHOW"
+        text: T.t(page.name === S.IN.screen ? "new_device_open" : page.name === S.AD.screen ? "add_code_hint" : "join_code_hint")
+    }
+    Para {
+        kind: "hint"
+        middle: true
+        visible: page.step === "SHOW" && page.code.expiresMs > 0
+        text: page.name === S.IN.screen ? T.t("works_once_until", T.time(page.code.expiresMs || 0))
+            : T.t("code_valid_more", Math.max(0, Math.ceil(((page.code.expiresMs || 0) - clock.now) / 60000)))
 
-                Grid {
-                    x: parent.cell * 4
-                    y: parent.cell * 4
-                    columns: parent.count
-                    Repeater {
-                        model: parent.parent.count * parent.parent.count
-                        Rectangle {
-                            property int row: Math.floor(index / parent.columns)
-                            property int col: index % parent.columns
-                            width: parent.parent.cell
-                            height: width
-                            color: page.joining.modules[row].charAt(col) === "1" ? "black" : "white"
-                        }
-                    }
-                }
-            }
+        Timer {
+            id: clock
+            property double now: Date.now()
+            interval: 1000
+            repeat: true
+            running: parent.visible && Qt.application.state === Qt.ApplicationActive
+            triggeredOnStart: true
+            onTriggered: now = Date.now()
+        }
+    }
+    Para {
+        objectName: "IN.secret"
+        middle: true
+        visible: page.step === "SHOW" && page.at.secretPath === true
+        text: T.t("invite_own_server")
+    }
+    WideButton {
+        objectName: "IN.share"
+        visible: page.name === S.IN.screen && page.step === "SHOW" && share.status === Loader.Ready
+        text: T.t("invite_share_2")
+        onClicked: share.item.text(page.code.invite || "", T.t("main_invite"))
+    }
+    WideButton {
+        objectName: "IN.copy"
+        visible: page.name === S.IN.screen && page.step === "SHOW"
+        text: T.t("invite_copy")
+        onClicked: Clipboard.text = page.code.invite || ""
+    }
 
-            // A new device's digits, in two groups of four; the reason stands
-            // in their place when they are of no use any more.
-            Label {
-                textFormat: Text.PlainText
-                visible: page.step === "shows" && page.joining.digits !== "" && page.joining.error === ""
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: page.joining.digits.substring(0, 4) + " " + page.joining.digits.substring(4)
-                font.family: "monospace"
-                font.pixelSize: Theme.fontSizeHuge
-                font.bold: true
-                font.letterSpacing: Theme.paddingSmall
-            }
+    // TAKE or SEND on an admin: the main device is who adds.
+    Para {
+        objectName: page.name + ".main"
+        middle: true
+        visible: page.step === "SEND" || page.step === "TAKE" && page.at.admin === true
+        text: T.t("code_goes_confirm", page.at.main || "")
+    }
+    LogicButton {
+        visible: page.step === "SEND"
+        screen: page.screen
+        name: S.AD.send
+        text: T.t("send_code")
+        onClicked: page.press(name)
+    }
 
-            Row {
-                visible: page.step === "begins" || page.step === "looks" || page.step === "adds" || page.step === "waits"
-                anchors.horizontalCenter: parent.horizontalCenter
-                spacing: Theme.paddingMedium
-                BusyIndicator {
-                    running: parent.visible
-                    size: BusyIndicatorSize.Small
-                    anchors.verticalCenter: parent.verticalCenter
-                }
-                Label {
-                    textFormat: Text.PlainText
-                    anchors.verticalCenter: parent.verticalCenter
-                    color: Theme.secondaryHighlightColor
-                    text: page.step === "looks" ? qsTr("Looking for the device…")
-                        : page.step === "adds" ? qsTr("Waiting for %1…").arg(page.joining.name)
-                        : page.step === "waits" ? qsTr("Confirm on the main device.") : ""
-                }
-            }
+    // The camera and this phone's own code, where the other one shows.
+    LogicButton {
+        visible: Logic.has(page.screen, name)
+        screen: page.screen
+        name: page.name === S.JN.screen ? S.JN.ownCode : S.AD.ownCode
+        text: T.t("show_qr")
+        onClicked: page.press(name)
+    }
+    LogicButton {
+        visible: Logic.has(page.screen, name)
+        screen: page.screen
+        name: page.name === S.JN.screen ? S.JN.scan : page.name === S.JI.screen ? S.JI.scan : S.AD.scan
+        text: T.t("scan_qr")
+        onClicked: page.press(name)
+    }
 
-            Label {
-                textFormat: Text.PlainText
-                visible: page.joining.error !== ""
-                x: Theme.horizontalPageMargin
-                width: parent.width - 2 * Theme.horizontalPageMargin
-                text: page.joining.error
-                wrapMode: Text.Wrap
-                color: Theme.errorColor
-            }
+    // INVITATION: the answer to one that this phone read.
+    Para {
+        middle: true
+        font.pixelSize: Theme.fontSizeLarge
+        visible: page.step === "INVITATION"
+        text: T.t("invitation_title")
+    }
+    Para {
+        kind: "hint"
+        middle: true
+        visible: page.step === "INVITATION"
+        text: T.t("join_only_if")
+    }
+    Para {
+        kind: "hint"
+        middle: true
+        visible: page.step === "INVITATION"
+        text: T.t("device_syncs_through")
+    }
+    LogicButton {
+        visible: page.step === "INVITATION"
+        screen: page.screen
+        name: S.JI.join
+        text: T.t("invitation_join")
+        onClicked: page.press(name)
+    }
+    LogicButton {
+        visible: page.step === "INVITATION"
+        screen: page.screen
+        name: S.JI.decline
+        text: T.t("invitation_decline")
+        onClicked: page.press(name)
+    }
 
-            Button {
-                visible: page.step === "asks"
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: qsTr("Add")
-                onClicked: app.confirmJoining()
-            }
-            Button {
-                visible: page.step === "asks"
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: qsTr("Cancel")
-                onClicked: {
-                    page.joining.stop()
-                    app.beginJoining()
-                }
-            }
-            Button {
-                visible: page.step === "shows" && !page.adds && page.joining.error !== ""
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: qsTr("Show new digits")
-                onClicked: page.joining.newDigits()
-            }
-            Button {
-                visible: page.step === "failed"
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: qsTr("Show QR Code")
-                onClicked: app.beginJoining()
-            }
-            Button {
-                visible: page.step === "over"
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: qsTr("Try again")
-                onClicked: app.beginJoining()
-            }
+    // ASKS: who wants to join. What the admin and the device itself say stands
+    // over the buttons.
+    Para {
+        middle: true
+        font.pixelSize: Theme.fontSizeLarge
+        visible: page.step === "ASKS"
+        text: T.t(page.name === S.IN.screen ? "accept" : "join_add_name_2", page.asks.name || "")
+    }
+    Para {
+        objectName: "AD.by"
+        middle: true
+        visible: page.step === "ASKS" && page.asks.acceptedBy !== undefined
+        text: T.t("forwarded", (page.asks.acceptedBy || {}).name || "")
+    }
+    Para {
+        kind: "hint"
+        middle: true
+        visible: page.step === "ASKS"
+        text: T.t("join_says_2", Devices.saidKind(page.asks.kind), Devices.saidKey(page.asks.key))
+    }
+    Para {
+        kind: "hint"
+        middle: true
+        visible: page.step === "ASKS" && !!page.asks.fingerprint
+        text: T.t("used_invitation_accept")
+    }
+    Para {
+        middle: true
+        font.pixelSize: Theme.fontSizeLarge
+        visible: page.step === "FINGERPRINT"
+        text: T.t("key_fingerprint")
+    }
+    Para {
+        objectName: page.name + ".fingerprint"
+        middle: true
+        font.family: "monospace"
+        font.pixelSize: Theme.fontSizeLarge
+        visible: text !== "" && (page.step === "ASKS" || page.step === "FINGERPRINT")
+        text: (page.step === "ASKS" ? page.asks.fingerprint : page.at.fingerprint) || ""
+    }
+    Para {
+        kind: "hint"
+        middle: true
+        visible: page.step === "FINGERPRINT"
+        text: T.t("whoever_invited_you")
+    }
+    Para {
+        objectName: "AD.alone"
+        middle: true
+        visible: page.step === "ASKS" && page.asks.thenAlone === true && page.asks.acceptedBy !== undefined
+        text: T.t("next_devices_come", (page.asks.acceptedBy || {}).name || "")
+    }
+    LogicButton {
+        visible: page.step === "ASKS"
+        screen: page.screen
+        name: page.name === S.IN.screen ? S.IN.accept : S.AD.add
+        text: T.t(page.name === S.IN.screen ? "accept_2" : "add")
+        onClicked: page.press(name)
+    }
+    LogicButton {
+        visible: page.step === "ASKS"
+        screen: page.screen
+        name: page.name === S.IN.screen ? S.IN.decline : S.AD.refuse
+        text: T.t(page.name === S.IN.screen ? "invitation_decline" : page.asks.acceptedBy ? "dont_add" : "cancel")
+        onClicked: page.press(name)
+    }
 
-            Label {
-                textFormat: Text.PlainText
-                visible: page.step === "shows"
-                x: Theme.horizontalPageMargin
-                width: parent.width - 2 * Theme.horizontalPageMargin
-                wrapMode: Text.Wrap
-                color: Theme.secondaryHighlightColor
-                text: page.adds ? qsTr("On the new device, choose Join a group, then scan this code there. If it shows digits, type them here.")
-                    : qsTr("On the group's main device, choose Add a device, then scan this code or type these digits. Keep this screen open.")
-            }
+    Problem { screen: page.screen }
+    Note { visible: app.failed }
+    Waiting {
+        objectName: page.name + ".wait"
+        text: page.waiting()
+    }
 
-            TextField {
-                id: field
-                visible: page.step === "shows" || page.step === "failed"
-                width: parent.width
-                label: page.adds ? qsTr("The digits or the code of the new device") : qsTr("The code of the main device")
-                placeholderText: label
-                inputMethodHints: Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText
-                EnterKey.enabled: text.trim() !== ""
-                EnterKey.iconSource: "image://theme/icon-m-enter-accept"
-                EnterKey.onClicked: page.take(text)
+    // New devices on a network of this phone do not find it; the person may
+    // trust that network. As a failure, it says so already.
+    Column {
+        objectName: "AD.strange"
+        visible: page.at.strange === true
+        width: parent.width
+        spacing: Theme.paddingMedium
+
+        Para {
+            middle: true
+            visible: page.step === "SHOW"
+            text: T.t("computer_network_none")
+        }
+        Para {
+            kind: "hint"
+            middle: true
+            text: T.t("why_new_network_d")
+        }
+        LogicButton {
+            screen: page.screen
+            name: S.AD.trust
+            text: T.t("trust_network")
+            onClicked: page.press(name)
+        }
+    }
+
+    LogicButton {
+        visible: page.again !== ""
+        screen: page.screen
+        name: page.again
+        text: T.t(page.name === S.IN.screen ? "new_invitation" : "try_again")
+        onClicked: page.press(name)
+    }
+    LogicButton {
+        visible: Logic.has(page.screen, name)
+        screen: page.screen
+        name: S.JN.newDigits
+        text: T.t("join_new_digits")
+        onClicked: page.press(name)
+    }
+
+    // The code of the other device, typed or pasted. Before a code is sent only
+    // a link may bring another.
+    Column {
+        visible: (page.step === "TAKE" || page.step === "SHOW") && Logic.has(page.screen, page.codeButton)
+        width: parent.width
+        spacing: parent.spacing
+
+        CodeArea {
+            id: typed
+            objectName: page.name + ".field"
+            hint: T.t(page.name === S.AD.screen ? "add_code_field" : page.name === S.JI.screen ? "invitation_text" : "join_code_field")
+        }
+        LogicButton {
+            screen: page.screen
+            name: page.codeButton
+            fits: typed.text.trim() !== ""
+            text: T.t(page.name === S.AD.screen ? "add" : page.name === S.JI.screen ? "join_notice_go" : "invitation_join")
+            onClicked: {
+                var text = typed.text
+                typed.text = ""
+                typed.focus = false
+                page.give(text)
             }
         }
-        VerticalScrollDecorator {}
+        WideButton {
+            objectName: "JI.file"
+            visible: page.name === S.JI.screen
+            enabled: Logic.can(page.screen, page.codeButton)
+            text: T.t("invitation_open_file")
+            onClicked: pageStack.push(Qt.resolvedUrl("../system/PickFile.qml"), {
+                picked: function(file) {
+                    var text = app.readInvitation(file)
+                    if (text !== "")
+                        page.give(text)
+                }
+            })
+        }
+    }
+
+    // An invitation that stands goes on without the page.
+    WideButton {
+        objectName: "joining.close"
+        visible: page.step !== "ASKS"
+        text: T.t(page.closes ? "close" : "cancel")
+        onClicked: app.flows.leaveJoining()
     }
 }

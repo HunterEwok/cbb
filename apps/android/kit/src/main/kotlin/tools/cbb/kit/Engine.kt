@@ -214,6 +214,13 @@ class Engine private constructor(private val handle: Pointer, @Suppress("unused"
         /** The API version the app speaks (api/src/lib.rs). */
         const val API = 1
 
+        /**
+         * What the phone app provides itself (EngineConfig.host). Without
+         * media.receive the engine tells the group that this device takes no
+         * files, and no device offers to send any.
+         */
+        val PHONE = listOf("recovery.card", "push", "attest", "media.receive")
+
         private val lib: Lib by lazy { Native.load("cbb_ffi", Lib::class.java) }
 
         // The callbacks stay reachable for the process: the engine may call

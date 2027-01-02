@@ -316,10 +316,11 @@ Sailfish OS 4.6), which `psdk.sh` sets up as root (about 10 GB) for the `SYSTEM`
 environment; CI's `Aurora app` jobs build every package and architecture unsigned
 (`ci.sh`), and the workflow `aurora` signs Aurora 5's with the developer certificate after
 the maintainer approves.
-The translations are `translations/cbb-<language>.ts`, English being the source, made from
-`apps/l10n` like every app's ([Translations](#translations)): a new `qsTr` text, or a message passed to
-`QCoreApplication::translate("Errors", ...)`, gets an entry there with the place
-`aurora:<context>`.
+The texts go by name, `T.t("name")` in QML and `Text::of("name")` in C++, and
+`translations/cbb-<language>.ts` has each in its language, English too, made from `apps/l10n`
+like every app's ([Translations](#translations)), where its place is `aurora:<name>`.
+The QML runs on Qt 5.6: its JavaScript is ES5 (`apps/silica/tests/qml` checks it, and that
+each text asked for is there).
 Aurora's own interfaces (the sandbox's permissions, the authentication service's client,
 localization, packaging) are documented for 5.1.5, the version the app is built for, at
 [developer.auroraos.ru/doc/5.1.5](https://developer.auroraos.ru/doc/5.1.5/); the pages
@@ -335,10 +336,12 @@ sudo SYSTEM=sailfish apps/silica/psdk.sh /srv/sfos setup armv7hl
 sudo SYSTEM=sailfish apps/silica/psdk.sh /srv/sfos run '~/silica/build.sh rpm SailfishOS-4.6.0.13-armv7hl.default sailfish'
 ```
 
-The app's code that needs no screen (errors, the saved membership, the device events, the
-calls into the core, the key in a file) is tested on the computer too, with desktop Qt 5
-(`qtbase5-dev`) and the core built for the computer; with a file named, the run measures it
-with gcov for `tools/coverage` (`gcovr`):
+The whole app is tested on the computer too, with desktop Qt 5, `modules` standing in for
+Silica, and the core built for the computer: its C++, each example of the shared screens, and
+walks through the app on the fake engine and on the real one. It takes the packages
+`qtbase5-dev`, `qtdeclarative5-dev`, `qttools5-dev-tools`, `qml-module-qtquick2` and
+`qml-module-qtquick-window2`, and `dbus-daemon`; with a file named, the run measures it with
+gcov for `tools/coverage` (`gcovr`):
 
 ```sh
 apps/silica/tests/qt/run.sh                 # the tests
@@ -367,7 +370,13 @@ computer. The engine (`engineOpen`, `engineCall`) runs the core's fake engine th
 `core-call engine`, in the scenario a test puts in `globalThis.cbbScenario` (`no_group`,
 `member` or `root`), with device keys kept in memory. Beside them, `nodetest/member.test.cjs` tests the phone's
 model of its group on that fake engine and on a scripted one, and `nodetest/app.test.cjs` the app's
-model around it (joining, inviting, a pairing window, notifications, bug reports, the Share menu);
+model around it (its start, the group's settings, notifications, bug reports, the Share menu).
+`nodetest/arkui.cjs` stands in for ArkUI: it builds what a view draws as a tree, where a test reads
+texts and presses buttons. On it `nodetest/examples.test.cjs` draws every step of `screens/examples`
+([The shared screens](docs/screens.md)), and on the whole app of `nodetest/whole.cjs`
+`nodetest/walk.test.cjs` goes through the screens as a person does, `nodetest/files.test.cjs` through the files, and
+`nodetest/pages.test.cjs` through the pages around them and the watch's page;
+`nodetest/entry.test.cjs` tests the lock of the app, `nodetest/push.test.cjs` its token of Push Kit,
 `nodetest/keyboard.test.cjs` the phone as a Bluetooth keyboard, `nodetest/yubikey.test.cjs` its
 YubiKey, `nodetest/phone-watch.test.cjs` the phone's side of its watch,
 `nodetest/pieces.test.cjs` the smaller pieces (devices, widgets, keys, sharing, errors in debug
@@ -430,12 +439,17 @@ The build has its own bundle identifier (`CBB_BUNDLE_ID`, `dev.<team>.cbb`)
 and goes without the app group and the shared keychain, which need the developer account,
 as the simulator's build does: the share extension finds no group in it.
 
-The tray app for Linux and Windows, a Go module of its own (Linux needs GTK 4 and
-WebKitGTK: `sudo apt-get install libgtk-4-dev libwebkitgtk-6.0-dev`):
+The Windows app (`apps/windows`, C# with WinUI 3; docs/apps.md, "The Windows app"). The app is built
+on Windows, with the .NET 10 SDK and Rust; its tests also run on Linux, with Xvfb, iproute2, Noto fonts and Microsoft's SDK (`dotnet-install.sh --channel 10.0`; Ubuntu's package stops with NU1403, as its parts differ from `packages.lock.json`):
 
 ```sh
-cd apps/desktop && go vet ./... && go test ./... && go build -o cbb-desktop .
-# Windows: go build -ldflags -H=windowsgui -o cbb-desktop.exe .
+cargo build -p cbb-ffi -p cbb-member && CBB_NATIVE=target/debug sh apps/windows/test.sh   # Linux
+pwsh apps/windows/build.ps1 -Test    # Windows: the tests on WinUI
+pwsh apps/windows/build.ps1          # the app for the installer, in dist/windows-app; -Store: the store's package
+apps/windows/api/gen.sh              # the API's messages again, after a change to the schema
+# The Linux app (docs/apps.md; sudo apt-get install libgtk-4-dev libadwaita-1-dev; for the tests also xvfb, iproute2 and GStreamer's plugins):
+cargo build -p cbb-member && sh apps/linux/test.sh && sh apps/linux/build.sh dist/linux-app
+cargo test -p cbb-console   # the app for the terminal, cbb ui; CBB_PICTURES=DIR writes what each example shows
 ```
 
 The Mac app (macOS with Xcode):

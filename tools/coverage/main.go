@@ -15,7 +15,9 @@
 // --json, swift test --enable-code-coverage), -jacoco a JaCoCo XML report
 // (Gradle's jacoco plugin), -lcov an LCOV tracefile (the tray app's window
 // test writes its scripts' lines so, from the browser's own count; gcovr
-// the Aurora app's, Node the HarmonyOS app's). A part
+// the Aurora app's, Node the HarmonyOS app's, llvm-cov those of desk, which
+// two workspaces test), -cobertura a Cobertura XML
+// report (the .NET test runner's, for the Windows app). A part
 // with no input is not measured and not checked, as when CI skipped its jobs.
 //
 // It counts lines in every part, and branches where the input has them
@@ -121,6 +123,18 @@ var llvmParts = map[string]func(file string) bool{
 		return strings.Contains(f, "/mailbox/src/") && !strings.Contains(f, "/tests/")
 	},
 	"rust-member": inMember,
+	// What the Linux app and the console show and do, without the toolkit.
+	"rust-desk": func(f string) bool {
+		return strings.Contains(f, "/desk/src/") && !forTests(f)
+	},
+	// The app for the terminal.
+	"rust-console": func(f string) bool {
+		return strings.Contains(f, "/console/src/") && !forTests(f)
+	},
+	// The Linux app itself.
+	"rust-linux": func(f string) bool {
+		return strings.Contains(f, "/apps/linux/src/") && !forTests(f)
+	},
 	// rust-service is member/src again, measured with Go's tests of the
 	// service run against the instrumented cbb as well (the service job).
 	"rust-service": inMember,
@@ -129,6 +143,11 @@ var llvmParts = map[string]func(file string) bool{
 	"swift-kit": func(f string) bool {
 		return strings.Contains(f, "/CBBKit/Sources/") && !strings.Contains(f, "/CBBKit/Sources/CBBAPI/")
 	},
+}
+
+// forTests tells a file of the tests of desk, of the console or of the Linux app.
+func forTests(f string) bool {
+	return strings.Contains(f, "/tests/") || strings.Contains(f, "/testkit/") || strings.HasSuffix(f, "/tests.rs") || strings.HasSuffix(f, "/testing.rs")
 }
 
 // onBus tells the core's part on the Ciphered Private Bus.
@@ -163,6 +182,7 @@ func branchesOf(part string) string { return part + "/branches" }
 // options are the command's flags.
 type options struct {
 	goFiles, llvmFiles, jacocoFiles, lcovFiles []string
+	coberturaFiles                             []string
 	floorFile                                  string
 	slack                                      float64
 	target                                     float64 // lines
@@ -174,11 +194,12 @@ type options struct {
 
 func main() {
 	var o options
-	var goFiles, llvmFiles, jacocoFiles, lcovFiles multi
+	var goFiles, llvmFiles, jacocoFiles, lcovFiles, coberturaFiles multi
 	flag.Var(&goFiles, "go", "a Go cover profile (repeatable)")
 	flag.Var(&llvmFiles, "llvm", "PART=FILE, llvm-cov's JSON export (repeatable)")
 	flag.Var(&jacocoFiles, "jacoco", "PART=FILE, a JaCoCo XML report (repeatable)")
 	flag.Var(&lcovFiles, "lcov", "PART=FILE, an LCOV tracefile, such as the tray app's scripts' (repeatable)")
+	flag.Var(&coberturaFiles, "cobertura", "PART=FILE, a Cobertura XML report, such as the Windows app's (repeatable)")
 	flag.StringVar(&o.floorFile, "floor", "", "the floors, a JSON object of row (PART or PART/branches) to percent")
 	flag.Float64Var(&o.slack, "slack", 1, "how many points a row may fall below its floor")
 	flag.Float64Var(&o.target, "target", 0, "the line coverage aimed at above the floors: a part below it is warned of, not failed")
@@ -191,6 +212,7 @@ func main() {
 	flag.StringVar(&o.knownMutants, "known-mutants", "tools/mutants/missed.txt", "the survivors the tests do not catch yet, each with why")
 	flag.Parse()
 	o.goFiles, o.llvmFiles, o.jacocoFiles, o.lcovFiles = goFiles, llvmFiles, jacocoFiles, lcovFiles
+	o.coberturaFiles = coberturaFiles
 	if err := run(o, os.Stdout); err != nil {
 		fmt.Fprintln(os.Stderr, "coverage:", err)
 		os.Exit(1)
@@ -260,7 +282,19 @@ func run(o options, stdout io.Writer) error {
 		if !ok {
 			return fmt.Errorf("-lcov %q: want PART=FILE", arg)
 		}
-		t, err := readLCOV(file)
+		t, err := readLCOV(file, llvmParts[part])
+		if err != nil {
+			return err
+		}
+		parts[part] = add(parts[part], t)
+	}
+	for _, arg := range o.coberturaFiles {
+		part, file, ok := strings.Cut(arg, "=")
+		in := coberturaParts[part]
+		if !ok || in == nil {
+			return fmt.Errorf("-cobertura %q: want PART=FILE with PART one of %s", arg, keys(coberturaParts))
+		}
+		t, err := readCobertura(file, in)
 		if err != nil {
 			return err
 		}
@@ -455,8 +489,10 @@ type llvmCount struct {
 // readJaCoCo takes the lines and the branches of a JaCoCo XML report's own
 // totals.
 // readLCOV sums an LCOV tracefile's lines (DA records): a line counts
-// once however many records name it, and is covered when one of them ran it.
-func readLCOV(name string) (tally, error) {
+// once however many records name it, and is covered when one of them ran it, so
+// the tracefiles of several runs, one after another in one file, add up. in
+// says which files count, nil that all do.
+func readLCOV(name string, in func(file string) bool) (tally, error) {
 	data, err := os.ReadFile(name)
 	if err != nil {
 		return tally{}, err
@@ -475,12 +511,80 @@ func readLCOV(name string) (tally, error) {
 			if _, err2 := strconv.Atoi(num); !ok || err != nil || err2 != nil || file == "" {
 				return tally{}, fmt.Errorf("%s:%d: a bad line record %q", name, n+1, line)
 			}
+			if in != nil && !in(file) {
+				continue
+			}
 			key := file + ":" + num
 			ran[key] = ran[key] || c > 0
 		}
 	}
 	if len(ran) == 0 {
 		return tally{}, fmt.Errorf("%s: no line records", name)
+	}
+	var t tally
+	for _, r := range ran {
+		t.total++
+		if r {
+			t.covered++
+		}
+	}
+	return t, nil
+}
+
+// coberturaParts says which files of a Cobertura report count for each part.
+var coberturaParts = map[string]func(file string) bool{
+	// The Windows app without its tests and the messages that protoc writes.
+	"csharp-windows": func(f string) bool {
+		_, rel, ok := strings.Cut(strings.ReplaceAll(f, `\`, "/"), "apps/windows/")
+		return ok && !strings.HasPrefix(rel, "Tests/") && !strings.HasPrefix(rel, "Core/Api/") && !strings.Contains(rel, "/obj/")
+	},
+}
+
+// readCobertura sums the lines of a Cobertura report in the files that count.
+// A line is counted once, however many methods and classes name it, and is
+// covered when one of them ran it.
+func readCobertura(name string, in func(file string) bool) (tally, error) {
+	data, err := os.ReadFile(name)
+	if err != nil {
+		return tally{}, err
+	}
+	d := xml.NewDecoder(strings.NewReader(string(data)))
+	ran := map[string]bool{}
+	file := ""
+	for {
+		tok, err := d.Token()
+		if errors.Is(err, io.EOF) {
+			break
+		}
+		if err != nil {
+			return tally{}, fmt.Errorf("%s: %w", name, err)
+		}
+		e, ok := tok.(xml.StartElement)
+		if !ok {
+			continue
+		}
+		at := map[string]string{}
+		for _, a := range e.Attr {
+			at[a.Name.Local] = a.Value
+		}
+		switch e.Name.Local {
+		case "class":
+			file = at["filename"]
+		case "line":
+			if !in(file) {
+				continue
+			}
+			_, err := strconv.Atoi(at["number"])
+			hits, err2 := strconv.ParseInt(at["hits"], 10, 64)
+			if err != nil || err2 != nil {
+				return tally{}, fmt.Errorf("%s: a bad line %q with %q hits in %s", name, at["number"], at["hits"], file)
+			}
+			key := file + ":" + at["number"]
+			ran[key] = ran[key] || hits > 0
+		}
+	}
+	if len(ran) == 0 {
+		return tally{}, fmt.Errorf("%s: no lines of the files that count", name)
 	}
 	var t tally
 	for _, r := range ran {

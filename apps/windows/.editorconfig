@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 HunterEwok
+[*.cs]
+indent_style = space
+indent_size = 4
+insert_final_newline = true
+
+# Rules for libraries that other languages and programs use; this is one app.
+dotnet_diagnostic.CA1707.severity = none
+dotnet_diagnostic.CA1710.severity = none
+dotnet_diagnostic.CA1711.severity = none
+dotnet_diagnostic.CA1716.severity = none
+dotnet_diagnostic.CA1720.severity = none
+dotnet_diagnostic.CA1724.severity = none
+# The texts of the app are read by their English, never put in the code.
+dotnet_diagnostic.CA1303.severity = none
+# A list goes as what it is for the reader, not as its fastest type.
+dotnet_diagnostic.CA1859.severity = none
+dotnet_diagnostic.CA1861.severity = none

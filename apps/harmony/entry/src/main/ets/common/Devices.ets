@@ -89,6 +89,20 @@ export function mark(d: Device): string {
   return '';
 }
 
+// Where it stands, each in a word or two: this device, the root, an admin.
+export function marks(d: Device): string[] {
+  const out: string[] = [];
+  if (d.self === true) {
+    out.push(t('device_mark_self'));
+  }
+  if (d.root === true) {
+    out.push(t('device_mark_root'));
+  } else if (d.admin === true) {
+    out.push(t('device_mark_admin'));
+  }
+  return out;
+}
+
 // Its place in the group, for its page.
 export function role(d: Device): string {
   if (d.root === true && d.admin === true) {
@@ -104,13 +118,6 @@ export function role(d: Device): string {
     return t('device_role_unlisted');
   }
   return t('device_role_member');
-}
-
-export function status(d: Device): string {
-  if (d.self === true) {
-    return t('device_status_self');
-  }
-  return d.online === true ? t('device_status_online') : t('device_status_offline');
 }
 
 // One line for its card: its system and its CBB version.
@@ -137,12 +144,7 @@ export function saidKind(k: cbb.api.v1.DeviceKind): string {
 
 // Where its keys are, as it said when it joined.
 export function keys(d: Device): string {
-  return keyPlace(d.keys);
-}
-
-// The words for a place of keys, as Device.keys names it.
-export function keyPlace(place: string | undefined): string {
-  switch (place) {
+  switch (d.keys) {
     case 'file':
       return t('device_keys_file');
     case 'hardware':
@@ -152,15 +154,6 @@ export function keyPlace(place: string | undefined): string {
     default:
       return t('device_keys_unknown');
   }
-}
-
-// What the person reads before they make it an admin: one with its keys in a
-// file is weaker, and of one that did not say where they are nothing is claimed.
-export function adminAsk(d: Device): string {
-  if (d.keys === 'file') {
-    return `${t('device_make_admin_phone_confirm')} ${t('device_make_admin_file_confirm')}`;
-  }
-  return t(d.role === 'phone' ? 'device_make_admin_phone_confirm' : 'device_make_admin_confirm');
 }
 
 // Its name, or the start of its ID when it has none.

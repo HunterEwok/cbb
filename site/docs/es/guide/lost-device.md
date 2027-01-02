@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: b01a490cdabb -->
+<!-- source: 8cf9f74e653e -->
 # Si se pierde o roban un dispositivo
 
 Para cualquiera cuyo teléfono, ordenador u otro dispositivo del grupo se haya perdido o haya sido robado. En esta página quitas el dispositivo perdido, mueves el grupo a un nuevo dispositivo principal si has perdido el dispositivo principal y desactivas funciones remotas en tus demás dispositivos.
@@ -49,7 +49,7 @@ Nadie puede mover el grupo sin la clave de recuperación, ni siquiera un adminis
 3. Revisa la lista de dispositivos del grupo y desmarca el dispositivo principal perdido (y cualquier otro dispositivo que quieras excluir). Toca **Continuar**.
 4. Guarda la nueva clave de recuperación del grupo: **Escribir en una hoja** o **Escribir en la YubiKey**. Después confirma con tu cara, huella o código.
 
-En un Mac los pasos son los mismos: **Ajustes > Mover el grupo a este dispositivo**. En un iPhone, iPad o Mac que no está en ningún grupo, elige **Restaurar un grupo** en la pantalla de inicio. Por ahora, las apps de Android, HarmonyOS y Aurora OS se detienen después del paso 3 y nada cambia en el grupo: mueve el grupo a un iPhone, un iPad o un ordenador.
+En un Mac los pasos son los mismos: **Ajustes > Mover el grupo a este dispositivo**. En un teléfono, una tableta o un Mac que no está en ningún grupo, elige **Restaurar un grupo** en la pantalla de inicio.
 
 **Resultado:** Este teléfono pasa a ser de inmediato el dispositivo principal del grupo con una clave principal nueva. Cada dispositivo marcado sigue en el grupo y sigue al nuevo dispositivo principal en cuanto se conecta; cada dispositivo sin marcar queda excluido y el grupo lo rechaza.
 

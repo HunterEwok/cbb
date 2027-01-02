@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: b5d4b4ef0dde -->
+<!-- source: 18e50ef9dc2e -->
 # Programu
 
 Kwa yeyote anayetumia programu za Connect Beyond Borders kwenye simu, kompyuta kibao, saa, TV, au kompyuta. Kwa kusakinisha huduma ya chinichini kwenye kompyuta, vipanga njia, na seva, tazama [Kusakinisha](install.md). Kwa maelezo ya kihandisi, tazama [Vipimo vya programu](../apps.md).
@@ -31,7 +31,7 @@ Unapofungua programu bila kikundi kilichosanidiwa, una chaguo tatu:
 
 - **Unda kikundi:** Programu inaunda ufunguo mkuu wa kikundi ndani ya maunzi ya usalama ya simu yako (Secure Enclave kwenye iPhone, Keystore kwenye Android, OP-TEE kwenye Aurora OS 5, au HUKS kwenye HarmonyOS) na kukuomba uthibitishe kwa uso wako, alama ya kidole, nambari ya siri, au (kwenye Aurora OS) PIN ya programu yenyewe. Kisha inaonyesha **ufunguo wa urejeshaji** wa kikundi mara moja na kutoa chaguo la **Andika kwenye karatasi**, **Andika kwenye YubiKey** (kupitia NFC au USB-C inapoungwa mkono), au vyote viwili. Baada ya kuuhifadhi, programu inafungua **Mwanzo**, ambapo **+** huongeza kifaa.
 - **Jiunge na kikundi:** Hufungua kamera ili kuchanganua msimbo unaoonyeshwa na **Ongeza kifaa** kwenye kifaa kikuu cha kikundi. **Onyesha msimbo wa QR** huonyesha badala yake msimbo wa QR wa simu hii na tarakimu nane, ili kifaa kikuu kiuchanganue au kiziandike. Simu hujiunga kama mwanachama kila mara; kifaa kikuu kinaweza kuipandisha cheo kuwa msimamizi baadaye.
-- **Jiunge kwa mwaliko:** Hujiunga na kikundi kupitia intaneti, kwa seva ya kikundi. Huchanganua msimbo wa QR wa mwaliko au hupokea maandishi yake; kwenye iPhone na Android hufungua pia faili ya mwaliko.
+- **Jiunge kwa mwaliko:** Hujiunga na kikundi kupitia intaneti, kwa seva ya kikundi. Huchanganua msimbo wa QR wa mwaliko au hupokea maandishi yake; hufungua pia faili ya mwaliko.
 
 Ili kuongeza kifaa kutoka **Mwanzo** kwenye kifaa kikuu, gusa **+** na uchague **Ongeza kifaa** au **Tuma mwaliko** (kwa kifaa ambacho [hakiko kwenye mtandao wa karibu](over-the-internet.md#a-computer-that-is-not-on-the-local-network-an-invitation)). **Ongeza kifaa** hufungua kamera ili kuchanganua msimbo wa kifaa kipya. Unaweza pia kuandika tarakimu nane zinazoonyeshwa na kifaa kipya, au kuacha kifaa kipya chenye kamera kichanganue msimbo wa simu hii (**Onyesha msimbo wa QR**). Kisha programu inauliza kuhusu kifaa kipya kwa jina lake.
 
@@ -68,7 +68,7 @@ Jinsi kunakili na kubandika vinavyofanya kazi inategemea mfumo wa uendeshaji wa 
   - **Shiriki → Connect Beyond Borders** au menyu ya uteuzi wa maandishi (hadi MB 100 kwa faili)
   - **Tuma** katika menyu ya kubonyeza kwa muda mrefu ikoni ya CBB, ambayo pia unaweza kuiburuta kwenye skrini ya mwanzo kama kitufe chake; kwenye Pixel, Quick Tap huiendesha pia (**Mipangilio** → **Mfumo** → **Ishara** → **Quick Tap** → **Fungua programu**, kisha gia iliyo kando ya CBB)
   - Kigae cha **Sawazisha** katika Mipangilio ya Haraka ya Android huwasha au kuzima usawazishaji (bonyeza kwa muda mrefu ili kufungua programu).
-- **Aurora OS na HarmonyOS:** Kufungua programu husawazisha kama ilivyo hapo juu. **Shiriki → Connect Beyond Borders** hutuma maandishi, picha, na faili (hadi MB 50 kwa pamoja); kwenye HarmonyOS huziweka kwenye foleni na **CBB** huzituma utakapoifungua tena. Aurora OS huonyesha hali na vitendo vya haraka vya usawazishaji kwenye jalada lake la programu; HarmonyOS inajumuisha wijeti ya skrini ya mwanzo na hali ya Live View.
+- **Aurora OS na HarmonyOS:** Kufungua programu husawazisha kama ilivyo hapo juu. **Shiriki → Connect Beyond Borders** hutuma maandishi, na huuliza picha na faili ziende kwenye kifaa kipi; kwenye HarmonyOS maandishi hutumwa utakapofungua **CBB** tena. Aurora OS huonyesha hali kwenye jalada lake la programu, ambapo pia usawazishaji huzimwa na kuwashwa; HarmonyOS inajumuisha wijeti ya skrini ya mwanzo na hali ya Live View.
 
 Kwa picha, maandishi yenye muundo, na mahali faili zilizopokelewa zinapohifadhiwa, tazama [Picha, faili na maandishi yenye muundo](images-and-files.md).
 
@@ -121,7 +121,7 @@ Mipangilio ya msingi huonekana kwanza kwenye skrini ya **Mipangilio**:
 
 - **Mwonekano na mandhari:** Chagua mwonekano wa **Mfumo**, **Giza**, au **Mwanga** na mojawapo ya **mandhari kumi na mbili** (Ubao, Ramani, Sahihi, Kioo, Laini, Uswisi, Maunzi, Art Deco, Kioo kiowevu, Terminal, Zamani, na Karatasi). Android 12 na mpya zaidi pia hutoa **Material You** (rangi za mandhari ya skrini); Aurora OS hufuata mandhari ya mfumo.
 - **Lugha:** Fuata lugha ya mfumo au chagua kutoka lugha nane: Kiingereza, Kichina (Kilichorahisishwa), Kihispania, Kirusi, Kiarabu, Kiswahili, Kiebrania, na Kihindi. Kiarabu na Kiebrania hupanga kiolesura kutoka kulia kwenda kushoto.
-- **Arifa:** Washa au zima swichi moja moja kwa vifaa vinavyojiunga au kuondoka, mabadiliko ya wasimamizi, mabadiliko ya kifaa kikuu, na matatizo ya muunganisho na seva (kwenye iPhone, chini ya **Mipangilio ya kina**, **Niarifu wakati**). Kwenye Android, **Niarifu programu ikiwa imefungwa** huruhusu vifaa vyako kuiamsha simu vinapoihitaji, kwa arifa ya kusukuma isiyo na chochote cha nakala zako; swichi hiyo husema kile ambacho Google na huduma ya arifa za kusukuma ya mradi hupata kujua. Kwenye iPhone, **Washa arifa** huonekana wakati arifa zimezimwa na husema kile ambacho Apple na huduma ya arifa za kusukuma ya mradi hupata kujua; ukiziruhusu, vifaa vyako vinaweza kuiamsha simu kwa njia hiyo hiyo, na arifa huzimwa katika mipangilio ya iOS.
+- **Arifa:** Washa au zima swichi moja moja kwa vifaa vinavyojiunga au kuondoka, mabadiliko ya wasimamizi, mabadiliko ya kifaa kikuu, na matatizo ya muunganisho na seva (kwenye iPhone, chini ya **Mipangilio ya kina**, **Niarifu wakati**). Kwenye Android, **Niarifu programu ikiwa imefungwa** huruhusu vifaa vyako kuiamsha simu vinapoihitaji, kwa arifa ya kusukuma isiyo na chochote cha nakala zako; swichi hiyo husema kile ambacho Google na huduma ya arifa za kusukuma ya mradi hupata kujua. HarmonyOS ina swichi hiyo hiyo, ikiwa na Huawei badala ya Google, na Huawei hufikisha arifa hizo China bara pekee. Kwenye iPhone, **Washa arifa** huonekana wakati arifa zimezimwa na husema kile ambacho Apple na huduma ya arifa za kusukuma ya mradi hupata kujua; ukiziruhusu, vifaa vyako vinaweza kuiamsha simu kwa njia hiyo hiyo, na arifa huzimwa katika mipangilio ya iOS.
 - **Ufunguo wa urejeshaji** (kwenye kifaa kikuu), au kwenye simu nyingine **Hamishia kikundi kwenye kifaa hiki** chini ya **Mipangilio ya kina**.
 - **Ondoka kwenye kikundi:** Hufuta funguo za simu hii na data ya kikundi huku ikibakiza mapendeleo yako. Vifaa vya kikundi vilivyowashwa vinaiondoa simu hii kwenye orodha zao mara moja. Ikiwa simu hii ndiyo kifaa kikuu na bado kuna vifaa vingine, kitufe ni **Funga kikundi**: hukitaja kila kifaa, na kikundi kinaisha kwa vyote. Vifaa vilivyowashwa hukifuta mara moja; vilivyozimwa hukifuta vinapofikia tena simu hii. Kwa hiyo simu hii inabaki kwenye kikundi kilichofungwa; ondoka hapo vingine vyote vikishawashwa.
 - **Kuhusu na maelezo ya hitilafu:** Gusa safu ya **Toleo** mara saba ili kufichua **Onyesha maelezo ya hitilafu**, ambayo huonyesha chanzo chini ya ujumbe mfupi wa hitilafu unaporipoti tatizo. Kwenye Android (APK ya toleo kamili), **Kuhusu** pia hujumuisha ukaguzi wa masasisho na mipangilio ya masasisho ya kiotomatiki.
@@ -168,5 +168,19 @@ Programu zote mbili za kompyuta hutoa:
 - **Vidhibiti vya msimamizi:** Hukuruhusu kunyamazisha vifaa. Kwenye kifaa kikuu pia huondoa na kubadilisha majina ya vifaa, hufanya wasimamizi, na huweka muda wa nakala na uthibitisho wa kikundi. Vitendo vinavyobadilisha kikundi huomba nywila yako ya msimamizi wa mfumo au uthibitisho wa mfumo (Touch ID, Windows Hello, au polkit).
 - **Kubandika kwa mbali kwenye macOS:** Programu ya Mac hufanya kazi kama kipokeaji cha kubandika kwa mbali ikiwa wazi, mara unapoiwekea ruhusa ya Ufikivu katika **Mipangilio ya Mfumo > Faragha na Usalama > Ufikivu**.
 - **Mipangilio:** Mwonekano, mandhari zote kumi na mbili, lugha nane, **Fungua wakati wa kuingia**, **Mipangilio ya kina** (kwenye programu ya trei ikiwemo **Kwa nini haisawazishi**), na **Onyesha maelezo ya hitilafu** (kubofya mara saba kwenye toleo). Programu ya Mac ina vitufe viwili vilevile vya mviringo na alama ileile ya muunganisho chini ya dirisha lake kama iPhone (elekeza kiashiria kwenye alama usome sababu, bofya kwa zaidi).
+
+## Kwenye terminal
+
+Kwenye kompyuta isiyo na eneo-kazi, au kupitia SSH, endesha:
+
+```sh
+cbb ui
+```
+
+Hufungua skrini zilezile za programu za kompyuta, zikiandikwa kwa maandishi: vifaa vyako, kuongeza na kujiunga, faili, na mipangilio. Hufanya kazi kwenye kila kompyuta isipokuwa Windows.
+
+- **Vitufe:** Tab na mishale husogeza, Enter hubonyeza, Space hufungua menyu ya kifaa, Esc hurudi nyuma, na Ctrl+C hufunga programu. Ubao wako wa kunakili huendelea kusawazisha.
+- **Kuongeza simu:** programu huonyesha msimbo wa QR kwenye terminal ili simu iuchanganue. Kompyuta nyingine hujiunga kwa tarakimu zake nane.
+- **Kubadilisha kikundi:** endesha `sudo cbb ui` ikiwa programu inasema kwamba ni msimamizi pekee anayeweza kufanya hivyo.
 
 Kitu kisipofanya kazi kama inavyotarajiwa, tazama [Utatuzi wa matatizo](troubleshooting.md).

@@ -7,7 +7,7 @@ import CBBModel
 import Foundation
 
 /// Files and folders from this Mac to one device of the group, which saves
-/// them (docs/apps.md, "Files on the iPhone, iPad and Mac"). The app reads
+/// them (docs/apps.md, "Files on phones and tablets"). The app reads
 /// them as its user, since the service may not open what the user keeps in
 /// private, and hands their bytes over the control socket (docs/core-api.md,
 /// `send_media`).

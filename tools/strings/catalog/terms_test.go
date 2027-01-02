@@ -65,12 +65,12 @@ func TestTerms(t *testing.T) {
 
 func TestCheckSame(t *testing.T) {
 	en := `{
-  "%1 left.": {"in": ["aurora:A"]},
+  "%1$s left.": {"in": ["aurora:a"]},
   "%@ left.": {"in": ["ios"]},
   "%s left.": {"in": ["tray"]}
 }`
-	m := files(en, map[string]string{"%1 left.": "%1 left.", "%@ left.": "%@ left.", "%s left.": "%s left."})
-	m[Dir+"/es.json"] = []byte(`{"%1 left.": "%1 se fue.", "%@ left.": "%@ se fue.", "%s left.": "%s salió."}`)
+	m := files(en, map[string]string{"%1$s left.": "%1$s left.", "%@ left.": "%@ left.", "%s left.": "%s left."})
+	m[Dir+"/es.json"] = []byte(`{"%1$s left.": "%1$s se fue.", "%@ left.": "%@ se fue.", "%s left.": "%s salió."}`)
 	src, err := Load(reader(m))
 	if err != nil {
 		t.Fatal(err)

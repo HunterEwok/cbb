@@ -164,7 +164,7 @@ turns remote paste and the quick actions on.
 | `host/wire` | The connection that the app carries is over, or the device takes none now ([Over the app](bus.md#over-the-app)). |
 | `move/…`, `recovery/sheet` | About [moving the group](bus-owner.md#moving-the-group). |
 | `recovery/no_yubikey`, `recovery/card`, `notice/unknown` | `recovery.erase`: the key of the notice is on no YubiKey; the YubiKey refused, `details` says why; there is no such notice. |
-| `group/…`, `process/…`, `owner/declined`, `recovery/card` | About [making a group](bus-owner.md#making-a-group); `group/unsigned` and `owner/declined` also when a device is removed, `owner/declined` also when the group is closed. |
+| `group/…`, `process/…`, `owner/declined`, `host/authorize`, `recovery/card` | About [making a group](bus-owner.md#making-a-group); `group/unsigned` and `owner/declined` also when a device is removed, `owner/declined` also when the group is closed, and when the person closed the system's question of the service. Where the system has no such question, as on Linux without polkit, `host/authorize`. |
 | `group/keys_in_file` | `create_group` without `keys_in_file` on a computer with no hardware for the keys: the client asks the person and opens it again ([The keys of the group owner](bus-owner.md)). |
 | `owner/chip`, `owner/asking`, `owner/nobody`, `owner/other_person` | About the [owner key in the chip](bus-owner.md#making-a-group). |
 | `admins/chip_key` | `group.admins_alone`: the owner key is in the chip, so [admins add no device alone](bus-owner.md#an-owner-key-born-in-the-chip). |
@@ -205,23 +205,21 @@ length, at most 1 MiB + 64 KiB, and that many bytes of an encoded `Request`, ans
 of an encoded `Response`. A connection carries any number of requests, one at a time; after
 `events.subscribe` it carries only `Event` frames, until the app hangs up.
 
-Only CBB's own programs speak the API there (`member/src/clients.rs`). The service asks the
-system which program is at the other end and takes it when it runs as root or as the service's
-user; on a Mac whose service is signed by a developer team, when its code is valid and signed by
-the same team; on Windows whose service is signed, when its program file is validly signed by
-the same certificate; in unsigned Mac and Windows builds, when its program file lies in the
-service's own folder and, on the Mac, that file and every folder above it belong to root and
-nobody else may write them; in a debug build of an unsigned service (`cargo build` without
-`--release`), any program of a user who may reach the socket, as on Linux, so that an app run
-from Xcode or Visual Studio needs no signature (a release build never carries this). The program counts only where the system ties it to the connection
-and keeps other code out of it (the Mac's audit token and hardened runtime, Windows'
-signatures). On Linux and the other Unix systems a program of the user may connect and then
-start CBB's in its place, or start CBB's with a library of its own, so there the socket's own
-rules decide: every program of a user who may reach the socket counts as CBB's
-([threat model](threat-model.md), "Residual risks"). Any other program gets one
-answer, `api/client` with the reason in `details`, and the connection closes. The JSON requests
-keep the socket's own rules, except a `watch` that offers a paste target or quick actions: the
-service hands remote pastes and actions only to a watcher that passes the same check.
+Only CBB's own programs speak the API there (`member/src/clients.rs`). The service asks the system which program is at
+the other end and takes it when it runs as root or as the service's user; on a Mac whose service is signed by a
+developer team, when its code is valid and signed by the same team; on Windows, when its program file lies in the
+service's own folder or in the folder `app` there, which only administrators may write, and, where the service is
+signed, is validly signed by the same certificate; in an unsigned Mac build, when its program file lies in the
+service's own folder, and that file and every folder above it belong to root and nobody else may write them; in a
+debug build of an unsigned service (`cargo build` without `--release`), any program of a user who may reach the
+socket, as on Linux, so that an app run from Xcode or Visual Studio needs no signature. The program counts only where
+the system ties it to the connection and keeps other code out of it (the Mac's audit token and hardened runtime, the
+folder on Windows). On Linux and the other Unix systems a program of the user may connect and then start CBB's in its
+place, or start CBB's with a library of its own, so there the socket's own rules decide: every program of a user who
+may reach the socket counts as CBB's ([threat model](threat-model.md), "Residual risks"). Any other program gets one
+answer, `api/client` with the reason in `details`, and the connection closes. The JSON requests keep the socket's own
+rules, except a `watch` that offers a paste target or quick actions: the service hands remote pastes and actions only
+to a watcher that passes the same check.
 
 Every operation passes the same checks as its JSON request: the control socket takes the admin
 operations only once the person confirmed them with the system's prompt. The app asks how with
@@ -488,13 +486,14 @@ CBB_API_WRITE=1 cargo test -p cbb-api   # write src/v1.rs and the vectors
 cargo test -p cbb-api                   # check them
 ```
 
-The apps' messages are generated from the same schema and committed too, and CI writes each again and fails when a file differs:
+The apps' messages are generated from the same schema and committed too; CI writes each again and fails when a file differs:
 
 | App | Written by | Where | CI job |
 |---|---|---|---|
 | Android | `./gradlew -p kit generateMainProtos` in `apps/android` | `apps/android/kit/src/generated` | `android` |
+| Windows | `apps/windows/api/gen.sh` | `apps/windows/Core/Api` | `windowsviews` |
 | iPhone, iPad, Watch, Mac | `apps/ios/CBBKit/api/gen.sh` | `apps/ios/CBBKit/Sources/CBBAPI` | `kit` |
 | Aurora OS | `apps/silica/api/gen.sh` | `apps/silica/src/api` | `phonelogic` |
-| HarmonyOS | `apps/harmony/api/gen.sh` | `apps/harmony/entry/src/main/ets/api` | `phonelogic` |
+| HarmonyOS | `apps/harmony/api/gen.sh` | `apps/harmony/entry/src/main/ets/api`, and the part of protobuf.js that they run on in `ets/third_party/protobufjs` | `phonelogic` |
 
 A changed vector is a changed contract: a field's number or type changed, which breaks the apps that use it.

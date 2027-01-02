@@ -14,7 +14,7 @@ use cbb_core::bus::limits::{ADDRESS_AGAIN_MS, ADDRESS_MOST_MS};
 use cbb_core::bus::member::Member;
 use cbb_core::bus::waking::{Reached, Renew};
 use cbb_core::mailbox::answer::Failure;
-use cbb_core::wake::{MAX_TOKEN, Platform, Register, unified_push};
+use cbb_core::wake::{MAX_TOKEN, Platform, Register, huawei, unified_push};
 use zeroize::Zeroizing;
 
 use super::show::wall_ms;
@@ -88,6 +88,10 @@ fn token(p: api::HostPush) -> Result<Option<Token>, api::Error> {
             let secret = u.auth.as_slice().try_into().map_err(bad)?;
             (Platform::UnifiedPush, unified_push(&u.url, key, secret))
         }
+        Some(Told::Huawei(h)) if h.token.is_empty() || h.language.is_empty() => {
+            return Err(args("This is no token of Push Kit with its language."));
+        }
+        Some(Told::Huawei(h)) => (Platform::Huawei, huawei(&h.token, &h.language)),
     };
     if !(1..=MAX_TOKEN).contains(&token.len()) {
         return Err(args("This is no token of a push service."));

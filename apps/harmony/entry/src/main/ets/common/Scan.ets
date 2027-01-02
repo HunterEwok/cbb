@@ -15,6 +15,11 @@ export class Scanned {
   failure?: Failure;
 }
 
+// Whether this device reads QR codes with a camera.
+export function cameraHere(): boolean {
+  return canIUse('SystemCapability.Multimedia.Scan.ScanBarcode');
+}
+
 export async function scanQr(context: common.Context): Promise<Scanned> {
   const out = new Scanned();
   const options: scanBarcode.ScanOptions = {

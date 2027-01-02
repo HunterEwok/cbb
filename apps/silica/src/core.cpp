@@ -3,9 +3,10 @@
 
 #include "core.h"
 
+#include "text.h"
+
 #include <cbb_core.h>
 
-#include <QCoreApplication>
 #include <QJsonDocument>
 
 namespace Core {
@@ -14,7 +15,7 @@ QJsonValue call(const QString &op, const QJsonValue &args, Failure *failure)
 {
     const uint32_t got = cbb_abi();
     if (got != uint32_t(abi)) {
-        *failure = {QCoreApplication::translate("Errors", "This build of CBB is broken."),
+        *failure = {Text::of("error_broken"),
                     QStringLiteral("core: the linked core speaks ABI %1, not %2").arg(got).arg(abi)};
         return QJsonValue();
     }
@@ -25,14 +26,14 @@ QJsonValue call(const QString &op, const QJsonValue &args, Failure *failure)
     size_t len = 0;
     uint8_t *answer = cbb_call(reinterpret_cast<const uint8_t *>(bytes.constData()), size_t(bytes.size()), &len);
     if (!answer) {
-        *failure = {QCoreApplication::translate("Errors", "This build of CBB is broken."), QStringLiteral("core: no answer to %1").arg(op)};
+        *failure = {Text::of("error_broken"), QStringLiteral("core: no answer to %1").arg(op)};
         return QJsonValue();
     }
     QJsonParseError parse;
     const QJsonDocument doc = QJsonDocument::fromJson(QByteArray(reinterpret_cast<const char *>(answer), int(len)), &parse);
     cbb_free(answer, len);
     if (!doc.isObject()) {
-        *failure = {QCoreApplication::translate("Errors", "This build of CBB is broken."),
+        *failure = {Text::of("error_broken"),
                     QStringLiteral("core: the answer to %1 does not read: %2").arg(op, parse.errorString())};
         return QJsonValue();
     }
@@ -49,7 +50,7 @@ QJsonValue call(const QString &op, const QJsonValue &args, Failure *failure)
         return QJsonValue();
     }
     if (!a.contains(QStringLiteral("ok"))) {
-        *failure = {QCoreApplication::translate("Errors", "This build of CBB is broken."),
+        *failure = {Text::of("error_broken"),
                     QStringLiteral("core: the answer to %1 has neither ok nor error").arg(op)};
         return QJsonValue();
     }
@@ -77,7 +78,7 @@ QJsonValue testPanic(Failure *failure)
         cbb_free(answer, len);
     const QJsonObject e = a.value(QStringLiteral("error")).toObject();
     if (e.isEmpty()) {
-        *failure = {QCoreApplication::translate("Errors", "This build of CBB is broken."), QStringLiteral("core: cbb_test_panic did not answer an error")};
+        *failure = {Text::of("error_broken"), QStringLiteral("core: cbb_test_panic did not answer an error")};
         return QJsonValue();
     }
     *failure = {e.value(QStringLiteral("message")).toString(),

@@ -9,7 +9,11 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.core.content.edit
 import androidx.test.core.app.ApplicationProvider
+import cbb.api.v1.Device
+import cbb.api.v1.DeviceScreen
+import cbb.api.v1.Screen
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.RoborazziTaskType
@@ -18,6 +22,7 @@ import java.awt.image.BufferedImage
 import java.io.File
 import java.util.Locale
 import javax.imageio.ImageIO
+import okio.ByteString.Companion.decodeHex
 import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
@@ -29,6 +34,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.ConscryptMode
 import org.robolectric.annotation.GraphicsMode
 import tools.cbb.kit.Member
+import tools.cbb.kit.Screens.DC
 
 /**
  * The pictures of the Android stores, written into fastlane/metadata/android/<locale>/images,
@@ -52,28 +58,38 @@ class StoreScreenshotsTest(private val locale: String) {
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
         fun locales() = listOf(arrayOf("en-US"), arrayOf("ru-RU"))
 
+        /** What an admin may do with studio-mac, for the picture of its card. */
+        val card = Screen(
+            name = DC.name,
+            buttons = listOf(DC.paste, DC.sendFiles, DC.mute, DC.action, DC.rename, DC.takeAdmin, DC.remove).map { Screen.Button(name = it, can = true) },
+            device = DeviceScreen(device = Device(id = "02".decodeHex(), name = "studio-mac"), manages = true),
+        )
+
+        /** What an ordinary member, as a TV is, may do with it. */
+        val membersCard = card.copy(buttons = card.buttons.filter { it.name == DC.sendFiles }, device = card.device!!.copy(manages = false))
+
         /** The App Store's made-up group, this phone first. */
         val group = listOf(
             LiveGroup.Device(
-                "me", "ewok-pixel", online = true, role = "phone", os = "android", isSelf = true, admin = true, isRoot = true,
+                "01", "ewok-pixel", online = true, role = "phone", os = "android", isSelf = true, admin = true, isRoot = true,
                 device = Member.DeviceInfo(form = "phone", osVersion = "17"),
             ),
             LiveGroup.Device(
-                "mac", "studio-mac", online = true, os = "macos", admin = true,
+                "02", "studio-mac", online = true, os = "macos", admin = true,
                 device = Member.DeviceInfo(form = "laptop", osVersion = "26.1", version = "0.6.0"), mode = "all",
             ),
             LiveGroup.Device(
-                "thinkpad", "thinkpad", online = true, os = "linux",
+                "03", "thinkpad", online = true, os = "linux",
                 device = Member.DeviceInfo(form = "laptop", osVersion = "Ubuntu 26.04", version = "0.6.0"), mode = "all",
             ),
-            LiveGroup.Device("win", "win-desk", online = false, os = "windows", device = Member.DeviceInfo(form = "desktop", osVersion = "11")),
-            LiveGroup.Device("family", "iphone", online = true, role = "phone", os = "ios", admin = true),
+            LiveGroup.Device("04", "win-desk", online = false, os = "windows", device = Member.DeviceInfo(form = "desktop", osVersion = "11")),
+            LiveGroup.Device("05", "iphone", online = true, role = "phone", os = "ios", admin = true),
             LiveGroup.Device(
-                "deck", "steamdeck", online = false, os = "linux", admin = true,
+                "06", "steamdeck", online = false, os = "linux", admin = true,
                 device = Member.DeviceInfo(form = "console", osVersion = "SteamOS 3.8"),
             ),
             LiveGroup.Device(
-                "pi", "pi4", online = true, os = "linux",
+                "07", "pi4", online = true, os = "linux",
                 device = Member.DeviceInfo(form = "board", osVersion = "Raspberry Pi OS 13", version = "0.6.0"), mode = "all",
             ),
         )
@@ -101,7 +117,7 @@ class StoreScreenshotsTest(private val locale: String) {
     private fun screens(night: Boolean, shots: List<Pair<Int, () -> Unit>>) {
         RuntimeEnvironment.setQualifiers("+$lang-${if (night) "night" else "notnight"}")
         val model = AppModel(context)
-        model.showcase(group)
+        model.showcase(group, also = listOf(card))
         compose.setContent { Root(model) }
         compose.waitForIdle()
         for ((n, before) in shots) {

@@ -34,13 +34,17 @@ Q_DECL_EXPORT int main(int argc, char *argv[])
         std::printf("code %d\n%s\n%s\n", code, qPrintable(f.details), qPrintable(line));
         return code == 5 && f.details.contains(QStringLiteral("cbb_test_panic")) && after.isNull() ? 0 : 1;
     }
+    // A cbb:// link, which the system opens with the app (the .desktop file's
+    // MimeType): what it opens depends on the group of this phone.
+    const QByteArray argument(argc == 2 ? argv[1] : "");
+    const QString link = argument.startsWith("cbb://") ? QString::fromUtf8(argument) : QString();
     // cbb-showcase:[language]: the made-up group of the store's screenshots
     // (App::showcase), in the language given, else as below; nothing of
     // it is saved. A URL, as the only arguments sailjail passes on are
     // the files and URLs of Exec's %U.
     const char showcasePrefix[] = "cbb-showcase:";
-    const bool showcase = argc == 2 && std::strncmp(argv[1], showcasePrefix, sizeof showcasePrefix - 1) == 0;
-    const QString showcaseLanguage = showcase ? QString::fromLocal8Bit(argv[1] + sizeof showcasePrefix - 1) : QString();
+    const bool showcase = argument.startsWith(showcasePrefix);
+    const QString showcaseLanguage = showcase ? QString::fromLocal8Bit(argument.mid(int(sizeof showcasePrefix) - 1)) : QString();
     QScopedPointer<QGuiApplication> application(Shell::application(argc, argv));
     application->setOrganizationName(QStringLiteral("tools.cbb"));
     application->setApplicationName(QStringLiteral(CBB_APP_NAME));
@@ -55,17 +59,22 @@ Q_DECL_EXPORT int main(int argc, char *argv[])
     // Hebrew lay the pages out from the right.
     QLocale::setDefault(locale);
     application->setLayoutDirection(locale.textDirection());
-    QTranslator translator;
-    const QString share = QStringLiteral("/usr/share/") + QFileInfo(QCoreApplication::applicationFilePath()).fileName();
-    if (translator.load(locale, QStringLiteral("cbb"), QStringLiteral("-"), share + QStringLiteral("/translations")))
+    // The texts have no words of their own in the code, only names (text.h):
+    // where a language lacks one, it is English under it.
+    QTranslator english, translator;
+    const QString texts = QStringLiteral("/usr/share/") + QFileInfo(QCoreApplication::applicationFilePath()).fileName() + QStringLiteral("/translations");
+    if (english.load(QStringLiteral("cbb-en"), texts))
+        application->installTranslator(&english);
+    if (translator.load(locale, QStringLiteral("cbb"), QStringLiteral("-"), texts))
         application->installTranslator(&translator);
 
-    qmlRegisterUncreatableType<Join>("tools.cbb", 1, 0, "Join", QStringLiteral("the app makes it"));
-    qmlRegisterUncreatableType<Joining>("tools.cbb", 1, 0, "Joining", QStringLiteral("the app makes it"));
-    qmlRegisterUncreatableType<Member>("tools.cbb", 1, 0, "Member", QStringLiteral("the app makes it"));
-    qmlRegisterUncreatableType<BleKeyboard>("tools.cbb", 1, 0, "BleKeyboard", QStringLiteral("the app makes it"));
-    qmlRegisterUncreatableType<Events>("tools.cbb", 1, 0, "Events", QStringLiteral("the app makes it"));
-    qmlRegisterUncreatableType<Bugs>("tools.cbb", 1, 0, "Bugs", QStringLiteral("the app makes it"));
+    const QString made = QStringLiteral("the app makes it");
+    qmlRegisterUncreatableType<Member>("tools.cbb", 1, 0, "Member", made);
+    qmlRegisterUncreatableType<Flows>("tools.cbb", 1, 0, "Flows", made);
+    qmlRegisterUncreatableType<FileDesk>("tools.cbb", 1, 0, "FileDesk", made);
+    qmlRegisterUncreatableType<BleKeyboard>("tools.cbb", 1, 0, "BleKeyboard", made);
+    qmlRegisterUncreatableType<Events>("tools.cbb", 1, 0, "Events", made);
+    qmlRegisterUncreatableType<Bugs>("tools.cbb", 1, 0, "Bugs", made);
     App app;
     QScopedPointer<QQuickView> view(Shell::view());
     view->rootContext()->setContextProperty(QStringLiteral("app"), &app);
@@ -75,5 +84,7 @@ Q_DECL_EXPORT int main(int argc, char *argv[])
         app.showcase();
     else
         app.setUpKey();
+    if (!link.isEmpty())
+        app.linked(link);
     return application->exec();
 }

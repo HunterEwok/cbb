@@ -154,7 +154,7 @@ fn an_app_runs_on_the_service_socket() {
     // A command to another device goes over the admin socket only.
     let off = api::command_send::Command::PasteOff(Default::default());
     let off = Op::CommandSend(api::CommandSend { device: w.id(TWO), command: Some(off) });
-    assert_eq!(app.error(off).code, "core/refused");
+    assert_eq!(app.error(off).code, "host/authorize");
     // The person's own switch needs no confirmation.
     let R::Standing(s) = app.ok(Op::ClipSync(api::ClipSync { on: false, for_ms: 0 })) else { panic!() };
     assert!(s.sync_off && s.sync_off_until_ms == 0);
@@ -190,7 +190,7 @@ fn a_process_begins_past_the_gate() {
         let open =
             |replaces: &str| Op::ProcessOpen(api::ProcessOpen { kind: Some(kind.clone()), replaces: replaces.into() });
         let e = app.error(open(""));
-        assert_eq!(e.code, "core/refused", "{kind:?}: {e:?}");
+        assert_eq!(e.code, "host/authorize", "{kind:?}: {e:?}");
         assert_eq!(app.error(open("another")).code, "process/unknown", "{kind:?}");
         // A computer with no network joins nothing, which the engine says.
         match admin.send(open("")).result.unwrap() {
@@ -842,4 +842,17 @@ fn every_client_of_the_service_sees_the_same_revisions_of_the_state() {
     let (s1, s2) = (next_state(&mut one, &there), next_state(&mut two, &there));
     assert_eq!((s1.epoch, s1.revision), (s2.epoch, s2.revision));
     assert_eq!(app.error(Op::IntentCancel(api::IntentCancel { id: "i9".into() })).code, "intent/unknown");
+}
+
+/// A question that the person closed is no failure to an app, and a computer
+/// that cannot ask says so.
+#[test]
+fn what_came_of_the_systems_question_has_its_code() {
+    use api::error::Kind;
+    for (said, code) in [(crate::confirm::CANCELLED, "owner/declined"), (crate::confirm::UNAVAILABLE, "host/authorize")]
+    {
+        let e = service_error(&Error::msg(said), K::Failed);
+        assert_eq!((e.code.as_str(), e.kind()), (code, Kind::Refused));
+    }
+    assert_eq!(service_error(&Error::msg("else"), K::Failed).kind(), Kind::Failed);
 }

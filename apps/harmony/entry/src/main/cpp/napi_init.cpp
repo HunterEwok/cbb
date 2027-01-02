@@ -10,11 +10,13 @@
 // worker thread and answers a Promise: the owner's key waits there for the
 // user's face or fingerprint, which the app asks for on its main thread
 // (setAuth), so nothing that signs may run on that thread. The engine is an
-// opaque handle.
+// opaque handle. The shared logic of the screens (screens/include/cbb_screens.h,
+// docs/screens.md) is one function, which answers at once.
 
 #include "keys.h"
 
 #include <cbb_core.h>
+#include <cbb_screens.h>
 
 #include <napi/native_api.h>
 
@@ -632,6 +634,28 @@ napi_value engineClose(napi_env env, napi_callback_info info)
         [](napi_env env) { return undefined(env); });
 }
 
+// screensTake(input: ArrayBuffer): ArrayBuffer, an encoded ScreenInput to the
+// encoded ScreenOutput, on the main thread. Both may have a key: the logic
+// erases its copy of the input and its own output, and the app erases the
+// two buffers that it holds. The app has one logic for as long as it runs.
+napi_value screensTake(napi_env env, napi_callback_info info)
+{
+    static cbb_screens *const screens = cbb_screens_new();
+    const Args a(env, info);
+    std::vector<uint8_t> input = bytesOf(env, a.v[0]);
+    // The logic refuses NULL, which an empty vector may have.
+    uint8_t none = 0;
+    size_t len = 0;
+    uint8_t *output = cbb_screens_take(screens, input.empty() ? &none : input.data(), input.size(), &len);
+    void *data = nullptr;
+    napi_value v = nullptr;
+    napi_create_arraybuffer(env, output ? len : 0, &data, &v);
+    if (output && data && len > 0)
+        std::memcpy(data, output, len);
+    cbb_screens_done(output, len);
+    return v;
+}
+
 // ---- the module ----
 
 napi_value init(napi_env env, napi_value exports)
@@ -649,6 +673,7 @@ napi_value init(napi_env env, napi_value exports)
         {"engineOpen", nullptr, engineOpen, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"engineCall", nullptr, engineCall, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"engineClose", nullptr, engineClose, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"screensTake", nullptr, screensTake, nullptr, nullptr, nullptr, napi_default, nullptr},
     };
     napi_define_properties(env, exports, sizeof(fns) / sizeof(fns[0]), fns);
     return exports;

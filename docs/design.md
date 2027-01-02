@@ -264,8 +264,9 @@ The command line, the desktop connector and the console helper speak JSON on the
 admin sockets, which the system's file rights guard (docs/protocol.md, section 8). The desktop
 apps speak the app API on the same sockets (docs/api.md, "The engine in the service"), and
 there the service also asks the system which program connected: only CBB's own programs,
-signed by the same Apple team or Windows certificate as the service, or in an unsigned build
-put beside it by the administrator, get answers. A debug build of an unsigned service (`cargo
+signed by the same Apple team as the service, or put beside it by the administrator, get
+answers; on Windows they lie beside it always, and a signed service wants its own certificate on
+them too, since an app loads the libraries of the folder it lies in. A debug build of an unsigned service (`cargo
 build` without `--release`) takes every program of a user in the socket's group, as on Linux, so
 that a developer runs the app from Xcode or Visual Studio with nothing to sign; a release build
 never carries this. A program of a user in the socket's group that
@@ -400,6 +401,10 @@ installs:
   console or a locked one (`member/src/pastehelper.rs`).
 - The device's user allows consoles first (`cbb paste-receive on -console`).
 
+`cbb ui` is the app for where there is no desktop ([apps](apps.md#the-app-for-the-terminal)). It is no process of its own
+that stays: it runs while a person looks at it, as a client of the service's socket like the apps with a window, and
+has no rights of its own. As root it takes the administrators' socket, as the other commands do.
+
 ### macOS
 
 - **Service**: the same service as on Linux, as a LaunchDaemon under a hidden service account.
@@ -527,10 +532,10 @@ at once. On the iPhone the app learns of them while it is open or refreshes in t
 A phone whose app is closed is woken only when a device needs it, for files or a switch of it, say
 ([Waking a device](bus-exchange.md#waking-a-device)). The push holds nothing of the group: the phone shows one phrase
 of its own and takes what waits once the app is open. It goes through the project's [service](wake.md) at
-`cbb.tools`, since only the app's developer holds the key for Apple's push service. The user agrees to it first, after
+`cbb.tools`, since only the app's developer holds the keys for the push services of Apple, Google and Huawei. The user agrees to it first, after
 being told what the platform and `cbb.tools` learn (the push token, the address of the device that asks and the time of
 each push), with the item "Turn on notifications" on the iPhone, which says it before the system's prompt ("Notify me
-when the app is closed" on Android). Without it nothing wakes the phone. The lock screen shows the full text of an
+when the app is closed" on Android and HarmonyOS). Without it nothing wakes the phone. The lock screen shows the full text of an
 event, and the app points to the system setting that hides previews until the phone is unlocked.
 
 ### The one button
@@ -607,9 +612,10 @@ side](mailbox-client.md) is `engine/src/mailbox.rs`.
   CI builds the macOS targets on macOS runners. Every archive but the routers' carries
   `cbb-helper`, built with the same version, since a release `cbb` takes only a helper of its
   own release.
-- The tray app (`apps/desktop`) goes in the Windows archives and, built with cgo on a runner
-  of each architecture for GTK 4 and WebKitGTK, in the `linux/amd64` and `linux/arm64`
-  archives.
+- The Windows app (`apps/windows/build.ps1`) is built on a Windows runner for each architecture and
+  goes in the Windows archives as the folder `app`. The Linux app (`apps/linux/build.sh`), built
+  on a runner of each architecture for GTK 4 and libadwaita, goes in the `linux/amd64` and
+  `linux/arm64` archives.
 - The Raspberry Pi Zero W (ARMv6) runs Raspberry Pi OS. Connect Beyond Borders does not depend
   on distribution specifics. The systemd units use directives from systemd 248 and later and
   are checked with `systemd-analyze verify`.
@@ -1361,9 +1367,10 @@ wire format and the keys are in docs/protocol.md, section 16.
   same command in its status (`update_command`), which `cbb status` and the apps show
   instead of an update button. The release workflow publishes the formula and the winget
   manifest from the same sums.
-- **The tray app** checks with the service and shows "Update to X" with a button that runs
-  `cbb update` through UAC or pkexec, like its other admin actions; for a copy a package
-  manager installed it shows that manager's command instead.
+- **The Windows app and the Linux app** check with the service and show "Update to X" with a button that runs
+  `cbb update` through UAC or pkexec, like their other admin actions; for a copy a package
+  manager installed they show that manager's command instead. The Microsoft Store updates its
+  version of the Windows app.
 - **The Mac app** comes in the release's installer package (`packaging/macos/pkg.sh`) and
   through Homebrew; it has no updater of its own. Its "Update to X" runs `cbb update`, and
   for Homebrew's copy it shows brew's command to copy into Terminal instead. Where the
@@ -1410,7 +1417,7 @@ Where each part runs and how it is installed:
 | Linux, FreeBSD | the service as a system service (systemd, rc.d) under its own user; the agent (desktop connector) in each desktop session; optional helpers for uinput, tmux and the text console | `get.sh` and `install.sh`, Docker |
 | OpenWrt, OPNsense | the service under procd or rc.d, limited to the LAN zones | `get.sh`, the package feed, the OPNsense plugin hook |
 | macOS | the service as a LaunchDaemon, the pasteboard agent as a LaunchAgent, the Mac app | `get.sh`, Homebrew |
-| Windows | the service as a Windows service, the agent at sign-in, the tray app | `get.ps1`, `install.ps1`, winget |
+| Windows | the service as a Windows service, the agent at sign-in, the Windows app | `get.ps1`, `install.ps1`, winget; the Microsoft Store for the app alone |
 | Android, iPhone, watches, TVs | the app, with its kit and the Rust core in its process | the APK in each release; TestFlight for the iPhone |
 | Small Linux devices, ESP32 | `cbb` as a system service, without its helper; the firmware | `get.sh --no-helper`; flashing |
 

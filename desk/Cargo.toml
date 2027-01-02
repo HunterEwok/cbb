@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 HunterEwok
+
+# What stands behind the window of a computer's app, without any toolkit: the
+# engine's other end, the app's state and sheets, its words, themes and menus
+# (docs/apps.md, "The Linux app"). The GTK app draws it.
+[package]
+name = "cbb-desk"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+license = "AGPL-3.0-only"
+description = "What stands behind the window of cbb's app for a computer"
+publish = false
+
+[lib]
+name = "cbb_desk"
+
+[dependencies]
+cbb-api = { path = "../api" }
+cbb-screens = { path = "../screens" }
+# The way from the engine's threads to the one of the window.
+futures-channel = { version = "0.3.34", default-features = false, features = ["std"] }
+libc = "0.2.189"
+prost = { version = "0.14", default-features = false, features = ["derive", "std"] }
+qrcode = { version = "0.15.0", default-features = false }
+rqrr = { version = "0.11.0", default-features = false }
+serde_json = "1"

@@ -4,6 +4,7 @@
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import "devices.js" as Devices
+import "text.js" as T
 
 // A device's row in the list view of the main page and a collection's
 // page: a live dot, its name, its kind, system and mark.
@@ -14,9 +15,11 @@ BackgroundItem {
     property var choose: null
     property bool chosen: false
 
+    objectName: "d." + device.id
+
     height: Theme.itemSizeMedium
     highlighted: down || chosen
-    onClicked: row.choose ? row.choose(row.device) : pageStack.push(Qt.resolvedUrl("DevicePage.qml"), { device: row.device })
+    onClicked: row.choose ? row.choose(row.device) : pageStack.push(Qt.resolvedUrl("DevicePage.qml"), { deviceId: row.device.id })
 
     Rectangle {
         id: dot
@@ -45,7 +48,7 @@ BackgroundItem {
         Label {
             textFormat: Text.PlainText
             width: parent.width
-            text: [Devices.kind(row.device), Devices.system(row.device), Devices.mark(row.device)].filter(function(s) { return s !== "" }).join(" · ")
+            text: [Devices.kind(row.device), Devices.system(row.device)].concat(Devices.marks(row.device)).concat(row.device.muted ? [T.t("muted_mark")] : []).filter(function(s) { return s !== "" }).join(" · ")
             font.pixelSize: Theme.fontSizeExtraSmall
             color: Theme.secondaryColor
             truncationMode: TruncationMode.Fade

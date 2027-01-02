@@ -24,6 +24,8 @@ const logs = () => logged.join('\n');
 const { out, napi } = require('./shim.cjs');
 const ets = path.join(out, 'entry/src/main/ets');
 const { Bugs } = require(path.join(ets, 'model/Bugs.js'));
+const { ScreenLogic } = require(path.join(ets, 'core/ScreenLogic.js'));
+const { FL } = require(path.join(ets, 'core/Screens.js'));
 const { Membership, leaveFiles } = require(path.join(ets, 'core/Membership.js'));
 const E = require(path.join(ets, 'core/Engine.js'));
 const { Result } = require(path.join(ets, 'core/Core.js'));
@@ -40,6 +42,22 @@ afterEach(() => {
   kits.reset();
 });
 
+// Why files did not go stands beside them, and each time in the log.
+it('why files did not go is in the log', async () => {
+  const no = { code: 'clip/disk', kind: V1.Error.Kind.FAILED, message: 'full', details: 'no room' };
+  const s = new ScreenLogic(async () => new V1.Response({ error: no }));
+  s.event(new V1.Event({ stateChanged: { group: { role: V1.EngineHelloResult.Role.MEMBER } } }));
+  await s.open({ screen: FL.screen });
+  const lines = () => logged.filter((l) => l.includes('clip/disk') && l.includes('no room')).length;
+  const before = lines();
+  const part = { path: 'a.txt', file: '/a.txt', size: 1 };
+  await s.press(FL.send, FL.screen, { files: { device: new Uint8Array([7]), parts: [part] } });
+  const [going] = s.screen(FL.screen).files.going;
+  assert.deepStrictEqual([going.problem.code, lines() - before], ['clip/disk', 1]);
+  await s.press(FL.sendAgain, FL.screen, { going: going.number });
+  assert.strictEqual(lines() - before, 2);
+});
+
 describe('bug reports', () => {
   // A member whose engine answers each operation as the test says.
   function member(answers) {
@@ -50,7 +68,7 @@ describe('bug reports', () => {
       const f = answers[op];
       if (f === undefined) return Result.failed(new Failure('unavailable', `${what}: engine/unavailable`));
       const r = await f(request[op]);
-      return r instanceof Failure ? Result.failed(r) : Result.of(V1.Response.create(r));
+      return r instanceof Failure ? Result.failed(r) : Result.of(new V1.Response(r));
     };
     return m;
   }
@@ -186,7 +204,7 @@ describe('the group\'s file', () => {
 
 describe('the engine\'s handle', () => {
   const host = (events, lines) => ({ event: (e) => events.push(e), log: (l) => lines.push(l) });
-  const err = (o) => ab(V1.Response.encode(V1.Response.create({ error: o })).finish());
+  const err = (o) => ab(V1.Response.encode(new V1.Response({ error: o })).finish());
   function swap(name, f) {
     const kept = napi[name];
     napi[name] = f;
@@ -200,7 +218,7 @@ describe('the engine\'s handle', () => {
     assert.strictEqual(words('commands/not_done', V1.Error.Kind.FAILED, 'no'), 'error_device_not_connected');
     assert.strictEqual(words('join/not_invite', V1.Error.Kind.REFUSED, 'no'), 'error_invite_not');
     assert.strictEqual(words('rights/not_root', V1.Error.Kind.REFUSED, 'no'), 'error_not_root');
-    assert.strictEqual(words('rights/admin', V1.Error.Kind.REFUSED, 'no'), 'error_only_admin');
+    assert.strictEqual(words('rights/admin', V1.Error.Kind.REFUSED, 'no'), 'error_not_admin');
     assert.strictEqual(words('bus/not_built', V1.Error.Kind.REFUSED, 'no'), 'error_not_yet');
     assert.strictEqual(words('engine/not_written', V1.Error.Kind.REFUSED, 'no'), 'error_not_yet');
     assert.strictEqual(words('clip/too_long', V1.Error.Kind.REFUSED, 'no'), 'error_too_long');
@@ -228,7 +246,7 @@ describe('the engine\'s handle', () => {
     const events = [];
     const lines = [];
     let restore = swap('engineOpen', async (_c, onEvent, onLog) => {
-      onEvent(ab(V1.Event.encode(V1.Event.create({ id: 7 })).finish()));
+      onEvent(ab(V1.Event.encode(new V1.Event({ id: 7 })).finish()));
       onEvent(new Uint8Array([0xff, 0xff, 0xff]).buffer);
       onLog('opened');
       return { handle: { h: 1 }, answer: new ArrayBuffer(0) };
@@ -266,7 +284,7 @@ describe('the engine\'s handle', () => {
 
   it('asks it, and takes only the answer to that request', async () => {
     const restores = [swap('engineOpen', async () => ({ handle: { h: 2 }, answer: new ArrayBuffer(0) }))];
-    let answer = (req) => ab(V1.Response.encode(V1.Response.create({ id: req.id })).finish());
+    let answer = (req) => ab(V1.Response.encode(new V1.Response({ id: req.id })).finish());
     let closed = 0;
     restores.push(swap('engineCall', async (_h, bytes) => answer(V1.Request.decode(new Uint8Array(bytes)))));
     restores.push(swap('engineClose', async () => { closed++; }));
@@ -275,12 +293,12 @@ describe('the engine\'s handle', () => {
       const first = await e.call({ engineHello: {} }, 'hello');
       assert.strictEqual(first.ok.id, 1);
       assert.strictEqual((await e.call({ engineHello: {} }, 'hello')).ok.id, 2, 'each request its own id');
-      answer = () => ab(V1.Response.encode(V1.Response.create({ id: 99 })).finish());
+      answer = () => ab(V1.Response.encode(new V1.Response({ id: 99 })).finish());
       assert.strictEqual((await e.call({}, 'x')).failure.details, 'x: the answer is to another request');
       answer = () => new Uint8Array([0xff, 0xff]).buffer;
       assert.match((await e.call({}, 'x')).failure.details, /^x: the answer does not read/);
       answer = () => err({ code: 'clip/muted', kind: 1, message: 'Muted.' });
-      assert.strictEqual((await e.call({}, 'clip')).failure.message, 'error_generic');
+      assert.strictEqual((await e.call({}, 'clip')).failure.message, 'why_muted_t');
       answer = () => { throw new Error('gone'); };
       assert.strictEqual((await e.call({}, 'x')).failure.details, 'Error: gone');
       await e.close();

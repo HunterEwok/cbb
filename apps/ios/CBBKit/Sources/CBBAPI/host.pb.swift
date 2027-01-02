@@ -836,6 +836,14 @@ public nonisolated struct Cbb_Api_V1_HostPush: Sendable {
     set {token = .unifiedpush(newValue)}
   }
 
+  public var huawei: Cbb_Api_V1_HostPush.Huawei {
+    get {
+      if case .huawei(let v)? = token {return v}
+      return Cbb_Api_V1_HostPush.Huawei()
+    }
+    set {token = .huawei(newValue)}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   /// Without one no push wakes this phone.
@@ -847,6 +855,7 @@ public nonisolated struct Cbb_Api_V1_HostPush: Sendable {
     /// Firebase Cloud Messaging's.
     case google(String)
     case unifiedpush(Cbb_Api_V1_HostPush.UnifiedPush)
+    case huawei(Cbb_Api_V1_HostPush.Huawei)
 
   }
 
@@ -862,6 +871,22 @@ public nonisolated struct Cbb_Api_V1_HostPush: Sendable {
     public var p256Dh: Data = Data()
 
     public var auth: Data = Data()
+
+    public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+    public init() {}
+  }
+
+  public nonisolated struct Huawei: Sendable {
+    // SwiftProtobuf.Message conformance is added in an extension below. See the
+    // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+    // methods supported on all messages.
+
+    /// What Push Kit gave.
+    public var token: String = String()
+
+    /// The language that the app shows itself in, such as "zh": a notification comes in it.
+    public var language: String = String()
 
     public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -2596,7 +2621,7 @@ nonisolated extension Cbb_Api_V1_HostAttestVerifyResult: SwiftProtobuf.Message, 
 
 nonisolated extension Cbb_Api_V1_HostPush: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".HostPush"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}apple\0\u{3}apple_sandbox\0\u{1}google\0\u{1}unifiedpush\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}apple\0\u{3}apple_sandbox\0\u{1}google\0\u{1}unifiedpush\0\u{1}huawei\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -2641,6 +2666,19 @@ nonisolated extension Cbb_Api_V1_HostPush: SwiftProtobuf.Message, SwiftProtobuf.
           self.token = .unifiedpush(v)
         }
       }()
+      case 5: try {
+        var v: Cbb_Api_V1_HostPush.Huawei?
+        var hadOneofValue = false
+        if let current = self.token {
+          hadOneofValue = true
+          if case .huawei(let m) = current {v = m; self.token = nil}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.token = .huawei(v)
+        }
+      }()
       default: break
       }
     }
@@ -2667,6 +2705,10 @@ nonisolated extension Cbb_Api_V1_HostPush: SwiftProtobuf.Message, SwiftProtobuf.
     case .unifiedpush?: try {
       guard case .unifiedpush(let v)? = self.token else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
+    }()
+    case .huawei?: try {
+      guard case .huawei(let v)? = self.token else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
     }()
     case nil: break
     }
@@ -2715,6 +2757,41 @@ nonisolated extension Cbb_Api_V1_HostPush.UnifiedPush: SwiftProtobuf.Message, Sw
     if lhs.url != rhs.url {return false}
     if lhs.p256Dh != rhs.p256Dh {return false}
     if lhs.auth != rhs.auth {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Cbb_Api_V1_HostPush.Huawei: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = Cbb_Api_V1_HostPush.protoMessageName + ".Huawei"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}token\0\u{1}language\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.token) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.language) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.token.isEmpty {
+      try visitor.visitSingularStringField(value: self.token, fieldNumber: 1)
+    }
+    if !self.language.isEmpty {
+      try visitor.visitSingularStringField(value: self.language, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Cbb_Api_V1_HostPush.Huawei, rhs: Cbb_Api_V1_HostPush.Huawei) -> Bool {
+    if lhs.token != rhs.token {return false}
+    if lhs.language != rhs.language {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

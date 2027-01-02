@@ -18,7 +18,7 @@ GitHub checks, see [Releases and their checks](releases.md#checks-on-github). Fo
 | Cross tests | The apps and the core agree through the real library | Phone kit tests through `cbb_core` and `ffi` | Every pull request in CI |
 | Service tests | The real service with the ready-made group | `internal/service`, `member/tests` | Every pull request in CI |
 | System tests | Built binaries on real operating systems: containers, sockets, clipboards, installers, and hook isolation | `mdns with avahi`, `packaging`, `windows installer`, `OpenWrt`, `test (freebsd)`, `test (linux/mips under qemu)`, `docker image`, `cbb (Rust), the optimized builds and the installers`, `a release build ignores the test hooks` | Every pull request in CI |
-| App and firmware builds and tests | Phone, watch, desktop, and embedded targets build and pass automated tests on simulators, emulators, QEMU, and runners | `phone kit (Linux)`, `iPhone app`, `tray app`, `Android app`, `Android app on an emulator`, `F-Droid build reproduces`, `Aurora app`, `HarmonyOS app (native module)`, `Aurora and HarmonyOS apps' code on the computer`, `phone core`, `the core on the ESP32`, `ZX Spectrum Next`, and the Mac app part of `test and build (macOS), homebrew, Mac app` | Every pull request in CI |
+| App and firmware builds and tests | Phone, watch, desktop, and embedded targets build and pass automated tests on simulators, emulators, QEMU, and runners | `phone kit (Linux)`, `iPhone app`, `tray app`, `Windows app (screens and logic)`, `Windows app (build and WinUI)`, `Linux app (amd64)`, `Flatpak`, `Android app`, `Android app on an emulator`, `F-Droid build reproduces`, `Aurora app`, `HarmonyOS app (native module)`, `Aurora and HarmonyOS apps' code on the computer`, `phone core`, `the core on the ESP32`, `ZX Spectrum Next`, and the Mac app part of `test and build (macOS), homebrew, Mac app` | Every pull request in CI |
 | Nightly deep checks | Native fuzzers, slow tests, Miri, AddressSanitizer, mutation testing, reproducible builds, branch coverage, and flakiness repeats | `.github/workflows/nightly.yml` | Nightly |
 | Bench scenarios | Physical devices sync real copies over real networks | [The test bench's catalogue](../tools/bench/testbench-catalogue.md) | Before each release |
 
@@ -418,6 +418,18 @@ Every app is verified across all eight project languages (`zh`, `en`, `es`, `ru`
   no untranslated English, no clipped text, and no horizontal overflow; right-to-left layout in
   Arabic and Hebrew; accessible names for all controls; contrast across all ten palettes in light
   and dark themes; layout at 2x text size; and keyboard Tab focus across the header and Settings.
+- **Windows app (`apps/windows/Tests`)**: Draws each example of the shared screens in English and Russian,
+  compares its buttons with the logic's, and fails on a control without a name for screen readers. The whole
+  window is walked on the engine's made-up groups and on two real services, where it makes a group, adds a
+  second computer and sends a file. The tests draw with Uno Platform on Linux and with WinUI on Windows; a
+  difference between the two shows only in the second job.
+- **Linux app (`apps/linux/tests`, under Xvfb)**: Does the same in GTK, and plays the desktop for what stands
+  around the window: its portals, notifications, tray and password store. The program itself runs there too,
+  is started a second time with a link, and ends.
+- **The app for the terminal (`console/tests`, `member/tests/ui_terminal.rs`)**: Draws the same examples on a
+  terminal of 80×24 signs without colors and Unicode, compares the buttons, and presses the keys. `cbb ui` then runs in
+  a real pseudo-terminal, where it gives the terminal back at its end and ends when the terminal goes away. The
+  examples and the engine of the tests are those of the Linux app (`desk/testkit`).
 - **Android (`LanguagesTest`, `AccessibilityTest` on Robolectric)**: Verifies Start and Settings
   screens in all eight languages with no truncated text or ellipsis, right-to-left layout in Arabic
   and Hebrew, accessible names, at least 48 dp touch targets, and no clipping at font scale 2.
@@ -476,8 +488,8 @@ Every app is verified across all eight project languages (`zh`, `en`, `es`, `ru`
 - **iOS CI image**: `iPhone app` runs on GitHub's `xcode-27` image with Xcode 27.2 and the latest
   iOS runtime so clipped-text audits handle Devanagari conjuncts and Chinese punctuation accurately.
 - **Other big screens**: Android `TabletHomeTest` verifies sidebar section state across restarts.
-  HarmonyOS ArkTS (including sidebar, keys, and drops) is compiled and linted by
-  `apps/harmony/check.sh`.
+  HarmonyOS ArkTS is compiled and linted by `apps/harmony/check.sh`, and `walk.test.cjs` tries its
+  sidebar, keys, and drops.
 
 Pixel screenshot comparisons run where rendering is deterministic across machines: the tray app on
 Linux with Noto fonts (`fonts-noto-core`, `fonts-noto-mono`, `fonts-droid-fallback`) and Android
@@ -558,14 +570,18 @@ Below the coverage table, `tools/coverage` enforces two hard gates that fail CI 
 | `rust-bus` | Lines in `core/src/bus.rs` and `core/src/bus/` | Same as `rust-core` |
 | `rust-mailbox` | Lines in `mailbox/src` | Same as `rust-core` |
 | `rust-member` | Lines in `member/src`, excluding `rustTestOnly` (Rust tests alone) | Same as `rust-core` |
+| `rust-desk` | Lines in `desk/src` that the workspace's tests or the Linux app's run | LCOV of `rust-core`'s and `rust-linux`'s runs together |
+| `rust-console` | Lines in `console/src` | Same as `rust-core` |
+| `rust-linux` | Lines in `apps/linux/src` | `apps/linux/test.sh` (llvm-cov) in `Linux app (amd64)` |
 | `rust-service` | Lines in `member/src` from Rust member tests and Go service tests combined | `cargo llvm-cov` in `service tests on the Rust cbb` |
 | `swift-kit` | Lines (and branches) in `apps/ios/CBBKit/Sources`, excluding the generated app API messages (`Sources/CBBAPI`) | `swift test --enable-code-coverage` in `test and build (macOS), homebrew, Mac app` |
 | `kotlin-kit` | Lines (and branches) in `apps/android/kit`, excluding the generated app API messages (`src/generated`) | JaCoCo in `Android app` |
 | `kotlin-watch` | Lines (and branches) in `apps/android/shared` (`WatchState` and shared design) | `createDebugUnitTestCoverageReport` (JaCoCo) in `Android app` |
 | `js-tray` | Lines in `apps/desktop/frontend` scripts | Browser coverage under `TestWindow` (`CBB_JS_COVERAGE`, LCOV) in `tray app (ubuntu-latest)` |
-| `cpp-aurora` | Lines in headless Aurora C++ sources (`apps/silica/src`: `errors.cpp`, `events.cpp`, `membership.cpp`, `core.cpp`, `platform/keystore_file.cpp`) | `apps/silica/tests/qt/run.sh` (Qt 5 + `gcovr` LCOV) in `Aurora and HarmonyOS apps' code on the computer` |
+| `csharp-windows` | Lines in the Windows app's C# (`apps/windows/Core`, `App/Ui` and `App/Views`, without the generated messages and `App/Shell`, which only runs on Windows) | `apps/windows/test.sh` (Cobertura) in `Windows app (screens and logic)` |
+| `cpp-aurora` | Lines in the Aurora app's C++ (`apps/silica/src`, without the generated messages, `main.cpp`, the key store in OP-TEE and the shells of the systems) | `apps/silica/tests/qt/run.sh` (Qt 5 + `gcovr` LCOV) in `Aurora and HarmonyOS apps' code on the computer` |
 | `ets-harmony` | Lines in HarmonyOS phone model, core, and common ArkTS (`apps/harmony/entry/src/main/ets`) | `apps/harmony/nodetest/run.sh` (compiled TypeScript + Node test runner against host `libcbb_ffi.a`) in `Aurora and HarmonyOS apps' code on the computer` |
-| `ets-harmony-watch` | Lines in HarmonyOS watch ArkTS (`apps/harmony/wearable/src/main/ets`) | `apps/harmony/nodetest/run.sh` with `watch.test.cjs` and `wear.test.cjs` in `Aurora and HarmonyOS apps' code on the computer` |
+| `ets-harmony-watch` | Lines in HarmonyOS watch ArkTS (`apps/harmony/wearable/src/main/ets`) | `apps/harmony/nodetest/run.sh` with `watch.test.cjs`, `wear.test.cjs` and `pages.test.cjs` in `Aurora and HarmonyOS apps' code on the computer` |
 
 Tests too slow for pull requests carry `#[ignore]` with a reason and run nightly in
 `the core's slow tests`: the constant-time comparison of secrets (`core/src/secret.rs`, Welch's t-test

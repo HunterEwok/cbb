@@ -80,11 +80,18 @@ public class HostPush(
     schemaIndex = 3,
   )
   public val unifiedpush: UnifiedPush? = null,
+  @field:WireField(
+    tag = 5,
+    adapter = "cbb.api.v1.HostPush${'$'}Huawei#ADAPTER",
+    oneofName = "token",
+    schemaIndex = 4,
+  )
+  public val huawei: Huawei? = null,
   unknownFields: ByteString = ByteString.EMPTY,
 ) : Message<HostPush, Nothing>(ADAPTER, unknownFields) {
   init {
-    require(countNonNull(apple, apple_sandbox, google, unifiedpush) <= 1) {
-      "At most one of apple, apple_sandbox, google, unifiedpush may be non-null"
+    require(countNonNull(apple, apple_sandbox, google, unifiedpush, huawei) <= 1) {
+      "At most one of apple, apple_sandbox, google, unifiedpush, huawei may be non-null"
     }
   }
 
@@ -102,6 +109,7 @@ public class HostPush(
     if (apple_sandbox != other.apple_sandbox) return false
     if (google != other.google) return false
     if (unifiedpush != other.unifiedpush) return false
+    if (huawei != other.huawei) return false
     return true
   }
 
@@ -113,6 +121,7 @@ public class HostPush(
       result = result * 37 + (apple_sandbox?.hashCode() ?: 0)
       result = result * 37 + (google?.hashCode() ?: 0)
       result = result * 37 + (unifiedpush?.hashCode() ?: 0)
+      result = result * 37 + (huawei?.hashCode() ?: 0)
       super.hashCode = result
     }
     return result
@@ -124,6 +133,7 @@ public class HostPush(
     if (apple_sandbox != null) result += """apple_sandbox=$apple_sandbox"""
     if (google != null) result += """google=${sanitize(google)}"""
     if (unifiedpush != null) result += """unifiedpush=$unifiedpush"""
+    if (huawei != null) result += """huawei=$huawei"""
     return result.joinToString(prefix = "HostPush{", separator = ", ", postfix = "}")
   }
 
@@ -132,8 +142,9 @@ public class HostPush(
     apple_sandbox: ByteString? = this.apple_sandbox,
     google: String? = this.google,
     unifiedpush: UnifiedPush? = this.unifiedpush,
+    huawei: Huawei? = this.huawei,
     unknownFields: ByteString = this.unknownFields,
-  ): HostPush = HostPush(apple, apple_sandbox, google, unifiedpush, unknownFields)
+  ): HostPush = HostPush(apple, apple_sandbox, google, unifiedpush, huawei, unknownFields)
 
   public companion object {
     @JvmField
@@ -151,6 +162,7 @@ public class HostPush(
         size += ProtoAdapter.BYTES.encodedSizeWithTag(2, value.apple_sandbox)
         size += ProtoAdapter.STRING.encodedSizeWithTag(3, value.google)
         size += UnifiedPush.ADAPTER.encodedSizeWithTag(4, value.unifiedpush)
+        size += Huawei.ADAPTER.encodedSizeWithTag(5, value.huawei)
         return size
       }
 
@@ -159,11 +171,13 @@ public class HostPush(
         ProtoAdapter.BYTES.encodeWithTag(writer, 2, value.apple_sandbox)
         ProtoAdapter.STRING.encodeWithTag(writer, 3, value.google)
         UnifiedPush.ADAPTER.encodeWithTag(writer, 4, value.unifiedpush)
+        Huawei.ADAPTER.encodeWithTag(writer, 5, value.huawei)
         writer.writeBytes(value.unknownFields)
       }
 
       override fun encode(writer: ReverseProtoWriter, `value`: HostPush) {
         writer.writeBytes(value.unknownFields)
+        Huawei.ADAPTER.encodeWithTag(writer, 5, value.huawei)
         UnifiedPush.ADAPTER.encodeWithTag(writer, 4, value.unifiedpush)
         ProtoAdapter.STRING.encodeWithTag(writer, 3, value.google)
         ProtoAdapter.BYTES.encodeWithTag(writer, 2, value.apple_sandbox)
@@ -175,6 +189,7 @@ public class HostPush(
         var apple_sandbox: ByteString? = null
         var google: String? = null
         var unifiedpush: UnifiedPush? = null
+        var huawei: Huawei? = null
         var token_tag: Int = 0
         val unknownFields = reader.forEachTag { tag ->
           when (tag) {
@@ -201,6 +216,14 @@ public class HostPush(
               token_tag = 4
             }
 
+            5 -> run {
+              if (token_tag != 5) {
+                huawei = null
+              }
+              huawei = decodeMessageOrMerge(Huawei.ADAPTER, reader, huawei)
+              token_tag = 5
+            }
+
             else -> reader.readUnknownField(tag)
           }
         }
@@ -209,12 +232,14 @@ public class HostPush(
           apple_sandbox = if (token_tag == 2) apple_sandbox else null,
           google = if (token_tag == 3) google else null,
           unifiedpush = if (token_tag == 4) unifiedpush else null,
+          huawei = if (token_tag == 5) huawei else null,
           unknownFields = unknownFields
         )
       }
 
       override fun redact(`value`: HostPush): HostPush = value.copy(
         unifiedpush = value.unifiedpush?.let(UnifiedPush.ADAPTER::redact),
+        huawei = value.huawei?.let(Huawei.ADAPTER::redact),
         unknownFields = ByteString.EMPTY
       )
     }
@@ -368,6 +393,136 @@ public class HostPush(
         }
 
         override fun redact(`value`: UnifiedPush): UnifiedPush = value.copy(
+          unknownFields = ByteString.EMPTY
+        )
+      }
+
+      private const val serialVersionUID: Long = 0L
+    }
+  }
+
+  public class Huawei(
+    /**
+     * What Push Kit gave.
+     */
+    @SecretOption(true)
+    @field:WireField(
+      tag = 1,
+      adapter = "com.squareup.wire.ProtoAdapter#STRING",
+      label = WireField.Label.OMIT_IDENTITY,
+      schemaIndex = 0,
+    )
+    public val token: String = "",
+    /**
+     * The language that the app shows itself in, such as "zh": a notification comes in it.
+     */
+    @field:WireField(
+      tag = 2,
+      adapter = "com.squareup.wire.ProtoAdapter#STRING",
+      label = WireField.Label.OMIT_IDENTITY,
+      schemaIndex = 1,
+    )
+    public val language: String = "",
+    unknownFields: ByteString = ByteString.EMPTY,
+  ) : Message<Huawei, Nothing>(ADAPTER, unknownFields) {
+    @Deprecated(
+      message = "Shouldn't be used in Kotlin",
+      level = DeprecationLevel.HIDDEN,
+    )
+    override fun newBuilder(): Nothing = throw AssertionError("Builders are deprecated and only available in a javaInterop build; see https://square.github.io/wire/wire_compiler/#kotlin")
+
+    override fun equals(other: Any?): Boolean {
+      if (other === this) return true
+      if (other !is Huawei) return false
+      if (unknownFields != other.unknownFields) return false
+      if (token != other.token) return false
+      if (language != other.language) return false
+      return true
+    }
+
+    override fun hashCode(): Int {
+      var result = super.hashCode
+      if (result == 0) {
+        result = unknownFields.hashCode()
+        result = result * 37 + token.hashCode()
+        result = result * 37 + language.hashCode()
+        super.hashCode = result
+      }
+      return result
+    }
+
+    override fun toString(): String {
+      val result = mutableListOf<String>()
+      result += """token=${sanitize(token)}"""
+      result += """language=${sanitize(language)}"""
+      return result.joinToString(prefix = "Huawei{", separator = ", ", postfix = "}")
+    }
+
+    public fun copy(
+      token: String = this.token,
+      language: String = this.language,
+      unknownFields: ByteString = this.unknownFields,
+    ): Huawei = Huawei(token, language, unknownFields)
+
+    public companion object {
+      @JvmField
+      public val ADAPTER: ProtoAdapter<Huawei> = object : ProtoAdapter<Huawei>(
+        FieldEncoding.LENGTH_DELIMITED,
+        Huawei::class,
+        "type.googleapis.com/cbb.api.v1.HostPush.Huawei",
+        PROTO_3,
+        null,
+        "cbb/api/v1/host.proto"
+      ) {
+        override fun encodedSize(`value`: Huawei): Int {
+          var size = value.unknownFields.size
+          if (value.token != "") {
+            size += ProtoAdapter.STRING.encodedSizeWithTag(1, value.token)
+          }
+          if (value.language != "") {
+            size += ProtoAdapter.STRING.encodedSizeWithTag(2, value.language)
+          }
+          return size
+        }
+
+        override fun encode(writer: ProtoWriter, `value`: Huawei) {
+          if (value.token != "") {
+            ProtoAdapter.STRING.encodeWithTag(writer, 1, value.token)
+          }
+          if (value.language != "") {
+            ProtoAdapter.STRING.encodeWithTag(writer, 2, value.language)
+          }
+          writer.writeBytes(value.unknownFields)
+        }
+
+        override fun encode(writer: ReverseProtoWriter, `value`: Huawei) {
+          writer.writeBytes(value.unknownFields)
+          if (value.language != "") {
+            ProtoAdapter.STRING.encodeWithTag(writer, 2, value.language)
+          }
+          if (value.token != "") {
+            ProtoAdapter.STRING.encodeWithTag(writer, 1, value.token)
+          }
+        }
+
+        override fun decode(reader: ProtoReader): Huawei {
+          var token: String = ""
+          var language: String = ""
+          val unknownFields = reader.forEachTag { tag ->
+            when (tag) {
+              1 -> token = ProtoAdapter.STRING.decode(reader)
+              2 -> language = ProtoAdapter.STRING.decode(reader)
+              else -> reader.readUnknownField(tag)
+            }
+          }
+          return Huawei(
+            token = token,
+            language = language,
+            unknownFields = unknownFields
+          )
+        }
+
+        override fun redact(`value`: Huawei): Huawei = value.copy(
           unknownFields = ByteString.EMPTY
         )
       }

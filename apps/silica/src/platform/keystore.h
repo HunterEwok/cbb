@@ -98,6 +98,9 @@ PinResult changeAdminPin(const QByteArray &old, const QByteArray &pin, PinStatus
 // when the app leaves the screen. Both are cheap.
 bool adminPinHeld();
 void dropAdminPin();
+// Work that the PIN confirmed begins, or is done: until then the login does
+// not run out, though dropAdminPin still ends it.
+void keepAdminPin(bool on);
 
 // Deletes the member key and the owner's, when the phone leaves its group:
 // the next ensure makes a new member key, so the phone joins again as a new

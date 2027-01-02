@@ -10,7 +10,15 @@ import { common } from '@kit.AbilityKit';
 import { window } from '@kit.ArkUI';
 import { Errors } from '../core/Errors';
 
+// How many pages want it now: one may open over another.
+let wanted: number = 0;
+
 export async function keepPrivate(context: common.Context, on: boolean): Promise<void> {
+  const before = wanted > 0;
+  wanted = Math.max(0, wanted + (on ? 1 : -1));
+  if (before === wanted > 0) {
+    return;
+  }
   try {
     const w = await window.getLastWindow(context);
     await w.setWindowPrivacyMode(on);

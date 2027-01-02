@@ -1,21 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-// Words and icons for a device of the member's devices op (docs/core-api.md),
-// shared by the main page's tiles and list and the device's page.
+.pragma library
+.import "text.js" as T
 
-// The devices with this phone first, as every app shows the device it runs
-// on until the user moves it (moving tiles is not on Aurora yet).
-function selfFirst(list) {
-    var out = []
-    for (var i = 0; i < list.length; i++)
-        if (list[i].self)
-            out.push(list[i])
-    for (var j = 0; j < list.length; j++)
-        if (!list[j].self)
-            out.push(list[j])
-    return out
-}
+// Words and icons for a device of the group (Member::device), shared by the
+// tiles, the list, the device's card and the notices.
 
 // The name of its system, "device" for firmware without one.
 function system(d) {
@@ -30,8 +20,9 @@ function system(d) {
     case "harmonyos": return "HarmonyOS"
     case "watchos": return "watchOS"
     case "wearos": return "Wear OS"
+    case undefined:
     case "": return ""
-    default: return qsTr("device")
+    default: return T.t("device_system_other")
     }
 }
 
@@ -43,12 +34,10 @@ function may(d, action) {
 // Its kind, from its role and system.
 function kind(d) {
     if (d.role === "phone")
-        return qsTr("Phone")
+        return T.t("device_kind_phone")
     if (d.role === "watch")
-        return qsTr("Watch")
-    if (d.os === "none")
-        return qsTr("Board")
-    return qsTr("Computer")
+        return T.t("device_kind_watch")
+    return T.t(d.os === "none" ? "device_kind_board" : "device_kind_computer")
 }
 
 // A theme icon for it; the tile shows its first letter when the theme has
@@ -58,76 +47,95 @@ function icon(d) {
         return "image://theme/icon-m-phone"
     if (d.role === "watch")
         return "image://theme/icon-m-watch"
-    if (d.os === "none")
-        return "image://theme/icon-m-device"
-    return "image://theme/icon-m-computer"
+    return d.os === "none" ? "image://theme/icon-m-device" : "image://theme/icon-m-computer"
 }
 
-// Its mark: this phone, the main device, an admin, or none.
-function mark(d) {
+// Where it stands, each in a word or two: this phone, the main device, an
+// admin.
+function marks(d) {
+    var out = []
     if (d.self)
-        return qsTr("this phone")
+        out.push(T.t("device_mark_self"))
     if (d.root)
-        return qsTr("main device")
-    if (d.admin)
-        return qsTr("admin")
-    return ""
+        out.push(T.t("device_mark_root"))
+    else if (d.admin)
+        out.push(T.t("device_mark_admin"))
+    return out
+}
+
+function online(d) {
+    return d.online === true || d.self === true
 }
 
 // Its place in the group, for its page.
 function role(d) {
-    if (d.root && d.admin)
-        return qsTr("Main device and admin")
-    if (d.root)
-        return qsTr("Main device")
-    if (d.admin)
-        return qsTr("Admin")
-    if (!d.listed)
-        return qsTr("Not in the records yet")
-    return qsTr("Member")
+    return T.t(d.root && d.admin ? "device_role_root_admin" : d.root ? "device_role_root" : d.admin ? "device_role_admin"
+             : d.listed === false ? "device_role_unlisted" : "device_role_member")
 }
 
-// Whether it is online, for its page.
-function status(d) {
-    if (d.self)
-        return qsTr("This phone")
-    return d.online ? qsTr("Online") : qsTr("Offline")
-}
-
-// The kind a new device says it is.
+// The kind and the place of the keys that a new device says it has.
 function saidKind(kind) {
     switch (kind) {
-    case "computer": return qsTr("Computer")
-    case "phone": return qsTr("Phone")
-    case "watch": return qsTr("Watch")
-    case "board": return qsTr("Board")
-    default: return qsTr("Kind unknown")
+    case "COMPUTER": return T.t("device_kind_computer")
+    case "PHONE": return T.t("device_kind_phone")
+    case "WATCH": return T.t("device_kind_watch")
+    case "SMALL": return T.t("device_kind_board")
+    default: return T.t("kind_unknown")
     }
 }
-
-// The words for a place of keys, as a device's store names it.
-function keyPlace(store) {
-    switch (store) {
-    case "proven": return qsTr("Keys in proven hardware")
-    case "hardware": return qsTr("Keys in hardware")
-    case "file":
-    case "rootless": return qsTr("Keys in a file")
-    default: return qsTr("Key location unknown")
-    }
+function saidKey(key) {
+    return T.t(key === "KEY_FILES" ? "device_keys_file" : key === "KEY_HARDWARE" ? "device_keys_hardware" : "device_keys_unknown")
 }
 
 // Where its keys are, as it said when it joined.
 function keys(d) {
-    return keyPlace(d.store)
+    return T.t(d.keys === "file" ? "device_keys_file" : d.keys === "hardware" ? "device_keys_hardware"
+             : d.keys === "proven" ? "device_keys_proven" : "device_keys_unknown")
 }
 
 // One line for its card: its system, its CBB version and where its keys are.
 function line(d) {
-    var v = d.version ? "CBB " + d.version : ""
-    return [system(d), v, keys(d)].filter(function(s) { return s !== "" }).join(" · ")
+    var os = d.osVersion && d.osVersion.indexOf(system(d)) === 0 ? d.osVersion : (system(d) + " " + (d.osVersion || "")).trim()
+    return [os, d.version ? "CBB " + d.version : "", keys(d)].filter(function(s) { return s !== "" }).join(" · ")
 }
 
 // Its name, or the start of its ID when it has none.
 function name(d) {
-    return d.name !== "" ? d.name : d.id.substring(0, 8)
+    return d.name ? d.name : (d.id || "").substring(0, 8)
+}
+
+// The title of a quick action: the presets in words, another by its name.
+function action(id) {
+    switch (id) {
+    case "lock": return T.t("action_lock")
+    case "sleep": return T.t("action_sleep")
+    case "reboot": return T.t("action_reboot")
+    case "shutdown": return T.t("action_shutdown")
+    case "cancel-shutdown": return T.t("action_cancel")
+    case "restart": return T.t("action_restart")
+    case "keyboard-layout": return T.t("action_keyboard_layout")
+    default: return id
+    }
+}
+
+// How long a mute lasts: {title, ms}, 0 for until unmuted. Until tomorrow
+// lasts to 8 in the morning.
+function muteTimes() {
+    var now = new Date(), next = new Date()
+    next.setDate(next.getDate() + 1)
+    next.setHours(8, 0, 0, 0)
+    return [
+        { title: T.t("device_mute_hour"), ms: 3600000 },
+        { title: T.t("device_mute_8"), ms: 8 * 3600000 },
+        { title: T.t("until_tomorrow"), ms: next.getTime() - now.getTime() },
+        { title: T.t("until_i_turn"), ms: 0 }
+    ]
+}
+
+// Until when a mute or a pause lasts, in a few words: the time today, the day
+// and the time later; "" for until turned back on.
+function until(ms) {
+    if (!ms)
+        return ""
+    return new Date(ms).toDateString() === new Date().toDateString() ? T.time(ms) : T.dayAndTime(ms)
 }

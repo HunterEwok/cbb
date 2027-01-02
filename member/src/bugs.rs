@@ -408,7 +408,7 @@ impl Bugs {
 }
 
 /// Posts body to url with curl, https only, and returns the answer.
-fn post(url: &str, body: &[u8]) -> Result<Vec<u8>> {
+pub fn post(url: &str, body: &[u8]) -> Result<Vec<u8>> {
     if !url.starts_with("https://") {
         return Err(Error::msg(cbb_core::en!("a bug report goes only over https")));
     }

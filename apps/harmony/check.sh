@@ -10,7 +10,7 @@
 # It checks each module (the phone's entry and the watch's wearable), and
 # fails on any error of the compiler or the linter, or when the files the
 # two modules share differ. The HarmonyOS SDK's kits that OpenHarmony's
-# lacks (Scan Kit, Share Kit, Wear Engine, Live View Kit) come from check/,
+# lacks (Scan Kit, Share Kit, Wear Engine, Live View Kit, Push Kit) come from check/,
 # hvigor's BuildProfile is a stub in debug mode, and the native module's
 # types are imported from where hvigor would resolve them.
 set -eu
@@ -24,7 +24,7 @@ loader=$sdk/ets/build-tools/ets-loader
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-for kit in ScanKit ShareKit WearEngine LiveViewKit; do
+for kit in ScanKit ShareKit WearEngine LiveViewKit PushKit; do
 	cp "$here/check/@kit.$kit.d.ts" "$sdk/ets/kits/"
 	cp "$here/check/@kit.$kit.json" "$loader/kit_configs/"
 done
@@ -43,7 +43,7 @@ for module in entry wearable; do
 	mkdir -p "$w"
 	main=$w/main
 	cp -R "$here/$module/src/main" "$main"
-	sed -i "s#import BuildProfile from 'BuildProfile';#import BuildProfile from './BuildProfileStub';#" "$main/ets/core/Errors.ets"
+	grep -rl "from 'BuildProfile'" "$main/ets" | xargs sed -i "s#from 'BuildProfile'#from '../core/BuildProfileStub'#"
 	printf 'export default class BuildProfile {\n  static readonly DEBUG: boolean = true;\n}\n' >"$main/ets/core/BuildProfileStub.ets"
 	if [ -d "$main/cpp" ]; then
 		mkdir -p "$main/ets/napi"

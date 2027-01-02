@@ -232,6 +232,8 @@ nothing of what it is for. `core/src/bus/waking.rs` decides which one goes and w
   The app names the token at each start ([`host.push`](api.md#what-the-host-tells), `engine/src/cpb/reach.rs`). When the service
   does not give an address, the phone asks again later: after a minute, then twice as long, up to an hour, or after
   the time that the service names.
+- **A phone with HarmonyOS** takes no silent push, since its system starts a closed app only when the person taps a
+  notification: the silent one is refused with `wake/no_way`, and the loud one follows by the same rule.
 - **Without an address**, or with the way over the internet off, a phone is away like any other device.
 
 ## Which copy is current

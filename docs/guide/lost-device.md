@@ -75,9 +75,8 @@ leave` or **Leave the group** in the app), create a new group, and pair your dev
 4. Keep the group's new recovery key: **Write on a sheet** or **Write to YubiKey**. Then confirm with your
    face, fingerprint or passcode.
 
-On a Mac the steps are the same: **Settings > Move the group to this device**. On an iPhone, iPad or Mac in no
-group, choose **Restore a group** on the start screen. The apps for Android, HarmonyOS and Aurora OS stop after
-step 3 for now, and nothing changes in the group: move it to an iPhone, an iPad or a computer.
+On a Mac the steps are the same: **Settings > Move the group to this device**. On a phone, tablet or Mac in no
+group, choose **Restore a group** on the start screen.
 
 **Result:** This phone becomes the group's main device immediately with a new main key. Every
 ticked device stays in the group and follows the new main device as soon as it connects; every

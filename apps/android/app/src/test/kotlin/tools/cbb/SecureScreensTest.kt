@@ -3,22 +3,22 @@
 
 package tools.cbb
 
-import android.app.Activity
 import android.content.Context
-import android.content.ContextWrapper
 import android.view.WindowManager
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import java.io.File
-import java.time.Instant
+import cbb.api.v1.JoiningScreen
+import cbb.api.v1.Screen
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.ConscryptMode
+import org.robolectric.shadows.ShadowDialog
+import tools.cbb.kit.Screens.IN
+import tools.cbb.kit.Screens.JN
 
 /**
  * The screens that show what lets a device join, the window's code and
@@ -33,29 +33,20 @@ class SecureScreensTest {
 
     private val context: Context get() = ApplicationProvider.getApplicationContext()
 
-    private fun secure(content: @androidx.compose.runtime.Composable () -> Unit): Boolean {
-        var shown: Context? = null
-        compose.setContent {
-            shown = LocalContext.current
-            content()
-        }
+    /** Whether the window of the page that the app opens over Start keeps out of screenshots. */
+    private fun secure(screen: String): Boolean {
+        val model = AppModel(context)
+        model.showcase(emptyList(), also = listOf(Screen(name = screen, joining = JoiningScreen(step = JoiningScreen.Step.SHOW))))
+        model.join(AppModel.Joins(screen))
+        compose.setContent { Overs(model) }
         compose.waitForIdle()
-        var c = shown
-        while (c is ContextWrapper && c !is Activity) c = c.baseContext
-        val flags = (c as Activity).window.attributes.flags
-        return flags and WindowManager.LayoutParams.FLAG_SECURE != 0
+        val dialog = ShadowDialog.getLatestDialog() ?: error("no page opened")
+        return dialog.window!!.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE != 0
     }
 
     @Test
-    fun anInvitationsCodeStaysOutOfScreenshots() {
-        val model = AppModel(context)
-        model.invite = AppModel.Invite("cbb-invitation-for-the-test", Instant.now().plusSeconds(600), File(context.cacheDir, "invitation"))
-        assertTrue(secure { InviteFromAfar(model) })
-    }
+    fun anInvitationsCodeStaysOutOfScreenshots() = assertTrue(secure(IN.name))
 
     @Test
-    fun joiningByACodeStaysOutOfScreenshots() {
-        val model = AppModel(context)
-        assertTrue(secure { JoinByCodeScreen(model) })
-    }
+    fun joiningByACodeStaysOutOfScreenshots() = assertTrue(secure(JN.name))
 }

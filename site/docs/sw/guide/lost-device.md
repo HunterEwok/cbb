@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: b01a490cdabb -->
+<!-- source: 8cf9f74e653e -->
 # Kifaa kikipotea au kuibwa
 
 Kwa yeyote ambaye simu, kompyuta, au kifaa kingine cha kikundi chake kimepotea au kuibwa. Kwenye ukurasa huu, unaondoa kifaa kilichopotea, unahamishia kikundi kwenye kifaa kikuu kipya ikiwa kifaa chako kikuu kimepotea, na unazima vipengele vya mbali kwenye vifaa vyako vilivyobaki.
@@ -49,7 +49,7 @@ Hakuna anayeweza kuhamisha kikundi bila ufunguo wa urejeshaji, hata msimamizi. I
 3. Kagua orodha ya vifaa vilivyo kwenye kikundi na uondoe alama kwenye kifaa kikuu kilichopotea (na kifaa kingine chochote unachotaka kukitoa). Kisha gusa **Endelea**.
 4. Hifadhi ufunguo mpya wa urejeshaji wa kikundi: **Andika kwenye karatasi** au **Andika kwenye YubiKey**. Kisha thibitisha kwa uso wako, alama ya kidole au nambari ya siri.
 
-Kwenye Mac hatua ni zile zile: **Mipangilio > Hamishia kikundi kwenye kifaa hiki**. Kwenye iPhone, iPad au Mac isiyo katika kikundi chochote, chagua **Rejesha kikundi** kwenye skrini ya kuanzia. Kwa sasa programu za Android, HarmonyOS na Aurora OS husimama baada ya hatua ya 3 na hakuna kinachobadilika kwenye kikundi: hamishia kikundi kwenye iPhone, iPad au kompyuta.
+Kwenye Mac hatua ni zile zile: **Mipangilio > Hamishia kikundi kwenye kifaa hiki**. Kwenye simu, kompyuta kibao au Mac isiyo katika kikundi chochote, chagua **Rejesha kikundi** kwenye skrini ya kuanzia.
 
 **Matokeo:** Simu hii inakuwa kifaa kikuu cha kikundi mara moja ikiwa na ufunguo mkuu mpya. Kila kifaa chenye alama kinabaki kwenye kikundi na kufuata kifaa kikuu kipya mara tu kinapounganishwa; kila kifaa kisicho na alama kinatolewa na kukataliwa na kikundi.
 

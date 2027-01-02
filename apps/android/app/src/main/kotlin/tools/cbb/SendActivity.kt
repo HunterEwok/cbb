@@ -5,6 +5,7 @@ package tools.cbb
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -71,8 +72,13 @@ open class SendActivity : Activity() {
         // A secret is a text: files shared to Send as a secret do not go.
         val streams = if (text == null && !secret) sharedStreams(intent) else emptyList()
         if (streams.isNotEmpty()) {
-            val note = model.sharedMedia()
-            Toast.makeText(this, getString(note.text, *note.args.toTypedArray()), Toast.LENGTH_LONG).show()
+            // The app copies them and asks which device gets them (docs/scenario.md, OS3).
+            startActivity(
+                Intent(Intent.ACTION_SEND_MULTIPLE, null, this, MainActivity::class.java)
+                    .putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(streams))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    .apply { clipData = ClipData.newRawUri("", streams[0]).apply { streams.drop(1).forEach { addItem(ClipData.Item(it)) } } },
+            )
             finish()
             return
         }

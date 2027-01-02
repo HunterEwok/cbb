@@ -20,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.core.content.edit
 
 /**
  * What this phone allows once it joins, shown when Join a group or
@@ -28,10 +29,10 @@ import androidx.compose.ui.res.stringResource
  * "Before you join"). [go] runs at once when it was hidden.
  */
 @Composable
-internal fun rememberJoinNotice(go: (JoinWay) -> Unit): (JoinWay) -> Unit {
+internal fun rememberJoinNotice(go: (AppModel.Joins) -> Unit): (AppModel.Joins) -> Unit {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("tips", Context.MODE_PRIVATE) }
-    var waiting by rememberSaveable { mutableStateOf<JoinWay?>(null) }
+    var waiting by remember { mutableStateOf<AppModel.Joins?>(null) }
     var hide by rememberSaveable { mutableStateOf(false) }
     val palette = LocalPalette.current
     waiting?.let { way ->
@@ -63,8 +64,5 @@ internal fun rememberJoinNotice(go: (JoinWay) -> Unit): (JoinWay) -> Unit {
     }
     return { way -> if (prefs.getBoolean(JOIN_NOTICE_HIDDEN, false)) go(way) else waiting = way }
 }
-
-/** The ways into a group that the notice comes before. */
-internal enum class JoinWay { CODE, INVITATION }
 
 private const val JOIN_NOTICE_HIDDEN = "joinNoticeHidden"

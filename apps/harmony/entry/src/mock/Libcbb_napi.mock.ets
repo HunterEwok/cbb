@@ -42,8 +42,9 @@ const mock: Record<string, Object> = {
   'qrRead': (): string => NO_CORE,
   'engineOpen': (): Promise<Opened> => Promise.resolve<Opened>({ handle: null, answer: refused() }),
   'engineCall': (): Promise<ArrayBuffer> => Promise.resolve<ArrayBuffer>(refused()),
-  'engineKeys': (): void => {},
   'engineClose': (): Promise<void> => Promise.resolve(),
+  // No screen opens.
+  'screensTake': (): ArrayBuffer => new ArrayBuffer(0),
 };
 
 export default mock;

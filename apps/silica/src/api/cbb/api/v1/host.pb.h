@@ -301,6 +301,13 @@ typedef struct _cbb_api_v1_HostPush_UnifiedPush {
     pb_bytes_array_t *auth;
 } cbb_api_v1_HostPush_UnifiedPush;
 
+typedef struct _cbb_api_v1_HostPush_Huawei {
+    /* What Push Kit gave. */
+    char *token;
+    /* The language that the app shows itself in, such as "zh": a notification comes in it. */
+    char *language;
+} cbb_api_v1_HostPush_Huawei;
+
 /* host.push: how the system of this phone wakes the app (docs/wake.md). The app says it
  at each start, and when the system gives another token or the person turns pushes off
  or on. The engine keeps the address that the others need: it asks the push service for
@@ -316,6 +323,7 @@ typedef struct _cbb_api_v1_HostPush {
         /* Firebase Cloud Messaging's. */
         char *google;
         cbb_api_v1_HostPush_UnifiedPush unifiedpush;
+        cbb_api_v1_HostPush_Huawei huawei;
     } token;
 } cbb_api_v1_HostPush;
 
@@ -548,6 +556,7 @@ extern "C" {
 
 
 
+
 /* Initializer values for message structs */
 #define cbb_api_v1_HostFound_init_default        {NULL, 0, NULL, NULL}
 #define cbb_api_v1_HostLost_init_default         {NULL}
@@ -588,6 +597,7 @@ extern "C" {
 #define cbb_api_v1_HostAttestVerifyResult_init_default {0, 0}
 #define cbb_api_v1_HostPush_init_default         {0, {NULL}}
 #define cbb_api_v1_HostPush_UnifiedPush_init_default {NULL, NULL, NULL}
+#define cbb_api_v1_HostPush_Huawei_init_default  {NULL, NULL}
 #define cbb_api_v1_HostBugOutbox_init_default    {0}
 #define cbb_api_v1_HostBugOutboxResult_init_default {0, NULL}
 #define cbb_api_v1_HostBugOutboxResult_Post_init_default {NULL, NULL, NULL, NULL}
@@ -646,6 +656,7 @@ extern "C" {
 #define cbb_api_v1_HostAttestVerifyResult_init_zero {0, 0}
 #define cbb_api_v1_HostPush_init_zero            {0, {NULL}}
 #define cbb_api_v1_HostPush_UnifiedPush_init_zero {NULL, NULL, NULL}
+#define cbb_api_v1_HostPush_Huawei_init_zero     {NULL, NULL}
 #define cbb_api_v1_HostBugOutbox_init_zero       {0}
 #define cbb_api_v1_HostBugOutboxResult_init_zero {0, NULL}
 #define cbb_api_v1_HostBugOutboxResult_Post_init_zero {NULL, NULL, NULL, NULL}
@@ -736,10 +747,13 @@ extern "C" {
 #define cbb_api_v1_HostPush_UnifiedPush_url_tag  1
 #define cbb_api_v1_HostPush_UnifiedPush_p256dh_tag 2
 #define cbb_api_v1_HostPush_UnifiedPush_auth_tag 3
+#define cbb_api_v1_HostPush_Huawei_token_tag     1
+#define cbb_api_v1_HostPush_Huawei_language_tag  2
 #define cbb_api_v1_HostPush_apple_tag            1
 #define cbb_api_v1_HostPush_apple_sandbox_tag    2
 #define cbb_api_v1_HostPush_google_tag           3
 #define cbb_api_v1_HostPush_unifiedpush_tag      4
+#define cbb_api_v1_HostPush_huawei_tag           5
 #define cbb_api_v1_HostBugOutboxResult_posts_tag 1
 #define cbb_api_v1_HostBugOutboxResult_Post_fingerprint_tag 1
 #define cbb_api_v1_HostBugOutboxResult_Post_version_tag 2
@@ -1012,10 +1026,12 @@ X(a, STATIC,   SINGULAR, UINT32,   pending,           2)
 X(a, POINTER,  ONEOF,    BYTES,    (token,apple,token.apple),   1) \
 X(a, POINTER,  ONEOF,    BYTES,    (token,apple_sandbox,token.apple_sandbox),   2) \
 X(a, POINTER,  ONEOF,    STRING,   (token,google,token.google),   3) \
-X(a, STATIC,   ONEOF,    MESSAGE,  (token,unifiedpush,token.unifiedpush),   4)
+X(a, STATIC,   ONEOF,    MESSAGE,  (token,unifiedpush,token.unifiedpush),   4) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (token,huawei,token.huawei),   5)
 #define cbb_api_v1_HostPush_CALLBACK NULL
 #define cbb_api_v1_HostPush_DEFAULT NULL
 #define cbb_api_v1_HostPush_token_unifiedpush_MSGTYPE cbb_api_v1_HostPush_UnifiedPush
+#define cbb_api_v1_HostPush_token_huawei_MSGTYPE cbb_api_v1_HostPush_Huawei
 
 #define cbb_api_v1_HostPush_UnifiedPush_FIELDLIST(X, a) \
 X(a, POINTER,  SINGULAR, STRING,   url,               1) \
@@ -1023,6 +1039,12 @@ X(a, POINTER,  SINGULAR, BYTES,    p256dh,            2) \
 X(a, POINTER,  SINGULAR, BYTES,    auth,              3)
 #define cbb_api_v1_HostPush_UnifiedPush_CALLBACK NULL
 #define cbb_api_v1_HostPush_UnifiedPush_DEFAULT NULL
+
+#define cbb_api_v1_HostPush_Huawei_FIELDLIST(X, a) \
+X(a, POINTER,  SINGULAR, STRING,   token,             1) \
+X(a, POINTER,  SINGULAR, STRING,   language,          2)
+#define cbb_api_v1_HostPush_Huawei_CALLBACK NULL
+#define cbb_api_v1_HostPush_Huawei_DEFAULT NULL
 
 #define cbb_api_v1_HostBugOutbox_FIELDLIST(X, a) \
 
@@ -1185,6 +1207,7 @@ extern const pb_msgdesc_t cbb_api_v1_HostAttestVerify_msg;
 extern const pb_msgdesc_t cbb_api_v1_HostAttestVerifyResult_msg;
 extern const pb_msgdesc_t cbb_api_v1_HostPush_msg;
 extern const pb_msgdesc_t cbb_api_v1_HostPush_UnifiedPush_msg;
+extern const pb_msgdesc_t cbb_api_v1_HostPush_Huawei_msg;
 extern const pb_msgdesc_t cbb_api_v1_HostBugOutbox_msg;
 extern const pb_msgdesc_t cbb_api_v1_HostBugOutboxResult_msg;
 extern const pb_msgdesc_t cbb_api_v1_HostBugOutboxResult_Post_msg;
@@ -1245,6 +1268,7 @@ extern const pb_msgdesc_t cbb_api_v1_HostReleaseWantedResult_msg;
 #define cbb_api_v1_HostAttestVerifyResult_fields &cbb_api_v1_HostAttestVerifyResult_msg
 #define cbb_api_v1_HostPush_fields &cbb_api_v1_HostPush_msg
 #define cbb_api_v1_HostPush_UnifiedPush_fields &cbb_api_v1_HostPush_UnifiedPush_msg
+#define cbb_api_v1_HostPush_Huawei_fields &cbb_api_v1_HostPush_Huawei_msg
 #define cbb_api_v1_HostBugOutbox_fields &cbb_api_v1_HostBugOutbox_msg
 #define cbb_api_v1_HostBugOutboxResult_fields &cbb_api_v1_HostBugOutboxResult_msg
 #define cbb_api_v1_HostBugOutboxResult_Post_fields &cbb_api_v1_HostBugOutboxResult_Post_msg
@@ -1294,6 +1318,7 @@ extern const pb_msgdesc_t cbb_api_v1_HostReleaseWantedResult_msg;
 /* cbb_api_v1_HostAttestStatus_size depends on runtime parameters */
 /* cbb_api_v1_HostPush_size depends on runtime parameters */
 /* cbb_api_v1_HostPush_UnifiedPush_size depends on runtime parameters */
+/* cbb_api_v1_HostPush_Huawei_size depends on runtime parameters */
 /* cbb_api_v1_HostBugOutboxResult_size depends on runtime parameters */
 /* cbb_api_v1_HostBugOutboxResult_Post_size depends on runtime parameters */
 /* cbb_api_v1_HostBugSent_size depends on runtime parameters */

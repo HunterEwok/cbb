@@ -4,8 +4,10 @@
 // The group's events the app notifies of (docs/apps.md, Notifications), as
 // the iPhone's GroupEvents and the other phones' do: it compares the group's
 // devices with what it saw last time, so it learns of events while the app
-// runs. The Aurora app's Events, ported.
+// runs. The Aurora app's Events, ported. Files that came ask for the person
+// too: pressing their notification opens the app on them.
 
+import { common, wantAgent } from '@kit.AbilityKit';
 import { notificationManager } from '@kit.NotificationKit';
 import { preferences } from '@kit.ArkData';
 import { Errors } from '../core/Errors';
@@ -14,6 +16,11 @@ import { Device } from './Member';
 
 const SEEN_KEY: string = 'events_seen';
 export const EVENT_KINDS: string[] = ['devices', 'admins', 'takeover'];
+
+// The label of a notification about files: this, then their ID in hex.
+const FILES: string = 'files.';
+// The parameter with that ID in the want that opens the app.
+export const FILES_PARAMETER: string = 'files';
 
 // What the app knew of a device when it last looked.
 export interface Seen {
@@ -99,8 +106,15 @@ export class Events {
   private prefs: preferences.Preferences | undefined = undefined;
   private nextId: number = 1;
 
+  private context: common.UIAbilityContext | undefined = undefined;
+
   init(prefs: preferences.Preferences): void {
     this.prefs = prefs;
+  }
+
+  // The ability that a press on a notification opens.
+  opens(context: common.UIAbilityContext): void {
+    this.context = context;
   }
 
   // Each kind's switch, all on by default.
@@ -163,6 +177,50 @@ export class Events {
       this.prefs.flush();
     }
     this.recent = [];
+  }
+
+  // Files from this device wait here, which only the person opens.
+  async filesArrived(id: string, from: string): Promise<void> {
+    if (this.context === undefined) {
+      return;
+    }
+    const parameters: Record<string, Object> = {};
+    parameters[FILES_PARAMETER] = id;
+    try {
+      const agent = await wantAgent.getWantAgent({
+        wants: [{ bundleName: this.context.abilityInfo.bundleName, abilityName: this.context.abilityInfo.name, parameters: parameters }],
+        actionType: wantAgent.OperationType.START_ABILITY,
+        // The system takes two that differ only in their parameters for one.
+        requestCode: parseInt(id.substring(0, 7), 16),
+        wantAgentFlags: [wantAgent.WantAgentFlags.UPDATE_PRESENT_FLAG]
+      });
+      await notificationManager.publish({
+        id: 0,
+        label: `${FILES}${id}`,
+        content: {
+          notificationContentType: notificationManager.ContentType.NOTIFICATION_CONTENT_BASIC_TEXT,
+          normal: { title: t('app_name'), text: t('files', from) }
+        },
+        wantAgent: agent,
+        tapDismissed: true
+      });
+    } catch (e) {
+      Errors.log(`events: no notification about files: ${String(e)}`);
+    }
+  }
+
+  // The files that wait here now: the notifications about the others go.
+  async filesWait(ids: string[]): Promise<void> {
+    try {
+      for (const n of await notificationManager.getActiveNotifications()) {
+        const label = n.label ?? '';
+        if (label.startsWith(FILES) && !ids.includes(label.substring(FILES.length))) {
+          await notificationManager.cancel(n.id ?? 0, label);
+        }
+      }
+    } catch (e) {
+      Errors.log(`events: a notification about files stays: ${String(e)}`);
+    }
   }
 
   // A notification, also for the received files (Member's onSaved).

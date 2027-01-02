@@ -74,7 +74,7 @@ implementers, and security reviewers.
 | [The server with mailboxes](mailbox.md) | The requests and answers between a device and the server. |
 | [The settings of that server](mailbox-settings.md) | The file with everything that the server may hold, and what is not in it. |
 | [The device's side of that server](mailbox-client.md) | How a device checks the server, asks it, waits, connects again, and what it says when that fails. |
-| [Waking a closed phone](wake.md) | The service that asks Apple, Google and UnifiedPush to wake a phone: its requests, the address of a phone, and what it writes down and sees. |
+| [Waking a closed phone](wake.md) | The service that asks Apple, Google, Huawei and UnifiedPush to wake a phone: its requests, the address of a phone, and what it writes down and sees. |
 | [Protocol](protocol.md) | The texts and files beside the bus: names, the control socket, the recovery sheet, signed releases, attestations, and registries. |
 | [The core's entry point](core-api.md) | Byte-in/byte-out ABI (`cbb_core::api` through `ffi/`) used by phone apps and external bindings, plus error codes. |
 | [The app API](api.md) | The Protobuf messages between an app's screens and its engine (in the `cbb` service, in the app through `ffi/`, or a fake), errors, compatibility, and the contract vectors. |
@@ -87,6 +87,7 @@ implementers, and security reviewers.
 | [Platform parity](parity.md) | Capability matrix by device class (computers, phones, small devices) and real-hardware testing status. |
 | [The app scenario](scenario.md) | What a person sees and does on every screen of every app and the console, as numbered rows the API and the scenario tests follow. |
 | [What every screen has in common](scenario-common.md) | The scenario's states on every screen, the actions that wait for another device, and the kinds of devices. |
+| [The Flatpak of the Linux app](flatpak.md) | How the project's own Flatpak is built and checked, what it may reach on the computer and why, and what it cannot do. |
 | [App specification](apps.md) | Behavior and user interface specification for the phone and desktop apps. |
 | [What is planned](planned.md) | What the project intends to build next, by kind of device. |
 | [Contributing](../CONTRIBUTING.md) | Repository conventions, build commands, and test suites for every component. |
