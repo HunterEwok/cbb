@@ -516,6 +516,46 @@ mod tests {
         assert!(!is("/home/app/cbb-desktop", true));
     }
 
+    /// A program without the label may connect again and again: its label is
+    /// logged once in ten minutes, and not put off by what came between.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_label_is_logged_once_in_ten_minutes() {
+        use std::time::{Duration, Instant};
+        let (mut lately, start) = (linux::Lately::default(), Instant::now());
+        let at = |s: u64| start + Duration::from_secs(s);
+        for (s, label, want) in [
+            (0, "unconfined", true),
+            (0, "unconfined", false),
+            (5, "firefox (enforce)", true),
+            (599, "unconfined", false),
+            (600, "unconfined", true),
+            (601, "unconfined", false),
+            (604, "firefox (enforce)", false),
+            (605, "firefox (enforce)", true),
+            (1199, "unconfined", false),
+            (1200, "unconfined", true),
+        ] {
+            assert_eq!(lately.first(label, at(s)), want, "{label} after {s} s");
+        }
+    }
+
+    /// A program that gives itself ever new labels fills neither the log nor
+    /// the memory: 64 labels in ten minutes.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn no_more_than_64_labels_are_logged_in_ten_minutes() {
+        use std::time::{Duration, Instant};
+        let (mut lately, start) = (linux::Lately::default(), Instant::now());
+        let mut logged = |from: u64, after: u64| {
+            let now = start + Duration::from_secs(after);
+            (from..from + 100).filter(|n| lately.first(&format!("label {n}"), now)).count()
+        };
+        assert_eq!(logged(0, 0), 64);
+        assert_eq!(logged(100, 599), 0);
+        assert_eq!(logged(200, 600), 64);
+    }
+
     #[cfg(target_os = "macos")]
     #[test]
     fn a_program_beside_the_service_and_owned_by_root_is_taken() {

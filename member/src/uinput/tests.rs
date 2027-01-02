@@ -258,6 +258,38 @@ fn presses_only_for_the_user_on_the_screen() {
     }
 }
 
+/// The log tells a refusal of the person at the screen from that of anybody
+/// else, in words.
+#[test]
+fn the_log_says_who_was_refused() {
+    let dir = Scratch::new();
+    let path = dir.path().to_str().unwrap();
+    if !alone("uinput::tests::the_log_says_who_was_refused", &[("PATH", path)]) {
+        return;
+    }
+    let bin = PathBuf::from(std::env::var_os("PATH").unwrap());
+    let log = bin.join("log");
+    crate::logfile::set(&log).unwrap();
+    let (at, keys) = helper(&dir, Box::new(|uid, _, _| not_on_screen(uid)));
+    why(ask(&at, "paste", "g1")).unwrap();
+    for user in [me(), me() + 1] {
+        on_screen(&bin, &format!(r"Class=user\nUser={user}\nType=x11\nLockedHint=yes\n"));
+        why(ask(&at, "enter", "g1")).unwrap();
+    }
+    let log = std::fs::read_to_string(&log).unwrap();
+    let said: Vec<&str> = log.lines().filter_map(|l| l.split_once("cbb: refused ")).map(|(_, l)| l).collect();
+    println!("{said:#?}"); // a panic's words go to the log, as standard error does
+    assert_eq!(
+        said,
+        [
+            "Shift+Insert to a user, while no session is on the screen: no session is active on this computer's screen",
+            "Enter to the user of the session on the screen: the session is locked",
+            "Enter to another user than that of the session on the screen: the keys go only to the user of the session on the screen",
+        ]
+    );
+    assert_eq!(keys.keys(), []);
+}
+
 /// Whether the kernel's keyboard can be made: /dev/uinput, and the event
 /// devices as root. CI runs these tests with CBB_TEST_UINPUT=1, which makes a
 /// missing device a failure.
