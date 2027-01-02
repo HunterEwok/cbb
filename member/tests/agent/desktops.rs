@@ -270,8 +270,9 @@ fn goes_on_without(a: &Agent, w: &mut Conn, c: &Compositor) {
 }
 
 /// The same agent links again once the portal is there, as a target that
-/// takes a paste, and leaves the clipboard as it is.
-fn then_pastes(s: &Session, mut old: Conn, c: &Compositor) {
+/// takes a paste, and leaves the clipboard as it is. It does so at once, and
+/// not as after a service that went: that is logged, and waits.
+fn then_pastes(a: &Agent, s: &Session, mut old: Conn, c: &Compositor) {
     let mut w = s.service.watch(1);
     assert_eq!(w.first.s("inject"), "desktop");
     assert_eq!(w.first.payload, b"from the group", "{:?}", w.first.h);
@@ -279,6 +280,12 @@ fn then_pastes(s: &Session, mut old: Conn, c: &Compositor) {
     assert_eq!(paste(&mut w, 2, "pasted").h, json!({"op": "injected", "seq": 2}));
     c.field_holds("pasted");
     until("what was there before", || (c.get(false, "text/plain;charset=utf-8")? == b"from the group").then_some(()));
+    // Now the service does go, and the log has come this far.
+    const WENT: &str = "the service connection ended: ";
+    w.close();
+    a.says(WENT);
+    s.service.watch(1);
+    assert_eq!(a.log().matches(WENT).count(), 1, "the first time was for the portal:\n{}", a.log());
 }
 
 /// The desktop starts the portal beside the agent, and it may be the slower
@@ -294,7 +301,7 @@ fn finds_a_portal_that_starts_after_it() {
     a.says("cbb: no remote paste here yet: the RemoteDesktop portal: ");
     let keys = c.clone();
     let _portal = Portal::start(&s, TWO, move |code, down| keys.key(code, down));
-    then_pastes(&s, w, &c);
+    then_pastes(&a, &s, w, &c);
     a.says("cbb: the RemoteDesktop portal is there; remote paste works now\n");
 }
 
@@ -305,7 +312,7 @@ fn waits_for_no_slow_portal() {
     let (a, mut w) = d.agent();
     goes_on_without(&a, &mut w, &d.c);
     d.portal.ready();
-    then_pastes(&d.s, w, &d.c);
+    then_pastes(&a, &d.s, w, &d.c);
 }
 
 /// A portal that failed to answer is asked again, also when nothing tells
@@ -315,7 +322,7 @@ fn asks_a_portal_that_failed_again() {
     let d = desktop(Ways { failures: 2, ..TWO });
     let (a, mut w) = d.agent();
     goes_on_without(&a, &mut w, &d.c);
-    then_pastes(&d.s, w, &d.c);
+    then_pastes(&a, &d.s, w, &d.c);
     let log = a.log();
     assert_eq!(log.matches("no remote paste here yet: ").count(), 1, "{log}");
     assert!(log.contains("not ready"), "{log}");
@@ -499,7 +506,8 @@ fn offers_files_to_flatpak_apps() {
         assert_eq!((live.len(), &live[0].0[..]), (1, "transfer-2"), "the first one ended");
         w.send(&json!({"op": "write", "seq": 3}), b"a text");
         until("no transfer", || transfers.live().is_empty().then_some(()));
-        assert_eq!(key(), None);
+        // The transfer stops before the text takes the files' place.
+        until("no key of a transfer", || key().is_none().then_some(()));
     }
 }
 
