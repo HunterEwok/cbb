@@ -346,6 +346,31 @@ fn the_log_tells_of_an_answer_that_came_late() {
     assert_eq!(g.arrived(HOST), [late]);
 }
 
+/// A device remembers the last 64 copies that it gave up, and no more: it takes an
+/// answer to one of them for late, and one to an older copy for an answer to nothing.
+#[test]
+fn a_device_remembers_only_the_last_copies_that_it_gave_up() {
+    for (others, remembered) in [(63, true), (64, false)] {
+        let mut g = Group::with(&[HOST, ONE]);
+        g.net.hold();
+        let first = g.copy(ONE, "first");
+        let held = g.net.take_held();
+        g.net.release(false);
+        g.pass(2_100);
+        for n in 0..others {
+            g.net.lose(2);
+            g.copy(ONE, &format!("lost {n}"));
+            g.pass(2_100);
+        }
+        assert_eq!(g.log(ONE).matches("did not answer copy").count(), others + 1, "{}", g.log(ONE));
+        held.iter().for_each(|m| g.net.deliver(m));
+        g.settle();
+        let log = g.log(ONE);
+        let late = log.contains(&format!("answered copy {first}, later than this device waits"));
+        assert_eq!((late, log.contains("no exchange waits")), (remembered, !remembered), "{others}: {log}");
+    }
+}
+
 /// More copies than a device may have on their way: one that a newer one replaces
 /// before its turn goes to nobody, and the log says so of each. All the others
 /// arrive.
