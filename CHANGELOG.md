@@ -42,7 +42,7 @@ All notable changes to cbb are documented in this file. The format follows
   what goes is, **Send files** stands on a device's card, and **Share** asks which device gets them. They are saved to
   Files or Photos, shared or deleted; until then CBB keeps them. A notification says that files came, and iOS gives
   half a minute in the background for those on their way. The largest size is a setting on both, one for the local
-  network and one for the internet.
+  network and one for the internet. Why files did not go stands beside them and in the log.
 - The iPhone, iPad and Mac show and change the server of the group ([docs/scenario.md](docs/scenario.md), SV): on the main
   device by the link or the QR code that a server of your own prints, after the new server answered. The link opens the
   app too.

@@ -190,6 +190,37 @@ final class ScreenLogicTests: XCTestCase {
         XCTAssertEqual(screen.coming.first?.total, 9)
     }
 
+    /// Why files did not go stands beside them on the screen, and once for each
+    /// time in the log.
+    func testWhyFilesDidNotGoIsInTheLog() async throws {
+        let full = ApiFailure(code: "clip/disk", kind: .failed, message: "full", details: "no room")
+        let l = ScreenLogic(log: { [weak self] in self?.logged.append($0) }, send: { op in
+            if case .clipSendMedia = op { throw full }
+            return .clipFiles(.init())
+        })
+        var state = ApiEvent(), open = Cbb_Api_V1_ScreenOpen()
+        state.stateChanged.group.role = .member
+        l.event(state)
+        open.screen = Screens.FL.name
+        await l.open(open)
+        XCTAssertEqual(logged, [])
+        var files = Cbb_Api_V1_ScreenFiles(), part = Cbb_Api_V1_MediaPart()
+        (part.path, part.file, part.size) = ("a.txt", "/a.txt", 1)
+        (files.device, files.parts) = (Data([7]), [part])
+        await l.press(Screens.FL.send, on: Screens.FL.name, with: .files(files))
+        let lot = try XCTUnwrap(l.screens[Screens.FL.name]?.files.going.first)
+        XCTAssertEqual(lot.problem.code, "clip/disk")
+        XCTAssertEqual(logged.count, 1)
+        let said = logged.first ?? ""
+        XCTAssertTrue(said.contains("clip/disk") && said.contains("no room"), said)
+        // Another lot fails for the same reason: the first is not said again.
+        await l.press(Screens.FL.send, on: Screens.FL.name, with: .files(files))
+        XCTAssertEqual(l.screens[Screens.FL.name]?.files.going.filter(\.hasProblem).count, 2)
+        XCTAssertEqual(logged.count, 2)
+        await l.press(Screens.FL.sendAgain, on: Screens.FL.name, with: .going(lot.number))
+        XCTAssertEqual(logged.count, 3)
+    }
+
     /// A defect of the logic closes the screens: the app hears of it, the log
     /// has the cause, and the screen opens again.
     func testADefectClosesTheScreens() async throws {
