@@ -110,7 +110,7 @@ var androidName = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
 func place(p string) (kind, key string, err error) {
 	kind, key, _ = strings.Cut(p, ":")
 	switch kind {
-	case "ios", "ios-share", "ios-watch", "ios-widgets", "mac", "windows", "tray":
+	case "ios", "ios-share", "ios-watch", "ios-widgets", "mac", "windows", "desk", "tray":
 		if key != "" {
 			return "", "", fmt.Errorf("place %q takes no key", p)
 		}
@@ -254,6 +254,7 @@ func (src Source) Generate() map[string][]byte {
 	for _, l := range Languages {
 		out["apps/desktop/frontend/l10n/"+l+".json"] = src.byEnglish("tray", l)
 		out["apps/windows/Core/Texts/"+l+".json"] = src.byEnglish("windows", l)
+		out["desk/texts/"+l+".json"] = src.byEnglish("desk", l)
 		out["apps/silica/translations/cbb-"+l+".ts"] = src.qt(l)
 	}
 	out["apps/silica/translations/cbb-en.ts"] = src.qt("")

@@ -37,7 +37,7 @@ func reader(m map[string][]byte) func(string) ([]byte, error) {
 
 func TestGenerate(t *testing.T) {
 	en := `{
-  "Don't paste": {"in": ["android:no_paste", "aurora:no_paste", "harmony:no_paste", "ios", "tray", "windows"]},
+  "Don't paste": {"in": ["android:no_paste", "aurora:no_paste", "harmony:no_paste", "ios", "tray", "windows", "desk"]},
   "CBB": {"in": ["android:app_name", "harmony:app_name", "ios", "windows"], "translate": false},
   "Open %@ & %@": {"in": ["mac"]},
   "%s: %d %%": {"in": ["android:level", "aurora:level"]},
@@ -75,6 +75,7 @@ func TestGenerate(t *testing.T) {
 		"apps/ios/CBB/Resources/InfoPlist.xcstrings":        {`"NSCameraUsageDescription": {`, `"value": "ar: Scan the code"`},
 		"apps/macos/CBBMac/Resources/Localizable.xcstrings": {`"Open %@ & %@": {`, `"value": "es: Open %2$@ & %1$@"`},
 		"apps/desktop/frontend/l10n/sw.json":                {"{\n  \"Don't paste\": \"sw: Don't paste\"\n}\n"},
+		"desk/texts/sw.json":                                {"{\n  \"Don't paste\": \"sw: Don't paste\"\n}\n"},
 		"apps/windows/Core/Texts/sw.json":                   {"{\n  \"Don't paste\": \"sw: Don't paste\"\n}\n"},
 		"apps/harmony/entry/src/main/resources/base/element/string.json": {
 			"{\n  \"string\": [\n    {\"name\": \"app_name\", \"value\": \"CBB\"},\n    {\"name\": \"no_paste\", \"value\": \"Don't paste\"}\n  ]\n}\n",
@@ -94,7 +95,7 @@ func TestGenerate(t *testing.T) {
 	wantEN := `{
   "%s: %d %%": {"in": ["android:level", "aurora:level"]},
   "CBB": {"in": ["android:app_name", "harmony:app_name", "ios", "windows"], "translate": false},
-  "Don't paste": {"in": ["android:no_paste", "aurora:no_paste", "harmony:no_paste", "ios", "tray", "windows"]},
+  "Don't paste": {"in": ["android:no_paste", "aurora:no_paste", "harmony:no_paste", "ios", "tray", "windows", "desk"]},
   "Open %@ & %@": {"in": ["mac"]},
   "Open camera": {"en": "Scan the code", "in": ["ios-plist:NSCameraUsageDescription"]}
 }

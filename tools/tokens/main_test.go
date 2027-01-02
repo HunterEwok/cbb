@@ -113,6 +113,24 @@ func TestWindows(t *testing.T) {
 	}
 }
 
+// TestRust: the Rust file has the themes too, the default first.
+func TestRust(t *testing.T) {
+	data, err := os.ReadFile(filepath.Join("..", "..", tokensFile))
+	if err != nil {
+		t.Fatal(err)
+	}
+	rust, err := generateRust(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Count(string(rust), "dark: true") != 12 || strings.Index(string(rust), `"board"`) > strings.Index(string(rust), `"blueprint"`) {
+		t.Errorf("not twelve themes, board first, in\n%s", rust)
+	}
+	if !strings.Contains(string(rust), "            background: 0x0B2545,\n            surface: 0x0D2A4F,\n") {
+		t.Errorf("no blueprint palette in\n%s", rust)
+	}
+}
+
 func TestContrast(t *testing.T) {
 	if r, _ := contrast("#000000", "#FFFFFF"); r < 20.9 || r > 21.1 {
 		t.Errorf("black on white is %.2f:1, want 21:1", r)

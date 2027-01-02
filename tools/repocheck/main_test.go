@@ -66,6 +66,7 @@ func TestCheck(t *testing.T) {
 		{name: "a command line translation", file: "member/l10n/ru.json", content: `{"online": "` + cyrillicWord + `"}` + "\n"},
 		{name: "a tray app translation", file: "apps/desktop/frontend/l10n/ru.json", content: `{"Fetch":"` + cyrillicWord + `"}`},
 		{name: "a Windows app translation", file: "apps/windows/Core/Texts/ru.json", content: `{"Fetch":"` + cyrillicWord + `"}`},
+		{name: "a Linux app translation", file: "desk/texts/ru.json", content: `{"Fetch":"` + cyrillicWord + `"}`},
 		{name: "a website translation", file: "site/l10n/ru.json", content: `{"Download":"` + cyrillicWord + `"}`},
 		{name: "an installer translation", file: "packaging/l10n/ru.tsv", content: "Starting\t" + cyrillicWord + "\n"},
 		{name: "a desktop entry translation", file: "packaging/linux/cbb.desktop", content: "[Desktop Entry]\nComment=Hello\nComment[ru]=" + cyrillicWord + "\n"},
