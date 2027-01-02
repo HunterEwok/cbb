@@ -383,7 +383,7 @@
     <string name="push_problem">לא ניתן היה להגדיר התראות כשהאפליקציה סגורה.</string>
     <string name="push_switch">להודיע לי כשהאפליקציה סגורה</string>
     <string name="quick_actions">פעולות מהירות…</string>
-    <string name="quick_actions_note">המחשב מגדיר מה כל פעולה עושה, ומריץ אותה רק עבור המכשירים שהמשתמש שלו אישר.</string>
+    <string name="quick_actions_note">המחשב מגדיר מה כל פעולה עושה, ומריץ רק את אלה שהמשתמש שלו הפעיל בו.</string>
     <string name="quick_actions_title">פעולות מהירות ב-%1$s</string>
     <string name="reason_action">הפעלת פעולה מהירה</string>
     <string name="reason_add">הוספת מחשב לקבוצה שלכם</string>
@@ -423,7 +423,6 @@
     <string name="recovery_write_sheet">לכתוב על דף</string>
     <string name="refused_action_key_in_file">%1$s מבצע את הפעולה המהירה הזו רק עבור מכשירים שהמפתחות שלהם בחומרה.</string>
     <string name="refused_action_missing">ל־%1$s אין פעולה מהירה כזו.</string>
-    <string name="refused_action_not_for_you">%1$s מבצע את הפעולה המהירה הזו רק עבור מכשירים אחרים.</string>
     <string name="refused_action_off">הפעולה המהירה הזו כבויה ב־%1$s. המשתמש שלו מפעיל אותה שם.</string>
     <string name="refused_app_closed">פתחו את אפליקציית CBB ב־%1$s. ב־Mac, התירו אותה גם בהגדרות המערכת, פרטיות ואבטחה, נגישות.</string>
     <string name="refused_busy">%1$s לא ענה בזמן. נסו שוב.</string>

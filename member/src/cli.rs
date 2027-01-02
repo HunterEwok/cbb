@@ -62,7 +62,6 @@ pub(crate) fn refusal(why: &str) -> Option<&'static str> {
             tr!("This quick action is off on that device. Its user turns it on there with sudo cbb action enable.")
         }
         w::ACTION_MISSING => tr!("That device has no such quick action."),
-        w::ACTION_NOT_FOR_YOU => tr!("That device runs this quick action only for other devices."),
         w::ACTION_KEY_IN_FILE => tr!("That device runs this quick action only for devices whose keys are in hardware."),
         w::NO_USER => tr!("Nobody is signed in at that computer, and this runs in the session of its user."),
         w::NO_FILES => tr!("That device does not take files."),
@@ -1248,7 +1247,6 @@ mod tests {
             ("copy_missing", "Try again"),
             ("action_off", "sudo cbb action enable"),
             ("action_missing", "no such quick action"),
-            ("action_not_for_you", "other devices"),
             ("action_key_in_file", "hardware"),
             ("no_command", "this command"),
             ("no_answer", "may have done it"),

@@ -383,7 +383,7 @@
     <string name="push_problem">No se pudieron configurar los avisos con la app cerrada.</string>
     <string name="push_switch">Avisarme cuando la app esté cerrada</string>
     <string name="quick_actions">Acciones rápidas…</string>
-    <string name="quick_actions_note">El ordenador define qué hace cada acción, y solo la ejecuta para los dispositivos que su usuario permitió.</string>
+    <string name="quick_actions_note">El ordenador define qué hace cada acción, y solo ejecuta las que su usuario activó en él.</string>
     <string name="quick_actions_title">Acciones rápidas en %1$s</string>
     <string name="reason_action">Ejecutar una acción rápida</string>
     <string name="reason_add">Añadir un ordenador a tu grupo</string>
@@ -423,7 +423,6 @@
     <string name="recovery_write_sheet">Escribir en una hoja</string>
     <string name="refused_action_key_in_file">%1$s ejecuta esta acción rápida solo para dispositivos cuyas claves están en hardware.</string>
     <string name="refused_action_missing">%1$s no tiene esa acción rápida.</string>
-    <string name="refused_action_not_for_you">%1$s ejecuta esta acción rápida solo para otros dispositivos.</string>
     <string name="refused_action_off">Esta acción rápida está desactivada en %1$s. Su usuario la activa allí.</string>
     <string name="refused_app_closed">Abre la app CBB en %1$s. En un Mac, permítela también en Ajustes del Sistema, Privacidad y seguridad, Accesibilidad.</string>
     <string name="refused_busy">%1$s no respondió a tiempo. Inténtalo de nuevo.</string>

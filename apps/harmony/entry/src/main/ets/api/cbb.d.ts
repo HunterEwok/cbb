@@ -628,7 +628,6 @@ export namespace cbb {
                 name?: (string|null);
                 on?: (boolean|null);
                 preset?: (boolean|null);
-                by?: (Uint8Array[]|null);
                 anyDevice?: (boolean|null);
                 command?: (string|null);
             }
@@ -639,7 +638,6 @@ export namespace cbb {
                 public name: string;
                 public on: boolean;
                 public preset: boolean;
-                public by: Uint8Array[];
                 public anyDevice: boolean;
                 public command: string;
                 public static create(properties?: cbb.api.v1.IActionInfo): cbb.api.v1.ActionInfo;

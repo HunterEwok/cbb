@@ -601,7 +601,6 @@ impl Service {
         let [a] = h.actions.as_slice() else {
             return Err(Error::msg(cbb_core::en!("set one quick action at a time")));
         };
-        let by = actions::parse_kinds(&a.by.join(","))?;
         let mut set = actions::load(&self.state_dir)?;
         let command = if !a.command.is_empty() {
             if let Some(why) = actions::check_own(&a.name, &a.command) {
@@ -625,7 +624,7 @@ impl Service {
                 actions::PRESETS.join(", ")
             )));
         };
-        set.set(actions::Action { name: a.name.clone(), on: a.on, by: by.clone(), any_key: a.any_key, command });
+        set.set(actions::Action { name: a.name.clone(), on: a.on, any_key: a.any_key, command });
         self.save_actions(&set).map_err(|e| e.context(cbb_core::en!("saving the quick actions")))?;
         if a.on {
             self.refusals.lifted_for(refusal::ACTION_OFF, &a.name);
@@ -635,7 +634,7 @@ impl Service {
         }
         self.notices_changed();
         (self.log)(&cbb_core::said!(
-            "cbb: the action {} is {} here (by {by:?}, any key {})",
+            "cbb: the action {} is {} here (any key {})",
             a.name,
             if a.on { "on" } else { "off" },
             a.any_key
@@ -1306,7 +1305,7 @@ struct Ended {
 fn action_status(set: &actions::Settings) -> Vec<control::Action> {
     set.all()
         .into_iter()
-        .map(|a| control::Action { name: a.name, on: a.on, by: a.by, any_key: a.any_key, command: a.command })
+        .map(|a| control::Action { name: a.name, on: a.on, any_key: a.any_key, command: a.command })
         .collect()
 }
 

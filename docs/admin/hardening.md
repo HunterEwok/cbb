@@ -62,10 +62,9 @@ leaves your local network until you turn syncing over the internet on.
 
 Both features remain off on every device until that device's own user turns them on locally.
 
-- Enable only the targets and quick actions you use, on only the devices that need them, and limit
-  which admin kinds can run each action with `-by` (for example, `sudo cbb action enable lock -by
-  phone` allows only admin phones). Keep the default hardware-key requirement for `reboot` and
-  `shutdown` (omit `-any-key`).
+- Enable only the targets and quick actions you use, on only the devices that need them: every device
+  that may send commands runs an action that is on. Keep the default hardware-key requirement for
+  `reboot` and `shutdown` (omit `-any-key`).
 - Leave Enter disabled (`cbb paste-receive on` without `-enter`) so text with a line break is never
   pasted into a terminal or text console.
 - Audit local logs when needed: every device logs who sent each paste or quick action (never secret

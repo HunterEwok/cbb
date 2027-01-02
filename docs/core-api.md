@@ -124,7 +124,7 @@ socket once the person at the screen confirms it.
 | `paste_on` | `device`, `method`?, `enter`?, `kind`? (`text` or `secret`) + UTF-8 payload | `{name}` once `device` pasted it ([Commands](bus-group.md#commands)). Text is sanitized before it is sent. |
 | `paste_receive` | `name` (`on` or `off`), `enter`?, `console`?, `no_lock_check`?, `device`?, `all`? | `{status}`. `on` saves local remote-paste settings (`no_lock_check` permits pasting when session lock status cannot be queried); `off` disables it here, or on `device` or on `all`. Admin socket only. |
 | `keys` | `name` (`paste` or `enter`), `value` (user ID), `keys` (inject grant token) | `{}` when the grant matches an active `desktop` inject for that user on its first paste or permitted Enter press. Accepted only from root on the control socket (used by the uinput helper). |
-| `action_set` | `actions`: single-element array `[{name, on?, by?, any_key?, command?}]` | `{status}`. Configures a preset or custom quick action locally ([Design](design.md#quick-actions)). Admin socket only. |
+| `action_set` | `actions`: single-element array `[{name, on?, any_key?, command?}]` | `{status}`. Configures a preset or custom quick action locally ([Design](design.md#quick-actions)). Admin socket only. |
 | `action_remove` | `name` | `{status}`. Removes a custom quick action (presets can only be turned off). Admin socket only. |
 | `action_on` | `name`, `device` | `{name}` once `device` ran the action. |
 | `actions_off` | `device` or `all` | `{status}`. Turns every quick action off here, or on `device` or on `all`. Admin socket only. |

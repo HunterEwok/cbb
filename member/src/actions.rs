@@ -4,7 +4,7 @@
 //! The quick actions (docs/design.md, "Quick actions"): the presets and the
 //! user's own actions. Each is on once the device joins a group and its
 //! own user turns it off there;
-//! the checks of the signer, the polkit rule that lets the service ask
+//! the checks before one runs, the polkit rule that lets the service ask
 //! logind, and the log of the last ones.
 
 use std::path::{Path, PathBuf};
@@ -31,20 +31,13 @@ pub const PRESETS: &[&str] = &[LOCK, SLEEP, REBOOT, SHUTDOWN, CANCEL, RESTART, L
 /// How many actions of their own a device's user may add.
 pub const MAX_OWN: usize = 32;
 
-/// The kinds of signers an action may allow: the main device (root), an admin
-/// phone, an admin computer, a watch with an admin key of its own.
-pub const KINDS: &[&str] = &["root", "phone", "computer", "watch"];
-
-/// One action as this device's user set it: on or off, the kinds of admins
-/// that may run it (every kind when none), and whether a signer whose key
-/// is in a file may reboot.
+/// One action as this device's user set it: on or off, and whether a
+/// device whose key is in a file may reboot.
 #[derive(Serialize, Deserialize, Default, Debug, Clone, PartialEq, Eq)]
 pub struct Action {
     pub name: String,
     #[serde(default)]
     pub on: bool,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub by: Vec<String>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub any_key: bool,
     /// The program and its arguments of the user's own action, which the
@@ -103,7 +96,7 @@ impl Settings {
         self.actions.sort_by_key(|a| PRESETS.iter().position(|p| *p == a.name).unwrap_or(PRESETS.len()));
     }
 
-    /// Turns every action off; who may run them stays for the next time.
+    /// Turns every action off; which keys they take stays for the next time.
     pub fn all_off(&mut self) {
         for a in &mut self.actions {
             a.on = false;
@@ -132,24 +125,7 @@ pub fn save(dir: &Path, s: &Settings) -> Result<()> {
     files::write_atomic(&dir.join(SETTINGS_FILE), &b, 0o600)
 }
 
-/// Reads a list of signer kinds, such as "phone,computer".
-pub fn parse_kinds(s: &str) -> Result<Vec<String>> {
-    let mut out: Vec<String> = Vec::new();
-    for k in s.split(',').map(str::trim).filter(|k| !k.is_empty()) {
-        if !KINDS.contains(&k) {
-            return Err(Error::msg(cbb_core::en!(
-                "{} is not a kind of device: root, phone, computer or watch",
-                format!("{:?}", k)
-            )));
-        }
-        if !out.iter().any(|x| x == k) {
-            out.push(k.to_string());
-        }
-    }
-    Ok(out)
-}
-
-/// Whether only admins with keys in hardware run the action name until
+/// Whether only devices with keys in hardware run the action name until
 /// its user says otherwise: reboot and shut down, which a stolen key in a
 /// file must not do.
 pub fn hardware_by_default(name: &str) -> bool {
@@ -189,43 +165,11 @@ pub fn check_own(name: &str, command: &[String]) -> Option<String> {
     None
 }
 
-/// The admin that signed an action command, as the group's records show it
-/// (Records::command_signer).
-#[derive(Default, Debug, Clone)]
-pub struct Signer {
-    /// The main device signed it.
-    pub root: bool,
-    /// The device's role, phone, member or watch; empty when no record names it.
-    pub role: String,
-    /// Where its keys live; empty when unknown.
-    pub store: String,
-}
-
-impl Signer {
-    /// The kinds of signers it is: the main device, and the kind of its device.
-    pub fn kinds(&self) -> Vec<&'static str> {
-        let mut out = Vec::new();
-        if self.root {
-            out.push("root");
-        }
-        match self.role.as_str() {
-            "phone" => out.push("phone"),
-            "member" => out.push("computer"),
-            "watch" => out.push("watch"),
-            _ => {}
-        }
-        out
-    }
-
-    pub fn in_hardware(&self) -> bool {
-        self.store == "hardware" || self.store == "proven"
-    }
-}
-
-/// Why the action a, as this device's user set it, may not run for the
-/// signer s, or None, with the full member's words and the refusal's word
-/// (`cbb_core::refusal`).
-pub fn check(a: &Action, s: &Signer) -> Option<(&'static str, String)> {
+/// Why the action a, as this device's user set it, may not run now, or None:
+/// the refusal's word (`cbb_core::refusal`) and the full member's words.
+/// `in_hardware` says that the key of the device that asks is proven to be
+/// in hardware.
+pub fn check(a: &Action, in_hardware: bool) -> Option<(&'static str, String)> {
     use cbb_core::refusal;
     let n = &a.name;
     if !a.on {
@@ -237,10 +181,7 @@ pub fn check(a: &Action, s: &Signer) -> Option<(&'static str, String)> {
             ),
         ));
     }
-    if !a.by.is_empty() && !s.kinds().iter().any(|k| a.by.iter().any(|b| b == k)) {
-        return Some((refusal::ACTION_NOT_FOR_YOU, format!("this device runs {n} only for {}", a.by.join(", "))));
-    }
-    if hardware_by_default(n) && !a.any_key && !s.in_hardware() {
+    if hardware_by_default(n) && !a.any_key && !in_hardware {
         return Some((
             refusal::ACTION_KEY_IN_FILE,
             format!(
@@ -475,32 +416,23 @@ mod tests {
     #[test]
     fn checks_the_signer_as_the_full_member() {
         let on = |name: &str| Action { name: name.into(), on: true, ..Default::default() };
-        let phone = Signer { role: "phone".into(), store: "hardware".into(), ..Default::default() };
-        let file_pc = Signer { role: "member".into(), store: "file".into(), ..Default::default() };
-        let root = Signer { root: true, role: "phone".into(), store: "hardware".into() };
-        let off = check(&Action { name: REBOOT.into(), ..Default::default() }, &phone).unwrap();
+        let (hardware, file) = (true, false);
+        let off = check(&Action { name: REBOOT.into(), ..Default::default() }, hardware).unwrap();
         assert_eq!(off.0, cbb_core::refusal::ACTION_OFF);
         assert!(off.1.contains("is off"));
-        assert_eq!(check(&on(REBOOT), &phone), None);
-        let file = check(&on(REBOOT), &file_pc).unwrap();
-        assert_eq!(file.0, cbb_core::refusal::ACTION_KEY_IN_FILE);
-        assert!(file.1.contains("keys are in hardware"));
-        assert_eq!(check(&Action { any_key: true, ..on(REBOOT) }, &file_pc), None);
-        assert_eq!(check(&on(RESTART), &file_pc), None, "restart takes keys in files");
-        let by_root = Action { by: vec!["root".into()], ..on(RESTART) };
-        let not_for = check(&by_root, &phone).unwrap();
-        assert_eq!(not_for.0, cbb_core::refusal::ACTION_NOT_FOR_YOU);
-        assert!(not_for.1.contains("only for root"));
-        assert_eq!(check(&by_root, &root), None);
-        assert!(check(&on(SHUTDOWN), &file_pc).unwrap().1.contains("keys are in hardware"));
-        assert_eq!(check(&on(LOCK), &file_pc), None);
+        assert_eq!(check(&on(REBOOT), hardware), None);
+        let refused = check(&on(REBOOT), file).unwrap();
+        assert_eq!(refused.0, cbb_core::refusal::ACTION_KEY_IN_FILE);
+        assert!(refused.1.contains("keys are in hardware"));
+        assert_eq!(check(&Action { any_key: true, ..on(REBOOT) }, file), None);
+        assert_eq!(check(&on(RESTART), file), None, "restart takes keys in files");
+        assert!(check(&on(SHUTDOWN), file).unwrap().1.contains("keys are in hardware"));
+        assert_eq!(check(&on(LOCK), file), None);
         assert_eq!(check_own("backup", &["/usr/local/bin/backup".into()]), None);
         assert!(check_own(LOCK, &["/bin/true".into()]).unwrap().contains("is a preset"));
         assert!(check_own("backup", &["backup.sh".into()]).unwrap().contains("full path"));
         assert!(check_own("Backup", &["/bin/true".into()]).unwrap().contains("not an action's name"));
         assert!(check_own("backup", &[]).unwrap().contains("needs a command"));
-        assert_eq!(parse_kinds(" phone,root,phone").unwrap(), ["phone", "root"]);
-        assert!(parse_kinds("admin").is_err());
     }
 
     /// The names of the actions that are on.
@@ -514,19 +446,19 @@ mod tests {
         let mut s = load(&dir).unwrap();
         assert_eq!(s, Settings::default());
         s.set(Action { name: RESTART.into(), on: true, ..Default::default() });
-        s.set(Action { name: REBOOT.into(), on: true, by: vec!["phone".into()], ..Default::default() });
+        s.set(Action { name: REBOOT.into(), on: true, any_key: true, ..Default::default() });
         save(&dir, &s).unwrap();
         let s = load(&dir).unwrap();
         assert_eq!(on(&s), [REBOOT, RESTART], "the presets keep their order");
         assert!(!s.get(CANCEL).on);
         let mut off = s.clone();
         off.all_off();
-        assert!(on(&off).is_empty() && off.get(REBOOT).by == ["phone"]);
+        assert!(on(&off).is_empty() && off.get(REBOOT).any_key);
         // The user's own actions come after the presets, and saving keeps
-        // them as they were.
+        // them as they were, without what this version does not know.
         std::fs::write(
             dir.join(SETTINGS_FILE),
-            r#"{"actions":[{"name":"reboot","on":true,"any_key":true},{"name":"backup","on":true,"command":["/bin/true"]}]}"#,
+            r#"{"actions":[{"name":"reboot","on":true,"by":["phone"],"any_key":true},{"name":"backup","on":true,"command":["/bin/true"]}]}"#,
         )
         .unwrap();
         let mut s = load(&dir).unwrap();
@@ -536,6 +468,7 @@ mod tests {
         assert_eq!(s.all().last().unwrap().name, "backup");
         s.set(Action { name: RESTART.into(), on: true, ..Default::default() });
         save(&dir, &s).unwrap();
+        assert!(!std::fs::read_to_string(dir.join(SETTINGS_FILE)).unwrap().contains("\"by\""));
         let mut s = load(&dir).unwrap();
         assert_eq!(s.get("backup").command, ["/bin/true"]);
         assert!(s.get("backup").on);

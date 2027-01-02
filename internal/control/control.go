@@ -337,13 +337,11 @@ type Media struct {
 }
 
 // Action is a quick action on this device (design.md, "Quick actions"):
-// whether it is on, the kinds of admins that may run it (root, phone,
-// computer; every kind when empty), and whether admins whose keys are in
-// files may run one that hardware alone runs by default.
+// whether it is on, and whether devices whose keys are in files may run one
+// that hardware alone runs by default.
 type Action struct {
 	Name    string   `json:"name"`
 	On      bool     `json:"on,omitempty"`
-	By      []string `json:"by,omitempty"`
 	AnyKey  bool     `json:"any_key,omitempty"`
 	Command []string `json:"command,omitempty"` // the user's own action: its program and arguments
 }

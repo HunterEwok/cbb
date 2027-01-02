@@ -554,8 +554,6 @@ pub struct Action {
     pub name: String,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub on: bool,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub by: Vec<String>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub any_key: bool,
     /// The program and arguments of a user's own action.

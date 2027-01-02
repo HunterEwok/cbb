@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: c3839d337f94 -->
+<!-- source: 78493b2d58b9 -->
 # 快捷操作
 
 适合想从手机或群组中的另一台电脑锁定、睡眠、重启、关闭某台电脑，或在其上运行固定程序的人。
@@ -26,7 +26,7 @@
 
 加入你群组的电脑已开启所有内置操作。要查看它们，或重新开启已关闭的操作，请在目标电脑上运行以下命令（在 Linux、macOS 和 FreeBSD 上使用 `sudo`；在 Windows 上使用不带 `sudo` 的管理员终端）：
 
-1. 列出所有操作，并查看哪些管理员被允许运行每项操作：
+1. 列出所有操作，并查看哪些操作已开启：
 
    ```sh
    cbb action
@@ -42,18 +42,11 @@
 
    **结果：**该操作会对群组中的每台设备开启。在 Linux 上，Connect Beyond Borders 会写入 `/etc/polkit-1/rules.d/60-cbb.rules`，仅向服务授予已开启操作所需的 polkit 权限。
 
-3. 你也可以选择限制哪些设备可以运行某项操作：
-   - 用 `-by` 按类型限制（`root` 表示主设备，`phone` 表示手机，`computer` 表示电脑，`watch` 表示手表）：
+3. 默认情况下，`reboot` 和 `shutdown` 只接受能证明其密钥存放在硬件中的设备。目前还没有设备能证明这一点，因此请用 `-any-key` 允许这些操作：
 
-     ```sh
-     sudo cbb action enable reboot -by root,phone
-     ```
-
-   - 默认情况下，`reboot` 和 `shutdown` 只接受能证明其密钥存放在硬件中的设备。目前还没有设备能证明这一点，因此请用 `-any-key` 允许这些操作：
-
-     ```sh
-     sudo cbb action enable reboot -any-key
-     ```
+   ```sh
+   sudo cbb action enable reboot -any-key
+   ```
 
 要再次关闭某项操作：
 
@@ -70,7 +63,7 @@ sudo cbb action disable lock
 1. 在目标电脑上注册该命令，在 `--` 后提供程序的完整路径：
 
    ```sh
-   sudo cbb action add backup -by phone -- /usr/local/bin/backup.sh --quick
+   sudo cbb action add backup -- /usr/local/bin/backup.sh --quick
    ```
 
 2. 阅读该操作所允许内容的摘要并输入 `yes`。

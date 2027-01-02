@@ -78,7 +78,7 @@ func quickActions(ctx context.Context, r *Report, f *Fleet, timeout time.Duratio
 		}
 		return nil
 	})
-	// Q4: reboot only for keys in hardware unless -any-key; -by limits whose.
+	// Q4: reboot only for keys in hardware unless -any-key.
 	r.Case("fleet/Q4-file-keys", func() error {
 		if err := succeeds(ctx, t, "cbb action enable reboot -yes", "", "keys in hardware only"); err != nil {
 			return err
@@ -108,15 +108,6 @@ func quickActions(ctx context.Context, r *Report, f *Fleet, timeout time.Duratio
 		}
 		return eventually(ctx, timeout, func() error { return syncs(ctx, g, by, on, "after a restart", timeout) })
 	}
-	r.Case("fleet/Q4-by", func() error {
-		if err := succeeds(ctx, t, "cbb action enable restart -yes -by root", "", "restart: on, for root"); err != nil {
-			return err
-		}
-		if err := actionRefused(ctx, m, t, "restart", "only for other devices"); err != nil {
-			return err
-		}
-		return restarts(root, t)
-	})
 	// allowed switches the action restart on, and has by run it.
 	allowed := func(by, on *Device) error {
 		if err := succeeds(ctx, on, "cbb action enable restart -yes", "", "restart: on, for every device of the group"); err != nil {
@@ -128,8 +119,8 @@ func quickActions(ctx context.Context, r *Report, f *Fleet, timeout time.Duratio
 		}
 		return restarts(by, on)
 	}
-	// Q6: the restart runs, and the device is back in the group. No device is
-	// refused for what it is: only -by does that.
+	// Q6: the restart runs, and the device is back in the group. Any
+	// device of the group may ask for it.
 	r.Case(p+"restart-runs", func() error { return allowed(m, t) })
 	r.Case(p+"any-device", func() error { return allowed(t, m) })
 	// Q5: an action of the user's own takes a full path and runs in the

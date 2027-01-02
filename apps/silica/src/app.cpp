@@ -468,8 +468,6 @@ static QString refusal(const QString &why, const QString &name)
         return tr("This quick action is off on %1. Its user turns it on there.").arg(d);
     if (why == QLatin1String("action_missing"))
         return tr("%1 has no such quick action.").arg(d);
-    if (why == QLatin1String("action_not_for_you"))
-        return tr("%1 runs this quick action only for other devices.").arg(d);
     if (why == QLatin1String("action_key_in_file"))
         return tr("%1 runs this quick action only for devices whose keys are in hardware.").arg(d);
     if (why == QLatin1String("no_files"))

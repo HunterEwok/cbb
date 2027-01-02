@@ -194,7 +194,7 @@ struct DeviceCard<Files: View>: View {
                         }
                     }
                 } header: {
-                    Text("The computer runs only the actions that its user turned on there, and only for the devices its user allowed.")
+                    Text("The computer runs only the actions that its user turned on there.")
                 }
                 if screen.button(Name.actionsOff) != nil {
                     Button(role: .destructive) { asks = .actionsOff } label: { Text("Turn all off") }

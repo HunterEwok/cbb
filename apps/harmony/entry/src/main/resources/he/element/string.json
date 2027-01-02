@@ -332,7 +332,6 @@
     {"name": "recovery_wrote", "value": "רשמתי אותו"},
     {"name": "refused_action_key_in_file", "value": "%1$s מבצע את הפעולה המהירה הזו רק עבור מכשירים שהמפתחות שלהם בחומרה."},
     {"name": "refused_action_missing", "value": "ל־%1$s אין פעולה מהירה כזו."},
-    {"name": "refused_action_not_for_you", "value": "%1$s מבצע את הפעולה המהירה הזו רק עבור מכשירים אחרים."},
     {"name": "refused_action_off", "value": "הפעולה המהירה הזו כבויה ב־%1$s. המשתמש שלו מפעיל אותה שם."},
     {"name": "refused_app_closed", "value": "פתחו את אפליקציית CBB ב־%1$s. ב־Mac, התירו אותה גם בהגדרות המערכת, פרטיות ואבטחה, נגישות."},
     {"name": "refused_busy", "value": "%1$s לא ענה בזמן. נסו שוב."},

@@ -25,7 +25,7 @@ func (s *testService) action(t *testing.T, name string) *control.Action {
 }
 
 // TestQuickActions: a computer in a group offers the presets, and its user
-// turns each off and on, for whom and with which keys; a restart keeps it.
+// turns each off and on, and for which keys; a restart keeps it.
 func TestQuickActions(t *testing.T) {
 	deck := startInGroup(t, "deck")
 	set := func(a control.Action) {
@@ -37,14 +37,14 @@ func TestQuickActions(t *testing.T) {
 		t.Fatalf("lock after it was turned on: %+v", a)
 	}
 	set(control.Action{Name: actions.Lock})
-	set(control.Action{Name: actions.Reboot, On: true, AnyKey: true, By: []string{"phone"}})
+	set(control.Action{Name: actions.Reboot, On: true, AnyKey: true})
 	deck.refused(t, control.Header{Op: control.OpActionSet, Actions: []control.Action{{Name: "format-disk", On: true}}}, "", "has no action")
 
 	deck = restartService(t, deck)
 	if a := deck.action(t, actions.Lock); a == nil || a.On {
 		t.Errorf("lock after it was turned off: %+v", a)
 	}
-	if a := deck.action(t, actions.Reboot); a == nil || !a.On || !a.AnyKey || !slices.Equal(a.By, []string{"phone"}) {
+	if a := deck.action(t, actions.Reboot); a == nil || !a.On || !a.AnyKey {
 		t.Errorf("reboot after it was set: %+v", a)
 	}
 }

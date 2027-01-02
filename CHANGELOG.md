@@ -715,6 +715,10 @@ All notable changes to cbb are documented in this file. The format follows
   it builds the program, goes on without the terminal, shows the log and ends with the result.
 
 ### Removed
+- The setting that says which kinds of devices may run a quick action: `-by` of `cbb action enable` and
+  `cbb action add`, `ActionInfo.by` of the app API, and the refusal `action_not_for_you`. Whoever may
+  send commands to a device runs an action that is on there. A list that was set is dropped, so such
+  an action is open to all of them: turn off what should not run.
 - The words of `cbb status` for ten reasons that nothing gives any more, such as a hub that was not met.
 - Freezing an admin and the conflicts of a group's records, which the bus does not have: `cbb freeze`,
   `cbb unfreeze` and `cbb resolve`, **Freeze** and **Unfreeze** in the apps with their mark, notices,

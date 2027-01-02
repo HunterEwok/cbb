@@ -304,8 +304,6 @@ pub struct Commander {
     pub device: api::DeviceRef,
     /// It is the bus's host.
     pub host: bool,
-    /// What it says it is.
-    pub kind: api::DeviceKind,
     /// It is reached over its server alone now.
     pub relay: bool,
 }

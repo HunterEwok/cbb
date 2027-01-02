@@ -517,10 +517,6 @@
         <translation>%1 מבצע את הפעולה המהירה הזו רק עבור מכשירים שהמפתחות שלהם בחומרה.</translation>
     </message>
     <message>
-        <source>%1 runs this quick action only for other devices.</source>
-        <translation>%1 מבצע את הפעולה המהירה הזו רק עבור מכשירים אחרים.</translation>
-    </message>
-    <message>
         <source>A newer version of CBB saved this group. Update CBB on this device.</source>
         <translation>גרסה חדשה יותר של CBB שמרה את הקבוצה הזו. עדכנו את CBB במכשיר הזה.</translation>
     </message>

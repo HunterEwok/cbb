@@ -517,10 +517,6 @@
         <translation>%1 ejecuta esta acción rápida solo para dispositivos cuyas claves están en hardware.</translation>
     </message>
     <message>
-        <source>%1 runs this quick action only for other devices.</source>
-        <translation>%1 ejecuta esta acción rápida solo para otros dispositivos.</translation>
-    </message>
-    <message>
         <source>A newer version of CBB saved this group. Update CBB on this device.</source>
         <translation>Una versión más nueva de CBB guardó este grupo. Actualiza CBB en este dispositivo.</translation>
     </message>

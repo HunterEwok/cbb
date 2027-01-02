@@ -206,17 +206,16 @@ sudo cbb action off                # all of them
 ```
 
 An admin phone's "Quick actions", or `cbb action -on DEVICE NAME` on an admin computer, runs
-one of them here, as on a Linux computer, with the same presets:
-`lock`, `sleep`, `reboot` and `shutdown` (a minute after the admin asks, which
-`cancel-shutdown` stops), `restart`, which restarts the service, and `keyboard-layout`; and
-your own (`cbb action add NAME -- PROGRAM ARGS`, `cbb action remove NAME`), which CBB's agent
-runs as the user signed in. Each is off until the device's own user turns it on;
-`-by root,phone,computer,watch` limits it to those kinds of devices, and a reboot or shutdown
-takes only devices whose keys are in hardware unless `-any-key`. Turning a preset of the system
-on writes a polkit rule that lets the service's user ask logind for exactly the presets that
-are on (`/etc/polkit-1/rules.d/60-cbb.rules`), so the device needs polkit (`polkitd`);
-`loginctl lock-sessions`, `systemctl suspend` and `shutdown -r +1`/`-P +1` run them. Any device of the group
-turns the actions off from afar. The last 100 are in `/var/lib/cbb/actions-log.json`.
+one of them here, as on a Linux computer, with the same presets: `lock`, `sleep`, `reboot` and
+`shutdown` (a minute after the admin asks, which `cancel-shutdown` stops), `restart`, which
+restarts the service, and `keyboard-layout`; and your own (`cbb action add NAME -- PROGRAM
+ARGS`, `cbb action remove NAME`), which CBB's agent runs as the user signed in. Each is off
+until the device's own user turns it on, and a reboot or shutdown takes only devices whose keys
+are in hardware unless `-any-key`. Turning a preset of the system on writes a polkit rule that
+lets the service's user ask logind for exactly the presets that are on
+(`/etc/polkit-1/rules.d/60-cbb.rules`), so the device needs polkit (`polkitd`); `loginctl
+lock-sessions`, `systemctl suspend` and `shutdown -r +1`/`-P +1` run them. Any device of the
+group turns the actions off from afar. The last 100 are in `/var/lib/cbb/actions-log.json`.
 
 ## ZX Spectrum Next
 

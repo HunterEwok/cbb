@@ -67,7 +67,6 @@ API a refusal is the error `command/<word>` ([the app API](../api.md)).
 | `copy_missing` | The images or files of a paste did not reach the device. | Try again. |
 | `action_off` | The quick action is off on the device. | Its user turns it on with `sudo cbb action enable`. |
 | `action_missing` | The device has no such quick action. | Pick another. |
-| `action_not_for_you` | The device runs the action only for other devices. | Send it from another device. |
 | `action_key_in_file` | The device runs the action only for devices whose keys are in hardware. | Send it from such a device. |
 | `sync_off` | The exchange is off on the device, so it takes no files. | Turn sync on there. |
 | `no_files` | The device saves no files that others send, such as a phone. | Pick a computer. |

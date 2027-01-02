@@ -30,8 +30,6 @@ pub const COPY_MISSING: &str = "copy_missing";
 pub const ACTION_OFF: &str = "action_off";
 /// The device has no such quick action.
 pub const ACTION_MISSING: &str = "action_missing";
-/// The device runs the action only for other kinds of devices.
-pub const ACTION_NOT_FOR_YOU: &str = "action_not_for_you";
 /// The device runs the action only for admins whose keys are in
 /// hardware.
 pub const ACTION_KEY_IN_FILE: &str = "action_key_in_file";
@@ -54,7 +52,7 @@ pub const LATE: &str = "late";
 /// no device sends.
 pub const NO_ANSWER: &str = "no_answer";
 /// Every word; a receiver takes another as none.
-pub const ALL: [&str; 21] = [
+pub const ALL: [&str; 20] = [
     PASTE_OFF,
     ENTER_OFF,
     CONSOLE_OFF,
@@ -66,7 +64,6 @@ pub const ALL: [&str; 21] = [
     COPY_MISSING,
     ACTION_OFF,
     ACTION_MISSING,
-    ACTION_NOT_FOR_YOU,
     ACTION_KEY_IN_FILE,
     NO_USER,
     NO_FILES,
@@ -106,7 +103,6 @@ pub fn advice(word: &str) -> Option<&'static str> {
             "This quick action is off on that device. Its user turns it on there with sudo cbb action enable."
         }
         ACTION_MISSING => "That device has no such quick action.",
-        ACTION_NOT_FOR_YOU => "That device runs this quick action only for other devices.",
         ACTION_KEY_IN_FILE => "That device runs this quick action only for devices whose keys are in hardware.",
         NO_USER => "Nobody is signed in on that device, so it did nothing. Sign in there, then try again.",
         NO_FILES => "That device does not save files from other devices.",

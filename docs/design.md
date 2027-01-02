@@ -1223,13 +1223,12 @@ action is defined on the member that runs it, and the button sends only its name
 
 #### Checks on the member
 
-The member checks that the action exists and is on, and that the kind of the sender is allowed for it:
-the main device, phones, watches, computers; all by default. Reboot and shut down are only for
-devices whose keys are proven to be in hardware. Nothing proves that yet, so until then the device's
-user allows them with `cbb action enable NAME -any-key`. Commands are limited for each sender, so a
-stolen device cannot reboot a member in a loop. The member answers with the outcome only, never the
-output. Any device turns quick actions off on any other, and the member logs every action it ran and who
-asked.
+The member checks that the action exists and is on; whoever may send it commands may run it. Reboot
+and shut down are only for devices whose keys are proven to be in hardware. Nothing proves that yet,
+so until then the device's user allows them with `cbb action enable NAME -any-key`. Commands are
+limited for each sender, so a stolen device cannot reboot a member in a loop. The member answers with
+the outcome only, never the output. Any device turns quick actions off on any other, and the member
+logs every action it ran and who asked.
 
 #### Where
 

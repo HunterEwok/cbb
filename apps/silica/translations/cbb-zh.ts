@@ -517,10 +517,6 @@
         <translation>%1 只为密钥存放在硬件中的设备执行这个快捷操作。</translation>
     </message>
     <message>
-        <source>%1 runs this quick action only for other devices.</source>
-        <translation>%1 只为其他设备执行这个快捷操作。</translation>
-    </message>
-    <message>
         <source>A newer version of CBB saved this group. Update CBB on this device.</source>
         <translation>此群组由较新版本的 CBB 保存。请更新此设备上的 CBB。</translation>
     </message>

@@ -282,7 +282,7 @@ func TestRemotePasteMedia(t *testing.T) {
 }
 
 // TestActionOnAnotherDevice: a device runs a quick action of another one
-// whose user turned it on, for whom it is on and once a second; the others
+// whose user turned it on, and once a second; the others
 // turn all of them off.
 func TestActionOnAnotherDevice(t *testing.T) {
 	clock := newTestClock(t)
@@ -301,8 +301,6 @@ func TestActionOnAnotherDevice(t *testing.T) {
 	run("backup", "no such quick action")
 	set(control.Action{Name: "reboot", On: true})
 	run("reboot", "hardware")
-	set(control.Action{Name: "restart", On: true, By: []string{"watch"}})
-	run("restart", "only for other devices")
 	host.refused(t, control.Header{Op: control.OpActionOn, Device: host.nameOf(t, host), Name: "restart"}, "", "here")
 
 	set(control.Action{Name: "restart", On: true})
@@ -318,7 +316,7 @@ func TestActionOnAnotherDevice(t *testing.T) {
 		t.Fatal("the device did not restart")
 	}
 	log := readLog(t, deck, "actions-log.json")
-	if n := len(log); n != 5 || log[n-1].Action != "restart" || log[n-1].Result != "done" || log[n-1].Name != hostName {
+	if n := len(log); n != 4 || log[n-1].Action != "restart" || log[n-1].Result != "done" || log[n-1].Name != hostName {
 		t.Errorf("the log: %+v", log)
 	}
 }

@@ -517,10 +517,6 @@
         <translation>%1 huendesha kitendo hiki cha haraka kwa vifaa ambavyo funguo zake ziko kwenye maunzi tu.</translation>
     </message>
     <message>
-        <source>%1 runs this quick action only for other devices.</source>
-        <translation>%1 huendesha kitendo hiki cha haraka kwa vifaa vingine tu.</translation>
-    </message>
-    <message>
         <source>A newer version of CBB saved this group. Update CBB on this device.</source>
         <translation>Toleo jipya zaidi la CBB lilihifadhi kikundi hiki. Sasisha CBB kwenye kifaa hiki.</translation>
     </message>

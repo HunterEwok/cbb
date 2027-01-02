@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: c3839d337f94 -->
+<!-- source: 78493b2d58b9 -->
 # Vitendo vya haraka
 
 Kwa yeyote anayetaka kufunga, kulaza, kuwasha upya, kuzima, au kuendesha programu maalum kwenye kompyuta kutoka kwenye simu au kompyuta nyingine katika kikundi.
@@ -26,7 +26,7 @@ Kwenye macOS na Windows, vitendo vya kipindi (`lock`, `sleep`, na vitendo maalum
 
 Kompyuta inayojiunga na kikundi chako ina vitendo vyote vilivyojengewa ndani vimewashwa. Ili kuviona, au kuwasha tena kimoja kilichozimwa, endesha amri hizi kwenye kompyuta lengwa (tumia `sudo` kwenye Linux, macOS na FreeBSD; tumia terminal ya msimamizi bila `sudo` kwenye Windows):
 
-1. Orodhesha vitendo vyote na uone ni nani anayeruhusiwa kuendesha kila kimoja:
+1. Orodhesha vitendo vyote na uone ni vipi vimewashwa:
 
    ```sh
    cbb action
@@ -42,18 +42,11 @@ Kompyuta inayojiunga na kikundi chako ina vitendo vyote vilivyojengewa ndani vim
 
    **Matokeo:** Kitendo huwashwa kwa kila kifaa katika kikundi chako. Kwenye Linux, Connect Beyond Borders huandika `/etc/polkit-1/rules.d/60-cbb.rules` ikiipa huduma haki za polkit zinazohitajika kwa vitendo vilivyowashwa pekee.
 
-3. Kwa hiari, weka kikomo cha vifaa gani vinaweza kuendesha kitendo:
-   - Weka kikomo kwa aina kwa `-by` (`root` kwa kifaa kikuu, `phone` kwa simu, `computer` kwa kompyuta, `watch` kwa saa):
+3. Kwa chaguo-msingi, `reboot` na `shutdown` huvikubali tu vifaa vinavyothibitisha kwamba funguo zao ziko kwenye maunzi. Hakuna kifaa kinachoweza kuthibitisha hilo bado, kwa hiyo ruhusu vitendo hivi kwa `-any-key`:
 
-     ```sh
-     sudo cbb action enable reboot -by root,phone
-     ```
-
-   - Kwa chaguo-msingi, `reboot` na `shutdown` huvikubali tu vifaa vinavyothibitisha kwamba funguo zao ziko kwenye maunzi. Hakuna kifaa kinachoweza kuthibitisha hilo bado, kwa hiyo ruhusu vitendo hivi kwa `-any-key`:
-
-     ```sh
-     sudo cbb action enable reboot -any-key
-     ```
+   ```sh
+   sudo cbb action enable reboot -any-key
+   ```
 
 Ili kuzima kitendo kimoja tena:
 
@@ -70,7 +63,7 @@ Unaweza kufafanua hadi vitendo maalum 32 kwa kila kompyuta (majina lazima yawe h
 1. Sajili amri kwenye kompyuta lengwa, ukitoa programu kwa njia yake kamili baada ya `--`:
 
    ```sh
-   sudo cbb action add backup -by phone -- /usr/local/bin/backup.sh --quick
+   sudo cbb action add backup -- /usr/local/bin/backup.sh --quick
    ```
 
 2. Soma muhtasari wa kile ambacho kitendo kinaruhusu na uandike `yes`.

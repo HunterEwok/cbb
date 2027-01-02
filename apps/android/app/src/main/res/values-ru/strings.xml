@@ -383,7 +383,7 @@
     <string name="push_problem">Не удалось включить уведомления при закрытом приложении.</string>
     <string name="push_switch">Уведомлять, когда приложение закрыто</string>
     <string name="quick_actions">Быстрые действия…</string>
-    <string name="quick_actions_note">Что делает каждое действие, задаёт сам компьютер, и выполняет он его только для тех устройств, которым разрешил его пользователь.</string>
+    <string name="quick_actions_note">Что делает каждое действие, задаёт сам компьютер, и выполняет он только те, которые включил на нём его пользователь.</string>
     <string name="quick_actions_title">Быстрые действия на %1$s</string>
     <string name="reason_action">Запустить быстрое действие</string>
     <string name="reason_add">Добавить компьютер в вашу группу</string>
@@ -423,7 +423,6 @@
     <string name="recovery_write_sheet">Записать на лист</string>
     <string name="refused_action_key_in_file">%1$s выполняет это быстрое действие только для устройств с аппаратными ключами.</string>
     <string name="refused_action_missing">На %1$s нет такого быстрого действия.</string>
-    <string name="refused_action_not_for_you">%1$s выполняет это быстрое действие только для других устройств.</string>
     <string name="refused_action_off">На %1$s это быстрое действие выключено. Включить его можно только там.</string>
     <string name="refused_app_closed">Откройте приложение CBB на %1$s. На Mac также разрешите его в Системных настройках, раздел «Конфиденциальность и безопасность», «Универсальный доступ».</string>
     <string name="refused_busy">%1$s не ответил вовремя. Попробуйте снова.</string>
