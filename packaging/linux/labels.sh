@@ -103,16 +103,27 @@ apparmor_off() {
 	fi
 	rm -f "$profile" "$complain"
 }
+# apparmor_loaded says whether the kernel has the profiles in this mode, and
+# keeps what it has in out.
+apparmor_loaded() { # complain|enforce
+	out=$(grep '^cbb' /sys/kernel/security/apparmor/profiles 2>&1) || return 1
+	for p in cbb cbb-desktop cbb-service; do
+		printf '%s\n' "$out" | grep -qxF "$p ($1)" || return 1
+	done
+}
+# The parser gets the profiles without the name of their file, by which it would
+# go by the link of the mode of before.
 apparmor_on() { # observe|enforce
-	if ! out=$(apparmor_parser -Q -T -K "$here/apparmor/cbb" 2>&1); then
+	if ! out=$(apparmor_parser -Q -T -K <"$here/apparmor/cbb" 2>&1); then
 		note labels.sh "this system's AppArmor does not take CBB's profiles: %s" "$out"
 		return 1
 	fi
-	if [ "$1" = observe ]; then set -- "$1" -C; fi
-	mode=$1
-	shift
-	if ! out=$(apparmor_parser -r -T -K "$@" "$here/apparmor/cbb" 2>&1); then
+	if [ "$1" = observe ]; then set -- "$1" complain -C; else set -- "$1" enforce; fi
+	mode=$1 loaded=$2
+	shift 2
+	if ! out=$(apparmor_parser -r -T -K "$@" <"$here/apparmor/cbb" 2>&1) || ! apparmor_loaded "$loaded"; then
 		note labels.sh "AppArmor did not load CBB's profiles: %s" "$out"
+		[ -f "$profile" ] || apparmor_parser -R <"$here/apparmor/cbb" >/dev/null 2>&1 || true
 		return 1
 	fi
 	# The system loads these as it starts.
