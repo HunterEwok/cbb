@@ -189,6 +189,9 @@ A device whose user allows the internet has a mailbox at the [server of the grou
   nothing there, so a device that sleeps misses them.
 - **With the internet off** a device uses no server: it says for 2 seconds, over its server too, that it has no card
   any more, and after that nothing of it goes to a server, no push either. The others see it on the local network only.
+  They forget its card, also one that the settings name, as its server may count it as connected a moment longer. A
+  device that [moves to another server](bus-group.md#when-the-server-changes) says its last card until its mailbox
+  there is open.
 - **A new host** that nobody knows yet, on a phone that was never in the group, does the same with
   the cards of the group's copy, and its own card beside. A device answers an announcement from a device
   it has no session with by its own, at most once a minute to each, for the last 8 of them.

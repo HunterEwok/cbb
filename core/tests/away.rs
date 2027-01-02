@@ -286,6 +286,37 @@ fn a_device_that_turns_the_internet_off_is_away() {
     assert!(!sees(&mut g, TWO, ONE).0);
 }
 
+/// The same where the owner signed its mailbox and the others keep it. Its server counts it
+/// as connected for a moment longer, and passes on what the others answer: it stays away.
+#[test]
+fn a_mailbox_that_is_known_makes_nobody_near_who_turned_the_internet_off() {
+    for signed in [false, true] {
+        let mut g = Group::new();
+        g.recoverable();
+        THREE.into_iter().for_each(|d| g.start(d).unwrap());
+        g.settle();
+        THREE.into_iter().for_each(|d| g.internet(d));
+        g.pass(MINUTE);
+        if signed {
+            g.set_lifetimes(Some(120_000), None).unwrap();
+            g.pass(5 * SECOND);
+        }
+        g.away(TWO, true);
+        g.pass(3 * MINUTE);
+        assert_eq!(g.member(TWO).settings().cards.is_empty(), !signed);
+        assert_eq!((sees(&mut g, TWO, HOST), sees(&mut g, TWO, ONE)), ((true, true), (true, true)));
+        off(&mut g, ONE);
+        for _ in 0..4 {
+            g.pass(SECOND);
+            assert!(!sees(&mut g, TWO, ONE).0, "{signed}: {}", g.log(TWO));
+        }
+        // On again, it says itself where it is.
+        g.internet(ONE);
+        g.pass(5 * SECOND);
+        assert_eq!((sees(&mut g, TWO, ONE), sees(&mut g, ONE, TWO)), ((true, true), (true, true)), "{signed}");
+    }
+}
+
 /// The person turns the internet off: from then on nothing of this device goes to a
 /// server, whether another one is far away or this one starts again. At home the
 /// exchange goes on.
@@ -719,6 +750,24 @@ fn the_group_goes_to_the_server_that_the_person_names() {
     let before = g.own.put();
     together(&mut g, &THREE);
     assert_eq!(g.own.put(), before);
+}
+
+/// The devices hear of the new server at home, and part before one of them has its mailbox
+/// there. None says by that that it uses no server, so they find each other there.
+#[test]
+fn devices_that_part_while_they_move_to_another_server_keep_each_other() {
+    let (mut g, _) = recoverable();
+    g.set_server(OWN_SERVER).unwrap();
+    g.pass(5 * SECOND);
+    for d in THREE {
+        assert_eq!(g.member(d).away().mailbox().unwrap().0.link(), OWN_SERVER, "{d}: {}", g.log(d));
+        assert_eq!(g.member(d).away().card(), None, "its mailbox is not open there yet");
+        g.path(d, false);
+    }
+    g.pass(MINUTE);
+    THREE.into_iter().for_each(|d| g.opens(d));
+    g.pass(5 * SECOND);
+    together(&mut g, &THREE);
 }
 
 /// A device sleeps while the group goes to another server, and the one before

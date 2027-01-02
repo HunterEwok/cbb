@@ -274,6 +274,12 @@ impl Away {
         self.card.as_ref().filter(here).filter(|_| self.on)
     }
 
+    /// What this device says of its mailbox. While it moves to another server that is the
+    /// one before, by which the others know the next one. None says that it uses no server.
+    pub(crate) fn says(&self) -> Option<&Card> {
+        self.card.as_ref().filter(|_| self.on)
+    }
+
     /// The mailbox is open at `address`, and takes what `tier` says. False when
     /// the card says so already, or when that is not the server any more.
     pub fn opened(&mut self, address: &Address, tier: &Tier) -> bool {
@@ -327,6 +333,7 @@ mod tests {
         // The mailbox stays the same when the way is off for a while.
         a.turn(false).unwrap();
         assert!(a.mailbox().is_none() && a.card().is_none() && again(&a).mailbox().is_none());
+        assert!(a.says().is_none());
         a.turn(true).unwrap();
         assert_eq!((a.mailbox(), a.card()), (b.mailbox(), b.card()));
     }
@@ -343,6 +350,7 @@ mod tests {
         let (secret, card) = (a.mailbox().unwrap().1, a.card().unwrap().clone());
         assert!(a.at(&second, 1).unwrap());
         assert_eq!(a.card(), None, "it is not open there yet");
+        assert_eq!(a.says(), Some(&card), "the others find the next one by it");
         assert!(!a.opened(&first, &Tier::NO_PASS), "the old one says something late");
         assert!(a.opened(&second, &Tier::NO_PASS));
         let new = a.card().unwrap().clone();

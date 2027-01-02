@@ -163,7 +163,7 @@ impl Member<'_> {
             os: Some(self.about.os.clone()).filter(|v| message::os_ok(v)),
             os_version: Some(self.about.os_version.clone()).filter(|v| message::os_version_ok(v)),
             mac: self.about.mac,
-            card: self.away.card().cloned(),
+            card: self.away.says().cloned(),
             copy: self.says_copy(),
             group: self.copy_object(),
             release: self.release.clone(),
@@ -247,7 +247,7 @@ impl Member<'_> {
         if first {
             self.wake(now, from);
         }
-        if card != s.card {
+        if first || card != s.card {
             self.know_cards();
         }
         self.know(now, from);
@@ -268,7 +268,9 @@ impl Member<'_> {
     }
 
     /// The mailboxes of the others, for the bus: as the host has them, and as
-    /// each device says itself, which is newer: now, or before the last start.
+    /// each device says itself, which is newer: now, or before the last start. One that
+    /// says now that it uses no server has none, whoever else names it: its server may
+    /// still count it as connected.
     pub(super) fn know_cards(&mut self) {
         let me = self.node.standing().me;
         let mut cards = gather::map(self.settings.cards.iter().cloned());
@@ -279,7 +281,7 @@ impl Member<'_> {
                 cards.insert(d, said.clone());
             }
         }
-        cards.retain(|d, _| Some(*d) != me);
+        cards.retain(|d, _| Some(*d) != me && self.said_card(*d) != Some(None));
         let server = (self.settings.number > 0).then(|| (self.settings.server(), self.settings.changes));
         self.node.cards(cards, server);
     }
