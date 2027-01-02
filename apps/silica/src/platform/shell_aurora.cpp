@@ -7,6 +7,7 @@
 
 #include <QGuiApplication>
 #include <QQuickView>
+#include <QUrl>
 
 namespace Shell {
 

@@ -57,7 +57,7 @@ public:
 
     // An event of the engine, in the order they came; the engine stopped, and
     // it runs again.
-    void event(const QVariantMap &event);
+    void heard(const QVariantMap &event);
     void engineGone();
     void engineBack();
 

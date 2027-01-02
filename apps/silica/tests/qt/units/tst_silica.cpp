@@ -146,7 +146,7 @@ private slots:
         Screens s([](const QVariantMap &, const std::function<void(const QVariantMap &)> &done) {
             done(QVariantMap{{name("error"), error("clip/disk", "FAILED", "full", "no room")}});
         });
-        s.event(QVariantMap{{name("stateChanged"), QVariantMap{{name("group"), QVariantMap{{name("role"), name("MEMBER")}}}}}});
+        s.heard(QVariantMap{{name("stateChanged"), QVariantMap{{name("group"), QVariantMap{{name("role"), name("MEMBER")}}}}}});
         s.open(QVariantMap{{name("screen"), name(Screen::FL::name)}});
         const int before = lines();
         const QVariantMap part{{name("path"), name("a.txt")}, {name("file"), name("/a.txt")}, {name("size"), 1}};

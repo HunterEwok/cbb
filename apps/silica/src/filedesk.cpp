@@ -10,6 +10,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QSharedPointer>
 #include <QStandardPaths>
 #include <QThread>
 #include <QUuid>

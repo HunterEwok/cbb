@@ -26,6 +26,7 @@
 #include <QSysInfo>
 #include <QThread>
 #include <QTimer>
+#include <QUrl>
 
 #include <cstring>
 
@@ -249,7 +250,7 @@ void App::hear()
     m_files.failed = [this](const Failure &why) { fail(why); };
     m_files.waits = [this](const QStringList &ids) { m_events.filesWait(ids); };
     connect(&m_files, &FileDesk::saved, this, [this](bool gallery) { say(Text::of(gallery ? "saved_to_gallery" : "files_saved")); });
-    m_member.onEvent = [this](const QVariantMap &e) { m_screens.event(e); };
+    m_member.onEvent = [this](const QVariantMap &e) { m_screens.heard(e); };
     m_member.onGone = [this]() { m_screens.engineGone(); };
     m_member.onBack = [this]() { m_screens.engineBack(); };
     connect(&m_member, &Member::stateChanged, this, &App::stateCame);

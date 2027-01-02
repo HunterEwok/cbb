@@ -145,7 +145,7 @@ void Screens::closed(const QString &name, const Done &done)
     gives(QVariantMap{{QStringLiteral("close"), QVariantMap{{screenKey, name}}}}, done);
 }
 
-void Screens::event(const QVariantMap &event)
+void Screens::heard(const QVariantMap &event)
 {
     for (const char *kind : {"process", "stateChanged", "clipFilesArrived", "clipFilesMoving"}) {
         if (event.contains(QString::fromLatin1(kind)))
