@@ -5,7 +5,9 @@
 //! tests' own making, with the real logic of the screens and an engine that
 //! keeps what it was asked.
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
+use std::os::unix::fs::PermissionsExt;
+use std::path::Path;
 use std::rc::Rc;
 
 use cbb_desk::api::screen_press::With;
@@ -732,6 +734,28 @@ async fn files_that_came_are_saved() {
     )
     .await;
     assert_eq!(std::fs::read(saved).expect("the file"), b"x");
+}
+
+/// Until they are in Downloads, files that came lie in a folder that no other user of the computer opens.
+#[gtk::test]
+async fn files_that_came_are_closed_to_other_users() {
+    let modes: Rc<RefCell<Vec<u32>>> = Rc::default();
+    let sees = modes.clone();
+    let (app, _engine) = with(group(devices([(2, "Phone")])), move |engine| {
+        engine.hello.borrow_mut().place = "inapp".into();
+        engine.answer(move |op| match op {
+            Op::ClipFiles(_) => Some(Ok(R::ClipFiles(came()))),
+            Op::ClipMedia(media) => {
+                let own = Path::new(&media.into).parent().expect("the folder of the app");
+                sees.borrow_mut().push(std::fs::metadata(own).expect("it is there").permissions().mode() & 0o777);
+                Some(Ok(refused("clip/disk", ErrorKind::Failed, "full")))
+            }
+            _ => None,
+        });
+    })
+    .await;
+    app.until(|| !modes.borrow().is_empty(), "the folder").await;
+    assert_eq!(*modes.borrow(), [0o700]);
 }
 
 /// Files that do not save say why, and are not tried again and again.
