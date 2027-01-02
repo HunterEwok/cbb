@@ -795,9 +795,10 @@ public sealed partial class AppModel
         }
     }
 
-    public void Dismiss()
+    /// <summary>The window says what came of something that it did itself, such as printing.</summary>
+    public void Says(string? text)
     {
-        Message = null;
+        Message = text;
         Show();
     }
 

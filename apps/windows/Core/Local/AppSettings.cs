@@ -49,6 +49,12 @@ public sealed class AppSettings
     public bool SkipsJoinNotice { get => Flag("skipJoinNotice") == true; set => Set("skipJoinNotice", value); }
 
     /// <summary>Show error details; null follows the build.</summary>
+    /// <summary>The advanced rows of Settings show.</summary>
+    public bool Advanced { get => Flag("advanced") == true; set => Set("advanced", value); }
+
+    /// <summary>The person closed the card about a lost device.</summary>
+    public bool LostPhoneClosed { get => Flag("lostPhoneClosed") == true; set => Set("lostPhoneClosed", value); }
+
     public bool? ErrorDetails { get => Flag("errorDetails"); set => Set("errorDetails", value); }
 
     /// <summary>The row Show error details is there, after the seven presses on the version.</summary>
