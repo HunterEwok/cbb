@@ -374,6 +374,15 @@ struct Message {
 #[derive(Debug)]
 pub struct Refused(pub String);
 
+impl Refused {
+    /// Whether it says that there is no such program, object, interface or
+    /// method, rather than that something failed this time.
+    pub fn none(&self) -> bool {
+        let what = self.0.strip_prefix("org.freedesktop.DBus.Error.");
+        matches!(what, Some("ServiceUnknown" | "UnknownObject" | "UnknownInterface" | "UnknownMethod"))
+    }
+}
+
 impl std::fmt::Display for Refused {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(&self.0)
@@ -523,10 +532,21 @@ impl Bus {
     /// object's name on the bus now: any other can send one that looks the
     /// same.
     pub fn listen(&self, of: &Object, member: &str) -> Result<Signals<'_>> {
+        self.listen_for(of, member, "")
+    }
+
+    /// Listens for the programs that take the name on the bus, or give it up:
+    /// each signal's body is the name, its owner before and its owner now, which
+    /// is empty where there is none.
+    pub fn owners(&self, name: &str) -> Result<Signals<'_>> {
+        self.listen_for(&BUS, "NameOwnerChanged", &format!(",arg0='{name}'"))
+    }
+
+    fn listen_for(&self, of: &Object, member: &str, more: &str) -> Result<Signals<'_>> {
         let owner = self.call(&BUS, "GetNameOwner", &[Value::from(of.bus)], HELLO)?;
         let sender = owner.first().and_then(Value::as_str).ok_or_else(broken)?.to_string();
         let rule = format!(
-            "type='signal',sender='{sender}',path='{}',interface='{}',member='{member}'",
+            "type='signal',sender='{sender}',path='{}',interface='{}',member='{member}'{more}",
             of.path, of.interface
         );
         let (tx, came) = channel();
@@ -536,6 +556,11 @@ impl Bus {
         let s = Signals { bus: self, id, rule, came };
         self.call(&BUS, "AddMatch", &[Value::from(&*s.rule)], HELLO)?;
         Ok(s)
+    }
+
+    /// Whether the connection ended.
+    pub fn ended(&self) -> bool {
+        lock(&self.waiting).ended
     }
 
     /// Ends the connection, and everything that waits on it.

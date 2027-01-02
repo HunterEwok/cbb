@@ -27,6 +27,11 @@ const MOST_FAILURES: u32 = 10;
 pub fn run(socket: &Path) -> Result<()> {
     let log: Log = Arc::new(crate::service::log_line);
     let stop = stop::at_signals()?;
+    #[cfg(any(target_os = "linux", target_os = "freebsd"))]
+    if system::login_screen() {
+        log(&cbb_core::said!("cbb: this is the login screen: no clipboard to link"));
+        return Ok(());
+    }
     let Some(_only) = system::only() else {
         log(&cbb_core::said!("cbb: another agent links this session's clipboard already"));
         return Ok(());

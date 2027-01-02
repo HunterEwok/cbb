@@ -37,7 +37,7 @@ mod linux {
     use rustix::fs::{Mode, OFlags};
 
     use super::{Log, PathBuf};
-    use crate::dbus::{Bus, Object, Value};
+    use crate::dbus::{Bus, Object, Refused, Value};
     use crate::error::{Context, Error, Result};
 
     const PORTAL: Object = Object {
@@ -94,7 +94,9 @@ mod linux {
                         "cbb: the FileTransfer portal: {}; Flatpak apps cannot paste the files",
                         e.for_log()
                     ));
-                    s.none = true;
+                    // One that only took too long, or did not take these files,
+                    // may take the next.
+                    s.none = e.find::<Refused>().is_some_and(Refused::none);
                 }
             }
             s.key.clone()

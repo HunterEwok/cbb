@@ -17,6 +17,7 @@
 //! paste").
 
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, mpsc};
 use std::time::{Duration, Instant};
 
@@ -163,6 +164,11 @@ pub trait Board: Send + Sync {
     /// Where the board pastes; None offers nothing, as an X11 board in a
     /// Wayland session, whose windows its keys would not reach.
     fn target(&self) -> Option<&dyn Target>;
+    /// Stops once target is there, for a board whose desktop may start it later
+    /// than the clipboard.
+    fn target_found(&self) -> Option<Stop> {
+        None
+    }
     /// Ends the board's connection; what waits on it then fails.
     fn close(&self);
 }
@@ -228,6 +234,8 @@ enum End {
     /// The service turned the watch request down.
     Refused(Error),
     Broke(Error),
+    /// The board has a target now, which the next watch request offers.
+    Found,
 }
 
 impl From<Error> for End {
@@ -261,6 +269,10 @@ pub fn run(cfg: Config, stop: &Stop) -> Result<()> {
             backoff = MIN_BACKOFF;
         }
         let wait = match end {
+            End::Found => {
+                backoff = MIN_BACKOFF;
+                continue;
+            }
             End::Broke(e) if e.find::<Gone>().is_some() => {
                 expiry.forget();
                 return Err(e);
@@ -377,7 +389,20 @@ struct Session {
 /// Runs one connection to the service. The watch request tells the service
 /// what the clipboard holds now, without an event.
 fn session(stop: &Stop, cfg: &Arc<Config>, expiry: &Arc<Expiry>, copies: Option<&Arc<Copies>>) -> End {
-    match linked(stop, cfg, expiry, copies) {
+    let stop = stop.child();
+    let found = Arc::new(AtomicBool::new(false));
+    let _ends = if cfg.board.target().is_none() { cfg.board.target_found() } else { None }.map(|there| {
+        let (found, stop) = (Arc::clone(&found), stop.clone());
+        there.on_stop(move || {
+            found.store(true, Ordering::SeqCst);
+            stop.stop();
+        })
+    });
+    let end = linked(&stop, cfg, expiry, copies);
+    if found.load(Ordering::SeqCst) {
+        return End::Found;
+    }
+    match end {
         Ok(end) => End::Broke(end),
         Err(end) => end,
     }

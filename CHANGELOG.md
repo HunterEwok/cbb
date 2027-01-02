@@ -815,6 +815,9 @@ All notable changes to cbb are documented in this file. The format follows
 
 ### Fixed
 - On GNOME and KDE the first remote paste after the screen was locked goes in. It failed, and the second one went in.
+- On GNOME and KDE a desktop portal that starts slowly no longer keeps the clipboard waiting, and no longer leaves the
+  computer without remote paste, or Flatpak apps without copied files, until the next sign-in. The log says why there is no portal.
+- The desktop agent on Linux ends at once on the login screen. It kept asking the service, which refused it.
 - The sender of a remote paste hears that the other device asks its user to allow pasting, that they did not allow it,
   that nothing there took the paste, or that the window in front runs as administrator. It said only that the device did
   not do it, with a code.

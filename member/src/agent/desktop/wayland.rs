@@ -466,7 +466,11 @@ impl Board for Wayland {
     /// The desktop, when the compositor has virtual keyboards, or the session
     /// the uinput helper or the RemoteDesktop portal (GNOME, KDE).
     fn target(&self) -> Option<&dyn Target> {
-        (self.keyboards.is_some() || self.keys.is_some()).then_some(self)
+        (self.keyboards.is_some() || self.keys.as_ref().is_some_and(|k| k.there())).then_some(self)
+    }
+
+    fn target_found(&self) -> Option<Stop> {
+        self.keys.as_ref()?.found()
     }
 
     fn close(&self) {
