@@ -92,9 +92,9 @@ fn another_program_follows_a_process_and_lets_nobody_in_by_itself() {
 
     let yes = |version| answer(&name, version, A::Confirm(true));
     let e = other.error(yes(asks.version));
-    assert_eq!((e.code.as_str(), e.kind()), ("core/refused", api::error::Kind::Refused));
+    assert_eq!((e.code.as_str(), e.kind()), ("host/authorize", api::error::Kind::Refused));
     assert_eq!(other.error(yes(asks.version - 1)).code, "process/stale");
-    assert_eq!(other.error(open(new.is_added(), &name)).code, "core/refused");
+    assert_eq!(other.error(open(new.is_added(), &name)).code, "host/authorize");
     assert_eq!(next(&mut other, &name, 0), asks, "the question stands");
     assert_eq!(in_group(&w), 1);
 

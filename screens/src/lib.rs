@@ -13,6 +13,7 @@
 //! screen, and neither stays.
 
 use std::collections::BTreeMap;
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::Arc;
 
 use cbb_api::v1::engine_hello_result::Role;
@@ -111,6 +112,12 @@ enum For {
 
 /// What a screen asks of the engine.
 type Asks<A> = Vec<(A, Op)>;
+
+fn bug(code: &str, message: &str, details: String) -> api::ScreenOutput {
+    let kind = api::error::Kind::Bug as i32;
+    let bug = api::Error { code: code.into(), kind, message: message.into(), details };
+    api::ScreenOutput { bug: Some(bug), ..Default::default() }
+}
 
 impl Screens {
     /// Takes one input and says what follows from it.
@@ -256,6 +263,24 @@ impl Screens {
         let pages: Vec<_> = self.pages().filter_map(|(_, page)| page.shown()).collect();
         let screens = [mv, joining, cr, lv, sf, fl].into_iter().flatten().chain(pages).collect();
         api::ScreenOutput { requests, screens, bug: None }
+    }
+
+    /// Takes one input, and says the defect that it ran into, if any.
+    pub fn take_caught(&mut self, input: api::ScreenInput) -> api::ScreenOutput {
+        self.caught(|s| s.take(input))
+    }
+
+    /// What `f` makes of the screens, or the defect that it ran into. The screens
+    /// are closed then. What the engine said of the group stays, since it says it
+    /// again only when it changes, and so does the count of the requests: an answer
+    /// to one from before belongs to none of the later ones.
+    fn caught(&mut self, f: impl FnOnce(&mut Self) -> api::ScreenOutput) -> api::ScreenOutput {
+        catch_unwind(AssertUnwindSafe(|| f(self))).unwrap_or_else(|what| {
+            *self = Screens { known: std::mem::take(&mut self.known), last: self.last, ..Screens::default() };
+            let text = what.downcast_ref::<&str>().map(|s| (*s).to_owned());
+            let text = text.or_else(|| what.downcast_ref::<String>().cloned());
+            bug("screens/panic", "The screens had an error and closed.", text.unwrap_or_default())
+        })
     }
 
     fn pages(&mut self) -> impl Iterator<Item = (&'static str, &mut dyn Page)> {

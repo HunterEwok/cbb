@@ -878,11 +878,18 @@ fn an_app_whose_group_is_over_erases_it() {
     let _ = std::fs::remove_dir_all(&d);
 }
 
-/// A phone and a watch name their system to the group, and no address of a
-/// network card.
+/// An app names its system and the form of its device to the group, and no
+/// address of a network card.
 #[test]
 fn a_phone_names_no_network_card() {
-    for (os, form) in [("ios", "phone"), ("android", "phone"), ("watchos", "watch")] {
+    for (os, form) in [
+        ("ios", "phone"),
+        ("android", "phone"),
+        ("watchos", "watch"),
+        ("macos", "laptop"),
+        ("windows", "desktop"),
+        ("linux", "desktop"),
+    ] {
         let a = super::about(&api::EngineConfig { os: os.into(), os_version: "26.1".into(), ..config("") });
         assert_eq!((a.form.as_str(), a.os.as_str(), a.os_version.as_str()), (form, os, "26.1"));
         assert_eq!(a.mac, None);

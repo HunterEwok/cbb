@@ -5,14 +5,13 @@
 //! phones has too.
 #![allow(unsafe_code)]
 
-use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::{Mutex, PoisonError};
 
 use cbb_api::v1 as api;
 use prost::Message;
 use zeroize::Zeroize;
 
-use crate::{Screens, wipe};
+use crate::{Screens, bug, wipe};
 
 /// The screens of one app, for any of its threads.
 #[derive(Default)]
@@ -65,7 +64,7 @@ pub unsafe extern "C" fn cbb_screens_take(
     // SAFETY: the caller's handle lives until cbb_screens_free.
     let mut screens = unsafe { &*screens }.0.lock().unwrap_or_else(PoisonError::into_inner);
     let mut out = match read {
-        Ok(read) => taken(&mut screens, |s| s.take(read)),
+        Ok(read) => screens.take_caught(read),
         Err(e) => bug("screens/bytes", "The input of the screens could not be read.", e.to_string()),
     };
     let written = out.encode_to_vec().into_boxed_slice();
@@ -73,25 +72,6 @@ pub unsafe extern "C" fn cbb_screens_take(
     // SAFETY: the caller's place for a length.
     unsafe { *output_len = written.len() };
     Box::into_raw(written).cast()
-}
-
-/// What `f` makes of the screens, or the defect that it ran into. The screens
-/// are closed then. What the engine said of the group stays, since it says it
-/// again only when it changes, and so does the count of the requests: an answer
-/// to one from before belongs to none of the later ones.
-fn taken(screens: &mut Screens, f: impl FnOnce(&mut Screens) -> api::ScreenOutput) -> api::ScreenOutput {
-    catch_unwind(AssertUnwindSafe(|| f(screens))).unwrap_or_else(|what| {
-        *screens = Screens { known: std::mem::take(&mut screens.known), last: screens.last, ..Screens::default() };
-        let text = what.downcast_ref::<&str>().map(|s| (*s).to_owned());
-        let text = text.or_else(|| what.downcast_ref::<String>().cloned());
-        bug("screens/panic", "The screens had an error and closed.", text.unwrap_or_default())
-    })
-}
-
-fn bug(code: &str, message: &str, details: String) -> api::ScreenOutput {
-    let kind = api::error::Kind::Bug as i32;
-    let bug = api::Error { code: code.into(), kind, message: message.into(), details };
-    api::ScreenOutput { bug: Some(bug), ..Default::default() }
 }
 
 /// Erases and gives back an output of `cbb_screens_take` with the length it
@@ -147,7 +127,7 @@ mod tests {
         let open = api::ScreenOpen { screen: "MV".into(), ..Default::default() };
         let first = screens.take(api::ScreenInput { input: Some(api::screen_input::Input::Open(open.clone())) });
         let late = first.requests[0].id;
-        let out = taken(&mut screens, |_| panic!("a defect of the test"));
+        let out = screens.caught(|_| panic!("a defect of the test"));
         let bug = out.bug.expect("a defect");
         assert_eq!((bug.code.as_str(), bug.details.as_str()), ("screens/panic", "a defect of the test"));
         let error = Some(api::response::Result::Error(api::Error::default()));

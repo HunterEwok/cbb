@@ -163,7 +163,7 @@ what this device can do.
 | `host/wire` | The connection that the app carries is over, or the device takes none now ([Over the app](bus.md#over-the-app)). |
 | `move/…`, `recovery/sheet` | About [moving the group](bus-owner.md#moving-the-group). |
 | `recovery/no_yubikey`, `recovery/card`, `notice/unknown` | `recovery.erase`: the key of the notice is on no YubiKey; the YubiKey refused, `details` says why; there is no such notice. |
-| `group/…`, `process/…`, `owner/declined`, `recovery/card` | About [making a group](bus-owner.md#making-a-group); `group/unsigned` and `owner/declined` also when a device is removed, `owner/declined` also when the group is closed. |
+| `group/…`, `process/…`, `owner/declined`, `host/authorize`, `recovery/card` | About [making a group](bus-owner.md#making-a-group); `group/unsigned` and `owner/declined` also when a device is removed, `owner/declined` also when the group is closed, and when the person closed the system's question of the service. Where the system has no such question, as on Linux without polkit, `host/authorize`. |
 | `group/keys_in_file` | `create_group` without `keys_in_file` on a computer with no hardware for the keys: the client asks the person and opens it again ([The keys of the group owner](bus-owner.md)). |
 | `owner/chip`, `owner/asking`, `owner/nobody`, `owner/other_person` | About the [owner key in the chip](bus-owner.md#making-a-group). |
 | `admins/chip_key` | `group.admins_alone`: the owner key is in the chip, so [admins add no device alone](bus-owner.md#an-owner-key-born-in-the-chip). |
