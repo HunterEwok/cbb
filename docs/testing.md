@@ -467,7 +467,9 @@ Every app is verified across all eight project languages (`zh`, `en`, `es`, `ru`
 - **The shared screens (`ExamplesUITests`, iPhone and Mac)**: Launches a debug build with `-screenExamples` and the
   path of a file in `screens/examples` ([The shared screens](screens.md#the-examples)), goes through its screens in
   English and Russian and checks each button. On the iPhone and iPad it also goes
-  through the steps at the largest text in Spanish and, in the dark, in Hindi, and no text is cut.
+  through the steps at the largest text in Spanish and, in the dark, in Hindi, page by page to the end of each, and no
+  text is cut. Each screen is asked for all its elements at once: a question to the app for each button takes longer than
+  everything else the test does.
   Only a step that fails leaves a picture, as in the Mac's `ScreenPicturesTests`. To look the screens
   over, run `TEST_RUNNER_CBB_PICTURES=1 xcodebuild test ...`: then every step leaves one.
 - **iPhone Home (`PhoneHomeUITests`, skipped on iPad)**: Launches the same `-showcase` group with

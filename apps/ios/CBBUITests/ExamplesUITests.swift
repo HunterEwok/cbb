@@ -27,6 +27,25 @@ final class ExamplesUITests: XCTestCase {
         var devices: [[String: Any]] { move["devices"] as? [[String: Any]] ?? [] }
     }
 
+    /// The elements of the screen as they stood at one moment. Each question to
+    /// the app takes as long as all of them at once, and a screen has some twenty.
+    private struct Look {
+        private var all: [String: [any XCUIElementSnapshot]] = [:]
+
+        init(_ app: XCUIApplication) throws {
+            var rest: [any XCUIElementSnapshot] = [try app.snapshot()]
+            while let element = rest.popLast() {
+                if !element.identifier.isEmpty { all[element.identifier, default: []].append(element) }
+                rest += element.children.reversed()
+            }
+        }
+
+        func any(_ name: String) -> [any XCUIElementSnapshot] { all[name] ?? [] }
+        func buttons(_ name: String) -> [any XCUIElementSnapshot] { any(name).filter { $0.elementType == .button } }
+        /// Where the elements lie, to see whether a screen moved.
+        var places: [String: [CGRect]] { all.mapValues { $0.map(\.frame) } }
+    }
+
     override func setUp() { continueAfterFailure = false }
 
     /// The step on the screen, and the steps that have their picture.
@@ -70,22 +89,22 @@ final class ExamplesUITests: XCTestCase {
         return seen.compactMap { $0 as? [String: Any] }.map(Example.init)
     }
 
-    func testMoveEnglish() throws { try look("mv", "en", atLeast: 20) }
-    func testMoveRussian() throws { try look("mv", "ru", atLeast: 20) }
-    func testAddingEnglish() throws { try look("ad", "en", atLeast: 20) }
-    func testAddingRussian() throws { try look("ad", "ru", atLeast: 20) }
-    func testJoiningEnglish() throws { for name in ["jn", "ji", "in"] { try look(name, "en", atLeast: 5) } }
-    func testJoiningRussian() throws { for name in ["jn", "ji", "in"] { try look(name, "ru", atLeast: 5) } }
-    func testCreatingEnglish() throws { for name in ["cr", "lv"] { try look(name, "en", atLeast: 8) } }
-    func testCreatingRussian() throws { for name in ["cr", "lv"] { try look(name, "ru", atLeast: 8) } }
+    func testMoveEnglish() throws { try look(["mv"], "en", atLeast: 20) }
+    func testMoveRussian() throws { try look(["mv"], "ru", atLeast: 20) }
+    func testAddingEnglish() throws { try look(["ad"], "en", atLeast: 20) }
+    func testAddingRussian() throws { try look(["ad"], "ru", atLeast: 20) }
+    func testJoiningEnglish() throws { try look(["jn", "ji", "in"], "en", atLeast: 5) }
+    func testJoiningRussian() throws { try look(["jn", "ji", "in"], "ru", atLeast: 5) }
+    func testCreatingEnglish() throws { try look(["cr", "lv"], "en", atLeast: 8) }
+    func testCreatingRussian() throws { try look(["cr", "lv"], "ru", atLeast: 8) }
 
-    func testFilesEnglish() throws { for name in ["fl", "sf"] { try look(name, "en", atLeast: 5) } }
-    func testFilesRussian() throws { for name in ["fl", "sf"] { try look(name, "ru", atLeast: 5) } }
+    func testFilesEnglish() throws { try look(["fl", "sf"], "en", atLeast: 5) }
+    func testFilesRussian() throws { try look(["fl", "sf"], "ru", atLeast: 5) }
 
-    func testDeviceEnglish() throws { for name in Self.device { try look(name, "en", atLeast: 9) } }
-    func testDeviceRussian() throws { for name in Self.device { try look(name, "ru", atLeast: 9) } }
-    func testHomeEnglish() throws { for name in ["nt", "hm", "wh", "sv"] { try look(name, "en", atLeast: 12) } }
-    func testHomeRussian() throws { for name in ["nt", "hm", "wh", "sv"] { try look(name, "ru", atLeast: 12) } }
+    func testDeviceEnglish() throws { try look(Self.device, "en", atLeast: 9) }
+    func testDeviceRussian() throws { try look(Self.device, "ru", atLeast: 9) }
+    func testHomeEnglish() throws { try look(["nt", "hm", "wh", "sv"], "en", atLeast: 12) }
+    func testHomeRussian() throws { try look(["nt", "hm", "wh", "sv"], "ru", atLeast: 12) }
 
     /// The Mac pastes on no device (docs/parity.md).
     #if os(macOS)
@@ -94,65 +113,93 @@ final class ExamplesUITests: XCTestCase {
     private static let device = ["dc", "ps", "gc"]
     #endif
 
-    private func look(_ file: String, _ language: String, atLeast: Int) throws {
-        let examples = try examples(file)
-        XCTAssertGreaterThanOrEqual(examples.count, atLeast)
-        let names = Set(examples.flatMap(\.buttons.keys))
+    /// The app starts once for all the files: a start takes as long as many screens.
+    private static func paths(_ files: [String]) -> String { files.map { file($0).path }.joined(separator: ":") }
+
+    /// `atLeast`: the screens of each file.
+    private func look(_ files: [String], _ language: String, atLeast: Int) throws {
         let app = XCUIApplication()
-        app.launchArguments = ["-noEntry", "-AppleLanguages", "(\(language))", "-ShowErrorDetails", "NO", "-screenExamples", Self.file(file).path]
+        app.launchArguments = ["-noEntry", "-AppleLanguages", "(\(language))", "-ShowErrorDetails", "NO", "-screenExamples", Self.paths(files)]
         #if os(macOS)
         app.launchArguments += ["-WindowAtLaunch", "YES"]
         app.launchEnvironment["CBB_SOCKET"] = "/tmp/cbb-ui-no-service-\(ProcessInfo.processInfo.processIdentifier).sock"
         #endif
         app.launch()
-        for (i, example) in examples.enumerated() {
-            let at = app.descendants(matching: .any)["example.at"]
-            XCTAssertTrue(at.waitForExistence(timeout: 30), "no example \(i + 1)")
-            let number = at.label.isEmpty ? at.value as? String ?? "" : at.label
-            begin(String(format: "%@-%@-%02d-%@", file, language, i + 1, example.step))
-            XCTAssertEqual(number, "\(i + 1)/\(examples.count)")
-            if let files = example.files { checkFiles(example, files, in: app, "\(file) \(i + 1)") }
-            else if example.shared { checkShared(example, of: names, in: app, "\(file) \(i + 1)") }
-            else if example.other != nil { checkOther(example, of: names, in: app, "\(file) \(i + 1)") }
-            else if example.joining == nil { check(example, in: app, "\(i + 1)") }
-            else { check(example, of: names, in: app, "\(file) \(i + 1)") }
-            press(app.buttons["example.next"])
+        XCTAssertTrue(app.descendants(matching: .any)["example.at"].waitForExistence(timeout: 30), "no example")
+        for file in files {
+            let examples = try examples(file)
+            XCTAssertGreaterThanOrEqual(examples.count, atLeast)
+            let names = Set(examples.flatMap(\.buttons.keys))
+            for (i, example) in examples.enumerated() {
+                begin(String(format: "%@-%@-%02d-%@", file, language, i + 1, example.step))
+                let screen = try Look(app), which = "\(file) \(i + 1)"
+                XCTAssertEqual(Self.at(screen), "\(which)/\(examples.count)")
+                if let files = example.files { checkFiles(example, files, in: screen, which) }
+                else if example.shared { checkShared(example, of: names, in: screen, which) }
+                else if example.other != nil { checkOther(example, of: names, in: screen, which) }
+                else if example.joining == nil { check(example, screen, in: app, which) }
+                else { check(example, of: names, in: screen, which) }
+                press(app.buttons["example.next"])
+            }
         }
+    }
+
+    /// The file and the number of the screen that is shown: "mv 3/21".
+    private static func at(_ screen: Look) -> String {
+        guard let at = screen.any("example.at").first else { return "" }
+        return at.label.isEmpty ? at.value as? String ?? "" : at.label
     }
 
     #if !os(macOS)
     /// The steps of every screen at the largest text, in Spanish, the longest of
     /// the eight languages, and in Hindi, the tallest script: once light, once
-    /// dark. No text is cut at the start of a step or at its end.
+    /// dark. No text is cut from the start of a step to its end.
     func testLargestText() throws {
+        let files = ["mv", "ad", "jn", "ji", "in", "cr", "lv", "fl", "sf", "dc", "ps", "gc", "nt", "hm", "wh", "sv"]
         for (language, appearance) in [("es", "light"), ("hi", "dark")] {
-            for file in ["mv", "ad", "jn", "ji", "in", "cr", "lv", "fl", "sf", "dc", "ps", "gc", "nt", "hm", "wh", "sv"] {
-                let app = XCUIApplication()
-                app.launchArguments = ["-noEntry", "-AppleLanguages", "(\(language))", "-ShowErrorDetails", "NO", "-appearance", appearance,
-                                       "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
-                                       "-screenSteps", "YES", "-screenExamples", Self.file(file).path]
-                app.launch()
-                let at = app.descendants(matching: .any)["example.at"]
-                XCTAssertTrue(at.waitForExistence(timeout: 30), "no example in \(file)")
-                let count = try XCTUnwrap(Int(at.label.split(separator: "/").last ?? ""), at.label)
-                for i in 1...count {
+            let app = XCUIApplication()
+            app.launchArguments = ["-noEntry", "-AppleLanguages", "(\(language))", "-ShowErrorDetails", "NO", "-appearance", appearance,
+                                   "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
+                                   "-screenSteps", "YES", "-screenExamples", Self.paths(files)]
+            app.launch()
+            XCTAssertTrue(app.descendants(matching: .any)["example.at"].waitForExistence(timeout: 30), "no example")
+            for file in files {
+                var (i, count) = (1, 1)
+                while i <= count {
                     let which = String(format: "large-%@-%@-%@-%02d", language, appearance, file, i)
-                    XCTAssertEqual(at.label, "\(i)/\(count)")
-                    look(at: app, which)
-                    app.swipeUp()
-                    look(at: app, which + "-end")
+                    let screen = try Look(app), at = Self.at(screen)
+                    if i == 1 { count = try XCTUnwrap(Int(at.split(separator: "/").last ?? ""), at) }
+                    XCTAssertEqual(at, "\(file) \(i)/\(count)")
+                    var (page, pages) = (screen, 1)
+                    audit(app, page, which)
+                    // To the end: there the screen does not move any more.
+                    while pages < 12 {
+                        drag(app)
+                        let next = try Look(app)
+                        guard next.places != page.places else { break }
+                        (page, pages) = (next, pages + 1)
+                        audit(app, page, which + "-\(pages)")
+                    }
                     press(app.buttons["example.next"])
+                    i += 1
                 }
-                app.terminate()
             }
+            app.terminate()
         }
     }
 
-    private func look(at app: XCUIApplication, _ which: String) {
+    /// Moves the screen up by most of its height. The finger stops before it
+    /// leaves: after a swipe the screen rolls on, and the test waits seconds for it.
+    private func drag(_ app: XCUIApplication) {
+        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
+        from.press(forDuration: 0, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)), withVelocity: .fast, thenHoldForDuration: 0.1)
+    }
+
+    private func audit(_ app: XCUIApplication, _ screen: Look, _ which: String) {
         begin(which)
         // The panel with "Next" lies under the screen and covers its end.
-        var window = app.windows.firstMatch.frame
-        window.size.height = min(app.buttons["example.next"].frame.minY, app.descendants(matching: .any)["example.at"].frame.minY) - window.minY
+        var window = app.frame
+        window.size.height = ["example.next", "example.at"].flatMap(screen.any).map(\.frame.minY).min() ?? window.height
         do {
             try app.performAccessibilityAudit(for: .textClipped) { issue in
                 // A row half out of view is looked at where it is in view.
@@ -165,22 +212,22 @@ final class ExamplesUITests: XCTestCase {
     }
     #endif
 
-    private func check(_ example: Example, in app: XCUIApplication, _ which: String) {
+    private func check(_ example: Example, _ screen: Look, in app: XCUIApplication, _ which: String) {
         let step = example.step
-        XCTAssertEqual(app.descendants(matching: .any)["MV.wait"].exists, example.json["wait"] != nil, "\(which): what it waits for")
-        XCTAssertEqual(app.descendants(matching: .any)["MV.problem"].exists, example.json["problem"] != nil, "\(which): why it did not work")
+        XCTAssertEqual(!screen.any("MV.wait").isEmpty, example.json["wait"] != nil, "\(which): what it waits for")
+        XCTAssertEqual(!screen.any("MV.problem").isEmpty, example.json["problem"] != nil, "\(which): why it did not work")
         guard step != "NEW_KEY" else {
-            XCTAssertEqual(app.buttons["MV7"].exists, example.buttons["MV7"] == true, "\(which): MV7 is there")
-            return checkNewKey(example, in: app, which)
+            XCTAssertEqual(!screen.buttons("MV7").isEmpty, example.buttons["MV7"] == true, "\(which): MV7 is there")
+            return checkNewKey(example, in: screen, which)
         }
         let buttons = example.buttons
         for name in ["MV0.file", "MV5", "MV6.again"] {
-            let button = app.buttons[name]
-            XCTAssertEqual(button.exists, buttons[name] != nil, "\(which): \(name) is there")
-            if let can = buttons[name] { XCTAssertEqual(button.isEnabled, can, "\(which): \(name) can be pressed") }
+            let button = screen.buttons(name).first
+            XCTAssertEqual(button != nil, buttons[name] != nil, "\(which): \(name) is there")
+            if let can = buttons[name] { XCTAssertEqual(button?.isEnabled, can, "\(which): \(name) can be pressed") }
         }
         // Trying again is offered only where it can be done.
-        XCTAssertEqual(app.buttons["MV0.retry"].exists, buttons["MV0.retry"] == true, "\(which): MV0.retry is there")
+        XCTAssertEqual(!screen.buttons("MV0.retry").isEmpty, buttons["MV0.retry"] == true, "\(which): MV0.retry is there")
         if let can = buttons["MV1.card"] { ways("MV1", can, app, which) }
         if let can = buttons["MV10.card"] {
             let earlier = app.buttons["MV.earlier"]
@@ -194,84 +241,84 @@ final class ExamplesUITests: XCTestCase {
                 press(back)
             }
         } else {
-            XCTAssertFalse(app.buttons["MV.earlier"].exists, "\(which): an earlier key can be added")
+            XCTAssertTrue(screen.buttons("MV.earlier").isEmpty, "\(which): an earlier key can be added")
         }
         for device in example.devices {
             guard let id = (device["device"] as? [String: Any])?["id"] as? String, let bytes = Data(base64Encoded: id) else { continue }
-            let row = app.descendants(matching: .any)["MV4." + bytes.map { String(format: "%02x", $0) }.joined()].firstMatch
-            XCTAssertTrue(row.exists, "\(which): a device is missing")
-            XCTAssertEqual(row.isEnabled, buttons["MV4"] == true && device["me"] as? Bool != true, "\(which): a device can be chosen")
+            let row = screen.any("MV4." + bytes.map { String(format: "%02x", $0) }.joined()).first
+            XCTAssertNotNil(row, "\(which): a device is missing")
+            XCTAssertEqual(row?.isEnabled, buttons["MV4"] == true && device["me"] as? Bool != true, "\(which): a device can be chosen")
         }
     }
 
     /// A device that joins: every button of the file's screens is there just
     /// where the logic names it. `names` are those of the whole file.
-    private func check(_ example: Example, of names: Set<String>, in app: XCUIApplication, _ which: String) {
+    private func check(_ example: Example, of names: Set<String>, in look: Look, _ which: String) {
         let screen = example.json["name"] as? String ?? "", asks = example.joining?["asks"] as? [String: Any]
         for (part, there) in [("wait", example.json["wait"] != nil), ("problem", example.json["problem"] != nil),
                               ("fingerprint", asks?["fingerprint"] != nil || example.joining?["fingerprint"] != nil)] {
-            XCTAssertEqual(app.descendants(matching: .any)[screen + "." + part].exists, there, "\(which): \(part)")
+            XCTAssertEqual(!look.any(screen + "." + part).isEmpty, there, "\(which): \(part)")
         }
         let takes = ["AD2", "JN6.code", "JI1.code"]
         for name in names.sorted() {
             // The simulator has no camera.
             guard name != "AD1", !name.hasSuffix(".scan") else { continue }
-            let button = app.buttons[name]
+            let button = look.buttons(name).first
             // Before a code is sent only a link may bring another.
             let there = example.buttons[name] != nil && !(takes.contains(name) && example.step == "SEND")
-            XCTAssertEqual(button.exists, there, "\(which): \(name) is there")
+            XCTAssertEqual(button != nil, there, "\(which): \(name) is there")
             // Nothing is typed, so no code goes on.
-            if there { XCTAssertEqual(button.isEnabled, takes.contains(name) ? false : example.buttons[name] == true, "\(which): \(name) can be pressed") }
+            if there { XCTAssertEqual(button?.isEnabled, takes.contains(name) ? false : example.buttons[name] == true, "\(which): \(name) can be pressed") }
         }
     }
 
     /// Making a group and leaving one. The recovery key's view has its own
     /// buttons for its answers, and the sheet around CR the one to cancel.
-    private func checkOther(_ example: Example, of names: Set<String>, in app: XCUIApplication, _ which: String) {
+    private func checkOther(_ example: Example, of names: Set<String>, in look: Look, _ which: String) {
         let screen = example.json["name"] as? String ?? "", key = screen == "CR" && example.step == "KEY"
-        XCTAssertEqual(app.descendants(matching: .any)[screen + ".problem"].exists, example.json["problem"] != nil, "\(which): problem")
+        XCTAssertEqual(!look.any(screen + ".problem").isEmpty, example.json["problem"] != nil, "\(which): problem")
         let wait = (example.json["wait"] as? [String: Any])?["what"] as? String
         // LV waits under what covers the whole screen, which only its own two waits do.
         let waits = screen == "LV" ? wait == "LEAVES" || wait == "CLOSES" : wait != nil
-        XCTAssertEqual(app.descendants(matching: .any)[screen + ".wait"].exists, waits, "\(which): wait")
-        guard !key else { return checkNewKey(example, in: app, which) }
+        XCTAssertEqual(!look.any(screen + ".wait").isEmpty, waits, "\(which): wait")
+        guard !key else { return checkNewKey(example, in: look, which) }
         guard !(screen == "LV" && waits) else { return }
         for name in names.sorted() where !["CR1.cancel", "CR3", "CR4", "CR5"].contains(name) {
-            XCTAssertEqual(app.buttons[name].exists, example.buttons[name] != nil, "\(which): \(name) is there")
-            if let can = example.buttons[name] { XCTAssertEqual(app.buttons[name].isEnabled, can, "\(which): \(name) can be pressed") }
+            let button = look.buttons(name).first
+            XCTAssertEqual(button != nil, example.buttons[name] != nil, "\(which): \(name) is there")
+            if let can = example.buttons[name] { XCTAssertEqual(button?.isEnabled, can, "\(which): \(name) can be pressed") }
         }
     }
 
     /// The cards of FL, its open files, and the devices of SF. The sheet around
     /// the open files has the button that closes them, and a device's card the
     /// one that sends files.
-    private func checkFiles(_ example: Example, _ files: [String: Any], in app: XCUIApplication, _ which: String) {
+    private func checkFiles(_ example: Example, _ files: [String: Any], in look: Look, _ which: String) {
         let opened = files["opened"] != nil, came = (files["came"] as? [Any] ?? []).count
         let failed = (files["going"] as? [[String: Any]] ?? []).filter { $0["problem"] != nil }.count
-        XCTAssertEqual(app.descendants(matching: .any)["FL.problem"].exists, example.json["problem"] != nil, "\(which): problem")
+        XCTAssertEqual(!look.any("FL.problem").isEmpty, example.json["problem"] != nil, "\(which): problem")
         // A card stands for each of the files, also while none can be pressed.
         let cards = ["FL1": opened ? 0 : came, "FL9.again": opened ? 0 : failed, "FL9.drop": opened ? 0 : failed,
                      "SF2": (files["devices"] as? [Any] ?? []).count]
         for name in ["FL1", "FL2", "FL3", "FL4", "FL5", "FL9.again", "FL9.drop", "SF2"] {
-            let buttons = app.buttons.matching(identifier: name), there = cards[name] ?? (example.buttons[name] == nil ? 0 : 1)
+            let buttons = look.buttons(name), there = cards[name] ?? (example.buttons[name] == nil ? 0 : 1)
             XCTAssertEqual(buttons.count, there, "\(which): \(name) is there")
-            let can = (0..<buttons.count).contains { buttons.element(boundBy: $0).isEnabled }
-            XCTAssertEqual(can, there > 0 && example.buttons[name] == true, "\(which): \(name) can be pressed")
+            XCTAssertEqual(buttons.contains(where: \.isEnabled), there > 0 && example.buttons[name] == true, "\(which): \(name) can be pressed")
         }
     }
 
     /// The card of a device, a paste, and the screens of Home.
-    private func checkShared(_ example: Example, of names: Set<String>, in app: XCUIApplication, _ which: String) {
-        let screen = example.json["name"] as? String ?? "", all = app.descendants(matching: .any)
-        XCTAssertEqual(all[screen + ".problem"].exists, example.json["problem"] != nil && !(screen == "PS" && example.json["wait"] != nil), "\(which): problem")
+    private func checkShared(_ example: Example, of names: Set<String>, in look: Look, _ which: String) {
+        let screen = example.json["name"] as? String ?? ""
+        XCTAssertEqual(!look.any(screen + ".problem").isEmpty, example.json["problem"] != nil && !(screen == "PS" && example.json["wait"] != nil), "\(which): problem")
         for name in names.sorted() where !Self.elsewhere.contains(name) {
             // A notice, or a device that keeps a copy, has a button each.
-            let there = all.matching(identifier: name), can = example.buttons[name]
+            let there = look.any(name), can = example.buttons[name]
             // A paste on its way has a spinner in place of its button.
             let shown = can != nil && !(name == "PS1" && example.json["wait"] != nil)
-            XCTAssertEqual(there.count > 0, shown, "\(which): \(name) is there")
+            XCTAssertEqual(!there.isEmpty, shown, "\(which): \(name) is there")
             // Nothing is typed, so no link goes on.
-            if shown { XCTAssertEqual(there.firstMatch.isEnabled, name == "SV2" ? false : can == true, "\(which): \(name) can be pressed") }
+            if shown { XCTAssertEqual(there.first?.isEnabled, name == "SV2" ? false : can == true, "\(which): \(name) can be pressed") }
         }
     }
 
@@ -285,11 +332,11 @@ final class ExamplesUITests: XCTestCase {
 
     /// The new key's view has its own buttons for its answers: none can be
     /// pressed while the screen waits.
-    private func checkNewKey(_ example: Example, in app: XCUIApplication, _ which: String) {
+    private func checkNewKey(_ example: Example, in look: Look, _ which: String) {
         for part in ["yubikey", "done"] {
-            let button = app.buttons["\(example.json["name"] as? String ?? "").\(part)"]
-            XCTAssertTrue(button.exists, "\(which): \(part) is there")
-            XCTAssertEqual(button.isEnabled, example.json["wait"] == nil, "\(which): \(part) can be pressed")
+            let button = look.buttons("\(example.json["name"] as? String ?? "").\(part)").first
+            XCTAssertNotNil(button, "\(which): \(part) is there")
+            XCTAssertEqual(button?.isEnabled, example.json["wait"] == nil, "\(which): \(part) can be pressed")
         }
     }
 

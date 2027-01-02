@@ -112,7 +112,7 @@ is. A step that changes two screens at once, as SF does when it hands files to F
 `cargo test -p cbb-screens` runs them, and the apps draw them:
 
 - A debug build of the iPhone or the Mac app that starts with `-screenExamples PATH` shows each screen of the
-  file, one after another, without an engine.
+  file, one after another, without an engine; several paths stand with a colon between two.
 - `ExamplesUITests` goes through them on the iPhone in English and Russian, checks that exactly the listed buttons are
   there and can be pressed when they should be.
 - `ScreenPicturesTests` draws them as the Mac does, in a window that never shows: it takes no screen, mouse, keyboard or camera.

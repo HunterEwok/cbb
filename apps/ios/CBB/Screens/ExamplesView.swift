@@ -11,8 +11,9 @@ import SwiftUI
 /// The screens of the shared logic's examples (screens/examples), one after
 /// the other, for the UI tests and for a look at every state (docs/screens.md),
 /// in debug builds only: the app starts with it when launched with
-/// -screenExamples and the file's path, and with -screenSteps YES shows each
-/// step once, and once with an error. Nothing is behind the buttons.
+/// -screenExamples and the files' paths, a colon between two, and with
+/// -screenSteps YES shows each step once, and once with an error. Nothing is
+/// behind the buttons.
 struct ExamplesView<NewKey: View>: View {
     /// The new recovery key of a screen, if this step has it.
     static func key(of screen: SharedScreen) -> Cbb_Api_V1_ProcessState.ShowRecovery? {
@@ -20,20 +21,30 @@ struct ExamplesView<NewKey: View>: View {
     }
 
     private let screens: [SharedScreen]
+    /// Each screen's file, and its place there: "mv 3/21".
+    private let places: [String]
     private let why: (ApiFailure) -> String
     private let newKey: (SharedScreen) -> NewKey
     @State private var at = 0
 
     /// Nil without the launch argument.
     init?(why: @escaping (ApiFailure) -> String, @ViewBuilder newKey: @escaping (SharedScreen) -> NewKey) {
-        guard let path = UserDefaults.standard.string(forKey: "screenExamples") else { return nil }
-        do {
-            let all = try Self.read(path)
-            var seen: Set<String> = []
-            screens = UserDefaults.standard.bool(forKey: "screenSteps") ? all.filter { seen.insert(Self.step(of: $0) + ($0.hasProblem ? " with an error" : "")).inserted } : all
-        } catch {
-            fatalError("-screenExamples \(path): \(error)")
+        guard let paths = UserDefaults.standard.string(forKey: "screenExamples") else { return nil }
+        var (screens, places): ([SharedScreen], [String]) = ([], [])
+        for path in paths.split(separator: ":").map(String.init) {
+            do {
+                var shown = try Self.read(path), seen: Set<String> = []
+                if UserDefaults.standard.bool(forKey: "screenSteps") {
+                    shown = shown.filter { seen.insert(Self.step(of: $0) + ($0.hasProblem ? " with an error" : "")).inserted }
+                }
+                let file = URL(fileURLWithPath: path).deletingPathExtension().lastPathComponent
+                screens += shown
+                places += shown.indices.map { "\(file) \($0 + 1)/\(shown.count)" }
+            } catch {
+                fatalError("-screenExamples \(path): \(error)")
+            }
         }
+        (self.screens, self.places) = (screens, places)
         (self.why, self.newKey) = (why, newKey)
     }
 
@@ -103,7 +114,7 @@ struct ExamplesView<NewKey: View>: View {
             }
             .id(at)
             HStack {
-                Text(verbatim: "\(at + 1)/\(screens.count)").accessibilityIdentifier("example.at")
+                Text(verbatim: places[at]).accessibilityIdentifier("example.at")
                 Spacer()
                 Button { at = (at + 1) % screens.count } label: { Text(verbatim: "Next") }.accessibilityIdentifier("example.next")
             }
