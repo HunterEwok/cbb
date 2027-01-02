@@ -231,7 +231,7 @@ install -D -m 755 tools/e2e/labels-client.py "$client"
 cp "$(python3 -c 'import os, sys; print(os.path.realpath(sys.executable))')" "$window"
 chmod 755 "$window"
 install -o "$user" -m 755 "$window" "$tmp/home/cbb-desktop"
-until_ok cbb status >/dev/null
+until_ok cbb status >/dev/null 2>&1
 case $(runs_as) in *"$service_label"*) ;; *) die "the service runs as $(runs_as)" ;; esac
 echo "the service runs as $(runs_as)"
 cbb new -yes -keys-in-file >/dev/null
@@ -338,7 +338,7 @@ step "an update keeps the choice"
 update() { CBB_FIREWALL=no sh packaging/linux/install.sh --auto-update off --no-pair "$bin" >"$tmp/out" 2>&1 || die "$(cat "$tmp/out")"; }
 lives update
 if grep -E '^(labels.sh|install): ' "$tmp/out"; then die "the update says more than it should"; fi
-until_ok cbb status >/dev/null
+until_ok cbb status >/dev/null 2>&1
 [ "$(sh "$labels" status)" = "$system: enforce" ] || die "status: $(sh "$labels" status)"
 asks refused api
 kept=$(denials)
@@ -359,7 +359,7 @@ for f in "$tmp"/broken/apparmor/cbb "$tmp"/broken/selinux/cbb.cil; do echo '(non
 if sh "$tmp/broken/labels.sh" enforce >"$tmp/out" 2>&1; then die "labels.sh took broken profiles: $(cat "$tmp/out")"; fi
 grep -q '^labels.sh: ' "$tmp/out" || die "labels.sh does not say what is wrong: $(cat "$tmp/out")"
 [ ! -e /etc/apparmor.d/cbb ] || die "broken profiles stayed"
-until_ok cbb status >/dev/null
+until_ok cbb status >/dev/null 2>&1
 asks answered api
 
 [ -z "$kept" ] || die "the system kept CBB from:
