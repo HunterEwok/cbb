@@ -23,6 +23,11 @@ const TRANSFER: &str = "org.freedesktop.portal.FileTransfer";
 pub struct Ways {
     /// The version of RemoteDesktop; 2 is the first with ei.
     pub version: u32,
+    /// The portal says its version only when the test lets it, as one that
+    /// the desktop is still starting.
+    pub late: bool,
+    /// How many times it fails before it says its version.
+    pub failures: usize,
     /// The user answers in the dialog only when the test says.
     pub dialog: bool,
     /// What Start ends with: 0 the user's yes, 1 their no, else a failure.
@@ -39,6 +44,7 @@ pub struct Ways {
 pub struct Portal {
     shared: Arc<Mutex<Shared>>,
     answer: Sender<()>,
+    ready: Sender<()>,
 }
 
 #[derive(Default)]
@@ -68,9 +74,15 @@ impl Portal {
         let shared = Arc::new(Mutex::new(Shared::default()));
         let (answer, answers) = channel();
         let answers = Arc::new(Mutex::new(answers));
-        let mut p = Serves { ways, press: Arc::new(press), shared: shared.clone(), answers, sessions: 0 };
+        let (ready, readies) = channel();
+        let mut p = Serves { ways, press: Arc::new(press), shared: shared.clone(), answers, readies, sessions: 0 };
         Bus::serve(s, "org.freedesktop.portal.Desktop", move |bus, call| p.call(bus, call));
-        Portal { shared, answer }
+        Portal { shared, answer, ready }
+    }
+
+    /// A late portal is there now, and answers what it was asked.
+    pub fn ready(&self) {
+        self.ready.send(()).unwrap();
     }
 
     /// The user answers in the dialog.
@@ -119,6 +131,7 @@ struct Serves {
     press: Press,
     shared: Arc<Mutex<Shared>>,
     answers: Arc<Mutex<Receiver<()>>>,
+    readies: Receiver<()>,
     /// How many sessions there were.
     sessions: usize,
 }
@@ -132,6 +145,13 @@ impl Serves {
         }
         assert_eq!(c.path, "/org/freedesktop/portal/desktop");
         if let Some(a) = version(&c, REMOTE, self.ways.version) {
+            if std::mem::take(&mut self.ways.late) && self.readies.recv().is_err() {
+                return Err("the test is over".into());
+            }
+            if self.ways.failures > 0 {
+                self.ways.failures -= 1;
+                return Err("not ready".into());
+            }
             return a;
         }
         assert_eq!(c.interface, REMOTE, "a call of {}", c.member);
@@ -323,8 +343,8 @@ pub type Transfer = (String, Vec<String>);
 pub struct Transfers(Arc<Mutex<Vec<Transfer>>>);
 
 impl Transfers {
-    /// Starts the FileTransfer portal; one that fails takes no files.
-    pub fn start(s: &Session, fails: bool) -> Transfers {
+    /// Starts the FileTransfer portal, which takes no files the first times.
+    pub fn start(s: &Session, mut failures: usize) -> Transfers {
         let all = Transfers::default();
         let (live, mut started) = (all.0.clone(), 0);
         Bus::serve(s, "org.freedesktop.portal.Documents", move |_, c| {
@@ -343,7 +363,10 @@ impl Transfers {
                     live.push((key.clone(), Vec::new()));
                     return Ok((vec![Value::Str(key)], Vec::new()));
                 }
-                "AddFiles" if fails => return Err("no files here".into()),
+                "AddFiles" if failures > 0 => {
+                    failures -= 1;
+                    return Err("no files here".into());
+                }
                 "AddFiles" => {
                     let t = live.iter_mut().find(|(k, _)| k == c.args[0].text()).expect("a transfer that goes on");
                     let Value::Array(_, fds) = &c.args[1] else { panic!("{:?}", c.args) };

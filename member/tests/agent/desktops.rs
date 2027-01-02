@@ -48,7 +48,16 @@ fn paste(w: &mut Conn, seq: u64, text: &str) -> Msg {
     w.inject(json!({"seq": seq, "method": "paste"}), text)
 }
 
-const TWO: Ways = Ways { version: 2, dialog: false, code: 0, no_session: false, no_ei: false, no_keyboard: false };
+const TWO: Ways = Ways {
+    version: 2,
+    late: false,
+    failures: 0,
+    dialog: false,
+    code: 0,
+    no_session: false,
+    no_ei: false,
+    no_keyboard: false,
+};
 
 /// The first paste starts a session of the portal, and the keys reach the
 /// compositor. The token that stands for the user's yes is kept, and the
@@ -250,6 +259,68 @@ fn is_no_target_without_ei() {
     assert_eq!(s.service.watch(0).first.h["inject"], Value::Null);
 }
 
+/// The clipboard goes on without the portal: both ways, and as no target.
+fn goes_on_without(a: &Agent, w: &mut Conn, c: &Compositor) {
+    assert_eq!(w.first.h["inject"], Value::Null, "{:?}", w.first.h);
+    c.copy(&[("text/plain;charset=utf-8", b"from here")]);
+    assert_eq!(w.expect("copied").payload, b"from here");
+    w.send(&json!({"op": "write", "seq": 1}), b"from the group");
+    until("the group's text", || (c.get(false, "text/plain;charset=utf-8")? == b"from the group").then_some(()));
+    assert!(!a.log().contains("remote paste works now"), "{}", a.log());
+}
+
+/// The same agent links again once the portal is there, as a target that
+/// takes a paste, and leaves the clipboard as it is.
+fn then_pastes(s: &Session, mut old: Conn, c: &Compositor) {
+    let mut w = s.service.watch(1);
+    assert_eq!(w.first.s("inject"), "desktop");
+    assert_eq!(w.first.payload, b"from the group", "{:?}", w.first.h);
+    assert!(old.read().is_none(), "the connection without a target stays");
+    assert_eq!(paste(&mut w, 2, "pasted").h, json!({"op": "injected", "seq": 2}));
+    c.field_holds("pasted");
+    until("what was there before", || (c.get(false, "text/plain;charset=utf-8")? == b"from the group").then_some(()));
+}
+
+/// The desktop starts the portal beside the agent, and it may be the slower
+/// one: a paste goes in once it is there, without another agent.
+#[test]
+fn finds_a_portal_that_starts_after_it() {
+    let mut s = Session::new();
+    let _bus = bus::start(&mut s);
+    let c = Compositor::start(&mut s, &[EXT]);
+    let a = s.agent();
+    let mut w = s.service.watch(0);
+    goes_on_without(&a, &mut w, &c);
+    a.says("cbb: no remote paste here yet: the RemoteDesktop portal: ");
+    let keys = c.clone();
+    let _portal = Portal::start(&s, TWO, move |code, down| keys.key(code, down));
+    then_pastes(&s, w, &c);
+    a.says("cbb: the RemoteDesktop portal is there; remote paste works now\n");
+}
+
+/// A portal that is asked and takes its time holds up no clipboard.
+#[test]
+fn waits_for_no_slow_portal() {
+    let d = desktop(Ways { late: true, ..TWO });
+    let (a, mut w) = d.agent();
+    goes_on_without(&a, &mut w, &d.c);
+    d.portal.ready();
+    then_pastes(&d.s, w, &d.c);
+}
+
+/// A portal that failed to answer is asked again, also when nothing tells
+/// that it is better now; the log says each reason once.
+#[test]
+fn asks_a_portal_that_failed_again() {
+    let d = desktop(Ways { failures: 2, ..TWO });
+    let (a, mut w) = d.agent();
+    goes_on_without(&a, &mut w, &d.c);
+    then_pastes(&d.s, w, &d.c);
+    let log = a.log();
+    assert_eq!(log.matches("no remote paste here yet: ").count(), 1, "{log}");
+    assert!(log.contains("not ready"), "{log}");
+}
+
 /// A locked session takes no paste through the portal either, and asks
 /// its user nothing.
 #[test]
@@ -408,7 +479,7 @@ fn offers_files_to_flatpak_apps() {
             true => (Some(Compositor::start(&mut s, &[EXT])), None),
             false => (None, Some(x11::start(&mut s))),
         };
-        let transfers = Transfers::start(&s, false);
+        let transfers = Transfers::start(&s, 0);
         let _a = s.agent();
         let mut w = s.service.watch(0);
         let key = || match &c {
@@ -439,7 +510,7 @@ fn files_go_on_without_the_portal() {
     let mut s = Session::new();
     let _bus = bus::start(&mut s);
     let c = Compositor::start(&mut s, &[EXT]);
-    let transfers = Transfers::start(&s, true);
+    let transfers = Transfers::start(&s, usize::MAX);
     let a = s.agent();
     let mut w = s.service.watch(0);
     for (seq, name) in [(1, "a"), (2, "b")] {
@@ -453,4 +524,33 @@ fn files_go_on_without_the_portal() {
     a.says("cbb: the FileTransfer portal: AddFiles: no files here");
     a.says("; Flatpak apps cannot paste the files\n");
     assert!(transfers.live().is_empty());
+}
+
+/// A portal that failed once gets the next files; one that is not there is
+/// not asked again.
+#[test]
+fn offers_the_next_files_after_a_failure() {
+    const KEY: &str = "application/vnd.portal.filetransfer";
+    for failures in [Some(1), None] {
+        let mut s = Session::new();
+        let _bus = bus::start(&mut s);
+        let c = Compositor::start(&mut s, &[EXT]);
+        let transfers = failures.map(|n| Transfers::start(&s, n));
+        let a = s.agent();
+        let mut w = s.service.watch(0);
+        for (seq, name) in [(1, "a"), (2, "b")] {
+            give_files(&s, &mut w, seq, &[name]);
+            until("the files on the clipboard", || {
+                let list =
+                    c.types().contains(&"text/uri-list".into()).then(|| c.get(false, "text/uri-list")).flatten()?;
+                list.ends_with(format!("/{name}\r\n").as_bytes()).then_some(())
+            });
+            assert_eq!(c.types().contains(&KEY.into()), transfers.is_some() && seq == 2, "the files {name}");
+        }
+        a.says("cbb: the FileTransfer portal: ");
+        assert_eq!(a.log().matches("cbb: the FileTransfer portal: ").count(), 1, "{}", a.log());
+        if let Some(t) = transfers {
+            assert_eq!(t.live().len(), 1, "{:?}", t.live());
+        }
+    }
 }

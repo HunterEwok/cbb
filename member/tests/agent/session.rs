@@ -74,11 +74,12 @@ impl Session {
         let hint = s.dir.join("locked");
         std::fs::write(
             &loginctl,
-            format!("#!/bin/sh\necho \"$@\" >>'{0}.asked'\n[ -e '{0}' ] && cat '{0}'\n", hint.display()),
+            format!("#!/bin/sh\necho \"$@\" >>'{0}.asked'\n[ -e '{0}' ] && cat '{0}' '{0}.class'\n", hint.display()),
         )
         .unwrap();
         std::fs::set_permissions(&loginctl, std::fs::Permissions::from_mode(0o755)).unwrap();
         s.locked(Some("no"));
+        s.class("user");
         s
     }
 
@@ -105,6 +106,11 @@ impl Session {
             Some(h) => std::fs::write(at, format!("LockedHint={h}\n")).unwrap(),
             None => std::fs::remove_file(at).unwrap(),
         }
+    }
+
+    /// What logind says of whose session it is: a user's, or a login screen's.
+    pub fn class(&self, class: &str) {
+        std::fs::write(self.dir.join("locked.class"), format!("Class={class}\n")).unwrap();
     }
 
     /// What loginctl was asked, a line for each time.

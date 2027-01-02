@@ -369,6 +369,25 @@ fn opens_the_display_again() {
     assert_eq!(told(&mut w).1, b"in the new session");
 }
 
+/// A login screen has no user whose clipboard the agent could link, and its
+/// desktop starts the user units too: the agent ends at once, without an
+/// error, so that nothing starts it again, and asks the service nothing.
+#[test]
+fn ends_on_the_login_screen() {
+    let mut s = Session::new();
+    let _x = x11::start(&mut s);
+    s.class("greeter");
+    let mut a = s.agent();
+    let status = a.end();
+    assert!(status.success(), "{status}: {}", a.log());
+    a.says("cbb: this is the login screen: no clipboard to link\n");
+    assert!(s.service.next_within("watch", Duration::ZERO).is_none(), "the login screen is linked");
+    // The next session there is a user's.
+    s.class("user");
+    let _a = s.agent();
+    s.service.watch(0);
+}
+
 /// One session has one agent: the second ends at once and without an
 /// error; the next one links after the first has gone.
 #[test]
