@@ -67,6 +67,9 @@ pub const LOG_SIZE: usize = 100;
 /// How long a reboot or shutdown waits, which cancel-shutdown stops, in
 /// minutes.
 const DELAY_MINUTES: &str = "+1";
+/// The same for the agent of a Mac and of Windows.
+#[cfg(any(windows, target_os = "macos"))]
+pub const SCHEDULE_DELAY: std::time::Duration = std::time::Duration::from_secs(60);
 
 impl Settings {
     /// The action name as its user set it: off when they never did.
@@ -585,8 +588,8 @@ mod tests {
 }
 
 /// The user's own commands, which the agent of the user's session runs
-/// only when they are here, in a file the user owns (internal/actions,
-/// own.go, reads the same): the service names the command, but an account
+/// only when they are here, in a file the user owns: the service names the
+/// command, but an account
 /// of the service cannot make the user's session run one the user did not
 /// set (docs/design.md, "Quick actions").
 pub const OWN_FILE: &str = "own-actions.json";
@@ -692,8 +695,7 @@ pub struct PasteConsent {
 }
 
 /// The user's consent in dir (the user's settings' cbb folder): none when
-/// there is no file. The paste helpers, Unix's only, read it.
-#[cfg(any(unix, test))]
+/// there is no file.
 pub fn paste_consent(dir: &Path) -> Result<PasteConsent> {
     match std::fs::read(dir.join(PASTE_CONSENT_FILE)) {
         Ok(d) => serde_json::from_slice(&d).context(PASTE_CONSENT_FILE),

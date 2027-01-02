@@ -10,8 +10,8 @@
 //
 // -go takes Go cover profiles (go test -coverprofile, go tool covdata
 // textfmt); several are merged, a block counting as covered when any run
-// covered it, so the runs on Linux, macOS and Windows, the desktop clipboards
-// and the e2e add up. -llvm takes llvm-cov's JSON export (cargo llvm-cov
+// covered it, so the runs on Linux, macOS and Windows and the e2e add
+// up. -llvm takes llvm-cov's JSON export (cargo llvm-cov
 // --json, swift test --enable-code-coverage), -jacoco a JaCoCo XML report
 // (Gradle's jacoco plugin), -lcov an LCOV tracefile (the tray app's window
 // test writes its scripts' lines so, from the browser's own count; gcovr
@@ -69,7 +69,7 @@ var goParts = []struct {
 }{
 	{"go", goProduct},
 	{"go-core", func(rel string) bool {
-		return goProduct(rel) && slices.Contains([]string{"internal/group", "internal/clip"}, path.Dir(rel))
+		return goProduct(rel) && path.Dir(rel) == "internal/group"
 	}},
 	// The tray app, a module of its own (apps/desktop).
 	{"go-tray", func(rel string) bool {
@@ -95,7 +95,6 @@ func goProduct(rel string) bool {
 var testFakes = []string{
 	"internal/attest/attesttest",
 	"internal/blekeyboard/bluetest",
-	"internal/ei/eitest",
 	"internal/mdns",
 	"internal/tpmkey/tpmtest",
 	"internal/tvremote/androidtv/atvtest",

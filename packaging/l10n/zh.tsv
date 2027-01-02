@@ -117,7 +117,6 @@ Next: run sudo -u cbb %s pair here, then choose Add a device on the group's main
 CBB is removed. Its keys stay in %s/cbb for a reinstall; --purge removes them.	CBB 已移除。其密钥保留在 %s/cbb 中以便重新安装；--purge 会删除它们。
 CBB is removed. Its keys stay in /var/lib/cbb for a reinstall; --purge removes them.	CBB 已移除。其密钥保留在 /var/lib/cbb 中以便重新安装；--purge 会删除它们。
 %s does not run on this Mac	%s 无法在这台 Mac 上运行
-%s was built without cgo, so it cannot link this Mac's clipboard; use a release build, or build it with CGO_ENABLED=1	%s 构建时未启用 cgo，因此无法连接这台 Mac 的剪贴板；请使用发布版本，或用 CGO_ENABLED=1 构建
 --in-place needs a path of letters, digits and / . _ + -, not %s	--in-place 需要由字母、数字和 / . _ + - 组成的路径，而不是 %s
 %s is a link, likely Homebrew's; run this with --in-place %s	%s 是一个链接，可能来自 Homebrew；请带 --in-place %s 运行
 100.64.0.0/10 counts as the local network on this Mac (--home-cgnat on).	在这台 Mac 上，100.64.0.0/10 算作本地网络（--home-cgnat on）。
@@ -225,7 +224,7 @@ CBB is removed. Its keys stay in %s for a reinstall; -Purge removes them.	CBB �
 cbb for MIPS has no sync over the internet yet.	MIPS 版 cbb 暂不支持通过互联网同步。
 --no-helper is for Linux	--no-helper 仅适用于 Linux
 cbb runs here with its helper, and this installer does not take the helper away. Remove cbb first; its group stays: %s	这里的 cbb 与其辅助程序一起运行，此安装程序不会移除辅助程序。请先移除 cbb，其群组会保留：%s
---uinput needs cbb's helper, which runs the desktop connector	--uinput 需要 cbb 的辅助程序，桌面连接器在其中运行
+--uinput needs the desktop agent, which --no-helper leaves out	--uinput 需要桌面代理，而 --no-helper 不安装它
 the polkit actions that confirm admin actions were not written; the apps ask for the administrator's password instead	未写入确认管理操作的 polkit 操作；应用将改为询问管理员密码
 the rights that confirm admin actions were not written; the Mac app asks for the administrator's password instead	未写入确认管理操作的权限；Mac 应用将改为询问管理员密码
 %s has SLH-DSA-SHA2-128s but does not check it as cbb signs it; update openssl (or CBB_VERIFY=skip to install unchecked)	%s 支持 SLH-DSA-SHA2-128s，但不能按 cbb 的签名方式验证它；请更新 openssl（或用 CBB_VERIFY=skip 跳过验证安装）

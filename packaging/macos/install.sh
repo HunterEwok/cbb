@@ -122,12 +122,6 @@ if ! "$bin" version >/dev/null 2>&1; then
 	note install.sh "%s does not run on this Mac" "$bin"
 	exit 1
 fi
-# A build without cgo has no pasteboard: its agent would only exit, and
-# launchd start it again, over and over.
-if "$bin" version | grep -q 'no pasteboard support'; then
-	note install.sh "%s was built without cgo, so it cannot link this Mac's clipboard; use a release build, or build it with CGO_ENABLED=1" "$bin"
-	exit 1
-fi
 
 # shellcheck source=packaging/macos/account.sh
 . "$here/account.sh"
@@ -156,7 +150,8 @@ else
 	fi
 	install -d -m 0755 /usr/local/bin
 	install -m 0755 "$bin" "$run"
-	# cbb-helper, when the archive has it, beside cbb for the agent.
+	# cbb-helper, when the archive has it, beside cbb, where the service's copy
+	# is made from below.
 	if [ -f "$(dirname "$bin")/cbb-helper" ]; then
 		install -m 0755 "$(dirname "$bin")/cbb-helper" /usr/local/bin/cbb-helper
 	fi

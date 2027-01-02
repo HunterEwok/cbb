@@ -439,6 +439,20 @@ All notable changes to cbb are documented in this file. The format follows
   iPhone, iPad, Mac, Android and tray apps.
 
 ### Changed
+- The desktop agent of every computer is `cbb` itself: the clipboard, remote paste into
+  the desktop's programs, quick actions and the virtual keyboard of `--uinput` no longer need `cbb-helper`, which keeps
+  Bluetooth keyboards, TVs and the checks of attestations. The installer's `--no-helper` leaves out the agent
+  too, as before.
+- On a Mac and on Windows a copy that the agent cannot read, such as a damaged image, is named in its log, and the
+  agent goes on with the next one. An image may have up to 50 million pixels, a progressive JPEG up to 40, and a
+  transparent GIF goes too.
+- On Windows a copy that asks to stay out of the cloud clipboard is not sent to the other devices, as one that asks to
+  stay out of the clipboard history.
+- On a Mac where the person does not let CBB read what other apps copy, the agent's log says so and where to allow it.
+- After a remote paste on Linux, FreeBSD and Windows the clipboard holds again all that it held: an image, files and a
+  formatted text too, not only a plain one.
+- A remote paste on Linux presses no key until the desktop has the new clipboard; where the desktop does not answer,
+  the paste fails with an error and the clipboard stays as it was.
 - The HarmonyOS app carries protobuf.js 8 for the API's messages (`apps/harmony/api/gen.sh`), in place of a port of version 7
   from OpenHarmony's registry, and its tests under Node run on the same file.
 - Files that come to an Android phone or tablet wait in CBB until the person saves, shares or deletes them, and no longer go
@@ -824,6 +838,9 @@ All notable changes to cbb are documented in this file. The format follows
 - A device or a server with several addresses is found when somebody else has one of them: `cbb` and the apps
   try each in turn and no longer stay with the first one that takes a connection, and `cbb service -peer` takes
   every address of a name.
+- A link to a folder that somebody copies in a file manager brings the whole folder to the group, not an empty
+  one. Links inside a copied folder stay out.
+- A copy of any kind that a program marked as secret stays on its computer.
 - A device that started again gets one connection from each other one: they no longer connect to each of the names that
   it had before.
 - A removed device hears of it within a minute also when the connection ends at that moment, and over a line that

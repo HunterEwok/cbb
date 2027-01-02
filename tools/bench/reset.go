@@ -206,8 +206,7 @@ func resetDevice(ctx context.Context, r *Report, d *Device, b *Build, quick bool
 		if _, err := RunFor(ctx, d, "sudo -n "+macHelper+" purge && sudo -n "+install, "", 2*time.Minute); err != nil {
 			return noSudo(d, err)
 		}
-		// The pasteboard agent runs in the signed-in user's session; a
-		// build without the pasteboard (no cgo) exits there at once.
+		// The pasteboard agent runs in the signed-in user's session.
 		r.Case("reset/"+d.Name+"/agent", func() error {
 			return eventually(ctx, 15*time.Second, func() error {
 				out, err := Run(ctx, d, "launchctl print gui/$(id -u)/tools.cbb.agent 2>&1 | grep -m1 -E '^\\s*state = '; true", "")

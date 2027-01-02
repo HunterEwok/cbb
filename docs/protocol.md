@@ -208,7 +208,7 @@ Release 0.6: [its protocol, section 7](https://github.com/HunterEwok/cbb/blob/v0
 
 ## 8. Local control socket
 
-Source: the service, `member/src/control.rs`; the clients, `internal/control` and `internal/connector/connector.go`.
+Source: the service, `member/src/control.rs`; the clients, the agent in `member/src/agent` and, for the tray app, `internal/control`.
 
 ### Socket and permissions
 
@@ -344,8 +344,7 @@ A desktop connector or the Mac's pasteboard agent keeps a `watch` connection ope
 - Service to watcher, for remote paste, only to a watcher whose watch request named an
   `inject` target: `inject` (payload, `seq`, `method`, `enter`, `kind`, `name`, the
   sender's device name, and for a `desktop` watcher `keys`, the grant for the uinput
-  helper; `cbb` without its helper gives no grant, so a desktop connector that types through the
-  uinput helper refuses its pastes). The watcher checks
+  helper). The watcher checks
   that its session is active and not locked, puts the text in, presses Enter when `enter`
   is set, clears the clipboard after a `secret`, shows a notification with the sender, and
   answers `injected` with the same `seq`: no `error` when it did, or `error` (and `detail`),

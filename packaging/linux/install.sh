@@ -9,13 +9,13 @@
 # The Linux archive of each architecture carries this script, and cbb's Go
 # helper (cbb-helper) where the release builds one: everywhere but MIPS.
 # It installs the binary and its helper to /usr/local/bin, the service
-# user, the systemd unit, with the helper the desktop autostart entry and user unit,
+# user, the systemd unit, the desktop agent's autostart entry and user unit,
 # the app when the archive has it and the machine has GTK 4.14 and libadwaita
 # 1.5 (with its autostart and menu entries), and the tmux configuration, adds the user
 # who ran sudo to the cbb group, and starts or restarts the service.
 # --console also starts tmux after a login on the text console and the
-# console helper for remote paste there. --uinput, with cbb's
-# helper, adds the uinput helper, which presses the keys of a remote
+# console helper for remote paste there. --uinput
+# adds the uinput helper, which presses the keys of a remote
 # paste on desktops without another way (GNOME and KDE without the portal's
 # dialog), and loads the uinput module at boot. --port moves
 # the member port from 8764 to N, kept in /etc/cbb/cbb.env
@@ -32,9 +32,8 @@
 # --auto-update on|off (or CBB_AUTO_UPDATE) answers
 # whether cbb updates itself once a day to a signed release,
 # which it asks otherwise and keeps (packaging/update.sh, cbb update -auto).
-# --no-helper leaves cbb-helper out, for a small device that needs none of
-# what it does (keys in the TPM, the desktop's clipboard and keys,
-# Bluetooth); a device installed without it stays so on later runs and
+# --no-helper leaves cbb-helper and the desktop agent out, for a small device
+# without a desktop, a Bluetooth keyboard or TVs; a device installed without it stays so on later runs and
 # updates. Without its helper, cbb, once running and in no group, starts
 # pairing at once and shows its code and digits
 # (packaging/pair.sh); --no-pair
@@ -185,7 +184,7 @@ fi
 # cbb runs with its helper when the archive has one, unless --no-helper
 # says otherwise or cbb runs here without it already; then it stays so.
 # To go on without a helper that is there, cbb is removed first: that takes
-# the helper's desktop parts away too.
+# the desktop agent away too.
 helper=no
 if [ -f "$(dirname "$bin")/cbb-helper" ] && [ "$nohelper" = no ]; then
 	helper=yes
@@ -285,8 +284,7 @@ else
 	rm -f "$smallconf"
 	rmdir "${smallconf%/*}" 2>/dev/null || true
 fi
-# Desktop sessions start the connector, which the helper runs, with the
-# session.
+# Desktop sessions start the agent with the session.
 # Desktops with graphical-session.target start it as a user unit, which the
 # installer restarts after an update (below); others from the autostart entry.
 if [ "$helper" = yes ]; then
@@ -344,7 +342,7 @@ if [ "$console" = yes ]; then
 fi
 if [ "$uinput" = yes ]; then
 	if [ "$helper" = no ]; then
-		note install.sh "--uinput needs cbb's helper, which runs the desktop connector"
+		note install.sh "--uinput needs the desktop agent, which --no-helper leaves out"
 		exit 2
 	fi
 	echo uinput >/etc/modules-load.d/cbb-uinput.conf

@@ -161,18 +161,19 @@ The containers (C4 level 2): the programs of a group and how they talk.
 
 The Rust program `cbb` (`member/`) is the one member on every device, a computer as
 much as a router: the group, sync, records, seals, admitting devices, commands and the
-control socket. What needs Go stays in Go, in `cbb-helper` (`cmd/cbb-helper`,
-`internal/helper`): the checks of an Android phone's key attestation and of a TPM's
-(`attest-android`, `attest-tpm` and the like), the session agent (the desktops' clipboards,
-remote paste into desktop sessions and Windows, quick actions), TVs and the Bluetooth keyboard.
+control socket. It is the session's agent too: the desktop's clipboard,
+remote paste into its programs and the session's quick actions. `cbb-helper` (`cmd/cbb-helper`,
+`internal/helper`), a Go program, does the rest: the checks of an Android phone's key attestation
+and of a TPM's (`attest-android`, `attest-tpm` and the like), TVs and the Bluetooth keyboard. One table, `member/src/ops.rs`, says for each operation and system
+whether `cbb` or the helper does it.
 
 - **Started by `cbb` only.** `cbb` starts `cbb-helper` as its child, from beside its own
   program (a build with the test hooks takes `CBB_HELPER` instead, empty for none), and talks to it only over the child's
   standard input and output, the pipes it inherits; the helper logs to its standard error,
   which goes to `cbb`'s log. No socket or pipe has a name, so no other process can ask the
   helper for anything. Started by hand, on a terminal or with arguments, the helper refuses to run.
-- **Checked before it starts.** The helper gets the clipboard, types into programs and tells `cbb`
-  whether another device's proof is genuine, so `cbb` trusts it no less than itself:
+- **Checked before it starts.** The helper gets the texts that go to a TV or are typed by the Bluetooth
+  keyboard, and tells `cbb` whether another device's proof is genuine, so `cbb` trusts it no less than itself:
   on Unix the program, its links followed, and its folder belong to root, to `cbb`'s user or to the owner of `cbb`'s own program, and neither group nor
   others may write to them (`cbb`'s own folder counts as trusted); on Windows the
   installer's Program Files folder stands for that. The helper gets only the environment
@@ -209,12 +210,15 @@ remote paste into desktop sessions and Windows, quick actions), TVs and the Blue
   `attest-status` check an Android key attestation and a TPM's evidence, which a group that
   requires attestation asks of its admins ([keys](guide/keys.md#require-attestation); `internal/attest`).
 - **The agent.** `cbb agent`, which the user's session starts, links that session's clipboard
-  with the service: it starts its own `cbb-helper`, with the session's whole environment (its
-  display and D-Bus), and asks it `agent` with the service's socket. The helper runs the Go
-  agent (`internal/agent`: Wayland and X11, the Mac's and Windows' pasteboard, Windows' remote
-  paste target, the session's quick actions), a client of the control socket, and answers
-  when it ends; the end of its input ends it, so it ends with the agent (`TestAloneAgent`).
-  On Windows and a Mac the agent logs to its own file.
+  with the service, as a client of the control socket. It is a program of its own, so the clipboard
+  works with CBB's window closed. It is the same on every system (`member/src/agent`), and the
+  session's own part differs: Wayland and X11 with files for Flatpak apps, remote paste and quick
+  actions on Linux and FreeBSD (`desktop`); the clipboard, remote paste and quick actions of Windows
+  (`windows`); the pasteboard and quick actions of a Mac (`mac`), where the app pastes, since macOS
+  lets an app that the person allowed press keys. Wayland and X11 tell of a copy themselves; a Mac's
+  and Windows' clipboards have a counter, which the agent looks at twice a second (`watch.rs`). It
+  opens the display again when its connection ends; one agent runs for each user session. On
+  Windows and a Mac the agent logs to its own file.
 - **The clients' operations.** The service takes what the command line and the desktops'
   agents ask on the control socket: `status`, `devices`, `config` (the largest
   copy, `limits` in its state), `copy` and `paste`, the watchers' `watch`, `clipboard`,
@@ -416,8 +420,8 @@ has no rights of its own. As root it takes the administrators' socket, as the ot
   `CF_UNICODETEXT`; text ends at the first NUL, and CR LF becomes LF (and back when it
   writes).
 - **Secrets**: an item with `ExcludeClipboardContentFromMonitorProcessing` or
-  `Clipboard Viewer Ignore`, or with `CanIncludeInClipboardHistory` set to 0, is a secret.
-  Received secrets are written with all of these and `CanUploadToCloudClipboard` set to 0, so
+  `Clipboard Viewer Ignore`, or with `CanIncludeInClipboardHistory` or
+  `CanUploadToCloudClipboard` set to 0, is a secret. Received secrets are written with all of these, so
   the clipboard history, the cloud clipboard and other monitors skip them.
 - **mDNS**: the service (the `mdns-sd` crate, `member/src/discovery/own.rs`) shares UDP 5353
   with the DNS Client service through `SO_REUSEADDR`.
@@ -570,7 +574,7 @@ side](mailbox-client.md) is `engine/src/mailbox.rs`.
   console window; `darwin/amd64` and `darwin/arm64` on a Mac. The routers' `linux/mips` and
   `linux/mipsle` come from `packaging/mips.sh`.
 - Go builds `cbb-helper` with `CGO_ENABLED=0`, except on a Mac,
-  where the pasteboard code (`internal/pasteboard`) uses cgo with a small Objective-C file, so
+  where it reaches the Secure Enclave through cgo (`internal/sekey`), so
   CI builds the macOS targets on macOS runners. Every archive but the routers' carries
   `cbb-helper`, built with the same version, since a release `cbb` takes only a helper of its
   own release.
@@ -881,7 +885,7 @@ The service keeps content on its way sealed in a file, under a key that is only 
 memory, until it is saved ([The exchange between devices](bus-exchange.md#files-and-long-texts)), so a Pi Zero never holds a large
 copy in memory. Nothing is kept as history.
 
-The desktop agent (`cbb-helper agent`) fetches a copy's files over the control socket and
+The desktop agent (`cbb agent`) fetches a copy's files over the control socket and
 saves them in the user's cache (`~/.cache/cbb/received`, `~/Library/Caches` on a Mac,
 `%LocalAppData%` on Windows), a folder for each copy readable only by the user; it empties the
 folder when it starts. A Flatpak app gets written files through the FileTransfer portal;
@@ -1093,12 +1097,12 @@ pasted newline before the user sees it. The `enter` flag presses Enter afterward
 the text whichever way it went in.
 
 **The computer chooses.** The phones send every text as a paste, with no switch for
-typing; the desktop targets then choose themselves (`connector.PutIn`, and the same rule in
+typing; the desktop targets then choose themselves (`member/src/agent/put_in.rs`, and the same rule in
 the Mac app's `Injector.inject`), since only the computer sees where the focus is:
 
 1. A window that shows another computer's screen or a virtual machine (Remote Desktop,
    the Windows App, VNC viewers, Screen Sharing, AnyDesk, TeamViewer, RustDesk, Parsec,
-   Hyper-V, VMware, VirtualBox, QEMU, UTM, Parallels; `connector.RemoteApp` by program
+   Hyper-V, VMware, VirtualBox, QEMU, UTM, Parallels; `member/src/agent/remote_apps.rs` by program
    or `WM_CLASS`, the Mac app by bundle ID) is typed into at once: a paste would reach
    only that program's own clipboard, typed keys reach the field on the other side.
 2. Otherwise the text is pasted. Where the system lets a program read the field with the
@@ -1117,13 +1121,13 @@ the Mac app's `Injector.inject`), since only the computer sees where the focus i
 
 | Target | Method | Limits |
 |---|---|---|
-| Linux, X11 | the desktop connector: clipboard and primary, then Shift+Insert through XTEST, and the clipboard's text back after 500 ms unless the user copied meanwhile; typing through XTEST on spare keycodes that get each character's keysym in every column, so Shift and the layout do not change it, and no keysym again afterwards | only in an X11 session: in a Wayland one XWayland's keys reach only X11 programs; XTEST events pass a locker's keyboard grab, so the lock check below decides |
-| Linux, Wayland with `zwp_virtual_keyboard_v1` (sway, Hyprland, labwc) | the desktop connector: the clipboard and primary through data-control, then Shift+Insert, and the clipboard's text back as on X11; typing through the virtual keyboard with a keymap of its own, one key for each character by its Unicode keysym, a new keymap for every 247 different characters | the compositor must offer the protocol |
+| Linux, X11 | the desktop connector: clipboard and primary, then Shift+Insert through XTEST, and what the clipboard held (text, formatted text, an image or files) back after 500 ms unless the user copied meanwhile; typing through XTEST on spare keycodes that get each character's keysym in every column, so Shift and the layout do not change it, and no keysym again afterwards | only in an X11 session: in a Wayland one XWayland's keys reach only X11 programs; XTEST events pass a locker's keyboard grab, so the lock check below decides |
+| Linux, Wayland with `zwp_virtual_keyboard_v1` (sway, Hyprland, labwc) | the desktop connector: the clipboard and primary through data-control, then Shift+Insert once the compositor has them, and what the clipboard held back as on X11; typing through the virtual keyboard with a keymap of its own, one key for each character by its Unicode keysym, a new keymap for every 247 different characters | the compositor must offer the protocol |
 | Linux, Wayland on GNOME and KDE | the RemoteDesktop portal (version 2, `ConnectToEIS`) with the ei protocol (`internal/ei`, a client of libei's wire format that only sends keys): the first paste opens the portal's dialog on the device and is refused meanwhile, so the sender pastes again once the user allowed it; the restore token the portal returns (`~/.local/state/cbb/portal-restore-token`) keeps the consent for later sessions; the keys are Shift+Insert after the clipboard write, and Enter | paste only: the keys follow the user's layout, so typing is refused; a declined dialog refuses until the user signs in again; a lost token asks again on the device |
 | Linux, uinput (GNOME and KDE without the portal's dialog, setups without the portal) | the uinput helper (`cbb paste-helper uinput`, the `cbb-uinput` unit that `install.sh --uinput` adds): root with no capability holds a uinput keyboard with only Shift, Insert and Enter, and listens on `/run/cbb-keys/keys`, mode 0660 in the service's group; the desktop connector writes the clipboard and asks it for Shift+Insert, then Enter. When it is installed the desktop connector uses it before the portal, since the user chose it and it asks nothing on the screen | the device's user turns it on apart from remote paste, since a uinput keyboard can type anywhere; so the helper presses no other keys, and only for a remote paste that the service took under the switches and handed to that desktop session: each `inject` to a `desktop` watcher carries a grant, the connector hands it to the helper, and the helper asks the service on the control socket (`keys`, as root) whether it may press the paste keys, once, and then Enter, once and only when the command asked for it; the grant ends with the session's answer. And only for the user of the graphical session active on seat0 (the caller's credentials against logind), never on a login screen, and refuses while the session is locked or a locker runs; paste only, as with the portal |
 | Linux text console | the console helper (`cbb paste-helper console`, the `cbb-console` unit that `install.sh --console` adds): TIOCSTI on the active virtual console, as root with only `CAP_SYS_ADMIN`, which works also where the distribution turns `dev.tty.legacy_tiocsti` off (Ubuntu, Arch); bytes, so any UTF-8 the console font shows | text consoles only (`KDGETMODE`), with a user logged in on them (logind), never a login prompt; refuses while vlock or physlock runs |
 | Linux, tmux | `cbb paste-helper tmux`, which cbb.conf starts once per tmux server: `load-buffer` and `paste-buffer -p` (bracketed when the program asked for it) into the active pane of the attached client used last, or `send-keys -l` given on standard input, never in the arguments | no root needed; refuses when no client is attached or it is locked; root's tmux counts as a console |
-| Windows | the clipboard agent in the user's session (`internal/winpaste`), a Remote Desktop session included (the service in session 0 cannot inject): the clipboard and Ctrl+V, and the clipboard's text back as on Linux, or `SendInput` with `KEYEVENTF_UNICODE`, one key per UTF-16 unit, so no layout changes it | UIPI drops input into elevated windows without an error, so the agent compares the foreground window's integrity level with its own and refuses with that reason (`uiAccess`, which needs a signed binary, is not used); never on the secure desktop (UAC, the lock screen), which the agent cannot open as the input desktop |
+| Windows | the clipboard agent in the user's session (`member/src/agent/windows`), a Remote Desktop session included (the service in session 0 cannot inject): the clipboard and Ctrl+V, and what the clipboard held back as on Linux, or `SendInput` with `KEYEVENTF_UNICODE`, one key per UTF-16 unit, so no layout changes it | UIPI drops input into elevated windows without an error, so the agent compares the foreground window's integrity level with its own and refuses with that reason (`uiAccess`, which needs a signed binary, is not used); never on the secure desktop (UAC, the lock screen), which the agent cannot open as the input desktop |
 | macOS | the Mac app (`apps/macos`), which holds the Accessibility permission: pasteboard and Cmd+V through `CGEventPost`, or `CGEventKeyboardSetUnicodeString` | the permission is granted to the app once in System Settings, and again after each update of an app signed ad hoc (a development build); the app's settings show when it is missing, and a paste then refuses with that reason; a Mac without the app open (or with Homebrew only) refuses saying it needs the app; Secure Event Input (password fields, Terminal's Secure Keyboard Entry) and the lock screen refuse it |
 | Android, Aurora OS, HarmonyOS | none: a phone answers that it takes no remote paste | sender only |
 | iPhone, iPad | not possible: iOS lets no app put text into another app | sender only |
@@ -1622,7 +1626,7 @@ service.
 
 ### Passwords
 
-- Automatic sync skips items marked as secret: the macOS and Windows formats above, and on
+- Automatic sync skips items of any kind marked as secret: the macOS and Windows formats above, and on
   Linux the presence of the `x-kde-passwordManagerHint` type, whatever its value.
 - Received hidden texts are written with the same marks Connect Beyond Borders reads: the
   `x-kde-passwordManagerHint` type on Linux and the macOS types above, so clipboard managers

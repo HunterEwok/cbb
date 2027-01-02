@@ -117,7 +117,6 @@ Next: run sudo -u cbb %s pair here, then choose Add a device on the group's main
 CBB is removed. Its keys stay in %s/cbb for a reinstall; --purge removes them.	أُزيل CBB. تبقى مفاتيحه في %s/cbb لإعادة التثبيت؛ ويحذفها --purge.
 CBB is removed. Its keys stay in /var/lib/cbb for a reinstall; --purge removes them.	أُزيل CBB. تبقى مفاتيحه في /var/lib/cbb لإعادة التثبيت؛ ويحذفها --purge.
 %s does not run on this Mac	لا يعمل %s على جهاز Mac هذا
-%s was built without cgo, so it cannot link this Mac's clipboard; use a release build, or build it with CGO_ENABLED=1	بُني %s دون cgo، لذا لا يمكنه ربط حافظة جهاز Mac هذا؛ استخدم نسخة من إصدار، أو ابنِه مع CGO_ENABLED=1
 --in-place needs a path of letters, digits and / . _ + -, not %s	يحتاج --in-place إلى مسار من الحروف والأرقام و / . _ + -، وليس %s
 %s is a link, likely Homebrew's; run this with --in-place %s	%s رابط، غالبًا من Homebrew؛ شغّل هذا مع --in-place %s
 100.64.0.0/10 counts as the local network on this Mac (--home-cgnat on).	يُعدّ 100.64.0.0/10 شبكة محلية على جهاز Mac هذا (--home-cgnat on).
@@ -225,7 +224,7 @@ CBB is removed. Its keys stay in %s for a reinstall; -Purge removes them.	أُز
 cbb for MIPS has no sync over the internet yet.	لا يدعم cbb لمعالجات MIPS المزامنة عبر الإنترنت بعد.
 --no-helper is for Linux	‏--no-helper مخصص لـ Linux فقط
 cbb runs here with its helper, and this installer does not take the helper away. Remove cbb first; its group stays: %s	يعمل cbb هنا مع مساعده، وهذا المُثبِّت لا يزيل المساعد. أزِل cbb أولًا؛ تبقى مجموعته: %s
---uinput needs cbb's helper, which runs the desktop connector	‏--uinput يحتاج إلى مساعد cbb، الذي يشغّل موصل سطح المكتب
+--uinput needs the desktop agent, which --no-helper leaves out	‏--uinput يحتاج إلى وكيل سطح المكتب الذي يستثنيه --no-helper
 the polkit actions that confirm admin actions were not written; the apps ask for the administrator's password instead	لم تُكتب إجراءات polkit التي تؤكد إجراءات الإدارة؛ ستطلب التطبيقات كلمة مرور المسؤول بدلًا من ذلك
 the rights that confirm admin actions were not written; the Mac app asks for the administrator's password instead	لم تُكتب الصلاحيات التي تؤكد إجراءات الإدارة؛ سيطلب تطبيق Mac كلمة مرور المسؤول بدلًا من ذلك
 %s has SLH-DSA-SHA2-128s but does not check it as cbb signs it; update openssl (or CBB_VERIFY=skip to install unchecked)	%s يدعم SLH-DSA-SHA2-128s لكنه لا يتحقق منه كما يوقّع cbb؛ حدِّث openssl (أو CBB_VERIFY=skip للتثبيت دون تحقق)

@@ -11,7 +11,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/HunterEwok/cbb/internal/clip"
 	"github.com/HunterEwok/cbb/internal/control"
 )
 
@@ -158,7 +157,7 @@ func TestMedia(t *testing.T) {
 		t.Fatalf("the image watcher got %+v, %v", m, err)
 	}
 	texts := b.watches(t, control.Header{Op: control.OpWatch})
-	png := sentPart{Part: control.Part{Type: clip.TypePNG, Size: 1 << 20}, data: randomBytes(1 << 20)}
+	png := sentPart{Part: control.Part{Type: "image/png", Size: 1 << 20}, data: randomBytes(1 << 20)}
 	if err := b.copyMedia(t, "", png); err != nil {
 		t.Fatal(err)
 	}

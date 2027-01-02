@@ -17,33 +17,8 @@ use cbb_core::refusal;
 
 use crate::control::{self, Header, Message};
 use crate::error::{Context, Error, Result};
-
-/// Why a target did not paste: a refusal, whose reason goes to the sender
-/// as it is with the word of the catalogue it is (`cbb_core::refusal`,
-/// empty when none fits), or a failure, whose cause goes to the log and the
-/// detail.
-#[derive(Debug)]
-pub enum Fail {
-    Refused { why: &'static str, reason: String },
-    Failed(Error),
-}
-
-impl From<Error> for Fail {
-    fn from(e: Error) -> Fail {
-        Fail::Failed(e)
-    }
-}
-
-/// A refusal that no word of the catalogue names.
-pub(crate) fn refuse<T>(reason: impl Into<String>) -> std::result::Result<T, Fail> {
-    refuse_as("", reason)
-}
-
-/// A refusal the catalogue's word why names, so that the sender says in
-/// its language what to do.
-pub(crate) fn refuse_as<T>(why: &'static str, reason: impl Into<String>) -> std::result::Result<T, Fail> {
-    Err(Fail::Refused { why, reason: reason.into() })
-}
+use crate::fail::{Fail, refuse, refuse_as};
+use crate::lockcheck::{self, locker, loginctl};
 
 /// A paste target.
 pub trait Target {
@@ -98,20 +73,20 @@ pub fn run(socket: &Path, args: &[String]) -> Result<()> {
     match args {
         [a] if a == "tmux" => run_tmux(socket),
         [a] if a == "console" => run_console(socket),
-        [a] if a == "uinput" => run_uinput(),
+        [a] if a == "uinput" => run_uinput(socket),
         _ => Err(Error::msg(cbb_core::en!("usage: cbb paste-helper tmux|console|uinput"))),
     }
 }
 
-/// The uinput helper, which the cbb-uinput unit runs as root: Go's uinput
-/// keyboard in cbb-helper (cbb-helper uinput), which this process becomes.
-fn run_uinput() -> Result<()> {
-    use std::os::unix::process::CommandExt;
-    let path = crate::helper::locate().ok_or_else(|| {
-        Error::msg(cbb_core::en!("the uinput helper is in cbb-helper, which is not installed beside cbb"))
-    })?;
-    let err = Command::new(&path).arg("uinput").exec();
-    Err(Error::msg(cbb_core::en!("starting {}: {}", path.display(), err)))
+/// The uinput helper, which the cbb-uinput unit runs as root (uinput.rs).
+#[cfg(target_os = "linux")]
+fn run_uinput(socket: &Path) -> Result<()> {
+    crate::uinput::run(socket)
+}
+
+#[cfg(not(target_os = "linux"))]
+fn run_uinput(_: &Path) -> Result<()> {
+    Err(Error::msg(cbb_core::en!("the uinput helper is for Linux")))
 }
 
 /// Keeps a watch on the service for target, connecting again whenever the
@@ -459,22 +434,6 @@ fn run_console(socket: &Path) -> Result<()> {
 /// login prompt, a graphical session's console or a locked one.
 pub struct Console;
 
-/// Lockers that run only while they lock, for those that do not tell
-/// logind, the same as internal/lockcheck's: KDE's greeter is the only sign
-/// of its lock screen on FreeBSD.
-const LOCKERS: &[&str] = &[
-    "swaylock",
-    "hyprlock",
-    "waylock",
-    "gtklock",
-    "i3lock",
-    "slock",
-    "xsecurelock",
-    "physlock",
-    "vlock",
-    "kscreenlocker_greet",
-];
-
 impl Target for Console {
     fn name(&self) -> &'static str {
         "console"
@@ -488,7 +447,7 @@ impl Target for Console {
             return refuse("this computer has no virtual console");
         };
         let tty = active.trim();
-        if let Some(name) = locker() {
+        if let Some(name) = locker(None) {
             return refuse_as(refusal::LOCKED, format!("the console is locked ({name} runs)"));
         }
         match session_on(tty) {
@@ -505,13 +464,6 @@ impl Target for Console {
     }
 }
 
-/// The reason a target gives when nothing tells whether the session is
-/// locked and its user did not allow pastes without the check, as Go's
-/// lockcheck.Unknown.
-const UNKNOWN_LOCK: &str = cbb_core::en!(
-    "this device cannot tell whether its session is locked, as logind does not say, so it takes no remote paste; its user may allow pastes without that check with cbb paste-receive on -no-lock-check"
-);
-
 /// Why a session whose LockedHint logind gave as hint (None when loginctl
 /// failed) takes no paste: it is locked, or logind did not say yes or no
 /// and no_lock_check does not let the paste go on then.
@@ -520,7 +472,7 @@ fn lock_refusal(hint: Option<&str>, no_lock_check: bool) -> Option<&'static str>
         Some("yes") => Some("the console's session is locked"),
         Some("no") => None,
         _ if no_lock_check => None,
-        _ => Some(UNKNOWN_LOCK),
+        _ => Some(lockcheck::UNKNOWN),
     }
 }
 
@@ -566,21 +518,6 @@ fn type_into(_: &str, _: &[u8]) -> std::result::Result<(), Fail> {
     refuse("the console helper is for the Linux text console")
 }
 
-/// The name of a locker that runs, as any user.
-fn locker() -> Option<String> {
-    for e in std::fs::read_dir("/proc").ok()?.flatten() {
-        if !e.file_name().to_string_lossy().bytes().all(|c| c.is_ascii_digit()) {
-            continue;
-        }
-        if let Ok(comm) = std::fs::read_to_string(e.path().join("comm"))
-            && LOCKERS.contains(&comm.trim())
-        {
-            return Some(comm.trim().to_string());
-        }
-    }
-    None
-}
-
 /// logind's active text session on tty.
 fn session_on(tty: &str) -> Result<Option<String>> {
     let list = loginctl(&["list-sessions", "--no-legend"])?;
@@ -594,18 +531,6 @@ fn session_on(tty: &str) -> Result<Option<String>> {
     Ok(None)
 }
 
-fn loginctl(args: &[&str]) -> Result<String> {
-    let out = Command::new("loginctl")
-        .args(args)
-        .stdin(Stdio::null())
-        .output()
-        .context(cbb_core::en!("cannot run loginctl"))?;
-    if !out.status.success() {
-        return Err(Error::msg(cbb_core::en!("loginctl {}: {}", args[0], String::from_utf8_lossy(&out.stderr).trim())));
-    }
-    Ok(String::from_utf8_lossy(&out.stdout).into_owned())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -617,9 +542,9 @@ mod tests {
         for (hint, want, without) in [
             (Some("yes\n"), Some("the console's session is locked"), Some("the console's session is locked")),
             (Some("no\n"), None, None),
-            (Some(""), Some(UNKNOWN_LOCK), None),
-            (Some("maybe"), Some(UNKNOWN_LOCK), None),
-            (None, Some(UNKNOWN_LOCK), None),
+            (Some(""), Some(lockcheck::UNKNOWN), None),
+            (Some("maybe"), Some(lockcheck::UNKNOWN), None),
+            (None, Some(lockcheck::UNKNOWN), None),
         ] {
             assert_eq!(lock_refusal(hint, false), want, "{hint:?}");
             assert_eq!(lock_refusal(hint, true), without, "{hint:?}, without the check");
@@ -880,7 +805,6 @@ mod tests {
             matches!(Console.inject("x", "click", false, false), Err(Fail::Refused { reason: r, .. }) if r.contains("\"click\""))
         );
         assert_eq!(Console.name(), "console");
-        assert!(locker().is_none_or(|n| LOCKERS.contains(&n.as_str())));
     }
 
     /// A tmux server with a control-mode client attached, whose pane runs

@@ -136,7 +136,7 @@ hand only for debugging or custom setups.
 | `cbb network` | Marks the networks this computer is on as networks of its group: there the service announces itself and takes connections. On other networks it only looks for the other devices and connects to them. Needed where two computers are to meet on a network that is new to both, and after a router change (`cbb status` says that the other computers cannot find this one). |
 | `cbb own-paste-consent [enter] [no-lock-check]` | Internal helper invoked by `cbb paste-receive` under `sudo` as the invoking user to write `paste-consent.json` in that user's config directory. |
 | `cbb own-command NAME -- [COMMAND...]` | Internal helper invoked by `cbb action add` and `cbb action remove` under `sudo` as the invoking user to write or clear `own-actions.json` in that user's config directory. |
-| `cbb paste-helper tmux\|console\|uinput` | Runs a remote paste target helper on Unix: `tmux` (started by `cbb`'s `tmux.conf`), `console` (Linux text console, run as root by `cbb-console.service`), or `uinput` (executes `cbb-helper uinput`, run as root by `cbb-uinput.service`). |
+| `cbb paste-helper tmux\|console\|uinput` | Runs a remote paste target helper on Unix: `tmux` (started by `cbb`'s `tmux.conf`), `console` (Linux text console, run as root by `cbb-console.service`), or `uinput` (Linux: a virtual keyboard that presses only a remote paste's keys, run as root by `cbb-uinput.service`). |
 | `cbb service [-name NAME] [-state DIR] [-socket PATH] [-user USER] [-port PORT] [-no-listen] [-no-mdns] [-peer HOST:PORT]...` | Runs the background service (normally started by systemd, launchd, rc.d, procd, or Windows Service Manager). `-name` sets the device name; `-state` and `-socket` override paths; `-user` drops privileges to `USER` after opening the mDNS sockets as root (FreeBSD rc.d); `-port` sets the port for the group's other devices (`0`: any free one); `-no-listen` opens none; `-no-mdns` neither announces this device nor looks for the others; `-peer` (repeatable) names the address of a device on the local network to connect to. |
 
 ## Without cbb-helper
@@ -144,7 +144,7 @@ hand only for debugging or custom setups.
 Small devices installed without `cbb-helper` (`get.sh --no-helper`; see
 [Small devices](../../member/README.md)) run the same `cbb` binary, paths, and service. Commands
 that require `cbb-helper` report that the helper is missing: `cbb keyboard`, `cbb remote`,
-`cbb paste-helper uinput`, and hardware attestations.
+and hardware attestations. Their install has no desktop agent either.
 
 In addition to `cbb pair -code` and `cbb service` flags above, `cbb` provides commands for the ZX
 Spectrum Next ([ZX Spectrum Next](../../member/README.md#zx-spectrum-next)):

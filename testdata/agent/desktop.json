@@ -1,0 +1,429 @@
+{
+	"file_data": [
+		{
+			"paths": [
+				"/home/u/a b.txt",
+				"/tmp/50%"
+			],
+			"key": "key",
+			"want": {
+				"application/vnd.portal.filetransfer": "key",
+				"text/uri-list": "file:///home/u/a%20b.txt\r\nfile:///tmp/50%25\r\n",
+				"x-special/gnome-copied-files": "copy\nfile:///home/u/a%20b.txt\nfile:///tmp/50%25"
+			}
+		},
+		{
+			"paths": [
+				"/one"
+			],
+			"key": "",
+			"want": {
+				"text/uri-list": "file:///one\r\n",
+				"x-special/gnome-copied-files": "copy\nfile:///one"
+			}
+		},
+		{
+			"paths": [
+				"/q?x",
+				"/h#y",
+				"/semi;comma,colon:at@eq=and&plus+dollar$"
+			],
+			"key": "",
+			"want": {
+				"text/uri-list": "file:///q%3Fx\r\nfile:///h%23y\r\nfile:///semi;comma,colon:at@eq=and&plus+dollar$\r\n",
+				"x-special/gnome-copied-files": "copy\nfile:///q%3Fx\nfile:///h%23y\nfile:///semi;comma,colon:at@eq=and&plus+dollar$"
+			}
+		},
+		{
+			"paths": [
+				"/αρχείο",
+				"/it's \"quoted\"",
+				"/[brackets]{braces}|pipe\\back^hat`tick<lt>gt",
+				"/star*bang!(round)~tilde"
+			],
+			"key": "",
+			"want": {
+				"text/uri-list": "file:///%CE%B1%CF%81%CF%87%CE%B5%CE%AF%CE%BF\r\nfile:///it%27s%20%22quoted%22\r\nfile:///%5Bbrackets%5D%7Bbraces%7D%7Cpipe%5Cback%5Ehat%60tick%3Clt%3Egt\r\nfile:///star%2Abang%21%28round%29~tilde\r\n",
+				"x-special/gnome-copied-files": "copy\nfile:///%CE%B1%CF%81%CF%87%CE%B5%CE%AF%CE%BF\nfile:///it%27s%20%22quoted%22\nfile:///%5Bbrackets%5D%7Bbraces%7D%7Cpipe%5Cback%5Ehat%60tick%3Clt%3Egt\nfile:///star%2Abang%21%28round%29~tilde"
+			}
+		},
+		{
+			"paths": [
+				{
+					"b64": "L2xhdGlu6Q=="
+				},
+				"/new\nline",
+				"/tab\tand"
+			],
+			"key": "",
+			"want": {
+				"text/uri-list": "file:///latin%E9\r\nfile:///new%0Aline\r\nfile:///tab%09and%7F\r\n",
+				"x-special/gnome-copied-files": "copy\nfile:///latin%E9\nfile:///new%0Aline\nfile:///tab%09and%7F"
+			}
+		},
+		{
+			"paths": [
+				"//two",
+				"/dir/"
+			],
+			"key": "",
+			"want": {
+				"text/uri-list": "file:////two\r\nfile:///dir/\r\n",
+				"x-special/gnome-copied-files": "copy\nfile:////two\nfile:///dir/"
+			}
+		}
+	],
+	"file_paths": [
+		{
+			"type": "text/uri-list",
+			"data": "",
+			"want": []
+		},
+		{
+			"type": "text/uri-list",
+			"data": "file:///home/u/a%20b.txt\r\n# a comment\r\nfile://localhost/etc/hosts\r\n",
+			"want": [
+				"/home/u/a b.txt",
+				"/etc/hosts"
+			]
+		},
+		{
+			"type": "text/uri-list",
+			"data": "https://example.com/\r\nfile://other-host/etc/passwd\r\nfile:relative\r\n",
+			"want": []
+		},
+		{
+			"type": "text/uri-list",
+			"data": "file:///tmp/../etc/./hosts",
+			"want": [
+				"/etc/hosts"
+			]
+		},
+		{
+			"type": "text/uri-list",
+			"data": "file:///a\nfile:///b\n\n  file:///c  \n",
+			"want": [
+				"/a",
+				"/b",
+				"/c"
+			]
+		},
+		{
+			"type": "text/uri-list",
+			"data": "file:///bad%zz\r\nfile:///good\r\n",
+			"want": [
+				"/good"
+			]
+		},
+		{
+			"type": "text/uri-list",
+			"data": "file:///cut%2\r\nfile:///good\r\n",
+			"want": [
+				"/good"
+			]
+		},
+		{
+			"type": "text/uri-list",
+			"data": "FILE:///upper\r\n",
+			"want": [
+				"/upper"
+			]
+		},
+		{
+			"type": "text/uri-list",
+			"data": "file://localhost:80/port\r\nfile://[::1]/six\r\n",
+			"want": []
+		},
+		{
+			"type": "text/uri-list",
+			"data": "file:/one\r\nfile://\r\nfile:///\r\nfile:\r\n",
+			"want": [
+				"/one",
+				"/"
+			]
+		},
+		{
+			"type": "text/uri-list",
+			"data": "file:////two//slashes/\r\n",
+			"want": [
+				"/two/slashes"
+			]
+		},
+		{
+			"type": "text/uri-list",
+			"data": "file:///q?x=1\r\nfile:///f#part\r\nfile:///e%3Fx%23y\r\n",
+			"want": [
+				"/q",
+				"/f",
+				"/e?x#y"
+			]
+		},
+		{
+			"type": "text/uri-list",
+			"data": "file:///%CE%B1%CF%81%CF%87%CE%B5%CE%AF%CE%BF.txt\r\nfile:///αρχείο.txt\r\n",
+			"want": [
+				"/αρχείο.txt",
+				"/αρχείο.txt"
+			]
+		},
+		{
+			"type": "text/uri-list",
+			"data": "file:///latin%E9\r\n",
+			"want": [
+				{
+					"b64": "L2xhdGlu6Q=="
+				}
+			]
+		},
+		{
+			"type": "text/uri-list",
+			"data": "file:///plus+plus\r\nfile:///semi;colon,and:more\r\n",
+			"want": [
+				"/plus+plus",
+				"/semi;colon,and:more"
+			]
+		},
+		{
+			"type": "text/uri-list",
+			"data": "file:///new%0Aline\r\n",
+			"want": [
+				"/new\nline"
+			]
+		},
+		{
+			"type": "text/uri-list",
+			"data": "file:///space in it\r\n",
+			"want": [
+				"/space in it"
+			]
+		},
+		{
+			"type": "text/uri-list",
+			"data": "file:///../../above\r\n",
+			"want": [
+				"/above"
+			]
+		},
+		{
+			"type": "text/uri-list",
+			"data": "/plain/path\r\n",
+			"want": []
+		},
+		{
+			"type": "text/uri-list",
+			"data": "copy\r\nfile:///x\r\n",
+			"want": [
+				"/x"
+			]
+		},
+		{
+			"type": "x-special/gnome-copied-files",
+			"data": "",
+			"want": []
+		},
+		{
+			"type": "x-special/gnome-copied-files",
+			"data": "copy",
+			"want": []
+		},
+		{
+			"type": "x-special/gnome-copied-files",
+			"data": "copy\nfile:///tmp/x\nfile:///tmp/y",
+			"want": [
+				"/tmp/x",
+				"/tmp/y"
+			]
+		},
+		{
+			"type": "x-special/gnome-copied-files",
+			"data": "cut\nfile:///tmp/x",
+			"want": [
+				"/tmp/x"
+			]
+		},
+		{
+			"type": "x-special/gnome-copied-files",
+			"data": "file:///lost\nfile:///kept",
+			"want": [
+				"/kept"
+			]
+		},
+		{
+			"type": "x-special/gnome-copied-files",
+			"data": "copy\r\nfile:///tmp/x\r\n\u0000",
+			"want": [
+				"/tmp/x"
+			]
+		}
+	],
+	"html_text": [
+		{
+			"data": "",
+			"want": ""
+		},
+		{
+			"data": "<b>hi</b>",
+			"want": "<b>hi</b>"
+		},
+		{
+			"data": "﻿<b>hi</b>\u0000",
+			"want": "<b>hi</b>"
+		},
+		{
+			"data": "<b>nul\u0000inside</b>\u0000\u0000",
+			"want": "<b>nul\u0000inside</b>"
+		},
+		{
+			"data": {
+				"b64": "//48AGIAPgDpAAAA"
+			},
+			"want": "<b>é"
+		},
+		{
+			"data": {
+				"b64": "/v8APABpAD4="
+			},
+			"want": "<i>"
+		},
+		{
+			"data": {
+				"b64": "//4="
+			},
+			"want": ""
+		},
+		{
+			"data": {
+				"b64": "//48AGI="
+			},
+			"want": "<"
+		},
+		{
+			"data": {
+				"b64": "//492ADe"
+			},
+			"want": "😀"
+		},
+		{
+			"data": {
+				"b64": "//492DwA"
+			},
+			"want": "�<"
+		},
+		{
+			"data": {
+				"b64": "//7//jwA"
+			},
+			"want": "<"
+		},
+		{
+			"data": "﻿﻿x",
+			"want": "﻿x"
+		},
+		{
+			"data": {
+				"b64": "Y2Fm6Q=="
+			},
+			"want": {
+				"b64": "Y2Fm6Q=="
+			}
+		}
+	],
+	"keymap": [
+		{
+			"syms": [
+				"Insert"
+			],
+			"want": "xkb_keymap {\nxkb_keycodes \"cbb\" {\nminimum = 8;\nmaximum = 10;\n<K0> = 9;\n};\nxkb_types \"cbb\" { include \"complete\" };\nxkb_compatibility \"cbb\" { include \"complete\" };\nxkb_symbols \"cbb\" {\nkey <K0> {[ Insert ]};\n};\n};\n"
+		},
+		{
+			"syms": [
+				"U0068",
+				"U0069",
+				"Return"
+			],
+			"want": "xkb_keymap {\nxkb_keycodes \"cbb\" {\nminimum = 8;\nmaximum = 12;\n<K0> = 9;\n<K1> = 10;\n<K2> = 11;\n};\nxkb_types \"cbb\" { include \"complete\" };\nxkb_compatibility \"cbb\" { include \"complete\" };\nxkb_symbols \"cbb\" {\nkey <K0> {[ U0068 ]};\nkey <K1> {[ U0069 ]};\nkey <K2> {[ Return ]};\n};\n};\n"
+		}
+	],
+	"keysyms": [
+		{
+			"char": "\n",
+			"name": "Return",
+			"sym": 65293
+		},
+		{
+			"char": "\t",
+			"name": "Tab",
+			"sym": 65289
+		},
+		{
+			"char": " ",
+			"name": "U0020",
+			"sym": 32
+		},
+		{
+			"char": "a",
+			"name": "U0061",
+			"sym": 97
+		},
+		{
+			"char": "~",
+			"name": "U007E",
+			"sym": 126
+		},
+		{
+			"char": " ",
+			"name": "U00A0",
+			"sym": 160
+		},
+		{
+			"char": "é",
+			"name": "U00E9",
+			"sym": 233
+		},
+		{
+			"char": "ÿ",
+			"name": "U00FF",
+			"sym": 255
+		},
+		{
+			"char": "Ā",
+			"name": "U0100",
+			"sym": 16777472
+		},
+		{
+			"char": "α",
+			"name": "U03B1",
+			"sym": 16778161
+		},
+		{
+			"char": "€",
+			"name": "U20AC",
+			"sym": 16785580
+		},
+		{
+			"char": "ώ",
+			"name": "U03CE",
+			"sym": 16778190
+		},
+		{
+			"char": "中",
+			"name": "U4E2D",
+			"sym": 16797229
+		},
+		{
+			"char": "‍",
+			"name": "U200D",
+			"sym": 16785421
+		},
+		{
+			"char": "😀",
+			"name": "U1F600",
+			"sym": 16905728
+		},
+		{
+			"char": "􏿿",
+			"name": "U10FFFF",
+			"sym": 17891327
+		}
+	]
+}

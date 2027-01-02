@@ -169,9 +169,6 @@ jobs:
         os: [ubuntu-latest, ubuntu-24.04-arm, windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
-    env:
-      # The runner's Windows session has a clipboard that the tests may overwrite.
-      CBB_TEST_CLIPBOARD: ${{ matrix.os == 'windows-latest' && '1' || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -206,9 +203,9 @@ jobs:
         run: cargo test --locked -p cbb-member --lib sys::acl
       # int is 32 bits there, as on the Raspberry Pi's armv7, and 386 runs
       # on the runner without an emulator.
-      - name: go test of the group and the copies on a 32-bit build
+      - name: go test of the group and the helper on a 32-bit build
         if: matrix.os == 'ubuntu-latest'
-        run: go test ./internal/group ./internal/clip ./internal/helper
+        run: go test ./internal/group ./internal/helper
         env:
           GOARCH: "386"
       # Each system's own files (Windows, macOS) for the coverage summary; the
@@ -220,7 +217,7 @@ jobs:
           retention-days: 7
 
   # Go's test coverage across packages (a test of internal/service counts for
-  # internal/group too), with the TPM, the desktop clipboards and the e2e's
+  # internal/group too), with the TPM and the e2e's
   # programs built with -cover; the coverage job sums it up.
   gocover:
     name: go coverage
@@ -241,38 +238,16 @@ jobs:
         with:
           go-version-file: go.mod
           cache: false
-      - name: swtpm, sway, Xvfb and the clipboard tools
+      - name: swtpm
         uses: ./.github/actions/apt # zizmor: ignore[self-repository]
         with:
-          packages: swtpm sway wl-clipboard xvfb xclip xterm foot
-          cache: desktop-tests
+          packages: swtpm
+          cache: swtpm
           no-recommends: "true"
       - name: go test across packages
         env:
           CBB_TPM_REQUIRED: "1"
         run: go test -coverpkg="$COVERPKG" -coverprofile=cover-go-all.out ./cmd/... ./internal/...
-      - name: the desktop clipboards under headless sway and Xvfb
-        run: |
-          go test -c -cover -coverpkg="$COVERPKG_INTERNAL" -o "$RUNNER_TEMP/desktop.test" ./internal/desktop
-          export XDG_RUNTIME_DIR="$RUNNER_TEMP/xdg"
-          mkdir -p "$XDG_RUNTIME_DIR" && chmod 700 "$XDG_RUNTIME_DIR"
-          WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 WLR_RENDERER=pixman sway >"$RUNNER_TEMP/sway.log" 2>&1 &
-          # -noreset: Xvfb resets when its last client goes, and a test
-          # that connects while it does fails.
-          Xvfb :5 -screen 0 640x480x24 -noreset >"$RUNNER_TEMP/xvfb.log" 2>&1 &
-          for _ in $(seq 1 100); do
-            WAYLAND_DISPLAY=$(find "$XDG_RUNTIME_DIR" -maxdepth 1 -name 'wayland-[0-9]' -printf '%f\n' | head -n 1)
-            [ -n "$WAYLAND_DISPLAY" ] && [ -e /tmp/.X11-unix/X5 ] && break
-            sleep 0.1
-          done
-          export WAYLAND_DISPLAY DISPLAY=:5
-          CBB_TEST_WAYLAND=1 CBB_TEST_X11=1 "$RUNNER_TEMP/desktop.test" -test.coverprofile=cover-go-desktop.out
-      - name: the uinput keyboard against the kernel
-        run: |
-          go test -c -cover -coverpkg="$COVERPKG_INTERNAL" -o "$RUNNER_TEMP/uinput.test" ./internal/uinput
-          sudo modprobe uinput
-          sudo CBB_TEST_UINPUT=1 "$RUNNER_TEMP/uinput.test" -test.run TestKeyboard -test.coverprofile="$PWD/cover-go-uinput.out"
-          sudo chown "$(id -u)" cover-go-uinput.out
       - name: mDNS beside avahi-daemon in a container
         env:
           CGO_ENABLED: "0"
@@ -290,13 +265,6 @@ jobs:
           '
           sudo cp "$RUNNER_TEMP/mdns-cover/cover.out" cover-go-mdns.out
           sudo chown "$(id -u)" cover-go-mdns.out
-      - name: the desktop connector against the service of a cbb built for tests
-        run: |
-          rustup toolchain install
-          cargo build --locked --release -p cbb-member --features "$E2E_FEATURES"
-          CGO_ENABLED=0 go build -tags "$E2E_TAGS" -trimpath -o target/release/cbb-helper ./cmd/cbb-helper
-          CBB_TEST_RUST_SERVICE="$PWD/target/release/cbb" \
-            go test -coverpkg="$COVERPKG_INTERNAL" -coverprofile=cover-go-connector.out ./internal/connector
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage-go-linux-all
@@ -406,8 +374,8 @@ jobs:
     if: needs.changes.outputs.core == 'true' || needs.changes.outputs.tools == 'true' || needs.changes.outputs.macos == 'true' || needs.changes.outputs.rust == 'true' || needs.changes.outputs.ios == 'true'
     # CBBKit's tests on macOS (the phone kit), go test on macOS as the test
     # job runs it on the other systems, then the macOS targets, built on
-    # macOS since the Mac's pasteboard agent needs cgo, and the check that
-    # they ignore the test hooks, then Homebrew's formula and the installers,
+    # macOS since cbb-helper reaches the Secure Enclave through cgo, and the
+    # check that they ignore the test hooks, then Homebrew's formula and the installers,
     # then the Mac app and its .pkg, then the iPhone's libraries with the
     # latest Rust, one after the other on one machine: macOS runners are few,
     # and so the iPhone app's jobs, the longest, start at once (docs/testing.md,
@@ -468,6 +436,12 @@ jobs:
           name: coverage-go-macos-latest
           path: cover-go-macos-latest.out
           retention-days: 7
+      - name: the session's agent on a Mac
+        if: env.CORE == 'true' || env.RUST == 'true'
+        run: |
+          rustup toolchain install
+          cargo test --locked -p cbb-member --features testhooks --lib agent::
+          cargo test --locked -p cbb-member --features testhooks --test agent
       - name: cbb, cbb-helper and the release archives, as at a release
         # Built once for this job: the formula's archive and the .pkg below
         # take these programs, at the version they install (0.0.1).
@@ -476,12 +450,13 @@ jobs:
           CGO_ENABLED: "1"
           CBB_VERSION: "0.0.1"
         run: sh .github/build-targets.sh "$RUNNER_TEMP" darwin/arm64/vet darwin/amd64
-      - name: the agent's helper has the pasteboard
+      - name: cbb has the pasteboard, and its helper the Secure Enclave
         if: env.CORE == 'true'
-        # Without cgo the agent would start and fail; the helper must link AppKit.
+        # Without cgo the helper would keep no key in the Secure Enclave.
         run: |
           for a in arm64 amd64; do
-            otool -L "$RUNNER_TEMP/darwin-$a/cbb-helper" | grep -q AppKit.framework
+            otool -L "$RUNNER_TEMP/darwin-$a/cbb" | grep -q AppKit.framework
+            otool -L "$RUNNER_TEMP/darwin-$a/cbb-helper" | grep -q Security.framework
           done
       - name: the programs run under the hardened runtime, as a release signs them (ad hoc here)
         if: env.CORE == 'true'
@@ -782,13 +757,13 @@ jobs:
           cache: qemu-user
       - name: go test the network and the keys under qemu-mips
         run: >-
-          go test -timeout 20m -exec "$(command -v qemu-mips-static || command -v qemu-mips)" ./internal/clip ./internal/control ./internal/group
+          go test -timeout 20m -exec "$(command -v qemu-mips-static || command -v qemu-mips)" ./internal/control ./internal/group
           ./internal/mdns ./internal/netguard ./internal/openwrt </dev/null
 
   freebsd:
     name: test (freebsd)
     needs: changes
-    if: needs.changes.outputs.core == 'true'
+    if: needs.changes.outputs.core == 'true' || needs.changes.outputs.rust == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 55
     steps:
@@ -815,15 +790,26 @@ jobs:
           sh .github/server-archive.sh freebsd/amd64 freebsd-bin/rel
           (cd freebsd-bin/rel && sha256sum -- *.tar.gz >SHA256SUMS)
           sh packaging/l10n-embed.sh packaging/get.sh >freebsd-bin/rel/get.sh
+          # The desktop agent's tests, which start the cbb built with them by
+          # its path; the rest of their build need not go to the machine.
+          CARGO_PROFILE_DEV_DEBUG=0 cargo-zigbuild test --locked --target x86_64-unknown-freebsd -p cbb-member --features testhooks \
+            --lib --test agent --no-run --message-format=json >"$RUNNER_TEMP/tests.json"
+          jq -r 'select(.profile.test == true and .executable != null) | "\(.executable) freebsd-bin/\(.target.name)-tests"' "$RUNNER_TEMP/tests.json" |
+            while read -r from to; do cp "$from" "$to"; done
+          built=target/x86_64-unknown-freebsd/debug
+          mv "$built/cbb" "$RUNNER_TEMP/cbb"
+          rm -rf "$built"
+          mkdir "$built"
+          mv "$RUNNER_TEMP/cbb" "$built/cbb"
       - name: go test in a FreeBSD 15.1 virtual machine
         uses: vmactions/freebsd-vm@ce0e1b31d546d0c27ad43c9ec18f10bca2487915 # v1.6.1
         with:
           release: "15.1"
           usesh: true
           # FreeBSD's go fetches the toolchain go.mod names; git is for
-          # prcheck's test of a real repository; Xvfb, xclip and xterm are
-          # for the desktop connector's X11 tests.
-          prepare: pkg install -y go git xorg-vfbserver xclip xterm
+          # prcheck's test of a real repository; Xvfb and xclip are for the
+          # desktop agent's.
+          prepare: pkg install -y go git xorg-vfbserver xclip
           run: |
             set -e
             export GOTOOLCHAIN=auto GOFLAGS=-buildvcs=false
@@ -841,16 +827,9 @@ jobs:
             # than QEMU's emulation (TCG).
             sysctl -n hw.model hw.ncpu kern.vm_guest
             go test -timeout 25m ./... </dev/null
-            # The desktop connector against X11 under Xvfb, as on Linux.
-            go test -c -o /tmp/desktop.test ./internal/desktop
-            Xvfb :5 -screen 0 640x480x24 -noreset >/tmp/xvfb.log 2>&1 &
-            # Its socket shows before it takes clients (TestX11 met EOF):
-            # wait until xclip reaches it, with no selection to read yet.
-            for _ in $(seq 1 100); do
-              out=$(DISPLAY=:5 xclip -selection clipboard -o 2>&1 >/dev/null) || true
-              case $out in *"open display"*) sleep 0.1 ;; *) break ;; esac
-            done
-            DISPLAY=:5 CBB_TEST_X11=1 /tmp/desktop.test -test.v
+            # The desktop agent on X11, as on Linux.
+            freebsd-bin/cbb_member-tests agent::tests lockcheck
+            freebsd-bin/agent-tests link:: paste:: media::
             # Port 5353 beside a responder of another user, as avahi runs:
             # FreeBSD shares it only with a socket root opened.
             go test -c -o /tmp/mdns.test ./internal/mdns
@@ -1001,46 +980,6 @@ jobs:
             sleep 2
             CBB_TEST_AVAHI=1 /t/mdns.test -test.v -test.run "TestAvahi|TestSystemNetwork"
           '
-
-  desktop:
-    name: desktop clipboards
-    needs: changes
-    if: needs.changes.outputs.core == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: go.mod
-          cache: false
-      - name: install sway, Xvfb, xterm, foot and the clipboard tools
-        uses: ./.github/actions/apt # zizmor: ignore[self-repository]
-        with:
-          packages: sway wl-clipboard xvfb xclip xterm foot
-          cache: desktop-clipboards
-          no-recommends: "true"
-      - name: Wayland data-control under headless sway, and X11 under Xvfb
-        run: |
-          go test -c -o "$RUNNER_TEMP/desktop.test" ./internal/desktop
-          export XDG_RUNTIME_DIR="$RUNNER_TEMP/xdg"
-          mkdir -p "$XDG_RUNTIME_DIR" && chmod 700 "$XDG_RUNTIME_DIR"
-          WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 WLR_RENDERER=pixman sway >"$RUNNER_TEMP/sway.log" 2>&1 &
-          Xvfb :5 -screen 0 640x480x24 -noreset >"$RUNNER_TEMP/xvfb.log" 2>&1 &
-          for _ in $(seq 1 100); do
-            WAYLAND_DISPLAY=$(find "$XDG_RUNTIME_DIR" -maxdepth 1 -name 'wayland-[0-9]' -printf '%f\n' | head -n 1)
-            [ -n "$WAYLAND_DISPLAY" ] && [ -e /tmp/.X11-unix/X5 ] && break
-            sleep 0.1
-          done
-          export WAYLAND_DISPLAY DISPLAY=:5
-          CBB_TEST_WAYLAND=1 CBB_TEST_X11=1 "$RUNNER_TEMP/desktop.test" -test.v
-      - name: the uinput keyboard against the kernel
-        run: |
-          go test -c -o "$RUNNER_TEMP/uinput.test" ./internal/uinput
-          sudo modprobe uinput
-          sudo CBB_TEST_UINPUT=1 "$RUNNER_TEMP/uinput.test" -test.v -test.run TestKeyboard
 
   packaging:
     name: packaging
@@ -2887,7 +2826,7 @@ jobs:
         # macOS's is in the job test and build (macOS), on its release build.
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    timeout-minutes: 40
     defaults:
       run:
         shell: bash
@@ -2911,9 +2850,18 @@ jobs:
           sh .github/release-ignores-hooks.sh "target/release/cbb$exe" "$RUNNER_TEMP/cbb-helper$exe" "$RUNNER_TEMP/release-sign$exe" "$RUNNER_TEMP/hookprobe$exe"
       - name: a build with the hooks carries the release workflow's marker, and the checks refuse it
         run: sh .github/hooks-refused.sh
+      # Here, as no other job has Windows for a change of Rust alone. The
+      # runner's session has a clipboard that the tests may overwrite, and a
+      # desktop with windows to paste into.
+      - name: the session's agent on Windows
+        if: matrix.os == 'windows-latest'
+        env:
+          CBB_TEST_CLIPBOARD: "1"
+        run: |
+          cargo test --locked -p cbb-member --features testhooks --lib agent::
+          cargo test --locked -p cbb-member --features testhooks --test agent
   # The service's tests (docs/testing.md, "The service's tests"): the Rust
-  # cbb's own, then ./internal/service and the desktop connector, which run
-  # the built cbb. Every Rust program is instrumented, so all of them count
+  # cbb's own, then ./internal/service, which runs the built cbb. Every Rust program is instrumented, so all of them count
   # for the coverage of the service.
   service:
     name: service tests on the Rust cbb
@@ -2938,7 +2886,7 @@ jobs:
       - name: apt packages for the next steps
         uses: ./.github/actions/apt # zizmor: ignore[self-repository]
         with:
-          packages: xvfb xclip avahi-daemon avahi-utils swtpm
+          packages: xvfb xclip sway wl-clipboard foot dbus avahi-daemon avahi-utils swtpm
           cache: rust-service
           no-recommends: "true"
       - name: the Rust toolchain with llvm-tools
@@ -2991,6 +2939,13 @@ jobs:
               cp "$f" "target/own-programs/$(basename "$f")-0"
               echo "target/own-programs/$(basename "$f")-0" >>target/own-tests.txt
             done
+      - name: the keys helper's keyboard against the kernel
+        run: |
+          sudo modprobe uinput
+          tests=$(jq -r 'select(.profile.test == true and .executable != null and (.target.kind | index("lib"))) | .executable' target/own-build.json)
+          sudo env CBB_TEST_UINPUT=1 LLVM_PROFILE_FILE="$LLVM_PROFILE_FILE" "$tests" uinput::tests::kernel_keys | tee "$RUNNER_TEMP/uinput.log"
+          grep -q '2 passed' "$RUNNER_TEMP/uinput.log"
+          sudo find target -user root -exec chown "$(id -u)" {} +
       - name: the Rust cbb, cbb-helper, and the Go tests' binaries
         run: |
           # testhooks: the tests below steer it through its hooks, CBB_TEST_* (never a release's build).
@@ -3000,12 +2955,10 @@ jobs:
           # helper's place that gives it GOCOVERDIR, since cbb hands its
           # helper only the environment it needs.
           CGO_ENABLED=0 go build -tags testhooks -trimpath -cover -coverpkg="$COVERPKG" -o target/release/cbb-helper.cover ./cmd/cbb-helper
-          # Each Go package runs as a test binary built with -cover, with
+          # The Go tests run as a test binary built with -cover, with
           # GOCOVERDIR for it and the helpers it starts.
           mkdir -p target/go-tests
-          for p in service connector; do
-            go test -c -cover -coverpkg="$COVERPKG_INTERNAL" -o "target/go-tests/$p.test" "./internal/$p"
-          done
+          go test -c -cover -coverpkg="$COVERPKG_INTERNAL" -o target/go-tests/service.test ./internal/service
       - name: the Rust build into this pull request's cache
         uses: ./.github/actions/rust-cache # zizmor: ignore[self-repository]
         with:
@@ -3031,11 +2984,6 @@ jobs:
           DISPLAY=:5 CBB_TEST_X11=1 CBB_TEST_AVAHI=1 CBB_TEST_RUST_SERVICE="$GITHUB_WORKSPACE/target/release/cbb" \
             CBB_TEST_MAILBOX="$RUNNER_TEMP/mailbox/release/cbb-mailbox" \
             "$GITHUB_WORKSPACE/target/go-tests/service.test" -test.timeout 10m -test.v
-      - name: the desktop connector with the Rust cbb
-        run: |
-          cd internal/connector
-          DISPLAY=:5 CBB_TEST_X11=1 CBB_TEST_RUST_SERVICE="$GITHUB_WORKSPACE/target/release/cbb" \
-            "$GITHUB_WORKSPACE/target/go-tests/connector.test" -test.timeout 5m -test.v
       - name: the Go side's coverage under these tests
         if: success() || failure()
         run: |
@@ -4032,7 +3980,7 @@ jobs:
   ci-ok:
     name: ci-ok
     if: always()
-    needs: [changes, check, website, test, gocover, coverage, build, buildmac, mips, freebsd, openwrt, avahi, desktop, packaging, windows, kit, app, trayapp, linuxapp, windowsviews, windowsapp, android, mobsf, androidemu, fdroid, phonecore, hooks, service, rustcheck, rust-build, rust, rust-coverage, rustinstall, rustmips, esp32, zxnext, silica, harmony, phonelogic, advisories, docker, differential]
+    needs: [changes, check, website, test, gocover, coverage, build, buildmac, mips, freebsd, openwrt, avahi, packaging, windows, kit, app, trayapp, linuxapp, windowsviews, windowsapp, android, mobsf, androidemu, fdroid, phonecore, hooks, service, rustcheck, rust-build, rust, rust-coverage, rustinstall, rustmips, esp32, zxnext, silica, harmony, phonelogic, advisories, docker, differential]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

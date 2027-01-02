@@ -337,7 +337,7 @@ enum Injector {
     }
 
     /// How long the app with the focus has to read a pasted text before the
-    /// pasteboard gets its items back (internal/connector.RestoreAfter).
+    /// pasteboard gets its items back (RESTORE_AFTER of member/src/agent/put_in.rs).
     static let restoreAfter: TimeInterval = 0.5
     /// A key event carries at most this many UTF-16 units.
     static let unitsPerEvent = 20
@@ -385,15 +385,15 @@ enum Injector {
     }
 
     /// The most a paste that did not go in is typed out instead
-    /// (internal/connector.MaxTypedFallback).
+    /// (MAX_TYPED_FALLBACK of member/src/agent/put_in.rs).
     static let typedFallback = 4 << 10
     /// How long the focused field has to show a paste before it counts as
-    /// one that took none (internal/connector.FieldWait).
+    /// one that took none (FIELD_WAIT of member/src/agent/put_in.rs).
     static let fieldWait: TimeInterval = 0.7
 
     /// Apps whose window shows another computer's screen or a virtual
     /// machine: a paste reaches only that app's own clipboard, typed keys
-    /// reach the field (internal/connector.RemoteApp).
+    /// reach the field (as member/src/agent/remote_apps.rs).
     static let remoteApps: Set<String> = [
         "com.apple.ScreenSharing", "com.microsoft.rdc.macos", "com.microsoft.rdc.osx.beta",
         "com.teamviewer.TeamViewer", "com.philandro.anydesk", "com.carriez.rustdesk", "com.realvnc.vncviewer",

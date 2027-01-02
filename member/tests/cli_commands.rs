@@ -3548,3 +3548,17 @@ fn paste_helper_for_tmux() {
     }
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// The keys helper runs only as root, with the kernel's uinput and the
+/// service's control socket there: without them it says what is missing, and
+/// presses nothing.
+#[cfg(target_os = "linux")]
+#[test]
+fn the_keys_helper_says_what_is_missing() {
+    let dir = tempdir("keys-helper");
+    let r = run_with(&dir, &["paste-helper", "uinput"], "", handler(|_| vec![]), &[]);
+    assert_eq!((r.code, r.stdout.as_str()), (1, ""), "{}", r.stderr);
+    assert!(["as root", "uinput module", "control socket"].iter().any(|w| r.stderr.contains(w)), "{}", r.stderr);
+    assert!(r.sent.is_empty(), "{:?}", ops(&r));
+    let _ = std::fs::remove_dir_all(&dir);
+}
