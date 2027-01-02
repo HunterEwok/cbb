@@ -36,7 +36,6 @@
 //! from the holder of the key; one that registered without it takes them
 //! either way.
 
-use std::io::{Read, Write};
 use std::net::{IpAddr, SocketAddr, TcpStream, ToSocketAddrs};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -52,6 +51,7 @@ use rustls::{ClientConfig, ClientConnection, StreamOwned};
 use sha2::Sha256;
 
 use super::budget::{Bucket, Rate, key, share, take};
+use super::h1::{self, Timed, exchange};
 use super::shares::{Payer, Shared};
 use super::{Done, Outcome, Push, Way};
 
@@ -59,8 +59,6 @@ use super::{Done, Outcome, Push, Way};
 const RS: u32 = 4096;
 /// The whole send, the lookup included.
 const DEADLINE: Duration = Duration::from_secs(8);
-/// The most of an answer read.
-const MAX_ANSWER: usize = 4096;
 /// Sends an hour and the burst: per asker and host, per asker and
 /// address, and per address for every asker.
 const PER_ASKER_HOST: Rate = Rate { per_hour: 300.0, burst: 30.0 };
@@ -193,22 +191,9 @@ impl Vapid {
 
 /// What an answer's status line and head mean. No redirect is followed.
 pub fn outcome(answer: &[u8]) -> Done {
-    let text = String::from_utf8_lossy(answer);
-    let mut lines = text.split("\r\n");
-    // Exactly three digits, then a space or the end of the line.
-    let status = lines
-        .next()
-        .and_then(|l| l.strip_prefix("HTTP/1.1 ").or_else(|| l.strip_prefix("HTTP/1.0 ")))
-        .filter(|l| l.len() == 3 || l.as_bytes().get(3) == Some(&b' '))
-        .and_then(|l| l.get(..3))
-        .filter(|s| s.bytes().all(|b| b.is_ascii_digit()))
-        .and_then(|s| s.parse::<u16>().ok());
-    let retry = lines
-        .take_while(|l| !l.is_empty())
-        .find_map(|l| {
-            let (k, v) = l.split_once(':')?;
-            k.trim().eq_ignore_ascii_case("retry-after").then(|| v.trim().parse::<u64>().ok()).flatten()
-        })
+    let status = h1::status(answer);
+    let retry = h1::field(answer, "retry-after")
+        .and_then(|v| v.parse::<u64>().ok())
         .map(|s| Duration::from_secs(s.clamp(1, 86_400)));
     let outcome = match status {
         Some(200..=299) => return Done::new(Outcome::Sent, ""),
@@ -436,74 +421,13 @@ impl UnifiedPush {
         match &self.dial {
             Dial::Tls(cfg) => {
                 let conn = ClientConnection::new(cfg.clone(), ServerName::try_from(host.to_string())?)?;
-                exchange(Timed { s: StreamOwned::new(conn, tcp.try_clone()?), tcp, until }, head, body)
+                exchange(Timed { s: StreamOwned::new(conn, tcp.try_clone()?), tcp, until }, head, body, false)
             }
             #[cfg(test)]
-            Dial::Plain => exchange(Timed { s: tcp.try_clone()?, tcp, until }, head, body),
+            Dial::Plain => exchange(Timed { s: tcp.try_clone()?, tcp, until }, head, body, false),
         }
         .map_err(Into::into)
     }
-}
-
-/// A stream whose every read and write waits only for what is left of
-/// the send's deadline, so a peer that answers a byte at a time still ends
-/// at the deadline.
-struct Timed<S> {
-    s: S,
-    tcp: TcpStream,
-    until: Instant,
-}
-
-impl<S> Timed<S> {
-    fn arm(&self) -> std::io::Result<()> {
-        let left = self
-            .until
-            .checked_duration_since(Instant::now())
-            .filter(|d| !d.is_zero())
-            .ok_or_else(|| std::io::Error::from(std::io::ErrorKind::TimedOut))?;
-        self.tcp.set_read_timeout(Some(left))?;
-        self.tcp.set_write_timeout(Some(left))
-    }
-}
-
-impl<S: Read> Read for Timed<S> {
-    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
-        self.arm()?;
-        self.s.read(buf)
-    }
-}
-
-impl<S: Write> Write for Timed<S> {
-    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
-        self.arm()?;
-        self.s.write(buf)
-    }
-    fn flush(&mut self) -> std::io::Result<()> {
-        self.arm()?;
-        self.s.flush()
-    }
-}
-
-fn exchange(mut s: impl Read + Write, head: &str, body: &[u8]) -> std::io::Result<Vec<u8>> {
-    s.write_all(head.as_bytes())?;
-    s.write_all(body)?;
-    s.flush()?;
-    let mut answer = Vec::new();
-    let mut buf = [0u8; 1024];
-    while answer.len() < MAX_ANSWER {
-        match s.read(&mut buf) {
-            Ok(0) => break,
-            // What came is read, whatever ended it.
-            Err(e) if answer.is_empty() => return Err(e),
-            Err(_) => break,
-            Ok(n) => answer.extend_from_slice(&buf[..n.min(MAX_ANSWER - answer.len())]),
-        }
-        // The status line and the head are all that is read of it.
-        if answer.windows(4).any(|w| w == b"\r\n\r\n") {
-            break;
-        }
-    }
-    Ok(answer)
 }
 
 /// The endpoint's host and path; the shape was checked by `up_url`.
@@ -567,6 +491,7 @@ mod tests {
     use super::*;
     use base64::engine::general_purpose::URL_SAFE_NO_PAD as B64;
     use p256::elliptic_curve::sec1::ToSec1Point;
+    use std::io::{Read, Write};
     use std::net::TcpListener;
 
     fn b(s: &str) -> Vec<u8> {

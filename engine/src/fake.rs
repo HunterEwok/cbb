@@ -1251,7 +1251,9 @@ impl Fake {
             }
             Op::DevicesView(_) => {
                 let others: Vec<&Dev> = st.devices.iter().filter(|d| d.id != st.me().id).collect();
-                let tiles = others.iter().map(|d| api::Tile { tile: Some(api::tile::Tile::Device(d.id.clone())) });
+                // This device is always the first tile.
+                let tiles = std::iter::once(st.me()).chain(others.iter().copied());
+                let tiles = tiles.map(|d| api::Tile { tile: Some(api::tile::Tile::Device(d.id.clone())) });
                 R::DevicesView(api::DevicesViewResult {
                     tiles: tiles.collect(),
                     online: others.iter().filter(|d| d.online).count() as u32,
@@ -1430,9 +1432,13 @@ impl Engine for Fake {
                 Some(_) => Ok(R::ProcessReadInvite(api::ProcessReadInviteResult {})),
                 None => Err(error::refused("join/not_invite", "This is not an invitation of CBB.")),
             },
-            Op::HostPause(_) | Op::HostResume(_) | Op::HostNetwork(_) | Op::HostFound(_) | Op::HostLost(_) => {
-                Ok(R::Done(api::Done {}))
-            }
+            Op::HostPause(_)
+            | Op::HostResume(_)
+            | Op::HostNetwork(_)
+            | Op::HostFound(_)
+            | Op::HostLost(_)
+            | Op::HostAbilities(_)
+            | Op::HostPush(_) => Ok(R::Done(api::Done {})),
             Op::HostWireOpen(_)
             | Op::HostWireCame(_)
             | Op::HostWireTook(_)

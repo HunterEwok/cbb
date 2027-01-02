@@ -10,16 +10,14 @@
 import { insightIntent, InsightIntentExecutor } from '@kit.AbilityKit';
 import { window } from '@kit.ArkUI';
 import { Errors } from '../core/Errors';
-import { app } from '../model/AppModel';
 import { glance } from '../model/Glance';
 
 export default class SyncIntent extends InsightIntentExecutor {
   onExecuteInUIAbilityForegroundMode(name: string, param: Record<string, Object>,
     pageLoader: window.WindowStage): insightIntent.ExecuteResult {
-    const page = app.membership !== undefined ? 'pages/Main' : 'pages/Start';
-    pageLoader.loadContent(page, (err) => {
+    pageLoader.loadContent('pages/Main', (err) => {
       if (err.code) {
-        Errors.log(`intent: ${page} did not load: ${err.code} ${err.message}`);
+        Errors.log(`intent: the page did not load: ${err.code} ${err.message}`);
       }
     });
     Errors.log(`intent: ${name}`);

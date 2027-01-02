@@ -48,20 +48,6 @@ review = 2027-06-01
 [[exception]]
 kind = "dependabot"
 file = ".github/dependabot.yml"
-what = "protobufjs"
-reason = "the HarmonyOS port of protobuf.js does not run protobuf.js 8's code"
-review = 2027-06-01
-
-[[exception]]
-kind = "dependabot"
-file = ".github/dependabot.yml"
-what = "protobufjs-cli"
-reason = "moves with protobufjs"
-review = 2027-06-01
-
-[[exception]]
-kind = "dependabot"
-file = ".github/dependabot.yml"
 what = "smoltcp"
 reason = "follows embassy-net in the firmware; a second smoltcp beside it does not build"
 review = 2027-06-01
@@ -174,6 +160,14 @@ kind = "rust-ignore"
 file = "member/src/pushd/tests.rs"
 what = "live_apple_sandbox_answers_without_a_token"
 reason = "reaches Apple's push sandbox on the internet"
+runs = "by hand before a release that touches pushd"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-ignore"
+file = "member/src/pushd/pushkit_tests.rs"
+what = "live_push_kit_refuses_the_key_of_no_project"
+reason = "reaches Huawei's push server on the internet"
 runs = "by hand before a release that touches pushd"
 review = 2027-06-01
 
@@ -453,6 +447,14 @@ file = "api/src/lib.rs"
 what = "missing_docs"
 reason = "the module is prost's generated code from cbb/api/v1/*.proto, which follows none of the workspace lints"
 review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "member/src/pushd/tls12.rs"
+what = "clippy::expect_used"
+count = 2
+reason = "HMAC takes a key of any length, and rustls cuts the cipher's key to the 16 bytes that the suite names"
+review = 2027-12-01
 
 [[exception]]
 kind = "rust-allow"
@@ -940,6 +942,13 @@ file = "apps/android/app/src/main/kotlin/tools/cbb/Keys.kt"
 what = "Suppress DEPRECATION"
 count = 3
 reason = "the old API is the only one on the oldest Android the app supports; the new one is used where the system has it"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "apps/android/app/src/main/kotlin/tools/cbb/MainActivity.kt"
+what = "Suppress DEPRECATION,OVERRIDE_DEPRECATION"
+reason = "the new API for other apps' answers starts them through the old one, and only there the app sees that the person goes to one and comes back"
 review = 2027-06-01
 
 [[exception]]
@@ -1545,3 +1554,24 @@ file = "docs/testing.md"
 what = "lines"
 reason = "the test levels in one file; split by level"
 review = 2027-02-01
+
+[[exception]]
+kind = "rust-allow"
+file = "apps/linux/src/lib.rs"
+what = "dead_code"
+reason = "the fakes of apps/linux/tests/window are shared; the tests of the parts use a part of them"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "apps/linux/src/shell/desktop/tests.rs"
+what = "deprecated"
+reason = "the test answers the system's own dialog, which GTK reaches only by its old interface"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "apps/linux/src/shell/paper/tests.rs"
+what = "deprecated"
+reason = "the test answers the system's own dialog, which GTK reaches only by its old interface"
+review = 2027-06-01

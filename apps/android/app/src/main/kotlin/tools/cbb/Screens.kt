@@ -3,9 +3,8 @@
 
 package tools.cbb
 
-import androidx.annotation.StringRes
-import android.content.Context
 import android.Manifest
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -14,19 +13,19 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -36,7 +35,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -45,7 +43,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -57,79 +54,95 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.core.content.edit
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import cbb.api.v1.HomeScreen
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import tools.cbb.kit.Screens.AD
+import tools.cbb.kit.Screens.GC
+import tools.cbb.kit.Screens.JI
+import tools.cbb.kit.Screens.JN
+import tools.cbb.kit.Screens.MV
+import tools.cbb.kit.Screens.SV
 
 /** Picks the screen, and asks once for the local network, which finding the computers needs on Android 17. */
 @Composable
 fun Root(model: AppModel) {
     AppTheme(model.theme, model.appearance) {
         AppBackground {
+            val locked = model.entry.locked
+            LaunchedEffect(model.link, locked) {
+                val link = model.link ?: return@LaunchedEffect
+                if (locked) return@LaunchedEffect
+                model.link = null
+                model.open(link)
+            }
             LocalNetworkPermission(model)
-            BugDialog(model)
             Box(Modifier.safeDrawingPadding()) {
                 when (model.phase) {
                     AppModel.Phase.START -> StartScreen(model)
-                    AppModel.Phase.JOINING -> JoinScreen(model)
                     AppModel.Phase.HOME -> HomeScreen(model)
                 }
             }
+            Overs(model)
             // While the phone leaves or closes the group, the old screen goes at once.
             model.covering?.let { CoverScreen(it) }
+            // These come by themselves, so they wait for the person; whatever
+            // was open stays as it was, under the lock.
+            if (locked) {
+                AppBackground {}
+                LockOver(model.entry)
+            } else {
+                OwnOvers(model)
+            }
         }
     }
 }
 
 /** What runs, as "Leaving the group…", with a spinner over the whole screen. */
 @Composable
-private fun CoverScreen(text: Int) {
+internal fun CoverScreen(text: Int) {
     val palette = LocalPalette.current
     Box(Modifier.fillMaxSize().background(palette.background).semantics(mergeDescendants = true) {}, contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Tokens.spacingMedium)) {
@@ -156,33 +169,23 @@ private fun LocalNetworkPermission(model: AppModel) {
 // Start
 
 /**
- * No group yet (docs/apps.md, Start): settings and the language at the
+ * No group yet (docs/scenario.md, ST): settings and the language at the
  * top, the logo, "Create a group", "Join a group", "Join with an
- * invitation".
+ * invitation", and small the way back with the recovery key.
  */
 @Composable
 private fun StartScreen(model: AppModel) {
     val palette = LocalPalette.current
-    val scope = rememberCoroutineScope()
     var settings by rememberSaveable { mutableStateOf(false) }
-    var invited by rememberSaveable { mutableStateOf(false) }
-    val join = rememberJoinNotice { way ->
-        when (way) {
-            JoinWay.CODE -> model.startJoining()
-            JoinWay.INVITATION -> invited = true
-        }
-    }
+    val join = rememberJoinNotice { model.join(it) }
     LaunchedEffect(Unit) { model.prepare() }
-    model.pendingInvite?.let { p ->
-        InvitationAnswerScreen(model, p)
-        return
+    // A link opened in the app (AppModel.open): the code of a device that
+    // joins adds it here, that of a main device and an invitation join.
+    LaunchedEffect(model.linked) {
+        val link = model.linked ?: return@LaunchedEffect
+        model.linked = null
+        if (link.screen == AD.name || model.joins != null) model.join(link) else join(link)
     }
-    if (invited) {
-        InvitationScreen(model) { invited = false }
-        return
-    }
-    // The group being made: its recovery sheet, once; Home comes after.
-    model.newSheet?.let { s -> RecoverySheetDialog(s, remember(s) { Instant.now() }, model) { kept -> model.sheetDone(kept) } }
     if (settings) {
         SettingsScreen(model) { settings = false }
         return
@@ -213,20 +216,26 @@ private fun StartScreen(model: AppModel) {
             "group_closed" -> R.string.start_group_closed
             else -> null
         }?.let { Text(stringResource(it), textAlign = TextAlign.Center, color = palette.textDim) }
+        // Files that came before the phone left its group.
+        HomeFiles(model)
         if (model.isTv) {
             // A TV has no camera to scan a code: it shows its own and eight
             // digits.
             Spacer(Modifier.heightIn(min = Tokens.spacingLarge))
-            AccentButton(stringResource(R.string.join_tv), onClick = { join(JoinWay.CODE) }, modifier = Modifier.widthIn(max = 480.dp))
+            AccentButton(stringResource(R.string.join_tv), onClick = { join(AppModel.Joins(JN.name)) }, modifier = Modifier.widthIn(max = 480.dp))
             Text(stringResource(R.string.join_on_main), textAlign = TextAlign.Center, color = palette.textDim)
             model.message?.let { NoteText(it) }
             return@Column
         }
         Spacer(Modifier.heightIn(min = Tokens.spacingLarge))
-        AccentButton(stringResource(R.string.create_group), onClick = { scope.launch { model.createGroup() } }, enabled = !model.busy, modifier = Modifier.widthIn(max = 480.dp))
+        AccentButton(stringResource(R.string.create_group), onClick = { model.createGroup() }, enabled = !model.busy, modifier = Modifier.widthIn(max = 480.dp))
         MainKeyNote(model)
-        QuietButton(stringResource(R.string.join_group), onClick = { join(JoinWay.CODE) })
-        QuietButton(stringResource(R.string.invitation_join), onClick = { join(JoinWay.INVITATION) })
+        QuietButton(stringResource(R.string.join_group), onClick = { join(AppModel.Joins(JN.name)) }, modifier = Modifier.widthIn(max = 480.dp))
+        QuietButton(stringResource(R.string.invitation_join), onClick = { join(AppModel.Joins(JI.name)) }, modifier = Modifier.widthIn(max = 480.dp))
+        // The group comes back on this phone without joining it first (ST9).
+        TextButton(onClick = { model.openMove() }, modifier = Modifier.testTag(MV.name).focusRing(), enabled = !model.busy) {
+            Text(stringResource(R.string.restore_group), color = palette.textDim)
+        }
         model.message?.let { NoteText(it) }
     }
 }
@@ -274,161 +283,6 @@ private fun StartLanguageMenu(model: AppModel) {
     }
 }
 
-// Joining
-
-/** Joining another phone's group: by an accepted invitation, or by a code (JoiningSteps.kt). */
-@Composable
-private fun JoinScreen(model: AppModel) {
-    if (model.joiningInvite != null) {
-        JoinByInviteScreen(model)
-        return
-    }
-    JoinByCodeScreen(model)
-}
-
-/**
- * Joining by an accepted invitation: the fingerprint this phone shows, which
- * the inviting admin compares before admitting it.
- */
-@Composable
-private fun JoinByInviteScreen(model: AppModel) {
-    val palette = LocalPalette.current
-    LaunchedEffect(Unit) { model.joinByInvite() }
-    BackHandler { model.cancelJoin() }
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Tokens.spacingLarge),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Tokens.spacingLarge),
-    ) {
-        Spacer(Modifier.heightIn(min = Tokens.spacingLarge))
-        Text(
-            stringResource(R.string.invitation_join),
-            style = MaterialTheme.typography.headlineMedium,
-            fontFamily = FontFamily.Monospace,
-            fontWeight = FontWeight.Bold,
-            color = palette.accent,
-            textAlign = TextAlign.Center,
-        )
-        val fp = model.inviteFingerprint
-        if (fp != null) {
-            Text(fp, style = MaterialTheme.typography.headlineSmall, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-            Text(stringResource(R.string.invitation_fingerprint_hint), textAlign = TextAlign.Center, color = palette.textDim)
-        }
-        if (model.message == null) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Tokens.spacingSmall)) {
-                CircularProgressIndicator(Modifier.size(20.dp), color = palette.accent, strokeWidth = 2.dp)
-                Text(stringResource(R.string.invitation_connecting))
-            }
-        }
-        model.message?.let { NoteText(it) }
-        Spacer(Modifier.heightIn(min = Tokens.spacingLarge))
-        QuietButton(stringResource(R.string.cancel), onClick = { model.cancelJoin() })
-    }
-}
-
-/**
- * Join with an invitation (docs/apps.md, Start): the camera for the
- * invitation's QR code, the usual way; its file, or its text pasted, when
- * the QR code came another way. What it reads goes to the screen that
- * accepts or declines it.
- */
-@Composable
-private fun InvitationScreen(model: AppModel, close: () -> Unit) {
-    val context = LocalContext.current
-    val hasCamera = remember { context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY) }
-    var allowed by remember {
-        mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
-    }
-    var asked by rememberSaveable { mutableStateOf(false) }
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-        allowed = it
-        asked = true
-    }
-    var cameraError by remember { mutableStateOf<Exception?>(null) }
-    LaunchedEffect(Unit) {
-        model.message = null
-        if (hasCamera && !allowed && !asked) launcher.launch(Manifest.permission.CAMERA)
-    }
-    val read = { text: String -> if (model.readInvitation(text)) close() }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        // An invitation's file is one short line; a big file is none.
-        val text = runCatching {
-            context.contentResolver.openInputStream(uri)?.use { readUpTo(it, INVITE_FILE_MAX + 1) }
-        }.getOrNull()
-        if (text == null || text.size > INVITE_FILE_MAX) {
-            model.message = AppModel.Note(R.string.invitation_not_one, error = true)
-        } else {
-            read(String(text, Charsets.UTF_8))
-        }
-    }
-    BackHandler { close() }
-    Page(stringResource(R.string.invitation_join), close) {
-        if (hasCamera && allowed && cameraError == null) {
-            QrScanner(
-                onCode = { text -> read(text) },
-                modifier = Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(LocalStyle.current.radiusCard)),
-                onError = { cameraError = it },
-            )
-            Text(stringResource(R.string.invitation_scan_hint), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-        } else if (cameraError != null) {
-            NoteText(model.describe(cameraError!!, R.string.camera_failed, log = false))
-        }
-        var typed by rememberSaveable { mutableStateOf("") }
-        OutlinedTextField(
-            value = typed,
-            onValueChange = { typed = it },
-            label = { Text(stringResource(R.string.invitation_text)) },
-            textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false),
-            modifier = Modifier.fillMaxWidth(),
-        )
-        AccentButton(stringResource(R.string.invitation_read), enabled = typed.isNotBlank(), onClick = { read(typed) })
-        QuietButton(stringResource(R.string.invitation_open_file), onClick = { picker.launch(arrayOf("*/*")) })
-        model.message?.let { NoteText(it) }
-    }
-}
-
-/** The longest file read as an invitation: its one line is far shorter. */
-private const val INVITE_FILE_MAX = 4096
-
-/** Up to max bytes of a stream. */
-private fun readUpTo(input: java.io.InputStream, max: Int): ByteArray {
-    val buf = ByteArray(max)
-    var n = 0
-    while (n < max) {
-        val r = input.read(buf, n, max - n)
-        if (r < 0) break
-        n += r
-    }
-    return buf.copyOf(n)
-}
-
-/** An invitation that waits for the user: the group it joins and when it expires, with Join and Decline. Declining sends nothing. */
-@Composable
-private fun InvitationAnswerScreen(model: AppModel, invite: AppModel.PendingInvite) {
-    val palette = LocalPalette.current
-    BackHandler { model.declineInvitation() }
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Tokens.spacingLarge),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Tokens.spacingLarge),
-    ) {
-        Spacer(Modifier.heightIn(min = Tokens.spacingLarge))
-        Text(
-            stringResource(R.string.invitation_title),
-            style = MaterialTheme.typography.headlineMedium,
-            fontFamily = FontFamily.Monospace,
-            fontWeight = FontWeight.Bold,
-            color = palette.accent,
-            textAlign = TextAlign.Center,
-        )
-        Text(stringResource(R.string.invitation_answer_hint), textAlign = TextAlign.Center, color = palette.textDim)
-        AccentButton(stringResource(R.string.invitation_accept), onClick = model::acceptInvitation, modifier = Modifier.widthIn(max = 480.dp))
-        QuietButton(stringResource(R.string.invitation_decline), onClick = model::declineInvitation)
-    }
-}
-
 /** A QR code drawn module by module, black on the white behind it. */
 @Composable
 internal fun QrCode(text: String, modifier: Modifier) {
@@ -445,33 +299,6 @@ internal fun QrCode(text: String, modifier: Modifier) {
 }
 
 // Dialogs (Home.kt and DeviceDetail.kt have the pages)
-
-/** Asks for a device's new name, starting from its name. */
-@Composable
-internal fun Rename(d: LiveGroup.Device, dismiss: () -> Unit, rename: (String) -> Unit) {
-    val palette = LocalPalette.current
-    var name by rememberSaveable { mutableStateOf(d.name) }
-    AlertDialog(
-        onDismissRequest = dismiss,
-        title = { Text(stringResource(R.string.rename_title, d.name)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(Tokens.spacingSmall)) {
-                Text(stringResource(R.string.rename_body))
-                OutlinedTextField(value = name, onValueChange = { name = it }, singleLine = true, label = { Text(stringResource(R.string.name)) })
-            }
-        },
-        confirmButton = {
-            TextButton(enabled = name.isNotBlank(), onClick = {
-                dismiss()
-                rename(name)
-            }) { Text(stringResource(R.string.rename), color = palette.accent) }
-        },
-        dismissButton = { TextButton(onClick = dismiss) { Text(stringResource(R.string.cancel)) } },
-        containerColor = palette.surface,
-        titleContentColor = palette.text,
-        textContentColor = palette.textDim,
-    )
-}
 
 @Composable
 internal fun Confirm(title: String, body: String, action: String, dismiss: () -> Unit, confirm: () -> Unit) {
@@ -530,8 +357,14 @@ internal fun ColumnScope.SettingsContent(model: AppModel, part: SettingsPart?) {
             // A TV sends no copies of its own: the service there is only the paste target.
             if (home && !model.isTv) AutoSend()
         }
-        if (shows(SettingsPart.RECOVERY) && home && model.isRoot) RecoverySection(model)
-        if (shows(SettingsPart.RECOVERY) && home && !model.isRoot) ChangeRootSection(model)
+        // What the last change made here said, a refusal above all: Settings shows it, not only Home behind it.
+        model.message?.let { note ->
+            Row(Modifier.fillMaxWidth().card().padding(Tokens.spacingMedium), verticalAlignment = Alignment.Top) {
+                Box(Modifier.weight(1f)) { NoteText(note) }
+                IconText("✕", stringResource(R.string.close), small = true) { model.message = null }
+            }
+        }
+        if (home && (part == null || part == SettingsPart.GROUP)) ServerRow(model)
         if (part == null && home) {
             Row(
                 Modifier.fillMaxWidth().card().focusRing().clickable(role = Role.Switch) {
@@ -544,12 +377,17 @@ internal fun ColumnScope.SettingsContent(model: AppModel, part: SettingsPart?) {
                 Switch(checked = advanced, onCheckedChange = null)
             }
         }
-        if (more(SettingsPart.WHY)) WhySection(model, model.settings.showsErrorDetails)
+        if (more(SettingsPart.WHY)) WhySection(model)
         if (more(SettingsPart.SHARE) && !model.isTv) ShareAsk(model)
         if (more(SettingsPart.GROUP)) {
+            FileSizesSection(settings = { withContext(Dispatchers.IO) { model.group.settings(it) } }, describe = { model.describe(it) })
             model.ttlMS?.let { LifetimeSection(model, it) }
+            if (model.isRoot) CopiesRow(model)
             model.keyLevel?.let { KeyLevelSection(model, it) }
+            model.adminsAlone?.let { now -> AdminsAloneSection(now, model.adminsAloneNote) { model.setAdminsAlone(it) } }
         }
+        // A rare step, for a lost main device (AV12).
+        if (more(SettingsPart.RECOVERY) && home && !model.isRoot) MoveSection(model)
         // The lab: what works but is no promise of 1.0 (docs/apps.md,
         // "The lab"). A TV has nothing near it to type into.
         if (more(SettingsPart.SHARE) && !model.isTv) {
@@ -621,12 +459,56 @@ internal fun ColumnScope.SettingsContent(model: AppModel, part: SettingsPart?) {
 /**
  * The privacy policy on cbb.tools in the app's language, or in English where
  * the site has no translation (Google Play's and Apple's rules: a link within
- * the app). Android still calls Hebrew "iw".
+ * the app).
  */
-internal fun privacyPolicy(context: Context): String {
+internal fun privacyPolicy(context: Context): String = sitePage(context, "privacy.html")
+
+/** A page of cbb.tools in the app's language, or in English where the site has no translation. Android still calls Hebrew "iw". */
+internal fun sitePage(context: Context, page: String): String {
     val app = context.resources.configuration.locales[0].language.let { if (it == "iw") "he" else it }
     val lang = if (app in listOf("en", "ar", "es", "he", "hi", "ru", "sw", "zh")) app else "en"
-    return "https://cbb.tools/$lang/privacy.html"
+    return "https://cbb.tools/$lang/$page"
+}
+
+/** A row that opens a page: what it is, and how it stands now. */
+@Composable
+private fun LinkRow(title: String, value: String, tag: String, open: () -> Unit) {
+    val palette = LocalPalette.current
+    Row(
+        Modifier.testTag(tag).fillMaxWidth().card().focusRing().clickable(role = Role.Button, onClick = open).padding(Tokens.spacingMedium),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Tokens.spacingMedium),
+    ) {
+        Text(title, color = palette.accent)
+        Text(value, Modifier.weight(1f), color = palette.textDim, textAlign = TextAlign.End)
+    }
+}
+
+/** The group's server, which opens SV. */
+@Composable
+private fun ServerRow(model: AppModel) {
+    val server = model.serverTitle ?: return
+    LinkRow(stringResource(R.string.kind_server), server, SV.name) { model.server = AppModel.ServerOpens() }
+}
+
+/** The devices that keep a copy of the group, which opens GC. */
+@Composable
+private fun CopiesRow(model: AppModel) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    val names = model.devices.filter { it.groupCopy == true }.map { it.name }
+    LinkRow(stringResource(R.string.copy_group), copiesText(LocalContext.current, names), GC.name) { open = true }
+    if (open) CopiesPage(model) { open = false }
+}
+
+/** On a phone that is not the main device: the group moves to it with the recovery key (MV). */
+@Composable
+private fun MoveSection(model: AppModel) {
+    Section(stringResource(R.string.change_root)) {
+        Column(Modifier.padding(Tokens.spacingMedium), verticalArrangement = Arrangement.spacedBy(Tokens.spacingSmall)) {
+            QuietButton(stringResource(R.string.change_root), { model.openMove() }, Modifier.testTag(MV.name))
+            Hint(stringResource(R.string.change_root_tip))
+        }
+    }
 }
 
 /**
@@ -739,82 +621,6 @@ private fun AutoSend() {
     }
 }
 
-/**
- * Home's + "Send an invitation": the main phone makes one through the
- * group's server; another phone says where to make one.
- */
-@Composable
-internal fun InviteSection(model: AppModel) {
-    Column(Modifier.fillMaxWidth().card().padding(Tokens.spacingMedium), verticalArrangement = Arrangement.spacedBy(Tokens.spacingSmall)) {
-        if (model.isRoot) {
-            InviteFromAfar(model)
-        } else {
-            Text(stringResource(R.string.invite_on_main), style = MaterialTheme.typography.bodyMedium)
-        }
-    }
-}
-
-/**
- * A remote invitation for a device far away (docs/protocol.md, section 12):
- * the button that opens it, then its QR code, its file to share as the
- * fallback, and the question about the device that used it, with the
- * fingerprint to compare. Internal for SecureScreensTest.
- */
-@Composable
-internal fun InviteFromAfar(model: AppModel) {
-    val palette = LocalPalette.current
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    Text(stringResource(R.string.invite_title), fontWeight = FontWeight.SemiBold)
-    val invite = model.invite
-    if (invite == null) {
-        Tip(R.string.invite_body)
-        QuietButton(stringResource(R.string.invite_open), onClick = { scope.launch { model.openInvite() } })
-    } else {
-        // The code lets whoever sees it ask to join.
-        SecureWindow()
-        val until = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).format(invite.expires.atZone(ZoneId.systemDefault()))
-        val label = stringResource(R.string.invite_qr_label)
-        QrCode(
-            invite.text,
-            Modifier.widthIn(max = 280.dp).fillMaxWidth().aspectRatio(1f)
-                .clip(RoundedCornerShape(LocalStyle.current.radiusCard)).background(Color.White).padding(Tokens.spacingMedium)
-                .semantics { contentDescription = label },
-        )
-        Text(stringResource(R.string.invite_open_until, until), style = MaterialTheme.typography.bodyMedium, color = palette.textDim)
-        if (invite.ownServer) Text(stringResource(R.string.invite_own_server), style = MaterialTheme.typography.bodyMedium, color = palette.textDim)
-        QuietButton(stringResource(R.string.invite_share), onClick = { context.startActivity(Invitations.share(context, invite.file)) })
-        QuietButton(stringResource(R.string.invite_cancel), onClick = model::cancelInvite)
-        invite.request?.let { req -> InviteAsk(req, model::answer) }
-    }
-    model.inviteNote?.let { NoteText(it) }
-}
-
-/**
- * The device that used the invitation, admitted only if it shows the same
- * fingerprint. Apart from the invitation so that the sheet of the dangerous
- * screens (DangerousScreensTest) draws it without a group.
- */
-@Composable
-internal fun InviteAsk(asks: LiveGroup.Asking, answer: (Boolean) -> Unit) {
-    val palette = LocalPalette.current
-    AlertDialog(
-        onDismissRequest = {},
-        title = { Text(stringResource(R.string.invite_ask_title, asks.name)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(Tokens.spacingSmall)) {
-                Text(stringResource(R.string.invite_ask_body, stringResource(saidKind(asks.kind))))
-                Text(asks.fingerprint, fontFamily = FontFamily.Monospace, color = palette.text)
-            }
-        },
-        confirmButton = { TextButton(onClick = { answer(true) }) { Text(stringResource(R.string.invite_admit), color = palette.accent) } },
-        dismissButton = { TextButton(onClick = { answer(false) }) { Text(stringResource(R.string.invite_decline)) } },
-        containerColor = palette.surface,
-        titleContentColor = palette.text,
-        textContentColor = palette.textDim,
-    )
-}
-
 @Composable
 internal fun Section(title: String, content: @Composable ColumnScope.() -> Unit) {
     Text(title, style = MaterialTheme.typography.titleSmall, color = LocalPalette.current.textDim)
@@ -849,11 +655,12 @@ internal fun Page(title: String, back: () -> Unit, content: @Composable ColumnSc
 
 /** A round button with a symbol, and its name for TalkBack. */
 @Composable
-internal fun IconText(symbol: String, label: String, small: Boolean = false, onClick: () -> Unit) {
+internal fun IconText(symbol: String, label: String, modifier: Modifier = Modifier, small: Boolean = false, enabled: Boolean = true, onClick: () -> Unit) {
     val palette = LocalPalette.current
     Box(
-        Modifier.size(if (small) 32.dp else 44.dp).clip(CircleShape).background(if (small) Color.Transparent else palette.surface)
-            .focusRing(CircleShape).clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = label },
+        modifier.size(if (small) 32.dp else 44.dp).clip(CircleShape).background(if (small) Color.Transparent else palette.surface)
+            .focusRing(CircleShape).clickable(enabled, role = Role.Button, onClick = onClick).semantics { contentDescription = label }
+            .alpha(if (enabled) 1f else 0.4f),
         contentAlignment = Alignment.Center,
     ) {
         Text(symbol, color = if (small) palette.textDim else palette.text, style = glyph(if (small) 16.dp else 18.dp))

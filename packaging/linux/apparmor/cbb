@@ -11,7 +11,7 @@ include <tunables/global>
 # this label for CBB's own programs, so the profile keeps other code out of it
 # and leaves the rest to the user's rights: cbb copies any file of the user's.
 #
-# A window of CBB's own gets a profile beside this one, named in
+# Another program of CBB's own gets a profile beside this one, named in
 # member/src/labels.rs.
 profile cbb /usr/local/bin/cbb flags=(attach_disconnected) {
   capability,
@@ -36,6 +36,30 @@ profile cbb /usr/local/bin/cbb flags=(attach_disconnected) {
 
   # The user's own lines, kept by CBB's updates.
   include if exists <local/cbb>
+}
+
+# The window and the icon in the tray, under the same rules: it sends and saves
+# any file of the user's, and what it loads, the system's drivers and plugins
+# too, comes only from the system's own folders (m).
+profile cbb-desktop /usr/local/bin/cbb-desktop flags=(attach_disconnected) {
+  capability,
+  network,
+  dbus,
+  unix,
+  signal,
+
+  / r,
+  /** rwlk,
+  /usr/local/bin/cbb-desktop mr,
+  /{usr/,}lib{,32,64,x32}/** mr,
+  /usr/local/lib{,32,64}/** mr,
+
+  # pkexec, and where there are no portals the programs that open a link.
+  /** pux,
+
+  ptrace (read, readby),
+
+  include if exists <local/cbb-desktop>
 }
 
 # The service, which cbb.service names this profile for. The unit's sandbox

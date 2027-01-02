@@ -37,8 +37,9 @@ namespace Errors {
 bool showDetails();
 
 // The text to show for f: the message, and the details under it when
-// showDetails(). Logs f either way.
+// showDetails(). shown logs f too, said is for one that is in the log already.
 QString shown(const Failure &f);
+QString said(const Failure &f);
 
 // Writes a line to the app's log, ~/.local/share/tools.cbb/aurora/cbb.log, and
 // to the system's journal.

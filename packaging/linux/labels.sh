@@ -45,6 +45,7 @@ setup | remove | observe | enforce | off | status) ;;
 esac
 
 cbb=/usr/local/bin/cbb
+window=/usr/local/bin/cbb-desktop
 kept=/etc/cbb/labels
 profile=/etc/apparmor.d/cbb
 complain=/etc/apparmor.d/force-complain/cbb
@@ -121,7 +122,7 @@ labelled() {
 	done
 	for d in /proc/[0-9]*; do
 		case $(tr -d '\0' 2>/dev/null <"$d/attr/current") in
-		*:cbb_t:* | *:cbb_client_t:*)
+		*:cbb_t:* | *:cbb_client_t:* | *:cbb_desktop_t:*)
 			case $above in *" ${d#/proc/} "*) ;; *) echo "${d#/proc/}" ;; esac
 			;;
 		esac
@@ -149,7 +150,7 @@ selinux_off() {
 			semodule -r "$m" >/dev/null 2>&1 || true
 		fi
 	done
-	restorecon -RF "$cbb" /var/lib/cbb /run/cbb >/dev/null 2>&1 || true
+	restorecon -RF "$cbb" "$window" /var/lib/cbb /run/cbb >/dev/null 2>&1 || true
 }
 selinux_on() { # observe|enforce
 	if [ "$1" = observe ]; then
@@ -167,15 +168,19 @@ selinux_on() { # observe|enforce
 	if [ "$mode" = enforce ]; then on=on; else on=off; fi
 	setsebool -P cbb_check_labels "$on"
 	restorecon -R /var/lib/cbb /run/cbb >/dev/null 2>&1 || true
-	# Only systemd may start the domain that labels the program file
-	# (selinux/cbb.cil).
-	if ! out=$(systemd-run --quiet --wait --collect --pipe \
-		-p SELinuxContext=system_u:system_r:cbb_label_t:s0 \
-		/usr/bin/chcon -u system_u -t cbb_exec_t "$cbb" 2>&1); then
+	if ! label "$cbb" cbb_exec_t || ! label "$window" cbb_desktop_exec_t; then
 		selinux_off
 		note labels.sh "SELinux did not label CBB's program: %s" "$out"
 		return 1
 	fi
+}
+# label gives a program file its type, where the file is there. Only systemd
+# may start the domain that does (selinux/cbb.cil).
+label() { # file type
+	[ -e "$1" ] || return 0
+	out=$(systemd-run --quiet --wait --collect --pipe \
+		-p SELinuxContext=system_u:system_r:cbb_label_t:s0 \
+		/usr/bin/chcon -u system_u -t "$2" "$1" 2>&1)
 }
 
 case $1 in
@@ -190,6 +195,8 @@ esac
 # CBB lies elsewhere on SteamOS, which has neither.
 [ -x "$cbb" ] || mode=off
 
+# Before SELinux's module goes, which ends the window too.
+open=$(window_users)
 done=no
 if has_apparmor; then
 	if [ "$mode" = off ]; then
@@ -213,6 +220,7 @@ if command -v systemctl >/dev/null 2>&1; then
 		systemctl restart cbb.service || true
 	fi
 	restart_agents "$cbb"
+	restart_window "$window" "$open"
 fi
 if [ "$mode" = off ]; then
 	say "The service no longer checks the labels of programs: any program of a user in the cbb group counts as CBB's."

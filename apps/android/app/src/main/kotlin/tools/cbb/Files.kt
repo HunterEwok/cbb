@@ -3,21 +3,22 @@
 
 package tools.cbb
 
+import android.content.ClipData
 import android.content.ContentResolver
 import android.content.ContentValues
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import android.os.Environment
 import android.provider.MediaStore
-import android.provider.OpenableColumns
 import android.webkit.MimeTypeMap
+import androidx.core.content.FileProvider
 import cbb.api.v1.Copy
 import cbb.api.v1.MediaPart
-import tools.cbb.kit.Content
-import tools.cbb.kit.Blob
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
+import tools.cbb.kit.Blob
+import tools.cbb.kit.Content
 
 /**
  * Files between the phone and the group (docs/design.md, "Images and
@@ -36,7 +37,7 @@ object Files {
     data class Saved(val count: Int, val gallery: Boolean)
 
     /** The MIME type of a file by its name's extension, or null. */
-    private fun typeOf(name: String): String? = MimeTypeMap.getSingleton().getMimeTypeFromExtension(name.substringAfterLast('.', "").lowercase())
+    fun typeOf(name: String): String? = MimeTypeMap.getSingleton().getMimeTypeFromExtension(name.substringAfterLast('.', "").lowercase())
 
     /** Whether a file of type goes to the gallery: an image or a video. */
     fun forGallery(type: String?): Boolean = type != null && (type.startsWith("image/") || type.startsWith("video/"))
@@ -58,6 +59,44 @@ object Files {
         insert(context, collection, values, f, "the gallery")
     }
 
+    /** Copies f to Downloads/CBB under path, with its folders. A name taken there gets a number from Android. */
+    private fun toDownloads(context: Context, f: File, path: String) {
+        val name = path.substringAfterLast('/')
+        val dir = path.substringBeforeLast('/', "")
+        val values = ContentValues().apply {
+            put(MediaStore.Downloads.DISPLAY_NAME, name)
+            put(MediaStore.Downloads.RELATIVE_PATH, listOf(Environment.DIRECTORY_DOWNLOADS, FOLDER, dir).filter { it.isNotEmpty() }.joinToString("/"))
+            typeOf(name)?.let { put(MediaStore.Downloads.MIME_TYPE, it) }
+            put(MediaStore.Downloads.IS_PENDING, 1)
+        }
+        insert(context, MediaStore.Downloads.EXTERNAL_CONTENT_URI, values, f, "Downloads")
+    }
+
+    /** Saves open files (docs/scenario.md, FL2): all of them in Downloads/CBB with their folders, or in the gallery's album "CBB". */
+    fun save(context: Context, files: List<MediaPart>, gallery: Boolean) {
+        for (p in files) {
+            val f = File(p.file_)
+            if (gallery) toGallery(context, f, p.path.substringAfterLast('/'), p.type.takeIf(::forGallery) ?: typeOf(p.path) ?: throw IOException("no image or video")) else toDownloads(context, f, p.path)
+        }
+    }
+
+    /** The system's sheet with the open files, for another app. */
+    fun share(context: Context, files: List<MediaPart>): Intent {
+        val uris = files.map { FileProvider.getUriForFile(context, "${context.packageName}.files", File(it.file_)) }
+        val types = files.map { it.type.ifEmpty { typeOf(it.path) ?: ANY } }.distinct()
+        // One type, or what several have in common.
+        val type = types.singleOrNull() ?: types.map { it.substringBefore('/') }.distinct().singleOrNull()?.let { "$it/*" } ?: ANY
+        val send = if (uris.size == 1) {
+            Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, uris[0])
+        } else {
+            Intent(Intent.ACTION_SEND_MULTIPLE).putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uris))
+        }
+        send.clipData = ClipData.newRawUri("", uris[0]).apply { uris.drop(1).forEach { addItem(ClipData.Item(it)) } }
+        return Intent.createChooser(send.setType(type).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), null)
+    }
+
+    private const val ANY = "*/*"
+
     /** Writes f to a new item of collection with values, pending until it is whole; where names the place in errors. */
     private fun insert(context: Context, collection: Uri, values: ContentValues, f: File, where: String) {
         val cr = context.contentResolver
@@ -69,13 +108,6 @@ object Files {
             cr.delete(uri, null, null)
             throw x
         }
-    }
-
-    /** What the user shared: one image, which goes as an image, or files. */
-    sealed class Shared {
-        class Image(val image: Images.Copied) : Shared()
-
-        class Many(val files: List<Pair<String, ByteArray>>) : Shared()
     }
 
     /**
@@ -92,44 +124,6 @@ object Files {
         // and a provider may list several, separated by ';'.
         val authorities = uri.authority?.substringAfter('@')?.split(';') ?: return false
         return authorities.none { it.isEmpty() || it == own || it.startsWith("$own.") }
-    }
-
-    /**
-     * Reads what another app shared, at most Images.MAX_COPY together; a
-     * single image goes as an image, so a computer can paste it. Only what
-     * the sharing app's provider hands over is read (foreign).
-     */
-    fun read(context: Context, uris: List<Uri>): Shared {
-        val cr = context.contentResolver
-        uris.firstOrNull { !foreign(context, it) }?.let { throw IOException("not a file another app shares: ${it.scheme}://${it.authority}") }
-        if (uris.size == 1) {
-            val type = runCatching { cr.getType(uris[0]) }.getOrNull()
-            if (type != null && type.startsWith("image/")) {
-                cr.openInputStream(uris[0])?.let { Images.read(type, it) }?.let { return Shared.Image(it) }
-            }
-        }
-        var total = 0L
-        val files = uris.map { uri ->
-            val name = runCatching {
-                cr.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
-                    if (c.moveToFirst()) c.getString(0) else null
-                }
-            }.getOrNull() ?: uri.lastPathSegment?.substringAfterLast('/') ?: "file"
-            val bytes = (cr.openInputStream(uri) ?: throw IOException("$name could not be opened")).use { s ->
-                val out = ByteArrayOutputStream()
-                val buf = ByteArray(64 shl 10)
-                while (true) {
-                    val n = s.read(buf)
-                    if (n < 0) break
-                    out.write(buf, 0, n)
-                    if (total + out.size() > Images.MAX_COPY) throw Content.TooLarge(total + out.size(), Images.MAX_COPY)
-                }
-                out.toByteArray()
-            }
-            total += bytes.size
-            name to bytes
-        }
-        return Shared.Many(files)
     }
 
     /** The folder in the cache the node opens a fetched copy into, emptied after each. */
@@ -177,14 +171,7 @@ object Files {
                 if (gallery) {
                     toGallery(context, f, name, oneType!!)
                 } else {
-                    val dir = path.substringBeforeLast('/', "")
-                    val values = ContentValues().apply {
-                        put(MediaStore.Downloads.DISPLAY_NAME, name)
-                        put(MediaStore.Downloads.RELATIVE_PATH, listOf(Environment.DIRECTORY_DOWNLOADS, FOLDER, dir).filter { it.isNotEmpty() }.joinToString("/"))
-                        typeOf(name)?.let { put(MediaStore.Downloads.MIME_TYPE, it) }
-                        put(MediaStore.Downloads.IS_PENDING, 1)
-                    }
-                    insert(context, MediaStore.Downloads.EXTERNAL_CONTENT_URI, values, f, "Downloads")
+                    toDownloads(context, f, path)
                 }
                 saved++
             } finally {

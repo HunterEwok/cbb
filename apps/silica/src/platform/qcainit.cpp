@@ -3,9 +3,10 @@
 
 #include "qcainit.h"
 
+#include "../text.h"
+
 #include <QtCrypto>
 
-#include <QCoreApplication>
 #include <QSemaphore>
 #include <QThread>
 
@@ -81,7 +82,7 @@ Failure initUserAppKeystore()
         ksm.waitForBusyFinished();
         ksm.sync();
         if (!ksm.keyStores().contains(QStringLiteral("USERAPP"))) {
-            failure = {QCoreApplication::translate("Errors", "This phone keeps no keys for apps."),
+            failure = {Text::of("key_no_apps"),
                        QStringLiteral("qca: no keystore USERAPP; keystores: %1").arg(ksm.keyStores().join(QLatin1Char(' ')))};
         } else {
             const QString got = ksm.initKeyStore(QStringLiteral("USERAPP"));

@@ -21,7 +21,7 @@ use std::thread::JoinHandle;
 use std::time::Duration;
 
 use cbb_api::v1::command_send::{Command, Mute};
-use cbb_api::v1::host_push::{Token, UnifiedPush};
+use cbb_api::v1::host_push::{Huawei, Token, UnifiedPush};
 use cbb_api::v1::{self as api, request::Op, response::Result as R};
 use cbb_core::bus::limits::{ADDRESS_AGAIN_MS, WAKE_MS};
 use cbb_core::cbor::Encoder;
@@ -236,7 +236,12 @@ fn another_token_or_group_brings_another_address() {
     let tablet = a.joins("renewed", &host, "Tablet");
     let mut phone = a.phone("renewed", &host);
     assert!(reached(&a, &phone, &TOKEN, b"one").voids);
-    // Of UnifiedPush it is a map, as the service reads it.
+    // Of Huawei and of UnifiedPush it is a map, as the service reads it.
+    let kit = Huawei { token: "a-token".into(), language: "zh".into() };
+    let asks = begins(&phone, token(Some(Token::Huawei(kit))));
+    let form = wake::huawei("a-token", "zh");
+    assert_eq!(a.gives(b"kit"), Register { platform: Platform::Huawei, token: form, voids: true });
+    asks.join().unwrap().unwrap();
     let (key, secret) = ([4; 65], [5; 16]);
     let up = UnifiedPush { url: "https://push.example/a".into(), p256dh: key.to_vec(), auth: secret.to_vec() };
     let asks = begins(&phone, token(Some(Token::Unifiedpush(up))));
@@ -384,7 +389,13 @@ fn a_phone_that_stays_at_home_gives_its_token_to_nobody() {
     let host = Device::host("home");
     let phone = a.joins("home", &host, "iPhone");
     phone.engine.call(apple(&TOKEN)).unwrap();
-    for bad in [Token::Apple(Vec::new()), Token::Google("x".repeat(475)), Token::Unifiedpush(UnifiedPush::default())] {
+    for bad in [
+        Token::Apple(Vec::new()),
+        Token::Google("x".repeat(475)),
+        Token::Unifiedpush(UnifiedPush::default()),
+        Token::Huawei(Huawei { token: "a-token".into(), ..Huawei::default() }),
+        Token::Huawei(Huawei { language: "zh".into(), ..Huawei::default() }),
+    ] {
         assert_eq!(phone.engine.call(token(Some(bad))).unwrap_err().code, "api/args");
     }
     a.quiet();

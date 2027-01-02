@@ -1,0 +1,100 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 HunterEwok
+
+use std::os::unix::fs::PermissionsExt;
+use std::path::PathBuf;
+
+use super::*;
+
+/// Programs that stand in for cbb and pkexec. They lie in the build's folder:
+/// above the system's one for temporary files anybody may write.
+struct Programs(PathBuf);
+
+impl Programs {
+    fn new(name: &str) -> Programs {
+        let folder =
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("target/admin").join(format!("{name}-{}", std::process::id()));
+        fs::create_dir_all(&folder).unwrap();
+        for above in folder.ancestors().take(2) {
+            fs::set_permissions(above, fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        Programs(folder)
+    }
+
+    /// Another process writes it: one that this one holds open for a moment does not start.
+    fn script(&self, name: &str, lines: &str) -> PathBuf {
+        let (text, file) = (self.0.join(format!("{name}.txt")), self.0.join(name));
+        fs::write(&text, format!("#!/bin/sh\n{lines}\n")).unwrap();
+        let made = Command::new("install").args(["-m", "755"]).args([&text, &file]).status().unwrap();
+        assert!(made.success());
+        file
+    }
+
+    fn places(&self, cbb: &str) -> Places {
+        // SAFETY: it only says who runs this.
+        let owner = unsafe { libc::getuid() };
+        let pkexec = self.script("pkexec", "echo \"$@\" >> \"$(dirname \"$0\")/asked\"\nexec \"$@\"");
+        Places { cbb: vec![self.0.join("none"), self.script("cbb", cbb)], pkexec: vec![pkexec], owner }
+    }
+}
+
+impl Drop for Programs {
+    fn drop(&mut self) {
+        _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+fn said(places: &Places, details: bool) -> (String, String) {
+    match update(places, details) {
+        Err(Failure::Said(text, cause)) => (text, cause),
+        other => panic!("{other:?}"),
+    }
+}
+
+#[test]
+fn an_update_runs_as_the_administrator() {
+    let programs = Programs::new("runs");
+    let places = programs.places("test \"$1\" = update && test \"$CBB_LANG\" = en && test -z \"$CBB_DEBUG\"");
+    update(&places, false).unwrap();
+    let asked = fs::read_to_string(programs.0.join("asked")).unwrap();
+    assert_eq!(asked, format!("/usr/bin/env CBB_LANG=en {} update\n", places.cbb[1].display()));
+    update(&programs.places("test \"$CBB_DEBUG\" = 1"), true).unwrap();
+}
+
+#[test]
+fn why_an_update_did_not_run() {
+    let programs = Programs::new("fails");
+    let not = "Not authorized to run cbb as the administrator.";
+    for code in [75, 126] {
+        assert!(matches!(update(&programs.places(&format!("exit {code}")), false), Err(Failure::Cancelled)), "{code}");
+    }
+    assert_eq!(said(&programs.places("exit 127"), false).0, not);
+    let (text, cause) = said(&programs.places("echo 'cbb: no network'\necho '  timed out' >&2\nexit 1"), false);
+    assert_eq!((&text[..], &cause[..]), ("no network", "cbb exited with 1\ncbb: no network\n  timed out"));
+    assert_eq!(said(&programs.places("echo one; echo two; exit 127"), false).0, "two");
+    let (text, cause) = said(&programs.places("kill -9 $$"), false);
+    assert_eq!(text, "The service answered something unexpected.");
+    assert!(cause.starts_with("cbb ended by signal 9"));
+}
+
+#[test]
+fn only_what_the_administrator_alone_may_change_runs() {
+    let programs = Programs::new("safe");
+    let places = programs.places("exit 0");
+    fs::set_permissions(&places.cbb[1], fs::Permissions::from_mode(0o775)).unwrap();
+    let (text, cause) = said(&places, false);
+    assert!(text.contains("owned by root") && cause.contains("none of"));
+    fs::set_permissions(&places.cbb[1], fs::Permissions::from_mode(0o755)).unwrap();
+    fs::set_permissions(&programs.0, fs::Permissions::from_mode(0o777)).unwrap();
+    assert!(said(&places, false).1.contains("none of"));
+    fs::set_permissions(&programs.0, fs::Permissions::from_mode(0o755)).unwrap();
+    let none = Places { pkexec: vec![programs.0.join("nothing")], ..places };
+    assert!(said(&none, false).0.contains("polkit"));
+    let broken = programs.0.join("broken");
+    fs::write(&broken, "no program").unwrap();
+    assert_eq!(
+        said(&Places { pkexec: vec![broken], ..none }, false).0,
+        "Not authorized to run cbb as the administrator."
+    );
+    assert!(Places::default().cbb.iter().all(|p| p.is_absolute()));
+}

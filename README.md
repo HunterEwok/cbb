@@ -143,7 +143,7 @@ Connect Beyond Borders is early software not yet tested on every hardware platfo
 |---|---|
 | Linux (x86-64, ARM64, ARMv7, ARMv6) | Service (`cbb`), helper (`cbb-helper`), desktop agent, console helper, tray app |
 | macOS (14 or later) | Service, pasteboard agent, Mac menu bar app |
-| Windows 10 (1809+) and 11 (x86-64, ARM64) | Service, clipboard agent, tray app |
+| Windows 10 (1809+) and 11 (x86-64, ARM64) | Service, clipboard agent, native WinUI app (`apps/windows`) |
 | FreeBSD 15 and OPNsense (x86-64, ARM64) | Service |
 | OpenWrt 25.12+ (ARM64, ARMv7, MIPS, x86-64) | Service (always-on member), and the server on all but MIPS |
 | Android (10+) and Android TV | Native app (full APK and reproducible F-Droid APK) |

@@ -16,14 +16,14 @@ use std::os::fd::AsRawFd;
 use crate::sys::UnixStream;
 
 /// The AppArmor profiles of packaging/linux/apparmor/cbb: the service's, and
-/// those of the programs that are CBB's own. A window gets its name here.
+/// those of the programs that are CBB's own: `cbb` and the window.
 const PROFILE: &str = "cbb-service";
-const PROFILES: [&str; 1] = ["cbb"];
+const PROFILES: [&str; 2] = ["cbb", "cbb-desktop"];
 
 /// The domains of packaging/linux/selinux/cbb.cil, in the same way, and the
 /// module's switch.
 const DOMAIN: &str = "cbb_t";
-const DOMAINS: [&str; 1] = ["cbb_client_t"];
+const DOMAINS: [&str; 2] = ["cbb_client_t", "cbb_desktop_t"];
 const SWITCH: &str = "/sys/fs/selinux/booleans/cbb_check_labels";
 
 /// Whether SELinux enforces its policy or only logs, as after setenforce 0.

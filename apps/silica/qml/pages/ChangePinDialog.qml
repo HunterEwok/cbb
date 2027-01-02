@@ -3,10 +3,12 @@
 
 import QtQuick 2.6
 import Sailfish.Silica 1.0
+import "text.js" as T
 
 // Settings: a new admin PIN, after the current one, which the TEE checks.
 Dialog {
     id: dialog
+    objectName: "pin.change.yes"
     readonly property int minLength: 4
     // The new PIN passes the rule: six digits or more, none easy to guess.
     readonly property bool allowed: app.pinAllowed(pin.text)
@@ -32,13 +34,14 @@ Dialog {
         spacing: Theme.paddingMedium
 
         DialogHeader {
-            title: qsTr("Change the admin PIN")
-            acceptText: qsTr("Change")
+            title: T.t("pin_change")
+            acceptText: T.t("pin_change_go")
         }
         PasswordField {
             id: old
+            objectName: "pin.old"
             width: parent.width
-            label: qsTr("Current PIN")
+            label: T.t("pin_current")
             placeholderText: label
             inputMethodHints: Qt.ImhDigitsOnly | Qt.ImhNoPredictiveText
             focus: true
@@ -46,16 +49,18 @@ Dialog {
         }
         PasswordField {
             id: pin
+            objectName: "pin.field"
             width: parent.width
-            label: qsTr("New PIN")
+            label: T.t("pin_new")
             placeholderText: label
             inputMethodHints: Qt.ImhDigitsOnly | Qt.ImhNoPredictiveText
             EnterKey.onClicked: again.forceActiveFocus()
         }
         PasswordField {
             id: again
+            objectName: "pin.again"
             width: parent.width
-            label: qsTr("The new PIN again")
+            label: T.t("pin_new_again")
             placeholderText: label
             inputMethodHints: Qt.ImhDigitsOnly | Qt.ImhNoPredictiveText
             EnterKey.enabled: dialog.canAccept
@@ -68,7 +73,7 @@ Dialog {
             width: parent.width - 2 * Theme.horizontalPageMargin
             wrapMode: Text.Wrap
             color: Theme.errorColor
-            text: qsTr("At least six digits, and not an easy one such as 123456 or 111111.")
+            text: T.t("pin_rule")
         }
     }
 }

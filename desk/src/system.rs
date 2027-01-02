@@ -1,0 +1,62 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 HunterEwok
+
+//! What the app asks of the system it runs on. The model and the views know
+//! nothing else of it, so the tests give them another one.
+
+use std::path::PathBuf;
+
+use crate::Later;
+use crate::api::Notice;
+use crate::engine::Failure;
+
+pub trait System {
+    /// The files, or the folders, that the person chose to send; none when they closed the picker.
+    fn pick_files(&self, folder: bool) -> Later<Vec<PathBuf>>;
+
+    /// The file with an invitation that the person chose.
+    fn pick_invitation(&self) -> Later<Option<PathBuf>>;
+
+    /// Keeps an invitation in a file that the person names.
+    fn save_invitation(&self, text: &str) -> Later<Result<(), Failure>>;
+
+    fn copy_text(&self, text: &str);
+
+    fn browse(&self, link: &str);
+
+    /// A camera is there, and the person did not forbid it.
+    fn has_camera(&self) -> bool;
+
+    /// The app installs its updates itself; a store does it for the app that came from there.
+    fn updates_itself(&self) -> bool;
+
+    /// Installs the newest release that the group passed around, as the
+    /// administrator, and opens the new app. [`Failure::Cancelled`] when the
+    /// person did not allow it, [`Failure::Said`] when it did not work.
+    fn update(&self) -> Later<Result<(), Failure>>;
+
+    /// The app opens when the person signs in; nothing where that is not the app's to say.
+    fn opens_at_sign_in(&self) -> Option<bool>;
+
+    fn set_opens_at_sign_in(&self, on: bool) -> Later<Result<(), Failure>>;
+
+    /// A notification for a command that this computer refused, which needs the person.
+    fn notify(&self, refusal: &Notice, text: &str, can_allow: bool);
+
+    /// Takes back the notifications of notices that are gone.
+    fn take_back(&self, ids: &[String]);
+
+    /// The app can print the recovery sheet.
+    fn prints(&self) -> bool {
+        true
+    }
+
+    /// Prints the recovery sheet; a system's printers save it as a PDF too.
+    fn print_recovery(&self, lines: &[String], modules: &[String]) -> Later<Result<(), Failure>>;
+
+    /// The person's folder of downloads; the service puts files that came there by itself.
+    fn downloads(&self) -> PathBuf;
+
+    /// A folder of the app in which the engine inside it leaves files for a moment.
+    fn incoming(&self) -> PathBuf;
+}

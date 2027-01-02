@@ -5,11 +5,11 @@
 
 #include "../ownerseal.h"
 #include "../pinrule.h"
+#include "../text.h"
 
 #include "pkcs11.h"
 #include "qcainit.h"
 
-#include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QElapsedTimer>
 #include <QFile>
@@ -139,14 +139,14 @@ public:
     State load(Failure *failure)
     {
         if (!QFile::exists(QStringLiteral("/dev/tee0"))) {
-            *failure = {QCoreApplication::translate("Errors", "This phone has no secure element for keys."), QStringLiteral("tee: no /dev/tee0")};
+            *failure = {Text::of("key_no_element"), QStringLiteral("tee: no /dev/tee0")};
             return State::NoTee;
         }
         QMutexLocker l(&libLock);
         if (!libList) {
             void *lib = dlopen("libckteec.so.0", RTLD_NOW);
             if (!lib) {
-                *failure = {QCoreApplication::translate("Errors", "This phone has no secure element for keys."),
+                *failure = {Text::of("key_no_element"),
                             QStringLiteral("tee: %1").arg(QString::fromLocal8Bit(dlerror()))};
                 return State::NoTee;
             }
@@ -453,7 +453,7 @@ public:
 
     State fail(Failure *failure, const QString &why)
     {
-        *failure = {QCoreApplication::translate("Errors", "The phone's secure element did not answer."), QStringLiteral("tee: ") + why};
+        *failure = {Text::of("key_no_answer"), QStringLiteral("tee: ") + why};
         return State::Failed;
     }
 
@@ -500,6 +500,8 @@ private:
 QMutex keptLock;
 std::unique_ptr<Token> kept;
 QElapsedTimer keptUsed;
+// How many works that the PIN confirmed run now.
+int keptWorks = 0;
 
 void keep(std::unique_ptr<Token> token)
 {
@@ -511,7 +513,7 @@ void keep(std::unique_ptr<Token> token)
 // Whether the kept login lasts, ending it once it does not; keptLock held.
 bool keptAlive()
 {
-    if (kept && keptUsed.isValid() && keptUsed.elapsed() <= pinHoldMs && kept->userLoggedIn())
+    if (kept && keptUsed.isValid() && (keptWorks > 0 || keptUsed.elapsed() <= pinHoldMs) && kept->userLoggedIn())
         return true;
     kept.reset();
     return false;
@@ -560,7 +562,7 @@ PinStatus statusOf(const CK_TOKEN_INFO &info)
 // check it first, so this is only the store's own guard.
 PinResult pinTooSimple(Failure *failure, PinStatus *after)
 {
-    *failure = {QCoreApplication::translate("Errors", "Choose a PIN of at least six digits that is not easy to guess."),
+    *failure = {Text::of("pin_too_simple"),
                 QStringLiteral("tee: the new PIN does not pass the PIN rule")};
     after->state = PinState::Failed;
     after->failure = *failure;
@@ -574,7 +576,7 @@ bool passesRule(const QByteArray &pin)
 
 PinResult pinFailed(Failure *failure, PinStatus *after, const QString &why)
 {
-    *failure = {QCoreApplication::translate("Errors", "The phone's secure element did not take the PIN."), QStringLiteral("tee: ") + why};
+    *failure = {Text::of("key_pin_not_taken"), QStringLiteral("tee: ") + why};
     after->state = PinState::Failed;
     after->failure = *failure;
     return PinResult::Failed;
@@ -582,7 +584,7 @@ PinResult pinFailed(Failure *failure, PinStatus *after, const QString &why)
 
 Failure pinMissing()
 {
-    return {QCoreApplication::translate("Errors", "The admin PIN is needed first."), QStringLiteral("tee: the admin PIN is not held")};
+    return {Text::of("pin_needed"), QStringLiteral("tee: the admin PIN is not held")};
 }
 
 // Deletes both halves of the key pair labelled label; a missing one is no
@@ -593,7 +595,7 @@ bool destroyPair(Token &token, const char *label, Failure *failure)
         for (const CK_OBJECT_HANDLE h : token.find(cls, label)) {
             const CK_RV rv = token.destroy(h);
             if (rv != CKR_OK) {
-                *failure = {QCoreApplication::translate("Errors", "The phone could not delete its key."),
+                *failure = {Text::of("key_not_deleted"),
                             QStringLiteral("tee: C_DestroyObject %1: %2").arg(QLatin1String(label), hex(rv))};
                 return false;
             }
@@ -623,12 +625,12 @@ bool makeOwner(Token &token, Failure *failure)
     CK_OBJECT_HANDLE h = 0;
     const CK_RV rv = token.generateSecret(&h, ownerLabel);
     if (rv != CKR_OK) {
-        *failure = {QCoreApplication::translate("Errors", "The phone's secure element did not make a key."), QStringLiteral("tee: C_GenerateKey owner: %1").arg(hex(rv))};
+        *failure = {Text::of("key_not_made"), QStringLiteral("tee: C_GenerateKey owner: %1").arg(hex(rv))};
         return false;
     }
     if (!staysInToken(token, h)) {
         token.destroy(h);
-        *failure = {QCoreApplication::translate("Errors", "The phone's key is not kept in its secure element."),
+        *failure = {Text::of("key_not_inside"),
                     QStringLiteral("tee: the owner's key is not a token key that is never extractable and always sensitive")};
         return false;
     }
@@ -636,7 +638,7 @@ bool makeOwner(Token &token, Failure *failure)
         const CK_RV gone = token.destroy(before);
         if (gone != CKR_OK) {
             token.destroy(h);
-            *failure = {QCoreApplication::translate("Errors", "The phone could not delete its key."), QStringLiteral("tee: C_DestroyObject owner: %1").arg(hex(gone))};
+            *failure = {Text::of("key_not_deleted"), QStringLiteral("tee: C_DestroyObject owner: %1").arg(hex(gone))};
             return false;
         }
     }
@@ -669,27 +671,27 @@ Key ensure()
         const CK_RV rv = token.generate(&pub, &priv, keyLabel);
         if (rv != CKR_OK) {
             key.state = State::Failed;
-            key.failure = {QCoreApplication::translate("Errors", "The phone's secure element did not make a key."), QStringLiteral("tee: C_GenerateKeyPair: %1").arg(hex(rv))};
+            key.failure = {Text::of("key_not_made"), QStringLiteral("tee: C_GenerateKeyPair: %1").arg(hex(rv))};
             return key;
         }
         key.created = true;
     } else {
         key.state = State::Failed;
-        key.failure = {QCoreApplication::translate("Errors", "The phone's secure element holds a broken key."),
+        key.failure = {Text::of("key_broken"),
                        QStringLiteral("tee: %1 private and %2 public halves labelled %3").arg(privs.size()).arg(pubs.size()).arg(QLatin1String(keyLabel))};
         return key;
     }
 
     if (!token.flag(priv, CKA_TOKEN) || !token.flag(priv, CKA_NEVER_EXTRACTABLE) || !token.flag(priv, CKA_ALWAYS_SENSITIVE)) {
         key.state = State::Failed;
-        key.failure = {QCoreApplication::translate("Errors", "The phone's key is not kept in its secure element."),
+        key.failure = {Text::of("key_not_inside"),
                        QStringLiteral("tee: the private key is not a token key that is never extractable and always sensitive")};
         return key;
     }
     key.publicKey = token.point(pub);
     if (key.publicKey.isEmpty()) {
         key.state = State::Failed;
-        key.failure = {QCoreApplication::translate("Errors", "The phone's secure element did not answer."), QStringLiteral("tee: the public key's point does not read")};
+        key.failure = {Text::of("key_no_answer"), QStringLiteral("tee: the public key's point does not read")};
     }
     return key;
 }
@@ -703,7 +705,7 @@ Owner owner(bool open, const QByteArray &in, QByteArray *out, Failure *failure, 
             return;
         const QVector<CK_OBJECT_HANDLE> keys = token.find(CKO_SECRET_KEY, ownerLabel);
         if (keys.size() != 1) {
-            *failure = {QCoreApplication::translate("Errors", "The phone's key is missing."), QStringLiteral("tee: %1 owner's keys").arg(keys.size())};
+            *failure = {Text::of("key_missing"), QStringLiteral("tee: %1 owner's keys").arg(keys.size())};
             did = keys.isEmpty() ? Owner::Lost : Owner::Failed;
             return;
         }
@@ -718,7 +720,7 @@ Owner owner(bool open, const QByteArray &in, QByteArray *out, Failure *failure, 
             did = opened == OwnerSeal::Opened::Yes ? Owner::Done : opened == OwnerSeal::Opened::No ? Owner::Lost : Owner::Failed;
         }
         if (did != Owner::Done)
-            *failure = {QCoreApplication::translate("Errors", "The phone's secure element did not answer."),
+            *failure = {Text::of("key_no_answer"),
                         QStringLiteral("tee: the owner's key did not %1: %2").arg(open ? QStringLiteral("open") : QStringLiteral("seal"), hex(rv))};
     });
     if (!logged) {
@@ -726,7 +728,7 @@ Owner owner(bool open, const QByteArray &in, QByteArray *out, Failure *failure, 
         // its PIN with it: the key in it is gone.
         const PinState pin = open ? adminPin().state : PinState::Set;
         if (pin == PinState::Locked || pin == PinState::NotSet) {
-            *failure = {QCoreApplication::translate("Errors", "The phone's key is missing."),
+            *failure = {Text::of("key_missing"),
                         pin == PinState::Locked ? QStringLiteral("tee: the PIN is locked") : QStringLiteral("tee: the token has no PIN")};
             return Owner::Lost;
         }
@@ -904,6 +906,12 @@ void dropAdminPin()
     kept.reset();
 }
 
+void keepAdminPin(bool on)
+{
+    QMutexLocker l(&keptLock);
+    keptWorks = qMax(0, keptWorks + (on ? 1 : -1));
+}
+
 QByteArray folderKey(Failure *failure)
 {
     Token token;
@@ -915,25 +923,25 @@ QByteArray folderKey(Failure *failure)
         CK_OBJECT_HANDLE h = 0;
         const CK_RV rv = token.generateSecret(&h, label);
         if (rv != CKR_OK) {
-            *failure = {QCoreApplication::translate("Errors", "The phone's secure element did not make a key."), QStringLiteral("tee: C_GenerateKey folder: %1").arg(hex(rv))};
+            *failure = {Text::of("key_not_made"), QStringLiteral("tee: C_GenerateKey folder: %1").arg(hex(rv))};
             return QByteArray();
         }
         keys.append(h);
     }
     if (keys.size() != 1) {
-        *failure = {QCoreApplication::translate("Errors", "The phone's secure element holds a broken key."),
+        *failure = {Text::of("key_broken"),
                     QStringLiteral("tee: %1 secret keys labelled %2").arg(keys.size()).arg(QLatin1String(label))};
         return QByteArray();
     }
     if (!staysInToken(token, keys.first())) {
-        *failure = {QCoreApplication::translate("Errors", "The phone's key is not kept in its secure element."),
+        *failure = {Text::of("key_not_inside"),
                     QStringLiteral("tee: the folder's key is not a token key that is never extractable and always sensitive")};
         return QByteArray();
     }
     CK_RV rv = 0;
     const QByteArray key = token.hmac(keys.first(), QByteArrayLiteral("cbb folder key"), &rv);
     if (key.size() != 32)
-        *failure = {QCoreApplication::translate("Errors", "The phone's secure element did not answer."), QStringLiteral("tee: C_Sign folder: %1").arg(hex(rv))};
+        *failure = {Text::of("key_no_answer"), QStringLiteral("tee: C_Sign folder: %1").arg(hex(rv))};
     return key;
 }
 

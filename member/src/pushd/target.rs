@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-//! Where a UnifiedPush message goes: the endpoint a phone's distributor
-//! gave, with the phone's keys, as the phone writes them into its token;
-//! which endpoints are posted to; and which addresses are dialed for them.
+//! The tokens that are a map: of UnifiedPush, the endpoint a phone's distributor
+//! gave, with the phone's keys; which endpoints are posted to; and which addresses are
+//! dialed for them. Of Huawei, its token with the phone's language.
 
 use std::net::{IpAddr, Ipv4Addr};
 
@@ -37,6 +37,27 @@ impl<'a> UnifiedPush<'a> {
         }
         let auth = v.get(3).and_then(Value::as_bytes)?.try_into().ok()?;
         Some(UnifiedPush { url, p256dh, auth })
+    }
+}
+
+/// A token of Huawei's Push Kit, and in which language the phone shows its apps.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Huawei<'a> {
+    pub token: &'a str,
+    pub language: &'a str,
+}
+
+impl<'a> Huawei<'a> {
+    /// Reads a token; None for one that is not of this form.
+    pub fn read(token: &'a [u8]) -> Option<Huawei<'a>> {
+        let v = cbor::decode(token).ok()?;
+        if v.as_map()?.len() != 2 {
+            return None;
+        }
+        let text = |k| v.get(k).and_then(Value::as_text).filter(|t| !t.is_empty());
+        let token = text(1).filter(|t| t.bytes().all(|b| b.is_ascii_graphic()))?;
+        let language = text(2).filter(|l| l.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-'))?;
+        Some(Huawei { token, language })
     }
 }
 
@@ -197,5 +218,20 @@ mod tests {
         for good in ["https://up.example.org/x", "https://1up.example.org/x", "https://up.example.o1/x"] {
             assert!(up_url(good), "{good}");
         }
+    }
+
+    #[test]
+    fn a_token_of_huawei_holds_what_push_kit_gave_and_a_language() {
+        let write = cbb_core::wake::huawei;
+        let t = Huawei { token: "MAAALgE4G98B_-x.y", language: "zh-Hans-CN" };
+        let token = write(t.token, t.language);
+        assert_eq!(Huawei::read(&token), Some(t));
+        for (token, language) in [("", "zh"), ("a", ""), ("a b", "zh"), ("a\n", "zh"), ("a", "zh_CN"), ("\u{e9}", "fr")]
+        {
+            assert_eq!(Huawei::read(&write(token, language)), None, "{token:?} {language:?}");
+        }
+        assert_eq!(Huawei::read(b"MAAALgE4G98B"), None, "not the token alone");
+        let up = cbb_core::wake::unified_push("https://up.example.org/x", &point(), &[6; 16]);
+        assert_eq!(Huawei::read(&up), None, "nor another's map");
     }
 }

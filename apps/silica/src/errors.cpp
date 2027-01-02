@@ -33,6 +33,11 @@ bool showDetails()
 QString shown(const Failure &f)
 {
     log(QStringLiteral("error: %1%2").arg(f.message, f.details.isEmpty() ? QString() : QStringLiteral(": ") + QString(f.details).replace(QLatin1Char('\n'), QStringLiteral("; "))));
+    return said(f);
+}
+
+QString said(const Failure &f)
+{
     if (!showDetails() || f.details.isEmpty())
         return f.message;
     return f.message + QStringLiteral("\n\n") + f.details;

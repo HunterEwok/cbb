@@ -8,9 +8,9 @@
 
 #include "keystore.h"
 
-#include "engine.h"
+#include "../engine.h"
+#include "../text.h"
 
-#include <QCoreApplication>
 #include <QDir>
 #include <QFile>
 #include <QJsonDocument>
@@ -43,7 +43,7 @@ bool removeKey(const QString &name, Failure *failure)
     QFile f(path(name));
     if (!f.exists() || f.remove())
         return true;
-    *failure = {QCoreApplication::translate("Errors", "The phone could not delete its key."), QStringLiteral("key: %1: %2").arg(f.fileName(), f.errorString())};
+    *failure = {Text::of("key_not_deleted"), QStringLiteral("key: %1: %2").arg(f.fileName(), f.errorString())};
     return false;
 }
 
@@ -63,7 +63,7 @@ Key ensure()
     QFile f(path(deviceKey));
     if (f.exists()) {
         if (!f.open(QIODevice::ReadOnly)) {
-            key.failure = {QCoreApplication::translate("Errors", "The phone could not read its key."), QStringLiteral("key: %1: %2").arg(f.fileName(), f.errorString())};
+            key.failure = {Text::of("key_not_read"), QStringLiteral("key: %1: %2").arg(f.fileName(), f.errorString())};
             return key;
         }
         const QJsonObject o = QJsonDocument::fromJson(f.readAll()).object();
@@ -71,7 +71,7 @@ Key ensure()
         key.publicKey = b64(o.value(QStringLiteral("public")));
         if (secret.isEmpty() || key.publicKey.size() != 65) {
             key.publicKey.clear();
-            key.failure = {QCoreApplication::translate("Errors", "The phone's key file is damaged."), QStringLiteral("key: %1 does not read").arg(f.fileName())};
+            key.failure = {Text::of("key_file_damaged"), QStringLiteral("key: %1 does not read").arg(f.fileName())};
             return key;
         }
         key.state = State::Ready;
@@ -79,21 +79,22 @@ Key ensure()
     }
     Failure failure;
     Engine *tools = Engine::tools(&failure);
-    cbb_api_v1_Request r = Api::request(cbb_api_v1_Request_host_new_device_key_tag);
-    Api::Response answer(cbb_api_v1_Response_fields);
-    if (!tools || !tools->call(r, answer, &failure)) {
+    const QVariantMap answer = tools ? tools->call(QVariantMap{{QStringLiteral("hostNewDeviceKey"), QVariantMap()}}, QStringLiteral("key: new"), &failure)
+                                           .value(QStringLiteral("hostNewDeviceKey")).toMap()
+                                     : QVariantMap();
+    if (!failure.isNull()) {
         key.failure = failure;
         return key;
     }
-    const QByteArray pkcs8 = Api::bytes(answer->result.host_new_device_key.pkcs8);
-    const QByteArray point = Api::bytes(answer->result.host_new_device_key.public_);
+    const QByteArray pkcs8 = QByteArray::fromHex(answer.value(QStringLiteral("pkcs8")).toString().toLatin1());
+    const QByteArray point = QByteArray::fromHex(answer.value(QStringLiteral("public")).toString().toLatin1());
     const QJsonObject made{{QStringLiteral("pkcs8"), QString::fromLatin1(pkcs8.toBase64())},
                            {QStringLiteral("public"), QString::fromLatin1(point.toBase64())}};
     QSaveFile out(path(deviceKey));
     const QByteArray data = QJsonDocument(made).toJson(QJsonDocument::Compact);
     if (!out.open(QIODevice::WriteOnly) || out.write(data) != data.size() ||
         !out.setPermissions(QFile::ReadOwner | QFile::WriteOwner) || !out.commit()) {
-        key.failure = {QCoreApplication::translate("Errors", "The phone could not save its key."), QStringLiteral("key: %1: %2").arg(out.fileName(), out.errorString())};
+        key.failure = {Text::of("key_not_saved"), QStringLiteral("key: %1: %2").arg(out.fileName(), out.errorString())};
         return key;
     }
     key.publicKey = point;
@@ -106,7 +107,7 @@ Key ensure()
 // own the group.
 Owner owner(bool, const QByteArray &, QByteArray *, Failure *failure, bool *)
 {
-    *failure = {QCoreApplication::translate("Errors", "This device keeps its keys in a file, so it cannot make a group."),
+    *failure = {Text::of("key_file_no_group"),
                 QStringLiteral("key: no owner's key in a file")};
     return Owner::Lost;
 }
@@ -138,6 +139,8 @@ bool adminPinHeld()
 }
 
 void dropAdminPin() {}
+
+void keepAdminPin(bool) {}
 
 QByteArray folderKey(Failure *)
 {

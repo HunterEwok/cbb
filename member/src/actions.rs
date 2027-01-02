@@ -769,6 +769,18 @@ fn pkexec_user(uid: u32) -> Option<(u32, u32, PathBuf)> {
     if uid == 0 || unsafe { libc::geteuid() } != 0 {
         return None;
     }
+    account(uid).map(|(gid, home)| (uid, gid, home))
+}
+
+/// The home of the user uid, as the system's list of users has it.
+#[cfg(all(unix, feature = "ui"))]
+pub(crate) fn home_of(uid: u32) -> Option<PathBuf> {
+    account(uid).map(|(_, home)| home)
+}
+
+/// The group and home of the user uid.
+#[cfg(unix)]
+fn account(uid: u32) -> Option<(u32, PathBuf)> {
     // SAFETY: getpwuid_r writes into pw and buf, which live for the call;
     // the home it points at lies in buf.
     unsafe {
@@ -779,7 +791,7 @@ fn pkexec_user(uid: u32) -> Option<(u32, u32, PathBuf)> {
             return None;
         }
         let home = std::ffi::CStr::from_ptr(pw.pw_dir).to_string_lossy().into_owned();
-        (!home.is_empty()).then(|| (uid, pw.pw_gid, PathBuf::from(home)))
+        (!home.is_empty()).then(|| (pw.pw_gid, PathBuf::from(home)))
     }
 }
 

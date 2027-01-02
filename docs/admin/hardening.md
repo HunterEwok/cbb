@@ -63,7 +63,7 @@ leaves your local network until you turn syncing over the internet on.
 
 On a system with AppArmor or SELinux's targeted policy, the service can tell CBB's programs from the other
 programs of a user by the label that the system gives them. Others then get no app API, no remote pastes
-and no quick actions. The commands `cbb copy` and `cbb paste` and the tray app work as before.
+and no quick actions. The `cbb` command and the CBB app work as before.
 
 The installer puts the profiles in place and only observes. Look for a few days at what the service
 would refuse, and then turn the check on:
@@ -74,14 +74,15 @@ sudo sh /usr/local/share/cbb/labels.sh enforce
 ```
 
 `labels.sh status` names the system and the mode. `labels.sh observe` goes back to the log alone, and
-`labels.sh off` takes the profiles away, also for later updates.
+`labels.sh off` takes the profiles away, also for later updates. Each closes the window of the app and starts it again in
+the tray.
 
 - **What `cbb` may no longer do.** It still reads and writes every file the user may. Under AppArmor in `enforce`
   it loads libraries only from the system's folders, and under a tool that forbids new rights
   (`NoNewPrivileges=yes` in a unit) it starts no other program. Under
   SELinux, in `observe` too, your own actions start programs from a USB disk or a network folder only through a shell: `sh -c /media/disk/tool`.
-  Under AppArmor your own rules go into `/etc/apparmor.d/local/cbb`, and for the service into
-  `/etc/apparmor.d/local/cbb-service`.
+  Under AppArmor your own rules go into `/etc/apparmor.d/local/cbb`, for the app into
+  `/etc/apparmor.d/local/cbb-desktop` and for the service into `/etc/apparmor.d/local/cbb-service`.
 - **Keep programs from taking the label under AppArmor.** Ubuntu 25.04 and newer set this; Debian and
   Ubuntu 24.04 do not. It holds for the whole system, and a container tool such as LXD may stop working with it:
 

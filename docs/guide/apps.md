@@ -43,8 +43,8 @@ When you open the app with no group configured, you have three choices:
   main device. **Show QR Code** shows this phone's own QR code and eight digits instead, for the main
   device to scan or type. A phone always joins as a member; the main device can promote it to an admin afterward.
 - **Join with an invitation:** Joins a group over the internet, through the group's server. It scans
-  the invitation's QR code or takes its text; on iPhone and Android it also opens the invitation's
-  file.
+  the invitation's QR code or takes its text; it also opens the
+  invitation's file.
 
 To add a device from **Home** on the main device, tap **+** and choose **Add a device** or
 **Send an invitation** (for a device that is [not on the local
@@ -115,9 +115,8 @@ How copying and pasting work depends on your phone's operating system:
   - The **Sync** tile in Android Quick Settings toggles sync on or off (long-press to open the
     app).
 - **Aurora OS and HarmonyOS:** Opening the app syncs as above. **Share → Connect Beyond Borders**
-  sends text, images, and files (up to 50 MB together); on HarmonyOS it queues them and **CBB**
-  sends them the next time you open it. Aurora OS shows status and quick sync actions on its app
-  cover; HarmonyOS includes a home-screen widget and Live View status.
+  sends text, and asks which device gets images and files; on HarmonyOS the text goes the next time you open **CBB**.
+  Aurora OS shows the status on its app cover, where sync goes off and on; HarmonyOS includes a home-screen widget and Live View status.
 
 For images, formatted text, and where received files are saved, see
 [Images, files and formatted text](images-and-files.md).
@@ -211,7 +210,8 @@ Basic settings appear first on the **Settings** screen:
   changes, main-device changes, and problems with the connection to the server (on iPhone, under
   **Advanced settings**, **Notify me when**). On Android, **Notify me when the app is closed**
   lets your devices wake the phone when they need it, with a push that holds nothing of your copies; the switch says
-  what Google and the project's push service learn. On iPhone, **Turn on notifications** shows
+  what Google and the project's push service learn. HarmonyOS has the same switch, with Huawei in Google's place, and
+  Huawei delivers such notifications only in mainland China. On iPhone, **Turn on notifications** shows
   while notifications are off and says what Apple and the project's push service learn; once you
   allow them, your devices can wake the phone in the same way, and they turn off in iOS's settings.
 - **Recovery key** (on the main device), or on other phones **Move the group to this device**
@@ -306,5 +306,22 @@ Both desktop apps provide:
   (seven clicks on the version). The Mac app has the same two round buttons and the same connection
   symbol at the bottom of its window as the iPhone (point at the symbol to read why, click it for
   more).
+
+## In a terminal
+
+On a computer without a desktop, or over SSH, run:
+
+```sh
+cbb ui
+```
+
+It opens the same screens as the desktop apps, written in text: your devices, adding and joining, files, and
+settings. It runs on every computer but Windows.
+
+- **Keys:** Tab and the arrows move, Enter presses, Space opens a device's menu, Esc goes back, and Ctrl+C
+  closes the app. Your clipboard goes on syncing.
+- **Adding a phone:** the app shows a QR code in the terminal for the phone to scan. Another computer
+  joins by its eight digits.
+- **Changing the group:** run `sudo cbb ui` if the app says that only the administrator may do it.
 
 When something does not work as expected, see [Troubleshooting](troubleshooting.md).

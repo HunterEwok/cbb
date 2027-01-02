@@ -10,7 +10,7 @@ import native, { Handle, Opened } from 'libcbb_napi.so';
 import { cbb } from '../api/cbb';
 import { Errors, Failure } from './Errors';
 import { Result } from './Core';
-import { t } from './Text';
+import { wordsOf } from './Words';
 
 // The API version the app speaks (api/src/lib.rs).
 export const API: number = 1;
@@ -23,135 +23,10 @@ export interface EngineHost {
   log: (line: string) => void;
 }
 
-// What a device that joins says went wrong (docs/reference/errors.md).
-const JOINING: Map<string, string> = new Map<string, string>([
-  ['join/not_code', 'join_not_code'],
-  ['join/newer', 'join_newer'],
-  ['join/digits', 'join_no_digits'],
-  ['join/own_code', 'join_own_code'],
-  ['join/group_code', 'join_group_code'],
-  ['join/digits_wrong', 'join_digits_wrong'],
-  ['join/digits_late', 'join_digits_late'],
-  ['join/digits_tried', 'join_digits_tried'],
-  ['join/wrong_digits', 'join_wrong_digits'],
-  ['join/refused', 'join_refused'],
-  ['join/lost', 'join_lost'],
-  ['join/no_answer', 'join_no_answer'],
-  ['join/late', 'join_late'],
-  ['join/tried', 'join_tried'],
-  ['join/not_saved', 'join_not_saved'],
-  ['join/unfinished', 'join_unfinished'],
-  ['join/no_network', 'join_no_network'],
-  ['join/not_invite', 'error_invite_not'],
-  ['join/invite_over', 'join_invite_over'],
-  ['join/invite_late', 'join_invite_late'],
-  ['join/invite_used', 'join_invite_used'],
-  ['join/invite_refused', 'join_invite_refused'],
-  ['join/invite_ended', 'join_invite_ended'],
-  ['away/off', 'error_away_off'],
-  ['away/not_yet', 'error_away_not_yet'],
-  ['server/another', 'error_server_another'],
-  ['server/old_http', 'error_server_old_http'],
-  ['server/full', 'error_server_full'],
-  ['share/full', 'error_server_full'],
-  ['mailbox/full', 'error_server_full'],
-  ['mailbox/busy', 'error_server_full']
-]);
-
-// The app's own text for an engine's error, by its code and kind
-// (docs/api.md, "Errors and logs"), as the iPhone's and Android's: the
-// engine's message is an English fallback, which goes to the details.
-function ownText(code: string, kind: number, words: string): string {
-  if (code === 'commands/not_done') {
-    return t('error_device_not_connected');
-  }
-  const joining = JOINING.get(code);
-  if (joining !== undefined) {
-    return t(joining);
-  }
-  // The rest of the server's codes: it did not answer, or not as a server.
-  if (code.startsWith('server/')) {
-    return t('error_invite_no_server');
-  }
-  if (code === 'rights/not_root') {
-    return t('error_not_root');
-  }
-  if (code === 'rights/admins') {
-    return t('error_admins_full');
-  }
-  if (code.startsWith('rights/')) {
-    return t('error_only_admin');
-  }
-  if (code === 'group/refused') {
-    return t('error_group_refused');
-  }
-  // Not built on the bus, or not written in CBB (docs/bus.md, "Not built").
-  if (code === 'bus/not_built' || code === 'engine/not_written') {
-    return t('error_not_yet');
-  }
-  if (code === 'clip/too_long') {
-    return t('error_too_long');
-  }
-  if (code === 'clip/over_limit') {
-    return t('error_over_limit');
-  }
-  if (code === 'clip/no_files') {
-    return t('error_no_files');
-  }
-  if (code === 'records/newer') {
-    return t('error_saved_newer');
-  }
-  if (code === 'records/older') {
-    return t('why_group_older_t');
-  }
-  if (code === 'group/settings_full') {
-    return t('error_group_full');
-  }
-  if (code === 'process/unknown' || code === 'process/closed') {
-    return t('error_not_finished');
-  }
-  if (code === 'owner/declined') {
-    return t('error_not_confirmed_here');
-  }
-  if (code === 'records/key') {
-    return t('error_chip');
-  }
-  if (code === 'records/key_lost') {
-    return t('why_key_lost_t');
-  }
-  if (code === 'records/damaged' || code === 'bus/broken_record') {
-    return t('error_saved_damaged');
-  }
-  if (code === 'records/full') {
-    return t('error_storage_full');
-  }
-  if (code === 'group/already') {
-    return t('error_in_group');
-  }
-  if (code === 'group/closed') {
-    return t('error_group_closed');
-  }
-  if (code === 'group/unfinished') {
-    return t('error_unfinished');
-  }
-  if (code === 'group/none') {
-    return t('why_not_in_group_t');
-  }
-  if (code === 'away/consent') {
-    return t('error_consent');
-  }
-  if (kind === cbb.api.v1.Error.Kind.UNAVAILABLE) {
-    return t('error_unavailable_here');
-  }
-  if (kind === cbb.api.v1.Error.Kind.BUG) {
-    return t('error_broken');
-  }
-  return t('error_generic');
-}
-
 // An error answer as a failure to show: the app's own text by its code, and
-// its code, kind, English message and details underneath.
-export function failureOf(e: cbb.api.v1.IError, what: string): Failure {
+// its code, kind, English message and details underneath; device is the name
+// of the other device that it is about, if it is about one.
+export function failureOf(e: cbb.api.v1.IError, what: string, device: string = ''): Failure {
   const kind = cbb.api.v1.Error.Kind[e.kind ?? 0] ?? String(e.kind ?? 0);
   const english = e.message ?? '';
   let details = `${what}: ${e.code ?? ''} (${kind})`;
@@ -161,7 +36,7 @@ export function failureOf(e: cbb.api.v1.IError, what: string): Failure {
   if ((e.details ?? '').length > 0) {
     details += `\n${e.details}`;
   }
-  const message = english.length > 0 ? ownText(e.code ?? '', e.kind ?? 0, `${english} ${e.details ?? ''}`) : BROKEN;
+  const message = english.length > 0 ? wordsOf(e, device) : BROKEN;
   return new Failure(message, details, e.code ?? '', e.details ?? '');
 }
 
@@ -193,6 +68,9 @@ export class Engine {
     }
     if (opened.handle === null) {
       const r = decodeResponse(opened.answer, 'engine: open');
+      if (r.ok?.error) {
+        return Result.failed<Engine>(failureOf(r.ok.error, 'engine: open'));
+      }
       return Result.failed<Engine>(r.failure ?? new Failure(BROKEN, 'engine: open: no engine and no error'));
     }
     return Result.of<Engine>(new Engine(opened.handle));
@@ -201,6 +79,16 @@ export class Engine {
   // Sends request (its operation set) and answers the Response, or the
   // failure of an error answer.
   async call(request: cbb.api.v1.IRequest, what: string): Promise<Result<cbb.api.v1.Response>> {
+    const r = await this.send(request, what);
+    if (r.ok?.error) {
+      return Result.failed<cbb.api.v1.Response>(failureOf(r.ok.error, what));
+    }
+    return r;
+  }
+
+  // The same, with an error answer as it is; a failure is one of the way to
+  // the engine.
+  async send(request: cbb.api.v1.IRequest, what: string): Promise<Result<cbb.api.v1.Response>> {
     this.ids++;
     const id = this.ids;
     request.api = API;
@@ -212,7 +100,7 @@ export class Engine {
       return Result.failed<cbb.api.v1.Response>(Errors.unexpected(BROKEN, err as Object));
     }
     const r = decodeResponse(answer, what);
-    if (r.ok !== undefined && r.ok.id !== id) {
+    if (r.ok !== undefined && !r.ok.error && r.ok.id !== id) {
       return Result.failed<cbb.api.v1.Response>(new Failure(BROKEN, `${what}: the answer is to another request`));
     }
     return r;
@@ -233,9 +121,6 @@ function decodeResponse(bytes: ArrayBuffer, what: string): Result<cbb.api.v1.Res
     r = cbb.api.v1.Response.decode(new Uint8Array(bytes));
   } catch (err) {
     return Result.failed<cbb.api.v1.Response>(new Failure(BROKEN, `${what}: the answer does not read: ${String(err)}`));
-  }
-  if (r.error !== undefined && r.error !== null) {
-    return Result.failed<cbb.api.v1.Response>(failureOf(r.error, what));
   }
   return Result.of<cbb.api.v1.Response>(r);
 }

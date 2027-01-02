@@ -10,8 +10,8 @@
 # helper (cbb-helper) where the release builds one: everywhere but MIPS.
 # It installs the binary and its helper to /usr/local/bin, the service
 # user, the systemd unit, the desktop agent's autostart entry and user unit,
-# the tray app when the archive has it and the machine has GTK 4 and WebKitGTK
-# 6.0 (with its autostart and menu entries), and the tmux configuration, adds the user
+# the app when the archive has it and the machine has GTK 4.14 and libadwaita
+# 1.5 (with its autostart and menu entries), and the tmux configuration, adds the user
 # who ran sudo to the cbb group, and starts or restarts the service.
 # --console also starts tmux after a login on the text console and the
 # console helper for remote paste there. --uinput
@@ -300,26 +300,37 @@ if [ "$helper" = yes ]; then
 	systemctl --global enable cbb-agent.service >/dev/null 2>&1 || true
 fi
 
-# The tray app, when the archive has it (amd64 and arm64) and this machine
-# has the GTK 4 and WebKitGTK 6.0 it runs on; a server without them keeps
-# the service and the agent. It starts with each desktop session and is in
-# the applications menu.
+# The app, when the archive has it (amd64 and arm64) and this machine has the
+# GTK 4.14 and libadwaita 1.5 it runs on, no older ones, which lack functions
+# that it calls; a server without them keeps the service and the agent. It
+# starts with each desktop session and is in the applications menu.
 traybin=$(dirname "$bin")/cbb-desktop
 if [ "$helper" = yes ] && [ -f "$traybin" ]; then
-	if ! command -v ldd >/dev/null 2>&1 || ldd "$traybin" 2>&1 | grep -q 'not found'; then
-		say "Not installed: the tray app, which needs GTK 4 and WebKitGTK 6.0 (Debian and Ubuntu: %s; Fedora: %s). Install them and run this again to add it." "libgtk-4-1 libwebkitgtk-6.0-4" "gtk4 webkitgtk6.0"
+	if ! command -v ldd >/dev/null 2>&1 || ldd -r "$traybin" 2>&1 | grep -q 'not found\|undefined symbol'; then
+		say "Not installed: the CBB app, which needs GTK 4.14 and libadwaita 1.5 (Debian and Ubuntu: %s; Fedora: %s). Install them and run this again to add it." "libgtk-4-1 libadwaita-1-0" "gtk4 libadwaita"
 	else
-		install -m 0755 "$traybin" "${cbb%/*}/cbb-desktop"
-		install -d -m 0755 "$share"
-		install -m 0644 "$here/cbb.png" "$share/cbb.png"
+		# As cbb itself above.
+		cp "$traybin" "${cbb%/*}/cbb-desktop.new"
+		chmod 0755 "${cbb%/*}/cbb-desktop.new"
+		mv -f "${cbb%/*}/cbb-desktop.new" "${cbb%/*}/cbb-desktop"
 		made /etc/xdg/autostart
 		install -d -m 0755 /etc/xdg/autostart
 		place 0644 "$here/cbb-tray.desktop" /etc/xdg/autostart/cbb-tray.desktop
 		# SteamOS replaces /usr with each update; its menu comes from the desktop.
 		if [ "$steamos" = no ]; then
-			made /usr/local/share/applications
-			install -d -m 0755 /usr/local/share/applications
-			place 0644 "$here/cbb.desktop" /usr/local/share/applications/cbb.desktop
+			icons=/usr/local/share/icons
+			menu=/usr/local/share/applications
+			for d in $icons/hicolor/256x256/apps $icons/hicolor/256x256 $icons/hicolor $icons $menu/mimeinfo.cache $menu; do
+				made "$d"
+			done
+			install -d -m 0755 $menu $icons/hicolor/256x256/apps
+			install -m 0644 "$here/cbb.png" $icons/hicolor/256x256/apps/tools.cbb.App.png
+			place 0644 "$here/tools.cbb.App.desktop" $menu/tools.cbb.App.desktop
+			rm -f $menu/cbb.desktop "$share/cbb.png"
+			# The app opens the links of invitations (cbb:).
+			if command -v update-desktop-database >/dev/null 2>&1; then
+				update-desktop-database -q $menu || true
+			fi
 		fi
 	fi
 fi

@@ -9,8 +9,8 @@ The rows, such as HM11, are on that page.
 
 These rules hold on every screen and are not repeated in the tables of the scenario.
 
-- **Entering the app.** On a phone the app asks for a face, a finger or the device's passcode at
-  every open; without it no screen shows. The same check is the human confirmation for the next
+- **Entering the app.** On a phone or a tablet the app asks for a face, a finger or the device's passcode
+  at every open; without it no screen shows. One with no passcode set opens at once. The same check is the human confirmation for the next
   30 seconds. The widget, Share and shortcuts do not open the app and work without the entry. A
   computer has no entry: signing in to the system takes its place. A watch uses the watch's
   passcode.

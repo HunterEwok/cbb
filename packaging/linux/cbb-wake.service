@@ -2,7 +2,7 @@
 # Copyright (C) 2026 HunterEwok
 
 # cbb-wake on cbb.tools: wakes the closed phones of cbb's groups through the push
-# services of Apple, Google and UnifiedPush (docs/wake.md). nginx passes it the
+# services of Apple, Google, Huawei and UnifiedPush (docs/wake.md). nginx passes it the
 # requests (site/deploy/nginx.conf). Its settings are /etc/cbb-wake.conf; the keys of
 # the platforms it gets from systemd, so that only root reads their files.
 [Unit]
@@ -17,6 +17,8 @@ ExecStart=/usr/local/bin/cbb-wake
 LoadCredential=apns.p8:/etc/cbb/push/apns.p8
 LoadCredential=apns-sandbox.p8:/etc/cbb/push/apns-sandbox.p8
 LoadCredential=fcm.json:/etc/cbb/push/fcm.json
+# Once there is a key of Huawei: systemd does not start the service without the file.
+#LoadCredential=push-kit.json:/etc/cbb/push/push-kit.json
 DynamicUser=yes
 StateDirectory=cbb-wake
 StateDirectoryMode=0700

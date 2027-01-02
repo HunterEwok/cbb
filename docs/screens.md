@@ -6,7 +6,7 @@ app: what the person can press now, what the screen waits for, why a step failed
 Each app draws them with its own system's controls. What a person sees and does is in
 [the app scenario](scenario.md); the messages of the engine are on [The app API](api.md).
 
-The logic has these screens, which the iPhone, iPad and Mac apps draw:
+The logic has these screens, which the iPhone, iPad, Mac, Android, HarmonyOS and Aurora OS apps draw:
 
 | Screen | What it is | Its logic |
 |---|---|---|
@@ -59,6 +59,12 @@ The logic has these screens, which the iPhone, iPad and Mac apps draw:
 | App | The library | Who hands it the engine's words |
 |---|---|---|
 | iPhone, iPad | in the core's library (`ffi/`) | `LiveGroup` |
+| Android | in the core's library (`ffi/`) | `LiveGroup` |
+| HarmonyOS | in the core's library (`ffi/`) | `Member` |
+| Aurora OS, Sailfish OS | in the core's library (`ffi/`) | `Member` |
+| Linux | in the app, as a Rust crate | `App` (`desk/src/model`), over the service's socket or from the core in the app |
+| `cbb ui` in the terminal | in `cbb`, as a Rust crate | The same `App`, over the service's socket |
+| Windows | in the app's library `cbb_ffi.dll` (`ffi/`) | `AppModel`, over the service's socket or from the core in the app |
 | Mac | `libcbb_screens.a` alone (`ffi/bind.sh mac`), without the core | `MacModel`, over the control socket |
 
 A computer's screens live in its app, not in the service: the service stays small, and a screen outlives a lost
@@ -67,7 +73,9 @@ service is back.
 
 The C functions are in `screens/include/cbb_screens.h`: `cbb_screens_take` gets bytes and gives bytes. In Swift,
 `ScreenLogic` (`CBBKit/Sources/CBBScreens`) calls them and `ScreenStore` (`apps/ios/CBB/Screens`) hands the screens to
-the views.
+the views. In Kotlin they are `ScreenLogic` (`apps/android/kit`) and `ScreenStore` (`apps/android/app`),
+in ArkTS `core/ScreenLogic.ets` and `model/ScreenStore.ets`, in C++ one class, `Screens` (`apps/silica/src/screens.h`), whose
+screens QML reads as `app.screens.MV`, in C# `ScreenLogic` (`apps/windows/Core`), whose screens `AppModel.Screen` gives to the views, in the Linux app and the one for the terminal `App` (`desk/src/model`).
 
 ### A defect of the logic
 
@@ -75,7 +83,7 @@ A panic in `screens/`, or bytes that do not read, comes as `ScreenOutput.bug`, w
 `screens/bytes`) and the original text. It closes every screen; what the engine said of the group stays, so each opens
 again. The app writes the defect to the log, takes the sheets away and says **Something in CBB broke, and the screen
 closed. Open it again.** Where the details of errors are on, as in a debug build, the code and the original text stand
-under it. In Swift this is `ScreenLogic.broke`, and `screensBroke` in each app's model.
+under it. In Swift, Kotlin and ArkTS this is `ScreenLogic.broke`, and `screensBroke` in each app's model; in C++ `Screens::broke` and `App::broke`.
 
 ### Keys and PINs
 
@@ -91,7 +99,7 @@ row MV6. Every app has the same names:
 
 - as constants, which `go run ./tools/screens` writes for each language (`names::mv::NEW_KEY_SAVED`,
   `Screens.MV.newKeySaved`);
-- as the accessibility identifier of the control, so a test finds it in any app;
+- as the accessibility identifier of the control (the test tag on Android), so a test finds it in any app;
 - in the log and in a bug report.
 
 `go run ./tools/screens -check` fails when a constant is out of date, when a row of the screen has no example, or when
@@ -109,6 +117,12 @@ is. A step that changes two screens at once, as SF does when it hands files to F
   there and can be pressed when they should be.
 - `ScreenPicturesTests` draws them as the Mac does, in a window that never shows: it takes no screen, mouse, keyboard or camera.
 - Both leave a picture of a step that fails, and of every step when asked ([Testing](testing.md)).
+- `ExamplesTest` does on Android what `ExamplesUITests` does on the iPhone, in a unit test without a device. `PagesTest` draws
+  whole pages around them, on a phone, a tablet and a TV. With `CBB_SCREEN_PICTURES=DIR` both leave their pictures there.
+- `examples.test.cjs` does it for HarmonyOS under Node: `arkui.cjs` stands in for ArkUI and builds what each view draws as
+  a tree, in which the test finds the buttons by their names. `walk.test.cjs` goes through the whole app on the fake engine.
+- `tests/qt/pages` does it for Aurora OS on the computer, in English and Russian: the app's real QML, with `tests/qt/modules` standing in for
+  Silica. `tests/qt/walks` goes through the whole app on the fake engine, and on the real one where a test says so.
 
 ## How to add a screen
 
@@ -136,7 +150,10 @@ Take DC, the card of a device, as the example.
 7. **The texts.** Add them to `apps/l10n` in all eight languages and run `go run ./tools/strings`.
 8. **The views.** Draw the screen from `SharedScreen` in `apps/ios/CBB/Screens`, which both apps compile, and leave to
    each app what differs: the sheet around it, the camera, the YubiKey. Give each control its name as the
-   identifier, and add the file of examples to `ExamplesUITests`.
+   identifier, and add the file of examples to `ExamplesUITests`. On Android the view is a composable in
+   `apps/android/app`, with the same name as the one in Swift, and `ExamplesTest` has the file. On HarmonyOS it is a struct in `components/` of `apps/harmony`,
+   and `examples.test.cjs` has the file. On Aurora OS it is a page or a part of one in `apps/silica/qml/pages`, each button a
+   `LogicButton` with its name, and `tests/qt/pages` has the file.
 9. **The real engine.** Walk each path of the screen in `engine/tests/*/screens.rs`, where the app is
    `engine/tests/devices/app.rs`, or the one of `engine/tests/cpb/screens.rs` for several screens at once: it presses, and
    hears the engine's own events. The words of the engine in the examples

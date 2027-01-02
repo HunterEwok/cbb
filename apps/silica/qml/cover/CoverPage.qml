@@ -3,13 +3,19 @@
 
 import QtQuick 2.6
 import Sailfish.Silica 1.0
+import "../pages/devices.js" as Devices
+import "../pages/logic.js" as Logic
+import "../pages/screens.js" as S
+import "../pages/text.js" as T
 
-// The app's cover, Aurora's widget: whether the phone takes copies, how many
-// devices it reaches, the last copy, and the group's latest event; its
-// actions send the clipboard and pause or resume taking copies (docs/apps.md,
-// the one-tap control).
+// The app's cover, Aurora's widget: whether CBB is on, how many devices are
+// online, the last copy and the group's latest event; its action is CBB's own
+// switch (docs/apps.md, the one-tap control).
 CoverBackground {
-    readonly property bool member: app.member.running
+    id: cover
+    readonly property var screen: app.screens.HM || {}
+    readonly property var home: screen.home || {}
+    readonly property bool on: home.on !== false
 
     Column {
         anchors {
@@ -20,24 +26,24 @@ CoverBackground {
 
         Label {
             textFormat: Text.PlainText
-            text: "CBB"
+            text: T.t("app_name")
             font.pixelSize: Theme.fontSizeLarge
             color: Theme.highlightColor
         }
         Label {
+            objectName: "cover.state"
             textFormat: Text.PlainText
             width: parent.width
             wrapMode: Text.Wrap
             font.pixelSize: Theme.fontSizeSmall
-            text: !member ? (app.group === "" ? qsTr("Not in a group") : qsTr("Not running"))
-                : app.member.muted ? qsTr("Muted")
-                : app.member.paused ? qsTr("Sync is off")
-                : app.member.peers.length === 0 ? qsTr("Looking for devices")
-                : qsTr("Connected devices: %1").arg(app.member.peers.length)
+            text: !app.flows.home ? T.t("widget_no_group")
+                : !cover.on ? T.t("sync_off_2")
+                : app.member.muted ? T.t("muted")
+                : T.t("online_count", app.member.devices.filter(Devices.online).length, app.member.devices.length)
         }
         Label {
             textFormat: Text.PlainText
-            visible: member && app.member.last !== ""
+            visible: app.flows.home && text !== ""
             width: parent.width
             maximumLineCount: 3
             wrapMode: Text.Wrap
@@ -60,10 +66,15 @@ CoverBackground {
     }
 
     CoverActionList {
-        enabled: member
+        enabled: app.flows.home
         CoverAction {
-            iconSource: app.member.paused ? "image://theme/icon-cover-play" : "image://theme/icon-cover-pause"
-            onTriggered: app.member.paused ? app.member.resume() : app.member.pause(0)
+            objectName: "cover.switch"
+            iconSource: cover.on ? "image://theme/icon-cover-pause" : "image://theme/icon-cover-play"
+            onTriggered: {
+                var name = Logic.has(cover.screen, S.HM.on) ? S.HM.on : S.HM.off
+                if (Logic.can(cover.screen, name))
+                    app.screens.press(name, S.HM.screen, {})
+            }
         }
     }
 }

@@ -21,6 +21,9 @@
 // For HarmonyOS, whose launcher masks the icon too, the iPhone's light one
 // at 1024 by 1024, as the app's and the ability's icon, and at 216 by 216
 // for AppGallery's HarmonyOS page.
+// For Windows, which draws no mask either, the Mac's rounded square without
+// its margin, as the app's ICO and as the images of its package in the
+// Microsoft Store (windows.go).
 // The single-colour glyph of the menu bar and the tray is in tray.go, and
 // the ZX Spectrum Next's logo for the ULA screen in zx.go.
 //
@@ -299,6 +302,12 @@ func main() {
 		}
 		write(outputs(icon, drawing), *check)
 	}
+	windows, err := windowsOutputs()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "icon:", err)
+		os.Exit(1)
+	}
+	write(windows, *check)
 	tray, err := trayOutputs()
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "icon:", err)

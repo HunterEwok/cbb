@@ -105,6 +105,9 @@ const fileIo = {
   // From a path, or from an open file's descriptor, as HarmonyOS takes.
   copyFileSync: (a, b) => (typeof a === 'number' ? fs.writeFileSync(b, readAll(a)) : fs.copyFileSync(a, b)),
   listFileSync: (p) => fs.readdirSync(p),
+  read: async (fd, buf) => fs.readSync(fd, new Uint8Array(buf)),
+  write: async (fd, data) => fs.writeSync(fd, typeof data === 'string' ? data : new Uint8Array(data)),
+  copyFile: async (a, b) => (typeof a === 'number' ? fs.writeSync(b, readAll(a)) : fs.copyFileSync(a, b)),
 };
 
 function readAll(fd) {
@@ -114,6 +117,39 @@ function readAll(fd) {
   while ((n = fs.readSync(fd, buf)) > 0) parts.push(Buffer.from(buf.subarray(0, n)));
   return Buffer.concat(parts);
 }
+
+// A file of another app has a URI of its own, file://other/PATH; the app's own
+// files have file://tools.cbb.ark/PATH.
+const pathOf = (uri) => (uri.startsWith('file://') ? uri.replace(/^file:\/\/[^/]*/, '') : uri);
+for (const name of ['openSync', 'statSync', 'accessSync']) {
+  const plain = fileIo[name];
+  fileIo[name] = (p, ...a) => plain(typeof p === 'string' ? pathOf(p) : p, ...a);
+}
+const fileUri = {
+  getUriFromPath: (p) => `file://tools.cbb.ark${p}`,
+  FileUri: class { constructor(uri) { this.path = pathOf(uri); this.name = this.path.split('/').pop(); } },
+};
+// The system's choice of files: what the person picks, where they save, and
+// what each picker was asked.
+const picks = { files: [], photos: [], saves: [], asked: [] };
+const picker = {
+  DocumentPickerMode: { DEFAULT: 0, DOWNLOAD: 1 },
+  DocumentSaveOptions: class {},
+  DocumentSelectOptions: class {},
+  DocumentViewPicker: class {
+    async select(o) { picks.asked.push(['select', o]); return picks.files; }
+    async save(o) { picks.asked.push(['save', o]); return picks.saves; }
+  },
+};
+// The gallery: where each picture may be written, [] when the person says no.
+const photoAccessHelper = {
+  PhotoType: { IMAGE: 1, VIDEO: 2 },
+  PhotoViewMIMETypes: { IMAGE_VIDEO_TYPE: '*/*' },
+  PhotoViewPicker: class { async select(o) { picks.asked.push(['photos', o]); return { photoUris: picks.photos }; } },
+  getPhotoAccessHelper: () => ({
+    showAssetsCreationDialog: async (from, configs) => { picks.asked.push(['gallery', configs]); return picks.saves; },
+  }),
+};
 
 // Hashes and random bytes: Node's crypto.
 const cryptoFramework = {
@@ -142,10 +178,25 @@ const http = {
 };
 
 // Notifications: what was published, or the failure to publish.
-const notes = { posted: [], fails: null };
+const notes = { posted: [], fails: null, allowed: true, says: true, asked: 0, cancelled: [] };
 const notificationManager = {
   ContentType: { NOTIFICATION_CONTENT_BASIC_TEXT: 0 },
+  isNotificationEnabled: async () => notes.allowed,
+  // The system asks the person once; a refusal holds.
+  requestEnableNotification: async () => {
+    notes.asked++;
+    if (!notes.says) throw Object.assign(new Error('Notification disabled.'), { code: 1600004 });
+    notes.allowed = true;
+  },
+  cancel: async (id) => { notes.cancelled.push(id); },
   publish: async (r) => { if (notes.fails) throw notes.fails; notes.posted.push(r.content.normal.text); },
+};
+
+// Huawei's Push Kit: the token it gives, or why it does not, and why it keeps one.
+const pushKit = { token: 'a-token', fails: null, keeps: null, asked: 0, deleted: 0 };
+const pushService = {
+  getToken: async () => { pushKit.asked++; if (pushKit.fails) throw pushKit.fails; return pushKit.token; },
+  deleteToken: async () => { if (pushKit.keeps) throw pushKit.keeps; pushKit.deleted++; },
 };
 
 // Preferences: a store in memory.
@@ -174,14 +225,44 @@ const connection = {
   }),
 };
 
+// The question for the person's face, finger or PIN: whether the phone has a
+// PIN and a sensor, what the person answers, and the lines they were asked.
+const person = { pin: true, sensor: true, answers: true, asked: [] };
+// The phone's clock since its start, which tests put on.
+const uptime = { now: 0 };
+const UserAuthResultCode = { SUCCESS: 12500000, FAIL: 12500001, CANCELED: 12500003, TIMEOUT: 12500004, LOCKED: 12500009,
+  NOT_ENROLLED: 12500010, CANCELED_FROM_WIDGET: 12500011 };
+const userAuth = {
+  UserAuthResultCode,
+  UserAuthType: { PIN: 1, FACE: 2, FINGERPRINT: 4 },
+  AuthTrustLevel: { ATL3: 30000 },
+  getAvailableStatus: (type) => {
+    if (type === 1 ? !person.pin : !person.sensor) throw Object.assign(new Error('no such credential'), { code: type === 1 ? 12500010 : 12500005 });
+  },
+  getUserAuthInstance: (_param, widget) => {
+    let answer;
+    return {
+      on: (_event, c) => { answer = c; },
+      start: () => {
+        person.asked.push(widget.title);
+        setImmediate(() => answer.onResult(person.answers ? { result: UserAuthResultCode.SUCCESS, token: new Uint8Array([1]) } :
+          { result: UserAuthResultCode.CANCELED }));
+      },
+    };
+  },
+};
+
 globalThis.cbbKits = {
   ...(globalThis.cbbKits || {}),
-  '@kit.BasicServicesKit': { pasteboard, deviceInfo: { osFullName: 'HarmonyOS 6.0', marketName: 'Mate', productModel: 'ALN-AL00', sdkApiVersion: 20, abiList: 'arm64-v8a' } },
+  '@kit.BasicServicesKit': { systemDateTime: { TimeType: { STARTUP: 0 }, getUptime: () => uptime.now }, pasteboard, deviceInfo: { osFullName: 'HarmonyOS 6.0', marketName: 'Mate', productModel: 'ALN-AL00', sdkApiVersion: 20, abiList: 'arm64-v8a' } },
   '@kit.ImageKit': { image },
-  '@kit.CoreFileKit': { fileIo },
+  '@kit.CoreFileKit': { fileIo, fileUri, picker },
+  '@kit.MediaLibraryKit': { photoAccessHelper },
   '@kit.CryptoArchitectureKit': { cryptoFramework },
   '@kit.NetworkKit': { http, connection },
   '@kit.NotificationKit': { notificationManager },
+  '@kit.PushKit': { pushService },
+  '@kit.UserAuthenticationKit': { userAuth },
 };
 
 // Puts every stand-in back as a test found it.
@@ -195,18 +276,24 @@ function reset() {
   images.size = { width: 10, height: 10 };
   web.answers = {};
   web.asked = [];
-  notes.posted = [];
-  notes.fails = null;
+  Object.assign(notes, { posted: [], fails: null, allowed: true, says: true, asked: 0, cancelled: [] });
+  Object.assign(pushKit, { token: 'a-token', fails: null, keeps: null, asked: 0, deleted: 0 });
   net.at = { netId: 0 };
   net.properties = {};
   net.heard = {};
   net.fails = null;
+  Object.assign(picks, { files: [], photos: [], saves: [], asked: [] });
+  uptime.now = 0;
+  Object.assign(person, { pin: true, sensor: true, answers: true, asked: [] });
 }
 
 // Waits until cond holds: the model reads the group again on the engine's
 // events too, and a read asked while one runs comes after it.
 async function until(cond) {
-  while (!cond()) await new Promise((r) => later(r, 5));
+  for (let i = 0; !await cond(); i++) {
+    if (i === 800) throw new Error(`never came: ${cond}`);
+    await new Promise((r) => later(r, 5));
+  }
 }
 
-module.exports = { later, pasteData, board, pasteboard, images, fileIo, web, net, notes, prefs, reset, until };
+module.exports = { later, pasteData, board, pasteboard, images, fileIo, web, net, notes, person, picks, prefs, pushKit, reset, until, uptime };

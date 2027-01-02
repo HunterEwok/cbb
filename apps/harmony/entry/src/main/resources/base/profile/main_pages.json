@@ -1,20 +1,3 @@
 {
-  "src": [
-    "pages/Start",
-    "pages/Main",
-    "pages/Join",
-    "pages/Invitation",
-    "pages/Device",
-    "pages/Joining",
-    "pages/Invite",
-    "pages/Recovery",
-    "pages/ChangeRoot",
-    "pages/Settings",
-    "pages/Arrange",
-    "pages/Collection",
-    "pages/CollectionName",
-    "pages/Keyboard",
-    "pages/Paste",
-    "pages/ShareSheet"
-  ]
+  "src": ["pages/Main", "pages/ShareSheet"]
 }

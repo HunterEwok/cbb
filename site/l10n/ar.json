@@ -387,7 +387,7 @@
   "What every screen has in common": "ما تشترك فيه كل الشاشات",
   "The scenario's states on every screen, the actions that wait for another device, and the kinds of devices.": "حالات السيناريو على كل شاشة، والإجراءات التي تنتظر جهازًا آخر، وأنواع الأجهزة.",
   "The server with mailboxes": "الخادم ذو صناديق البريد",
-  "The service that asks Apple, Google and UnifiedPush to wake a phone: its requests, the address of a phone, and what it writes down and sees.": "الخدمة التي تطلب من Apple وGoogle وUnifiedPush إيقاظ هاتف: طلباتها، وعنوان الهاتف، وما تسجله وما تراه.",
+  "The service that asks Apple, Google, Huawei and UnifiedPush to wake a phone: its requests, the address of a phone, and what it writes down and sees.": "الخدمة التي تطلب من Apple وGoogle وHuawei وUnifiedPush إيقاظ هاتف: طلباتها، وعنوان الهاتف، وما تسجله وما تراه.",
   "Waking a closed phone": "إيقاظ هاتف مغلق",
   "The requests and answers between a device and the server.": "الطلبات والردود بين الجهاز والخادم.",
   "Whenever your phone or laptop comes on, the computer is there to sync with.": "كلما عمل هاتفك أو حاسوبك المحمول، يكون الحاسوب موجودًا للمزامنة معه.",

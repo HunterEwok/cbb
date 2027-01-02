@@ -26,7 +26,7 @@ if [ -z "$lib" ]; then
 	(cd "$root" && cargo build --locked -p cbb-ffi)
 	lib=$root/target/debug/libcbb_ffi.a
 fi
-cc -std=c11 -Wall -Wextra -Werror -I"$root/ffi/include" "$here/core-call.c" "$lib" -ldl -lpthread -lm -o "$out/core-call"
+cc -std=c11 -Wall -Wextra -Werror -I"$root/ffi/include" -I"$root/screens/include" "$here/core-call.c" "$lib" -ldl -lpthread -lm -o "$out/core-call"
 
 (cd "$here" && npm ci --ignore-scripts --no-audit --no-fund --silent)
 node "$here/build.cjs" "$out/js"

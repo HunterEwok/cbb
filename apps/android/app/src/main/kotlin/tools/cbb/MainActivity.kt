@@ -5,7 +5,9 @@ package tools.cbb
 
 import android.app.Application
 import android.content.Context
+import android.content.Intent
 import android.os.Bundle
+import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -40,21 +42,56 @@ class MainActivity : ComponentActivity() {
         }
         enableEdgeToEdge()
         setContent { Root(model) }
+        // An activity that Android makes again got its intent before.
+        if (savedInstanceState == null) take(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        take(intent)
+    }
+
+    /**
+     * What opened the app: a press on the notification about files, files that
+     * another app shared (SendActivity), or a cbb:// link (docs/scenario.md,
+     * ST7 and SV6). Any app can send it: each only opens a screen, which asks.
+     */
+    private fun take(intent: Intent) {
+        // From the recent apps the same intent comes again.
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        intent.getStringExtra(Notifier.EXTRA_FILES)?.let { model.openFiles(it) }
+        SendActivity.sharedStreams(intent).takeIf { it.isNotEmpty() && model.group.hasGroup }?.let { model.share(it) }
+        intent.takeIf { it.action == Intent.ACTION_VIEW }?.dataString?.let { model.link = it }
+    }
+
+    /**
+     * The app itself opens another screen and waits for its answer, such as the
+     * choice of files. The person who comes back from it entered already.
+     */
+    @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
+    override fun startActivityForResult(intent: Intent, requestCode: Int, options: Bundle?) {
+        model.entry.leavesFor(SystemClock.elapsedRealtime())
+        super.startActivityForResult(intent, requestCode, options)
     }
 
     override fun onStart() {
         super.onStart()
         // A copy that arrives goes on the clipboard while the app is in front.
         model.group.setForeground(true)
+        model.shown()
         PushSetup.shown(this, model.group.hasGroup)
         // Turning the screen makes the activity again; that is no opening.
-        if (!model.turning) model.sentOnOpen = false
+        if (!model.turning) {
+            model.sentOnOpen = false
+            model.entry.comes(SystemClock.elapsedRealtime())
+        }
         model.turning = false
         model.apkUpdate.runIfDue()
     }
 
     override fun onStop() {
         model.turning = isChangingConfigurations
+        if (!model.turning) model.entry.left(SystemClock.elapsedRealtime())
         model.group.setForeground(false)
         PushSetup.hidden()
         super.onStop()
@@ -64,6 +101,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         // The prompt before the group's keys sign needs an activity in front.
         model.group.activity = this
+        model.entry.asksFirst()
     }
 
     /**
@@ -74,7 +112,8 @@ class MainActivity : ComponentActivity() {
      */
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (!hasFocus || model.sentOnOpen) return
+        // The lock has a window of its own, so the focus comes once it is gone.
+        if (!hasFocus || model.sentOnOpen || model.entry.locked) return
         model.sentOnOpen = true
         lifecycleScope.launch { model.opened() }
     }

@@ -5,6 +5,7 @@ import QtQuick 2.6
 import Sailfish.Silica 1.0
 import "arrange.js" as Arrange
 import "devices.js" as Devices
+import "text.js" as T
 
 // A collection's tile on the main page (docs/apps.md, "Collections and the
 // order of the tiles"): up to four of its devices' icons, its name and
@@ -13,7 +14,9 @@ BackgroundItem {
     id: tile
     // On a big screen a collection opens as the sidebar's section.
     property var open: null
-    property var collection // an item of App::arranged of kind "collection"
+    property var collection // an item of Member::tiles of kind "collection"
+
+    objectName: "c." + collection.id
 
     height: Theme.itemSizeExtraLarge + Theme.paddingLarge
 
@@ -63,7 +66,7 @@ BackgroundItem {
             textFormat: Text.PlainText
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
-            text: qsTr("%1 of %2 online").arg(Arrange.online(tile.collection.devices)).arg(tile.collection.devices.length)
+            text: T.t("collection_online", Arrange.online(tile.collection.devices), tile.collection.devices.length)
             font.pixelSize: Theme.fontSizeExtraSmall
             color: Theme.secondaryColor
             truncationMode: TruncationMode.Fade

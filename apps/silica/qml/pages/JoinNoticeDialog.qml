@@ -3,39 +3,29 @@
 
 import QtQuick 2.6
 import Sailfish.Silica 1.0
+import "text.js" as T
 
-// What this phone allows once it joins, before Join a group or Join with
-// an invitation goes on: a notice, not a list of consents, with Don't show
-// again (docs/apps.md, "Before you join"). Accepted, the way in opens in
-// its place.
-Dialog {
-    id: dialog
-    // The page the way in opens.
-    property string next
+// What a phone that joins a group allows, before the first way in: from a
+// button of Start, or from a link that the system opened (screen is empty).
+AskDialog {
+    property string screen
 
-    acceptDestination: Qt.resolvedUrl(next)
-    acceptDestinationAction: PageStackAction.Replace
-    onAccepted: if (hide.checked) app.closeTip("join_notice")
+    objectName: "notice.go"
+    title: T.t("join_notice_title")
+    body: T.t("join_notice")
+    yes: T.t("join_notice_go")
+    onAccepted: {
+        if (hide.checked)
+            app.closeTip("join_notice")
+        if (screen === "")
+            app.flows.joinLinked()
+        else
+            app.flows.join(screen)
+    }
 
-    Column {
-        width: parent.width
-        spacing: Theme.paddingMedium
-
-        DialogHeader {
-            title: qsTr("Before you join")
-            acceptText: qsTr("Continue")
-        }
-        Label {
-            textFormat: Text.PlainText
-            x: Theme.horizontalPageMargin
-            width: parent.width - 2 * Theme.horizontalPageMargin
-            wrapMode: Text.Wrap
-            color: Theme.highlightColor
-            text: qsTr("All devices in your group are yours, so this one allows everything from the start: sync over the internet is on, and your other devices can manage it. You can turn any of this off in Settings.")
-        }
-        TextSwitch {
-            id: hide
-            text: qsTr("Don't show again")
-        }
+    TextSwitch {
+        id: hide
+        objectName: "notice.hide"
+        text: T.t("dont_show_again")
     }
 }

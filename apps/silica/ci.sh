@@ -12,7 +12,9 @@
 # and certificate, PEM) and KEY_PASSPHRASE (the key's password) set, it signs
 # the RPMs; without them they stay unsigned. With HARBOUR=1 (Sailfish OS
 # only), each RPM must first pass Jolla's store validator, the SDK's
-# rpmvalidation, as Harbour runs it on an upload.
+# rpmvalidation, as Harbour runs it on an upload. RELEASE sets the package's
+# release number instead of the spec's: a phone takes only a higher one as an
+# update of the same version.
 set -eu
 [ $# -eq 3 ] || { echo "usage: ci.sh PSDK ARCHS OUT" >&2; exit 2; }
 psdk=$1
@@ -36,6 +38,9 @@ for arch in $archs; do
 	sudo rm -rf "$home/silica"
 	sudo cp -a "$here" "$home/silica"
 	sudo rm -rf "$home/silica/build"
+	if [ -n "${RELEASE:-}" ]; then
+		sudo sed -i "s/^Release:.*/Release:    $RELEASE/" "$home/silica/packaging/$system/$name.spec"
+	fi
 	sudo chroot "$psdk/root" chown -R builder /home/builder/silica
 	# shellcheck disable=SC2088 # ~ is builder's home, expanded in the SDK's shell
 	sudo SYSTEM="$system" "$here/psdk.sh" "$psdk" run "~/silica/build.sh rpm $sdk-$arch.default $system"

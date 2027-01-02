@@ -3,54 +3,54 @@
 
 import QtQuick 2.6
 import Sailfish.Silica 1.0
+import "logic.js" as Logic
+import "screens.js" as S
+import "text.js" as T
 
-// The question before the main device closes the group for the other devices,
-// which Settings names from the list, or the engine named when it refused a
-// leave; the admin PIN comes after. With no others: before the phone leaves
-// the group that is closed. With behind: before the main device, whose key for
-// closing is gone, leaves the group to the others.
-Dialog {
+// The questions of LV (docs/scenario.md): this phone leaves the group, or ends
+// it for every device as its main one; and why the last yes did nothing. The
+// shared logic says which question it is (docs/screens.md). It keeps the one
+// that it came with.
+AskDialog {
     id: dialog
-    // The devices for which the group ends, or that keep it.
-    property var others: []
-    property bool behind: false
-    property bool closes: others.length > 0 && !behind
+    property var screen: app.screens.LV || {}
+    property bool failed: app.flows.leaves === "failed"
+    property string button
 
-    onAccepted: behind ? app.leaveWithoutClosing() : app.leave(closes)
+    readonly property var leave: screen.leave || {}
 
-    // What leaving without closing means. The recovery key comes first,
-    // unless the group says that nobody kept one.
-    function behindText() {
-        var unsaved = app.member.notices.some(function(n) { return n.kind === "recovery_not_saved" })
-        return [qsTr("The key that closes the group is gone from this device for good, so the group cannot be closed."),
-                unsaved ? "" : qsTr("If you have the group's recovery key, use it first: with it, another device of the group becomes the main one, and the group goes on."),
-                qsTr("If this device leaves now, the others do not hear of it. They keep the group, without a main device, until you leave it on each of them: %1.").arg(others.join(", "))]
-            .filter(function(s) { return s !== "" }).join("\n\n")
+    // What leaving without closing means, by paragraph. The recovery key comes
+    // first, unless nobody kept one.
+    function behind() {
+        var said = [T.t("leave_behind_key")]
+        if (leave.recovery)
+            said.push(T.t("leave_behind_recovery"))
+        said.push(T.t("leave_behind_text", app.listed(leave.others)))
+        return said.join("\n\n")
     }
 
-    SilicaFlickable {
-        anchors.fill: parent
-        contentHeight: column.height + Theme.paddingLarge
-
-        Column {
-            id: column
-            width: parent.width
-            spacing: Theme.paddingMedium
-
-            DialogHeader {
-                title: dialog.behind ? qsTr("Leave the group without closing it?") : dialog.closes ? qsTr("Close the group?") : qsTr("Leave the group?")
-                acceptText: dialog.behind ? qsTr("Leave without closing") : dialog.closes ? qsTr("Close the group") : qsTr("Leave the group")
-            }
-            Label {
-                textFormat: Text.PlainText
-                x: Theme.horizontalPageMargin
-                width: parent.width - 2 * Theme.horizontalPageMargin
-                wrapMode: Text.Wrap
-                color: Theme.highlightColor
-                text: dialog.behind ? dialog.behindText() : dialog.closes
-                    ? qsTr("This is the group's main device, so the group ends for every device: %1. Devices that are on erase it now, those that are off when they next reach this device. Nothing undoes this. This device stays in the closed group until you leave it.").arg(dialog.others.join(", "))
-                    : qsTr("The group is closed. Devices that were off learn it only from this device: once it leaves, they do not. The keys and the group's data on this device are deleted; the settings stay.")
-            }
-        }
+    Component.onCompleted: {
+        failed = failed
+        screen = screen
+        button = failed || !screen.buttons || screen.buttons.length === 0 ? "" : screen.buttons[0].name
     }
+
+    objectName: failed ? "LV.seen" : button
+    able: failed || Logic.can(screen, button)
+    title: failed ? T.t(leave.step === "CLOSE" ? "group_not_closed_yet" : "device_did_not_leave")
+         : leave.step === "CLOSE" ? T.t("close_group_question")
+         : leave.step === "BEHIND" ? T.t("leave_behind_title")
+         : T.t("leave_question")
+    body: failed ? ""
+        : leave.step === "CLOSE" ? T.t("close_group_text", app.listed(leave.others))
+        : leave.step === "BEHIND" ? behind()
+        : T.t(leave.closed ? "leave_closed_text" : "leave_text")
+    yes: failed ? T.t("root_changed_ok")
+       : leave.step === "CLOSE" ? T.t("close_group")
+       : leave.step === "BEHIND" ? T.t("leave_behind")
+       : T.t(leave.step === "LEAVE" && !leave.closed ? "leave" : "settings_leave")
+    onAccepted: failed ? app.flows.leaveAsked() : app.flows.leave(button)
+    onRejected: app.flows.leaveAsked()
+
+    Problem { screen: dialog.failed ? dialog.screen : undefined }
 }

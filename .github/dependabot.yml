@@ -11,6 +11,7 @@
 # dependency-name), or the firmware's `cargo build --locked` fails. esp-hal and its crates come
 # in one pull request of their own: a release of one needs those of the others.
 # gradle covers the Android app and its kit.
+# nuget covers the Windows app (apps/windows); its tests draw the views with Uno Platform.
 # npm covers the checks of the website in CI (site/package.json) and the TypeScript that runs
 # the HarmonyOS app's tests under Node (apps/harmony/nodetest/package.json) and the generator of its
 # API messages (apps/harmony/api/package.json), and CI's own npm tool, Biome
@@ -68,7 +69,7 @@ updates:
         patterns: ["*"]
 
   - package-ecosystem: "cargo"
-    directories: ["/", "/esp32"]
+    directories: ["/", "/esp32", "/apps/linux"]
     schedule:
       interval: "weekly"
       day: "monday"
@@ -173,6 +174,18 @@ updates:
       ci-tools:
         patterns: ["*"]
 
+  - package-ecosystem: "nuget"
+    directory: "/apps/windows"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      timezone: "UTC"
+    cooldown:
+      default-days: 7
+    groups:
+      nuget:
+        patterns: ["*"]
+
   - package-ecosystem: "npm"
     directories: ["/site", "/apps/harmony/nodetest", "/apps/harmony/api", "/.github/tools"]
     schedule:
@@ -184,16 +197,6 @@ updates:
     groups:
       npm:
         patterns: ["*"]
-    ignore:
-      # The HarmonyOS app runs its API messages on the OpenHarmony port of protobuf.js
-      # (@ohos/protobufjs), and its tests under Node stand protobuf.js 7 in for the port.
-      # protobuf.js 8's generator (protobufjs-cli 2) writes code for protobuf.js 8's runtime,
-      # which apps/harmony/api/gen.sh does not take and the port is not known to run. Lift this
-      # when the port runs protobuf.js 8's code.
-      - dependency-name: "protobufjs"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "protobufjs-cli"
-        update-types: ["version-update:semver-major"]
 
   # The iPhone kit's Swift packages (apps/ios/CBBKit/Package.resolved).
   - package-ecosystem: "swift"

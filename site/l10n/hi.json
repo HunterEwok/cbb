@@ -386,7 +386,7 @@
   "What every screen has in common": "हर स्क्रीन में क्या समान है",
   "The scenario's states on every screen, the actions that wait for another device, and the kinds of devices.": "हर स्क्रीन पर परिदृश्य की अवस्थाएँ, दूसरे डिवाइस का इंतज़ार करने वाली क्रियाएँ और डिवाइसों के प्रकार।",
   "The server with mailboxes": "मेलबॉक्स वाला सर्वर",
-  "The service that asks Apple, Google and UnifiedPush to wake a phone: its requests, the address of a phone, and what it writes down and sees.": "वह सेवा जो Apple, Google और UnifiedPush से फ़ोन को जगाने के लिए कहती है: उसके अनुरोध, फ़ोन का पता, और वह क्या लिखती और देखती है।",
+  "The service that asks Apple, Google, Huawei and UnifiedPush to wake a phone: its requests, the address of a phone, and what it writes down and sees.": "वह सेवा जो Apple, Google, Huawei और UnifiedPush से फ़ोन को जगाने के लिए कहती है: उसके अनुरोध, फ़ोन का पता, और वह क्या लिखती और देखती है।",
   "Waking a closed phone": "बंद फ़ोन को जगाना",
   "The requests and answers between a device and the server.": "डिवाइस और सर्वर के बीच के अनुरोध और उत्तर।",
   "Whenever your phone or laptop comes on, the computer is there to sync with.": "जब भी आपका फ़ोन या लैपटॉप चालू होता है, सिंक करने के लिए कंप्यूटर मौजूद रहता है।",
