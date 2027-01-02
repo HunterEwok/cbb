@@ -175,10 +175,11 @@ pairs() {
 	install -d -m 700 "$tmp/other" "$tmp/other/state"
 	cp "$bin" "$tmp/other/cbb"
 	other service >"$tmp/other/log" 2>&1 &
-	until_ok other status >/dev/null
+	until_ok other status >/dev/null 2>&1
 	# The second one runs as root and wrote polkit's actions for itself.
 	cbb confirm-setup cbb
 	other pair </dev/null >"$tmp/other/pair" 2>&1 &
+	joining=$!
 	until_ok shows_digits
 	mkfifo "$tmp/typed"
 	timeout 60 cbb pair -code <"$tmp/typed" >"$tmp/asked" 2>&1 &
@@ -190,6 +191,10 @@ pairs() {
 	echo yes >&7
 	exec 7>&-
 	wait "$pairing" || die "no pair: $(tail -n 3 "$tmp/asked")"
+	# A device that came in lets its service reach the group's server and starts
+	# it again. The second one does that to the only cbb.service here.
+	wait "$joining" || die "the second device did not come in: $(tail -n 3 "$tmp/other/pair")"
+	until_ok cbb status >/dev/null 2>&1
 	until_ok both_here
 }
 shows_digits() {
