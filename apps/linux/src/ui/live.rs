@@ -5,6 +5,7 @@
 //! takes what changed, so that the focus, the scroll and the typed text live on.
 
 use std::cell::{Cell, RefCell};
+use std::collections::HashSet;
 use std::path::PathBuf;
 use std::rc::Rc;
 
@@ -94,11 +95,16 @@ pub fn patch(there: Option<Live>, node: Rc<Node>) -> Live {
     live
 }
 
-/// Puts the nodes on the panel, each on the part of its kind and key that is there.
+/// Puts the nodes on the panel, each on the part of its kind, key and mark that is
+/// there, else on one of its kind that no other node is for: what has the focus
+/// keeps it when a neighbour comes or goes.
 fn fill(panel: &Panel, there: &mut Vec<Live>, nodes: &[Rc<Node>], place: impl Fn(&Node) -> Limits) {
     let mut before = std::mem::take(there);
+    let marks: HashSet<&str> = nodes.iter().map(|n| n.mark()).filter(|m| !m.is_empty()).collect();
     for node in nodes {
-        let at = before.iter().position(|l| same(&l.node(), node));
+        let of =
+            |fits: &dyn Fn(&str) -> bool| before.iter().position(|l| same(&l.node(), node) && fits(l.node().mark()));
+        let at = of(&|mark| mark == node.mark()).or_else(|| of(&|mark| !marks.contains(mark)));
         there.push(patch(at.map(|i| before.remove(i)), node.clone()));
     }
     let kids = there.iter().zip(nodes).map(|(l, n)| Kid { widget: l.widget.clone(), limits: place(n), grows: n.grows });

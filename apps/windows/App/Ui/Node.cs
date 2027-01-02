@@ -30,6 +30,15 @@ public abstract class Node
     /// <summary>Its name for the tests and for help programs: the one of its button in docs/scenario.md where it has one.</summary>
     public string? Id { get; set; }
 
+    /// <summary>The parts in it.</summary>
+    protected virtual IEnumerable<Node?> Within => [];
+
+    /// <summary>
+    /// What tells it from its neighbours where they come and go: its key or its
+    /// id, else that of the first part in it that has one.
+    /// </summary>
+    public object? Mark => Key ?? Id ?? Within.Select(p => p?.Mark).FirstOrDefault(m => m is not null);
+
     /// <summary>What a screen reader says for it, where that is not its text.</summary>
     public string? Name { get; set; }
 
@@ -376,22 +385,42 @@ internal static class Tree
 
     private static bool Same(Node a, Node b) => a.Kind == b.Kind && Equals(a.Key, b.Key);
 
+    /// <summary>
+    /// Puts the nodes into the panel, each on the element of its kind, key and
+    /// mark that is there, else on one of its kind that no other node is for:
+    /// what has the focus keeps it when a neighbour comes or goes.
+    /// </summary>
     public static void Children(UIElementCollection kids, IReadOnlyList<Node> nodes)
     {
+        HashSet<object> marks = [.. nodes.Select(n => n.Mark).OfType<object>()];
         for (int i = 0; i < nodes.Count; i++)
         {
             FrameworkElement? there = null;
-            for (int j = i; j < kids.Count; j++)
+            int Of(Func<object?, bool> fits)
             {
-                if (kids[j] is FrameworkElement { Tag: Slot s } e && Same(s.Node, nodes[i]))
+                for (int j = i; j < kids.Count; j++)
                 {
-                    there = e;
-                    if (j > i)
+                    if (kids[j] is FrameworkElement { Tag: Slot s } && Same(s.Node, nodes[i]) && fits(s.Node.Mark))
                     {
-                        kids.RemoveAt(j);
-                        kids.Insert(i, e);
+                        return j;
                     }
-                    break;
+                }
+                return -1;
+            }
+            int at = Of(mark => Equals(mark, nodes[i].Mark));
+            at = at < 0 ? Of(mark => mark is null || !marks.Contains(mark)) : at;
+            if (at >= 0)
+            {
+                // What goes is taken out, since an element that moves loses the focus.
+                for (; at > i && (kids[i] is not FrameworkElement { Tag: Slot s } || s.Node.Mark is not { } mark || !marks.Contains(mark)); at--)
+                {
+                    kids.RemoveAt(i);
+                }
+                there = (FrameworkElement)kids[at];
+                if (at > i)
+                {
+                    kids.RemoveAt(at);
+                    kids.Insert(i, there);
                 }
             }
             var now = Patch(there, nodes[i]);

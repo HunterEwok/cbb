@@ -74,6 +74,8 @@ public class Stack(bool across) : Node
     public double Gap { get; set; }
     public IReadOnlyList<Node?> Kids { get; set; } = [];
 
+    protected override IEnumerable<Node?> Within => Kids;
+
     internal override string Kind => across ? "Row" : "Column";
 
     internal override FrameworkElement Make() => new Grid();
@@ -138,6 +140,8 @@ public sealed class Row() : Stack(across: true);
 public class Box : Node
 {
     public IReadOnlyList<Node?> Kids { get; set; } = [];
+
+    protected override IEnumerable<Node?> Within => Kids;
     public Brush? Ground { get; set; }
     public Brush? Line { get; set; }
     public double Stroke { get; set; } = 1;
@@ -326,6 +330,8 @@ public sealed class Push : Node
     public Look Look { get; set; }
 
     public Node? Kid { get; set; }
+
+    protected override IEnumerable<Node?> Within => [Kid];
 
     public Action? Does { get; set; }
 
@@ -677,6 +683,8 @@ public sealed class Pick(IReadOnlyList<(string Value, string Text)> choices, str
 /// <summary>What does not fit scrolls down.</summary>
 public sealed class Scroll(Node kid) : Node
 {
+    protected override IEnumerable<Node?> Within => [Kid];
+
     private Node Kid { get; } = kid;
 
     internal override FrameworkElement Make() => new ScrollViewer
@@ -728,6 +736,8 @@ public sealed class Ring : Node
 /// <summary>A part that takes the focus without being a button, as a tile that is dragged.</summary>
 public sealed class Handle(Node kid) : Node
 {
+    protected override IEnumerable<Node?> Within => [Kid];
+
     private Node Kid { get; } = kid;
 
     internal override FrameworkElement Make() => new ContentControl

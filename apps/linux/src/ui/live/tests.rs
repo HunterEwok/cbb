@@ -3,8 +3,10 @@
 
 use gtk::gio;
 
+use cbb_desk::kids;
+
 use crate::testing::until;
-use crate::ui::{Dragging, button, field, label};
+use crate::ui::{Dragging, button, column, field, label, row};
 
 use super::*;
 
@@ -175,4 +177,24 @@ fn a_press_that_breaks_leaves_the_window() {
         live.widget.downcast_ref::<gtk::Button>().unwrap().emit_clicked();
     }
     assert_eq!(heard.take(), ["pressed", "pressed"]);
+}
+
+/// Parts without keys, as the lines of a page: one goes, and what has the focus keeps it.
+#[gtk::test]
+async fn the_focus_stays_when_a_neighbour_goes() {
+    let line = |id: &str| Some(row(0.0, kids![label(id), button(id, id, Look::Plain, || ())]));
+    let page = |ids: &[&str]| Rc::new(column(0.0, ids.iter().map(|id| line(id)).collect::<Vec<_>>()));
+    let live = patch(None, page(&["a", "b", "c"]));
+    let window = gtk::Window::builder().child(&live.widget).build();
+    window.present();
+    let focused = |live: &Live| {
+        let all = live.all();
+        all.iter().find(|l| l.widget.has_focus()).map(|l| l.node().id.clone()).unwrap_or_default()
+    };
+    live.all().iter().find(|l| l.node().id == "b").unwrap().widget.grab_focus();
+    let live = patch(Some(live), page(&["b", "c"]));
+    until("the focus", || window.is_active()).await;
+    assert_eq!(focused(&live), "b");
+    let live = patch(Some(live), page(&["new", "a", "b", "c"]));
+    assert_eq!(focused(&live), "b");
 }

@@ -507,6 +507,20 @@ macro_rules! sets {
 }
 
 impl Node {
+    /// What tells it from its neighbours where they come and go: its key or its
+    /// id, else that of the first part in it that has one. "" where none has.
+    pub fn mark(&self) -> &str {
+        let own = if self.key.is_empty() { &self.id } else { &self.key };
+        let inside = match &self.kind {
+            _ if !own.is_empty() => return own,
+            Kind::Panel(panel) => &panel.kids[..],
+            Kind::Push(push) => std::slice::from_ref(&push.kid),
+            Kind::Scroll(kid) => std::slice::from_ref(kid),
+            _ => &[],
+        };
+        inside.iter().map(|kid| kid.mark()).find(|mark| !mark.is_empty()).unwrap_or_default()
+    }
+
     sets! {
         key(key: impl Into<String>) -> key;
         id(id: impl Into<String>) -> id;

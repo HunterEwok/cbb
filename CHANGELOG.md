@@ -824,6 +824,8 @@ All notable changes to cbb are documented in this file. The format follows
 - A computer that joined a group in its app, or in `cbb ui`, presses Enter after a remote paste, as does one where
   **Enter** is turned on in Settings: the user's own consent for it was written only by `cbb pair` and
   `cbb paste-receive` in a terminal.
+- The keys stay on the same button in `cbb ui` and in the windows of Linux and Windows when a line above it
+  comes or goes. The next Enter could press another one.
 - An admin whose rights are taken while it asks for the code of a new device says so at once: the question stayed open,
   though the main device would have refused the code.
 - With the internet off a device sends nothing to a server: what it copied still went to the mailboxes of devices in

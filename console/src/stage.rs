@@ -32,6 +32,7 @@ const SHEET: usize = 78;
 #[derive(Default)]
 struct Place {
     path: String,
+    id: String,
     /// Its place among the others, for when it is gone.
     at: usize,
     /// What asked for the focus already.
@@ -40,6 +41,23 @@ struct Place {
     moved: bool,
     /// All that could be gone to in the last drawing.
     all: HashSet<String>,
+}
+
+/// Where the part is that had the focus. The way to it has the numbers of its
+/// neighbours in it, so a part of another name that stands there now is not it.
+fn found(spots: &[Spot], place: &Place) -> Option<usize> {
+    let own = |path: &str| path.rsplit('/').next().unwrap_or_default().to_owned();
+    let by_way = spots.iter().position(|s| s.path == place.path);
+    if place.id.is_empty() || by_way.is_some_and(|at| spots[at].id == place.id) {
+        return by_way;
+    }
+    let named: Vec<usize> = (0..spots.len()).filter(|i| spots[*i].id == place.id).collect();
+    match named[..] {
+        [] => by_way,
+        [one] => Some(one),
+        // Tiles have one name together, and each a key of its own.
+        _ => named.into_iter().find(|i| own(&spots[*i].path) == own(&place.path)),
+    }
 }
 
 pub struct Stage {
@@ -149,11 +167,21 @@ impl Stage {
         // A part of a page that goes and comes again asks again.
         place.asked = block.spots.iter().filter(|s| s.wants).map(|s| s.path.clone()).collect();
         if let Some(spot) = wants {
-            place.path.clone_from(&spot.path);
+            (place.path, place.id) = (spot.path.clone(), spot.id.clone());
             place.moved = false;
             self.layout.follows = true;
         }
-        let there = block.spots.iter().position(|s| s.path == place.path);
+        let there = found(&block.spots, place);
+        if let Some(spot) = there.map(|at| &block.spots[at]).filter(|s| s.path != place.path) {
+            // What is above it came or went, and its way with that.
+            if let Some(cursor) = self.layout.cursors.remove(&place.path) {
+                self.layout.cursors.insert(spot.path.clone(), cursor);
+            }
+            if let Some(menu) = self.menu.as_mut().filter(|m| m.of == place.path) {
+                menu.of.clone_from(&spot.path);
+            }
+            place.path.clone_from(&spot.path);
+        }
         // The next step of a sheet is a page of its own, whatever button stays
         // from the last one.
         let stays = block.spots.iter().filter(|s| place.all.contains(&s.path)).count();
@@ -178,6 +206,7 @@ impl Stage {
                 }
             }
         }
+        place.id = block.spots.iter().find(|s| s.path == place.path).map(|s| s.id.clone()).unwrap_or_default();
         self.layout.focus = Some(place.path.clone());
         if self.menu.as_ref().is_some_and(|m| !block.spots.iter().any(|s| s.path == m.of && s.enabled)) {
             self.menu = None;
@@ -301,11 +330,11 @@ impl Stage {
     }
 
     fn focus(&mut self, at: usize) -> Came {
-        let path = self.shown.spots[at].path.clone();
+        let (path, id) = (self.shown.spots[at].path.clone(), self.shown.spots[at].id.clone());
         // A field is entered at its end.
         self.layout.cursors.remove(&path);
         let place = self.places.entry(self.page.clone()).or_default();
-        place.path = path;
+        (place.path, place.id) = (path, id);
         place.at = at;
         place.moved = true;
         self.layout.follows = true;

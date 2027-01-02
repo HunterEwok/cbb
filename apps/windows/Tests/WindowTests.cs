@@ -51,6 +51,30 @@ public sealed class WindowTests
         return state;
     }
 
+    /// <summary>The line above with its Close goes: what the person chose keeps the focus, and the next Enter falls on it.</summary>
+    [TestMethod]
+    public Task TheFocusStaysWhenSomethingAboveItGoes() => Desk.Run(async () =>
+    {
+        var panel = new StackPanel();
+        Desk.Room.Children.Clear();
+        Desk.Room.Children.Add(panel);
+        static Row Line(string id) => new() { Kids = [new Push { Id = id, Kid = new Label(id) }] };
+        static Button Of(UIElement line) => (Button)((Panel)line).Children[0];
+        Tree.Children(panel.Children, [Line("message"), Line("b"), Line("c")]);
+        var b = Of(panel.Children[1]);
+        await Desk.Until(() => b.Focus(FocusState.Programmatic), "the focus");
+        int lost = 0;
+        b.LostFocus += (_, _) => lost++;
+        foreach (string[] now in (string[][])[["b", "c"], ["message", "b", "c"], ["new", "message", "b", "c"], ["b", "c"]])
+        {
+            Tree.Children(panel.Children, [.. now.Select(Line)]);
+            Assert.AreSame(b, Of(panel.Children[Array.IndexOf(now, "b")]));
+        }
+        await Desk.Settle();
+        Assert.AreEqual(0, lost);
+        Assert.AreNotEqual(FocusState.Unfocused, b.FocusState);
+    });
+
     private static Tile Collection(string id, string name, params int[] devices)
     {
         var c = new Collection { Id = id, Name = name };

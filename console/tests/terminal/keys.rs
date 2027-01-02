@@ -76,6 +76,30 @@ fn the_focus_begins_with_what_the_page_is_about() {
     assert_eq!(app.at(), at);
 }
 
+/// The line above with its Close goes: an Enter still falls on what the person chose.
+#[test]
+fn the_focus_stays_when_something_above_it_goes() {
+    let (app, _) = with(group(devices([(2, "Phone")])));
+    app.press("settings");
+    let says = |text: Option<&str>| {
+        app.app.says(text.map(str::to_owned));
+        app.draw();
+        assert_eq!(app.screen().contains("Created."), text.is_some(), "{}", app.screen());
+    };
+    for id in ["advanced", "settingsDone"] {
+        says(Some("Created."));
+        app.go(id);
+        for text in [None, Some("Created."), None] {
+            says(text);
+            assert_eq!(app.at(), id, "{text:?}");
+        }
+    }
+    // What had the focus went itself: the next one takes it.
+    says(Some("Created."));
+    app.press("settings.message.close");
+    assert!(!app.at().is_empty() && app.at() != "settings.message.close");
+}
+
 #[test]
 fn a_question_with_danger_begins_with_the_way_back() {
     let (app, _) = with(group(devices([(2, "Phone")])));
