@@ -8,10 +8,11 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
+use cbb_desk::api::screen_press::With;
 use cbb_desk::api::{
     AppState, ClipFilesResult, ClipMediaResult, ComputerPasteReceive, Device, DeviceRef, DevicesArrange,
     DevicesViewResult, Done, EngineBugAnswer, EngineBugResult, EngineStatusResult, Error, Files, MediaPart, Notice,
-    ScreenInput, ScreenOutput, Standing, Why, command_send::Command, devices_arrange::Op as Change,
+    ScreenFiles, ScreenInput, ScreenOutput, Standing, Why, command_send::Command, devices_arrange::Op as Change,
     error::Kind as ErrorKind, request::Op, response::Result as R, tile::Tile as Of, why::Level,
 };
 use cbb_desk::engine::{Away, Failure, Says};
@@ -655,6 +656,39 @@ async fn an_answer_that_does_not_come_is_one_too() {
         app.app.press(names::HM, hm::OFF, None).await;
         assert_eq!(problem().filter(|c| c != "owner/declined").as_deref(), code);
     }
+}
+
+/// A desktop without a store of passwords leaves the keys open in their file: this device's card says so.
+#[gtk::test]
+async fn keys_in_an_open_file_are_told() {
+    let (app, engine) = with(group(devices([(2, "Phone")])), |_| {}).await;
+    app.system.keys_lie_open.set(true);
+    next(&app, &engine, |_| {}).await;
+    app.named("tile", "Desk").press();
+    app.now().await;
+    assert!(app.text_of("panel").contains("Keys in an unencrypted file"));
+    // Of another device nobody here knows it.
+    app.named("tile", "Phone").press();
+    app.now().await;
+    assert!(!app.text_of("panel").contains("unencrypted"));
+}
+
+/// Why files did not go stands beside them, and each time in the log.
+#[gtk::test]
+async fn why_files_did_not_go_is_in_the_log() {
+    let (app, engine) = with(group(devices([(2, "Phone")])), |_| {}).await;
+    app.until(|| app.app.screen(names::FL).is_some(), "the files").await;
+    engine.answer(|op| {
+        matches!(op, Op::ClipSendMedia(_)).then(|| Err(Failure::new("clip/disk", ErrorKind::Failed, "full", "no room")))
+    });
+    let told = || app.logged.borrow().iter().filter(|l| l.contains("clip/disk") && l.contains("no room")).count();
+    let part = MediaPart { path: "a.txt".into(), file: "/a.txt".into(), size: 1, ..MediaPart::default() };
+    let files = ScreenFiles { device: id(2), parts: vec![part], ..ScreenFiles::default() };
+    app.app.press(names::FL, names::fl::SEND, Some(With::Files(files))).await;
+    app.comes("FL9.problem").await;
+    assert_eq!(told(), 1);
+    app.go(names::fl::SEND_AGAIN).await;
+    app.until(|| told() == 2, "the second time in the log").await;
 }
 
 // Files that came.

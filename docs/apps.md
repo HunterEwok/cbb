@@ -1007,7 +1007,7 @@ One project gives two apps, and both speak to one interface, `Engine`:
 | Installed by | `install.sh`, beside `cbb` | A Flatpak of one's own; no release has one |
 | Works | From the start of the computer | While the app is open, also as the icon alone |
 | A change of the group is confirmed by | polkit, as the service asks ([the app API](api.md)) | Nothing: the app cannot make a group or be its main device |
-| The keys | In the TPM where there is one | In a file, under a key that the desktop's password store keeps |
+| The keys | In the TPM where there is one | In a file, under a key that the desktop's password store keeps; without such a store the file is not encrypted, and the card of this device says so |
 | The clipboard under Wayland | The desktop agent's, at all times | While the app's window has the keyboard |
 | Updated by | `cbb update` | What installed it |
 

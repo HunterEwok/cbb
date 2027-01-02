@@ -10,6 +10,7 @@ use std::io::Read;
 use std::os::fd::OwnedFd;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
+use std::sync::atomic::Ordering;
 
 use cbb_desk::api::{EngineConfig, ErrorMode};
 use cbb_desk::engine::Engine;
@@ -55,7 +56,12 @@ pub fn engine(desktop: &Desktop, settings: &Rc<Settings>, log: &Rc<Log>) -> Rc<d
     }
     let config = config(&folder, settings, log);
     let says = lines(log);
-    let opens = Box::new(move || EngineConfig { folder_key: folder_key(&says), ..config.clone() });
+    let open_keys = desktop.open_keys();
+    let opens = Box::new(move || {
+        let folder_key = folder_key(&says);
+        open_keys.store(folder_key.is_empty(), Ordering::Relaxed);
+        EngineConfig { folder_key, ..config.clone() }
+    });
     let inner = Core::new(opens, lines(log));
     let alone = Alone::new(Rc::new(inner), surroundings.clone(), log.clone());
     if let Some(board) = &surroundings.board {
@@ -68,7 +74,8 @@ pub fn engine(desktop: &Desktop, settings: &Rc<Settings>, log: &Rc<Log>) -> Rc<d
     Rc::new(alone)
 }
 
-fn config(folder: &Path, settings: &Rc<Settings>, log: &Rc<Log>) -> EngineConfig {
+/// What the engine opens with, but for the key of its folder.
+pub fn config(folder: &Path, settings: &Rc<Settings>, log: &Rc<Log>) -> EngineConfig {
     let named = settings.device_name();
     let name = if named.is_empty() { glib::host_name().to_string() } else { named };
     let details = Teller::new(settings.clone(), log.clone()).details();
@@ -135,7 +142,8 @@ fn lines(log: &Rc<Log>) -> core::Logs {
 
 /// The key under which the engine's files are sealed, from the secret that
 /// the desktop's key store keeps for this app alone. Without a key store the
-/// files are open to who reads the folder, as a key beside them would be.
+/// files are open to who reads the folder, as a key beside them would be, and
+/// the card of this device says so.
 fn folder_key(log: &core::Logs) -> Vec<u8> {
     let context = glib::MainContext::new();
     let asked = context.with_thread_default(|| context.block_on(secret()));

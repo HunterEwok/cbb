@@ -187,6 +187,7 @@ fn the_error_details_follow_the_setting_and_are_always_in_the_log() {
     let (log, lines) = log();
     let settings = Rc::new(Settings::new(None, log.clone()));
     let tell_ = Teller::new(settings.clone(), log);
+    assert_eq!(["1", "0", "", "yes"].map(asked), [Some(true), Some(false), None, None]);
     if std::env::var_os("CBB_DEBUG").is_none() {
         assert_eq!(tell_.details(), cfg!(debug_assertions));
     }

@@ -54,6 +54,12 @@ pub trait System {
     /// Prints the recovery sheet; a system's printers save it as a PDF too.
     fn print_recovery(&self, lines: &[String], modules: &[String]) -> Later<Result<(), Failure>>;
 
+    /// The engine in the app keeps the keys in its file as they are: this
+    /// desktop has no store of passwords for the key that seals them.
+    fn keys_lie_open(&self) -> bool {
+        false
+    }
+
     /// The person's folder of downloads; the service puts files that came there by itself.
     fn downloads(&self) -> PathBuf;
 

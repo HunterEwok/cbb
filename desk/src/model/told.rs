@@ -236,7 +236,9 @@ fn joining(code: &str) -> Option<String> {
 
 fn own(e: &api::Error) -> String {
     match e.code.as_str() {
-        "host/authorize" => t!("This computer cannot ask you to confirm it. Install polkit, then try again."),
+        "host/authorize" => t!(
+            "This computer could not ask you to confirm it. Check that polkit is installed, runs in this session and lets you confirm changes."
+        ),
         "process/closed" => t!("Another program began to add a device, or to join a group."),
         "rights/not_root" => t!("Only the group's main device can do this."),
         "rights/admins" => t!("The group has 16 admins, and it can have no more."),
@@ -515,11 +517,7 @@ impl Teller {
 
     /// Whether the error details are on.
     pub fn details(&self) -> bool {
-        let asked = || match std::env::var("CBB_DEBUG").as_deref() {
-            Ok("1") => Some(true),
-            Ok("0") => Some(false),
-            _ => None,
-        };
+        let asked = || asked(std::env::var("CBB_DEBUG").ok()?.as_str());
         self.settings.error_details().or(self.asked.get()).or_else(asked).unwrap_or(cfg!(debug_assertions))
     }
 
@@ -549,6 +547,15 @@ impl Teller {
     pub fn told(&self, text: Option<String>, e: &api::Error) -> String {
         let own = || self.own.borrow().get(e.code.as_str()).cloned().unwrap_or_else(|| error(e));
         self.shown(text.unwrap_or_else(own), &tell(e))
+    }
+}
+
+/// What CBB_DEBUG asks for: the details, or none even in a debug build.
+fn asked(variable: &str) -> Option<bool> {
+    match variable {
+        "1" => Some(true),
+        "0" => Some(false),
+        _ => None,
     }
 }
 

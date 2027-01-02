@@ -123,9 +123,8 @@ impl App {
         for screen in output.screens {
             let name = screen.name.clone();
             let before = self.screen(&name);
-            if let Some(problem) =
-                screen.problem.as_ref().filter(|p| before.and_then(|b| b.problem.clone()).as_ref() != Some(p))
-            {
+            let known = before.as_deref().map(problems).unwrap_or_default();
+            for (_, problem) in problems(&screen).iter().filter(|p| !known.contains(p)) {
                 self.log.write(&format!("{name}: {}", tell(problem)));
             }
             self.screens.borrow_mut().insert(name.clone(), Rc::new(screen));
@@ -133,6 +132,13 @@ impl App {
         }
         output.requests
     }
+}
+
+/// What the screen shows as not done: of its last step, and of each lot of files that did not go.
+fn problems(screen: &Screen) -> Vec<(u64, &api::Error)> {
+    let going = content!(Some(screen), Files).map_or(&[][..], |files| &files.going);
+    let lots = going.iter().filter_map(|g| Some((g.number.into(), g.problem.as_ref()?)));
+    screen.problem.iter().map(|p| (0, p)).chain(lots).collect()
 }
 
 pub(super) fn done() -> Later<()> {

@@ -93,7 +93,7 @@ async fn a_group_is_made_and_a_device_added() {
     app.go("CR.done").await;
     app.yes("kept").await;
     app.says("The group is made").await;
-    assert!(app.app.is_root());
+    app.until(|| app.app.is_root(), "the main device").await;
     assert!(app.app.highlights_add());
     assert!(app.app.new_key().is_none());
 
@@ -164,7 +164,7 @@ async fn this_device_joins_by_its_own_code() {
     app.go("join-notice.go").await;
     assert!(app.settings.skips_join_notice());
     app.says("Joined the group.").await;
-    assert!(app.app.in_group());
+    app.until(|| app.app.in_group(), "the group").await;
     assert!(!app.app.is_admin());
     assert!(!app.has("add"));
     sound(&app);
@@ -448,8 +448,8 @@ async fn the_group_moves_here() {
     app.go("MV.skip").await;
     app.yes("unsaved").await;
     app.says("main device now").await;
-    assert!(app.app.is_root());
-    assert_eq!(app.app.devices().len(), 2);
+    app.until(|| app.app.is_root(), "the main device").await;
+    app.until(|| app.app.devices().len() == 2, "the group without the unticked device").await;
     sound(&app);
 }
 
@@ -471,7 +471,7 @@ async fn a_group_is_restored() {
     app.until(|| app.app.new_key().is_some_and(|k| k.on_card.get()), "the key on the card").await;
     app.go("MV.done").await;
     app.says("The group is restored").await;
-    assert!(app.app.is_root());
+    app.until(|| app.app.is_root(), "the main device").await;
     sound(&app);
 }
 
@@ -485,8 +485,7 @@ async fn this_device_leaves() {
     app.go("leave").await;
     app.yes(lv::LEAVE).await;
     app.says("Left the group. This device can join a group again.").await;
-    assert!(closed(&app));
-    assert!(app.has("start.create"));
+    app.until(|| closed(&app) && app.has("start.create"), "the window without a group").await;
     sound(&app);
 }
 
@@ -500,8 +499,7 @@ async fn the_main_device_closes_its_group() {
     app.yes(lv::CLOSE).await;
     app.says("The group is closed.").await;
     // It stays there until it leaves by itself.
-    app.comes("leave").await;
-    assert!(app.app.group_closed());
+    app.until(|| app.app.group_closed(), "the closed group").await;
     app.go("leave").await;
     app.yes(lv::LEAVE).await;
     app.comes("start.create").await;

@@ -34,7 +34,7 @@ pub fn view(ui: &Rc<Ui>, d: &Device) -> Node {
         .app
         .screen(names::DC)
         .filter(|s| content!(Some(&**s), Device).and_then(|c| c.device.as_ref()).is_some_and(|about| about.id == d.id));
-    let inside = column(LARGE, kids![head(d), screen.as_ref().and_then(|s| of_screen(ui, s)), more(ui, d)]);
+    let inside = column(LARGE, kids![head(ui, d), screen.as_ref().and_then(|s| of_screen(ui, s)), more(ui, d)]);
     if ui.plain {
         return scroll(inside).key(d.id_hex()).id("panel");
     }
@@ -48,9 +48,11 @@ pub fn view(ui: &Rc<Ui>, d: &Device) -> Node {
         .radius(s.card)
 }
 
-fn head(d: &Device) -> Node {
+fn head(ui: &Rc<Ui>, d: &Device) -> Node {
     let version = if d.version.is_empty() { String::new() } else { format!("CBB {}", d.version) };
-    let about = [devices::system_with_version(d), version, devices::keys(d.key())];
+    let open = d.self_ && ui.app.system.keys_lie_open();
+    let keys = if open { t!("Keys in an unencrypted file") } else { devices::keys(d.key()) };
+    let about = [devices::system_with_version(d), version, keys];
     let about = about.into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(" · ");
     let color = if devices::is_online(d) { paint().accent } else { paint().dim };
     let words = kids![

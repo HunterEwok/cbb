@@ -59,6 +59,7 @@ pub struct FakeSystem {
     pub sign_in: Cell<Option<bool>>,
     /// A computer with a desktop has a camera and a printer, a terminal neither.
     pub desktop: Cell<bool>,
+    pub keys_lie_open: Cell<bool>,
     pub folder: Folder,
 }
 
@@ -73,6 +74,7 @@ impl FakeSystem {
             updates_itself: Cell::new(true),
             sign_in: Cell::new(Some(true)),
             desktop: Cell::new(true),
+            keys_lie_open: Cell::default(),
             folder: Folder::new(),
         }
     }
@@ -88,6 +90,10 @@ impl FakeSystem {
 }
 
 impl System for FakeSystem {
+    fn keys_lie_open(&self) -> bool {
+        self.keys_lie_open.get()
+    }
+
     fn pick_files(&self, folder: bool) -> Later<Vec<PathBuf>> {
         drop(self.ask(if folder { "folder" } else { "files" }));
         now(self.files.borrow().clone())

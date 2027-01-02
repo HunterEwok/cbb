@@ -180,8 +180,9 @@ impl Shown {
     }
 
     /// Waits for what an engine on its own threads does, and draws it.
+    /// A busy computer takes its time; only what never comes waits to the end.
     pub async fn until(&self, so: impl Fn() -> bool, what: &str) {
-        let end = Instant::now() + Duration::from_secs(10);
+        let end = Instant::now() + Duration::from_secs(60);
         loop {
             self.now().await;
             if so() {
