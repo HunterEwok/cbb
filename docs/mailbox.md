@@ -75,7 +75,8 @@ answer and all its requests go side by side. Behind a web server on the same mac
   one spelling.
 - **Structured bodies** are one CBOR map in the project's [profile](protocol.md#conventions), type
   `application/cbor`. A reader ignores a key it does not know. Everything else is opaque bytes, type
-  `application/octet-stream`.
+  `application/octet-stream`. The type is always named: without it Apple's systems keep an answer back
+  to guess it, and a live connection would bring nothing.
 - **A request's body** needs `Content-Length` and is not empty where one is expected. The server
   refuses `Transfer-Encoding` in a request.
 - **Checks come before the body.** The server checks the form, the right, the size and the room, and

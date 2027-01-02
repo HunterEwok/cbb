@@ -1,7 +1,7 @@
 {
   "comment": "MV, the group moves to this device. Written as Protobuf's JSON (docs/screens.md, \"Examples\"). Keys and PINs are made up.",
   "secrets": [
-    "RECO VERY KEYO FTHE EXAM PLES",
+    "RECO VERY KEYF ORTH EEXA MPLE",
     "NEWK EYOF THEE XAMP",
     "LESI NFOU RROW SOFF",
     "OURG ROUP SABC DEFG",
@@ -75,7 +75,7 @@
           "button": "MV1.sheet",
           "screen": "MV",
           "sheet": {
-            "text": "RECO VERY KEYO FTHE EXAM PLES"
+            "text": "RECO VERY KEYF ORTH EEXA MPLE"
           },
           "version": "2"
         }
@@ -159,7 +159,7 @@
           "button": "MV1.sheet",
           "screen": "MV",
           "sheet": {
-            "text": "RECO VERY KEYO FTHE EXAM PLES"
+            "text": "RECO VERY KEYF ORTH EEXA MPLE"
           },
           "version": "2"
         }
@@ -341,7 +341,7 @@
               "button": "MV1.sheet",
               "screen": "MV",
               "sheet": {
-                "text": "RECO VERY KEYO FTHE EXAM PLES"
+                "text": "RECO VERY KEYF ORTH EEXA MPLE"
               },
               "version": "2"
             }
@@ -353,7 +353,7 @@
               "processAnswer": {
                 "process": "p1",
                 "sheet": {
-                  "text": "RECO VERY KEYO FTHE EXAM PLES"
+                  "text": "RECO VERY KEYF ORTH EEXA MPLE"
                 },
                 "version": "1"
               }
@@ -1056,7 +1056,7 @@
               "button": "MV1.sheet",
               "screen": "MV",
               "sheet": {
-                "text": "RECO VERY KEYO FTHE EXAM PLES"
+                "text": "RECO VERY KEYF ORTH EEXA MPLE"
               },
               "version": "2"
             }
@@ -1068,7 +1068,7 @@
               "processAnswer": {
                 "process": "p1",
                 "sheet": {
-                  "text": "RECO VERY KEYO FTHE EXAM PLES"
+                  "text": "RECO VERY KEYF ORTH EEXA MPLE"
                 },
                 "version": "1"
               }
@@ -2069,7 +2069,7 @@
               "button": "MV1.sheet",
               "screen": "MV",
               "sheet": {
-                "text": "RECO VERY KEYO FTHE EXAM PLES"
+                "text": "RECO VERY KEYF ORTH EEXA MPLE"
               },
               "version": "2"
             }
@@ -2081,7 +2081,7 @@
               "processAnswer": {
                 "process": "p1",
                 "sheet": {
-                  "text": "RECO VERY KEYO FTHE EXAM PLES"
+                  "text": "RECO VERY KEYF ORTH EEXA MPLE"
                 },
                 "version": "1"
               }
@@ -2175,7 +2175,7 @@
               "button": "MV1.sheet",
               "screen": "MV",
               "sheet": {
-                "text": "RECO VERY KEYO FTHE EXAM PLES"
+                "text": "RECO VERY KEYF ORTH EEXA MPLE"
               },
               "version": "4"
             }
@@ -2187,7 +2187,7 @@
               "processAnswer": {
                 "process": "p1",
                 "sheet": {
-                  "text": "RECO VERY KEYO FTHE EXAM PLES"
+                  "text": "RECO VERY KEYF ORTH EEXA MPLE"
                 },
                 "version": "3"
               }
@@ -2344,7 +2344,7 @@
               "button": "MV1.sheet",
               "screen": "MV",
               "sheet": {
-                "text": "RECO VERY KEYO FTHE EXAM PLES"
+                "text": "RECO VERY KEYF ORTH EEXA MPLE"
               },
               "version": "2"
             }
@@ -2356,7 +2356,7 @@
               "processAnswer": {
                 "process": "p1",
                 "sheet": {
-                  "text": "RECO VERY KEYO FTHE EXAM PLES"
+                  "text": "RECO VERY KEYF ORTH EEXA MPLE"
                 },
                 "version": "1"
               }
@@ -2459,7 +2459,7 @@
               "button": "MV1.sheet",
               "screen": "MV",
               "sheet": {
-                "text": "RECO VERY KEYO FTHE EXAM PLES"
+                "text": "RECO VERY KEYF ORTH EEXA MPLE"
               },
               "version": "2"
             }
@@ -2471,7 +2471,7 @@
               "processAnswer": {
                 "process": "p1",
                 "sheet": {
-                  "text": "RECO VERY KEYO FTHE EXAM PLES"
+                  "text": "RECO VERY KEYF ORTH EEXA MPLE"
                 },
                 "version": "1"
               }
@@ -3016,7 +3016,7 @@
               "button": "MV10.sheet",
               "screen": "MV",
               "sheet": {
-                "text": "RECO VERY KEYO FTHE EXAM PLES"
+                "text": "RECO VERY KEYF ORTH EEXA MPLE"
               },
               "version": "4"
             }
@@ -3028,7 +3028,7 @@
               "processAnswer": {
                 "process": "p1",
                 "sheet": {
-                  "text": "RECO VERY KEYO FTHE EXAM PLES"
+                  "text": "RECO VERY KEYF ORTH EEXA MPLE"
                 },
                 "version": "3"
               }
@@ -4926,7 +4926,7 @@
               "button": "MV1.sheet",
               "screen": "MV",
               "sheet": {
-                "text": "RECO VERY KEYO FTHE EXAM PLES"
+                "text": "RECO VERY KEYF ORTH EEXA MPLE"
               },
               "version": "5"
             }

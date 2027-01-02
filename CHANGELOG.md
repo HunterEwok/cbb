@@ -786,8 +786,10 @@ All notable changes to cbb are documented in this file. The format follows
 ### Fixed
 -- While the devices are arranged on Android, HarmonyOS and Aurora OS, the tile of this device stays where it is, and no
   other goes before it. The apps offered both, and the change was refused.
- Android's notifications about the group are in the language chosen in the app, not in the system's.
+- Android's notifications about the group are in the language chosen in the app, not in the system's.
 - A text or a picture that is gone when an Android phone asks for it says so, instead of an error that nobody can read.
+- Making a group, closing it and other work with its signatures no longer end the iPhone app: the threads of Swift's tasks
+  have too little stack for the post-quantum signatures, and the phones' library works on a thread of its own now.
 - An admin whose rights are taken while it asks for the code of a new device says so at once: the question stayed open,
   though the main device would have refused the code.
 - With the internet off a device sends nothing to a server: what it copied still went to the mailboxes of devices in

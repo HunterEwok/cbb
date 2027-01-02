@@ -6,7 +6,6 @@
 //! for the person is counted here as it is written. The app hears of both
 //! in one event.
 
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
 use cbb_api::v1::{self as api, event::Event as E};
@@ -25,8 +24,9 @@ const EVERY_MS: u64 = 500;
 struct Coming {
     id: Id,
     from: api::DeviceRef,
-    /// The bytes that are written here.
-    done: Arc<AtomicU64>,
+    /// The bytes that are written here. A mutex, not an AtomicU64, which 32-bit
+    /// MIPS has not.
+    done: Arc<Mutex<u64>>,
     total: u64,
 }
 
@@ -48,7 +48,7 @@ pub(super) struct Progress {
 pub(super) struct Comes<'a> {
     progress: &'a Progress,
     id: Id,
-    done: Arc<AtomicU64>,
+    done: Arc<Mutex<u64>>,
 }
 
 impl Comes<'_> {
@@ -66,13 +66,14 @@ impl Drop for Comes<'_> {
 
 struct Counted {
     sink: Box<dyn Sink>,
-    done: Arc<AtomicU64>,
+    done: Arc<Mutex<u64>>,
 }
 
 impl Sink for Counted {
     fn write(&mut self, item: usize, bytes: &[u8]) -> Result<(), RecordError> {
         self.sink.write(item, bytes)?;
-        self.done.fetch_add(u64::try_from(bytes.len()).unwrap_or(u64::MAX), Ordering::Relaxed);
+        let mut done = lock(&self.done);
+        *done = done.saturating_add(u64::try_from(bytes.len()).unwrap_or(u64::MAX));
         Ok(())
     }
 
@@ -90,7 +91,7 @@ fn under(done: u64, total: u64) -> u64 {
 impl Progress {
     /// The files `id` of `from`, `total` bytes, come here from now on.
     pub fn comes(&self, id: Id, from: api::DeviceRef, total: u64) -> Comes<'_> {
-        let done = Arc::<AtomicU64>::default();
+        let done = Arc::<Mutex<u64>>::default();
         lock(&self.coming).push(Coming { id, from, done: done.clone(), total });
         Comes { progress: self, id, done }
     }
@@ -101,7 +102,7 @@ impl Progress {
             id: c.id.0.to_vec(),
             device: Some(c.from.clone()),
             incoming: true,
-            done: under(c.done.load(Ordering::Relaxed), c.total),
+            done: under(*lock(&c.done), c.total),
             total: c.total,
         });
         moving.collect()
