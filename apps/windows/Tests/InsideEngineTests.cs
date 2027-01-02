@@ -316,7 +316,11 @@ public sealed class AloneEngineTests
         };
         _engine = new AloneEngine(_inner, _around, _log.Add, _net, _clock);
         _engine.Start(_ => { });
+        CollectionAssert.AreEqual((Request.OpOneofCase[])[Request.OpOneofCase.HostAbilities, Request.OpOneofCase.HostBugOutbox], Ops.ToList());
+        // A group that opens sleeps until the app says that it is there, which is once.
         Says(Group(root: false));
+        Says(Group(root: false));
+        Assert.AreEqual(1, Ops.Count(o => o == Request.OpOneofCase.HostResume));
         _inner.Asked.Clear();
     }
 
@@ -526,6 +530,9 @@ public sealed class AloneEngineTests
         CollectionAssert.AreEqual((Request.OpOneofCase[])
             [Request.OpOneofCase.HostPause, Request.OpOneofCase.HostResume, Request.OpOneofCase.HostNetwork, Request.OpOneofCase.HostBugOutbox], Ops.ToList());
         _inner.Answer = _ => throw new InvalidOperationException("odd");
+        await _engine.Sleeps(true);
+        // In no group there is nothing to put to sleep.
+        Says(new AppState());
         await _engine.Sleeps(true);
         StringAssert.Contains(_log.Single(), "odd");
     }

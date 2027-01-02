@@ -101,7 +101,6 @@ public sealed class AloneEngine : IEngine
     private async Task Begin()
     {
         await _inner.Call(new Request { HostAbilities = new HostAbilities { Camera = _around.HasCamera } }).ConfigureAwait(false);
-        await _inner.Call(new Request { HostResume = new HostResume() }).ConfigureAwait(false);
         await PostBugs().ConfigureAwait(false);
     }
 
@@ -131,6 +130,12 @@ public sealed class AloneEngine : IEngine
         bool was = _inGroup;
         _inGroup = state.Engine is { Group.Length: > 0 };
         _root = _inGroup && state.Devices.Any(d => d is { Self: true, Root: true });
+        if (!was && _inGroup)
+        {
+            // A group that opens, at the start or later, sleeps until the app says that it is there.
+            _ = Sleeps(false);
+        }
+
         _standing = state.Standing ?? _standing;
         if (was && !_inGroup)
         {
@@ -354,7 +359,7 @@ public sealed class AloneEngine : IEngine
     // MARK: What the system says
 
     /// <summary>The computer goes to sleep, or woke.</summary>
-    public Task Sleeps(bool now) => Try("the sleep", () => _inner.Call(now ? new Request { HostPause = new HostPause() } : new Request { HostResume = new HostResume() }));
+    public Task Sleeps(bool now) => !_inGroup ? Task.CompletedTask : Try("the sleep", () => _inner.Call(now ? new Request { HostPause = new HostPause() } : new Request { HostResume = new HostResume() }));
 
     /// <summary>Another network, or other addresses.</summary>
     public Task NetworkChanged() => Try("another network", async () =>
