@@ -14,6 +14,7 @@ using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Markup;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Shapes;
+using Windows.ApplicationModel.DataTransfer;
 using Windows.UI.Text;
 using Path = Microsoft.UI.Xaml.Shapes.Path;
 
@@ -529,6 +530,8 @@ public sealed class Field(string text, Action<string> changes) : Node
 
     internal override string Kind => Secret ? "Secret" : "Field";
 
+    public static string OneLine(string text) => text.Trim().ReplaceLineEndings(" ");
+
     internal override FrameworkElement Make()
     {
         Control box;
@@ -542,6 +545,21 @@ public sealed class Field(string text, Action<string> changes) : Node
         {
             var t = new TextBox { IsSpellCheckEnabled = false, IsTextPredictionEnabled = false };
             t.TextChanging += (sender, _) => Typed(sender, sender.Text);
+            t.Paste += async (sender, args) =>
+            {
+                // The system would keep only the first line, and a recovery key has four.
+                var clipboard = Clipboard.GetContent();
+                if (!clipboard.Contains(StandardDataFormats.Text))
+                {
+                    return;
+                }
+                args.Handled = true;
+                var box = (TextBox)sender;
+                int at = box.SelectionStart;
+                string text = OneLine(await clipboard.GetTextAsync());
+                box.SelectedText = text;
+                box.Select(Math.Min(at + text.Length, box.Text.Length), 0);
+            };
             box = t;
         }
         box.KeyDown += (sender, args) =>

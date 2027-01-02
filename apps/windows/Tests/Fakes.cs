@@ -108,6 +108,9 @@ public sealed class FakeEngine : IEngine
             Request.OpOneofCase.EngineHello => new Response { EngineHello = Hello },
             Request.OpOneofCase.StateGet => new Response { State = State },
             Request.OpOneofCase.SettingsGet or Request.OpOneofCase.SettingsSet => new Response { Settings = new() { MaxCopy = 100 << 20, MaxCopyAway = 50 << 20 } },
+            Request.OpOneofCase.ClipFiles => new Response { ClipFiles = new ClipFilesResult() },
+            Request.OpOneofCase.ClipSync => new Response { Standing = new Standing { SyncOff = !request.ClipSync.On } },
+            Request.OpOneofCase.AwaySet => new Response { Away = new Away { On = request.AwaySet.On } },
             _ => new Response { Done = new Done() },
         };
         return answer.Error is { } e ? Task.FromException<Response>(new EngineError(e)) : Task.FromResult(answer);

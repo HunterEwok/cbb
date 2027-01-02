@@ -25,6 +25,7 @@ iosapp=false   # the iPhone and Watch apps' build and UI tests, which read no Go
 padkeys=false  # the arrow keys on the iPad: their test runs twenty times
 macos=false    # the Mac app, which shares the iPhone app's theme
 desktop=false  # the tray app
+winapp=false   # the Windows app
 android=false  # the Kotlin kit, the Android and Wear OS apps, the F-Droid build
 zxnext=false   # the ZX Spectrum Next dot command
 silica=false   # the app for Aurora OS and Sailfish OS
@@ -58,6 +59,7 @@ for f in $files; do
 	apps/ios/*) ios=true; macos=true ;;
 	apps/macos/*) macos=true ;;
 	apps/desktop/*) desktop=true ;;
+	apps/windows/*) winapp=true ;;
 	apps/android/*) android=true ;;
 	apps/zxnext/*) zxnext=true ;;
 	apps/silica/*) silica=true; tools=true ;; # a Go test reads its texts and its QML
@@ -80,12 +82,12 @@ done
 iosapp=$ios
 
 # The jobs of one part that also read another's files.
-[ "$core" = false ] || { ios=true; desktop=true; android=true; rust=true; }
-[ "$rust" = false ] || zxnext=true
-[ "$design" = false ] || { ios=true; iosapp=true; macos=true; desktop=true; android=true; silica=true; harmony=true; site=true; }
+[ "$core" = false ] || { ios=true; desktop=true; winapp=true; android=true; rust=true; } # the installer packs the Windows app
+[ "$rust" = false ] || { zxnext=true; winapp=true; }
+[ "$design" = false ] || { ios=true; iosapp=true; macos=true; desktop=true; winapp=true; android=true; silica=true; harmony=true; site=true; }
 
 if [ "$all" = true ]; then
-	core=true tools=true rust=true ios=true iosapp=true macos=true desktop=true android=true zxnext=true silica=true harmony=true design=true site=true
+	core=true tools=true rust=true ios=true iosapp=true macos=true desktop=true winapp=true android=true zxnext=true silica=true harmony=true design=true site=true
 fi
-printf 'core=%s\ntools=%s\nrust=%s\nios=%s\niosapp=%s\npadkeys=%s\nmacos=%s\ndesktop=%s\nandroid=%s\nzxnext=%s\nsilica=%s\nharmony=%s\ndesign=%s\nsite=%s\n' \
-	"$core" "$tools" "$rust" "$ios" "$iosapp" "$padkeys" "$macos" "$desktop" "$android" "$zxnext" "$silica" "$harmony" "$design" "$site"
+printf 'core=%s\ntools=%s\nrust=%s\nios=%s\niosapp=%s\npadkeys=%s\nmacos=%s\ndesktop=%s\nwinapp=%s\nandroid=%s\nzxnext=%s\nsilica=%s\nharmony=%s\ndesign=%s\nsite=%s\n' \
+	"$core" "$tools" "$rust" "$ios" "$iosapp" "$padkeys" "$macos" "$desktop" "$winapp" "$android" "$zxnext" "$silica" "$harmony" "$design" "$site"

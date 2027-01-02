@@ -129,8 +129,8 @@ public sealed partial class AppModel
                 // A service that only starts again is back before that.
                 if (State is null || _gone >= 3)
                 {
-                    string problem = Tell.Error(gone.Why ?? new ServiceAway(ServiceAway.Reason.Broken, "the connection ended"), log: _gone == 1);
-                    Problem = problem;
+                    // Said again after every try, and logged once.
+                    Problem = Tell.Error(gone.Why ?? new ServiceAway(ServiceAway.Reason.Broken, "the connection ended"), log: Problem is null);
                 }
                 break;
             case EngineSays.Came { Event: { } e }:

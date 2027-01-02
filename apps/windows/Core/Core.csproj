@@ -14,4 +14,7 @@
     <PackageReference Include="Google.Protobuf" />
     <EmbeddedResource Include="Texts/*.json" LogicalName="texts.%(Filename)" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Cbb.Tests" />
+  </ItemGroup>
 </Project>

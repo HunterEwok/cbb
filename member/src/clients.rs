@@ -11,12 +11,15 @@
 //! - on a Mac whose service is signed with a developer team, its code is
 //!   valid and signed by the same team (Code Signing Services, from the
 //!   connection's audit token);
-//! - on Windows whose service is signed (Authenticode), its program file is
-//!   signed, validly, by the same certificate;
-//! - on an unsigned Mac or Windows build, its program file lies in the
-//!   service's own folder, and on the Mac that file and every folder above
-//!   it belong to root and nobody else may write them, so only the
-//!   administrator could have put it there;
+//! - on Windows, its program file lies in the service's own folder or in
+//!   the app's folder there, which only administrators may write, and where
+//!   the service is signed (Authenticode) it is signed, validly, by the same
+//!   certificate. The signature alone does not do: the app loads the
+//!   libraries that lie beside it, so a copy of it elsewhere may run any;
+//! - on an unsigned Mac build, its program file lies in the service's own
+//!   folder, and that file and every folder above it belong to root and
+//!   nobody else may write them, so only the administrator could have put
+//!   it there;
 //! - in a debug build of an unsigned service (`cargo build` without
 //!   `--release`), any program of a user who may reach the socket, as on
 //!   Linux: so that a developer runs the app from Xcode or Visual Studio
@@ -26,8 +29,8 @@
 //!
 //! The program counts only where the system ties it to the connection and
 //! keeps other code out of it: the Mac's audit token names the program that
-//! runs now, and its hardened runtime and Windows' signatures keep a
-//! signed program the vendor's. On Linux and the other Unix systems nothing
+//! runs now, and its hardened runtime keeps a signed program the vendor's,
+//! as the folder does on Windows. On Linux and the other Unix systems nothing
 //! does: a program of the user may connect and then start CBB's in its
 //! place, or start CBB's with a library of its own, so a check of the
 //! program file would only look like one. There the socket's own access
@@ -65,7 +68,7 @@ fn by_program(conn: &UnixStream) -> Result<(), String> {
         let program = program(conn)
             .ok_or_else(|| cbb_core::en!("the system does not say which program connected").to_string())?;
         return match win::signer(&program) {
-            Some(s) if s == signer => Ok(()),
+            Some(s) if s == signer => in_place(&program, &own_program()?),
             Some(_) => Err(cbb_core::en!("{} is signed by another certificate", program.display())),
             None => Err(cbb_core::en!("{} carries no valid signature", program.display())),
         };
@@ -97,13 +100,22 @@ fn own_program() -> std::result::Result<PathBuf, String> {
         .map_err(|e| format!("cannot read where the service's program lies: {e}"))
 }
 
+/// Whether program lies in the folder of the service's program `own`, or,
+/// with app, in the folder of the app there.
+#[cfg(any(target_os = "macos", windows, test))]
+#[cfg_attr(all(target_os = "macos", debug_assertions), allow(dead_code))]
+fn beside(program: &std::path::Path, own: &std::path::Path, app: bool) -> bool {
+    let (Some(folder), Some(of)) = (program.parent(), own.parent()) else { return false };
+    folder == of || app && folder == of.join("app")
+}
+
 /// Whether program lies in the folder of the service's program `own`, and
 /// on Unix only the administrator could have put it there.
 #[cfg(any(target_os = "macos", windows))]
-#[cfg_attr(debug_assertions, allow(dead_code))]
+#[cfg_attr(all(target_os = "macos", debug_assertions), allow(dead_code))]
 fn in_place(program: &Path, own: &Path) -> std::result::Result<(), String> {
     let program = program.canonicalize().map_err(|e| format!("{}: {e}", program.display()))?;
-    if program.parent() != own.parent() {
+    if !beside(&program, own, cfg!(windows)) {
         return Err(cbb_core::en!("{} lies outside the service's folder", program.display()));
     }
     #[cfg(unix)]
@@ -414,6 +426,19 @@ mod win {
 #[cfg(all(test, unix))]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_app_lies_in_a_folder_of_its_own_beside_the_service() {
+        use std::path::Path;
+        let own = Path::new("/programs/cbb/cbb");
+        let is = |p: &str, app| beside(Path::new(p), own, app);
+        assert!(is("/programs/cbb/cbb-helper", false));
+        assert!(is("/programs/cbb/app/cbb-desktop", true));
+        assert!(!is("/programs/cbb/app/cbb-desktop", false));
+        assert!(!is("/programs/cbb/app/more/cbb-desktop", true));
+        assert!(!is("/programs/cbb/other/cbb-desktop", true));
+        assert!(!is("/home/app/cbb-desktop", true));
+    }
 
     #[cfg(target_os = "macos")]
     #[test]

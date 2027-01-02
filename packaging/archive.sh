@@ -12,8 +12,9 @@
 # go command) and
 # packaging/ (the platform's installer and tmux; OpenWrt's beside Linux's). For
 # Windows the binary is cbb.exe, with the windowless cbbw.exe beside it for
-# the agent and, when it was built, the tray app cbb-desktop.exe (Linux's
-# archive carries cbb-desktop the same way), and the archive is cbb-windows-<NAME>.zip, which
+# the agent and, when it was built (apps/windows/build.ps1), the app in the
+# folder app, with its own THIRD_PARTY_NOTICES (Linux's archive carries
+# cbb-desktop beside cbb), and the archive is cbb-windows-<NAME>.zip, which
 # Windows opens without other tools. The release workflow and CI both use
 # it, so a wrong path fails on every pull request, not only at a release.
 # cbb-helper (cbb-helper.exe), when it was built beside the binary, goes
@@ -80,11 +81,11 @@ license_files() {
 	done
 }
 
-# The tray app, when it was built beside the binary: for Windows, and for
-# Linux on the architectures whose runners build it with GTK 4.
-desktop=
+# The app, when it was built beside the binary: for Windows a folder, and for
+# Linux one program on the architectures whose runners build it with GTK 4.
+app='' desktop=
 case $os in
-windows) [ ! -f "$(dirname "$bin")/cbb-desktop.exe" ] || desktop=$(dirname "$bin")/cbb-desktop.exe ;;
+windows) [ ! -f "$(dirname "$bin")/app/cbb-desktop.exe" ] || app=$(dirname "$bin")/app ;;
 linux) [ ! -f "$(dirname "$bin")/cbb-desktop" ] || desktop=$(dirname "$bin")/cbb-desktop ;;
 esac
 # The Go helper, when it was built beside the binary.
@@ -119,8 +120,8 @@ if [ "$os" = windows ]; then
 	for server in $servers; do
 		cp "$(dirname "$bin")/$server.exe" "$work/cbb/$server.exe"
 	done
-	if [ -n "$desktop" ]; then
-		cp "$desktop" "$work/cbb/cbb-desktop.exe"
+	if [ -n "$app" ]; then
+		cp -R "$app" "$work/cbb/app"
 	fi
 	cp -R "$root/packaging/windows" "$root/packaging/l10n" "$work/cbb/packaging/"
 	rm -f "$out/cbb-$os-$name.zip"

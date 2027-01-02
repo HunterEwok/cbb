@@ -130,6 +130,42 @@ func TestLCOV(t *testing.T) {
 	}
 }
 
+// TestCobertura checks a Cobertura report, as the .NET test runner writes it
+// for the Windows app: a line that several methods name counts once, and the
+// tests, the generated messages and other people's files do not count.
+func TestCobertura(t *testing.T) {
+	class := func(file string, lines ...string) string {
+		return `<class filename="` + file + `"><methods><method><lines>` + strings.Join(lines, "") + `</lines></method></methods><lines>` + strings.Join(lines, "") + `</lines></class>`
+	}
+	ran, not := `<line number="1" hits="3" branch="False" />`, `<line number="2" hits="0" branch="False" />`
+	a := write(t, "a.xml", `<?xml version="1.0"?><coverage><packages><package><classes>`+
+		class("/w/apps/windows/Core/Model/Tile.cs", ran, not)+
+		class("/w/apps/windows/Core/Model/Tile.cs", not, `<line number="2" hits="1" />`)+
+		class(`D:\a\apps\windows\App\Views\Tiles.cs`, ran, not)+
+		class("/w/apps/windows/Core/Api/State.cs", not)+
+		class("/w/apps/windows/Tests/Desk.cs", not)+
+		class("/_/src/Uno.cs", not)+
+		`</classes></package></packages></coverage>`)
+	var out strings.Builder
+	if err := run(options{coberturaFiles: []string{"csharp-windows=" + a}, slack: 1}, &out); err != nil {
+		t.Fatal(err)
+	}
+	if want := "| csharp-windows | lines | 3 | 4 | 75.0 |"; !strings.Contains(out.String(), want) {
+		t.Errorf("no %q in\n%s", want, out.String())
+	}
+	for _, bad := range []string{
+		"", "<coverage>", "<coverage></coverage>",
+		`<coverage>` + class("/w/apps/windows/Core/A.cs", `<line number="x" hits="1" />`) + `</coverage>`,
+	} {
+		if err := run(options{coberturaFiles: []string{"csharp-windows=" + write(t, "bad.xml", bad)}, slack: 1}, &out); err == nil {
+			t.Errorf("%q taken", bad)
+		}
+	}
+	if err := run(options{coberturaFiles: []string{"csharp=" + a}, slack: 1}, &out); err == nil {
+		t.Error("an unknown part taken")
+	}
+}
+
 func TestLLVMAndJaCoCo(t *testing.T) {
 	llvm := write(t, "rust.json", `{"data":[{"files":[
 {"filename":"/w/core/src/certs.rs","summary":{"lines":{"count":10,"covered":9}}},

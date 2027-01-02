@@ -45,6 +45,9 @@ public sealed class InsideEngine : IEngine
     private Action<EngineSays> _says = _ => { };
     private ulong _last;
 
+    /// <summary>The events that came while the engine opened, before anybody heard that it is there; null after that.</summary>
+    private List<Event>? _early = [];
+
     /// <param name="config">What the engine opens with, read anew at each try: the key store may answer later.</param>
     public InsideEngine(Func<EngineConfig> config, IInsideHost host)
     {
@@ -72,7 +75,7 @@ public sealed class InsideEngine : IEngine
                         Native.cbb_engine_close(engine);
                         return;
                     }
-                    says(new EngineSays.Back());
+                    Opened();
                     return;
                 }
                 catch (EngineError e)
@@ -87,6 +90,31 @@ public sealed class InsideEngine : IEngine
                 await Task.Delay(Pause).ConfigureAwait(false);
             }
         });
+    }
+
+    private void Opened()
+    {
+        lock (_engine)
+        {
+            _says(new EngineSays.Back());
+            _early?.ForEach(e => _says(new EngineSays.Came(e)));
+            _early = null;
+        }
+    }
+
+    private void Came(Event e)
+    {
+        lock (_engine)
+        {
+            if (_early is null)
+            {
+                _says(new EngineSays.Came(e));
+            }
+            else
+            {
+                _early.Add(e);
+            }
+        }
     }
 
     private unsafe nint Open(EngineConfig config)
@@ -176,7 +204,7 @@ public sealed class InsideEngine : IEngine
         var self = Self(context);
         try
         {
-            self?._says(new EngineSays.Came(Event.Parser.ParseFrom(new ReadOnlySpan<byte>(bytes, (int)length))));
+            self?.Came(Event.Parser.ParseFrom(new ReadOnlySpan<byte>(bytes, (int)length)));
         }
         catch (Exception e)
         {

@@ -20,6 +20,8 @@
     <RuntimeIdentifier Condition="'$(Platform)' != 'ARM64'">win-x64</RuntimeIdentifier>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- No variable of the environment brings code into the app. -->
+    <StartupHookSupport>false</StartupHookSupport>
     <!-- Everything it needs comes with it: the person installs nothing else. -->
     <SelfContained>true</SelfContained>
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>

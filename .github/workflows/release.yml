@@ -128,8 +128,35 @@ jobs:
           fi
           exit "$status"
 
-  build:
+  # The Windows app needs Windows to be built; the build job signs it and packs
+  # it beside cbb.exe.
+  windows-app:
     needs: [roots]
+    name: build (the Windows app, ${{ matrix.arch }})
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - { arch: x64, name: amd64 }
+          - { arch: arm64, name: arm64 }
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: the app, a folder with everything it needs (apps/windows/build.ps1)
+        shell: pwsh
+        run: ./apps/windows/build.ps1 -Arch ${{ matrix.arch }} -Version $env:TAG.Substring(1) -Out "$env:RUNNER_TEMP\app"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-app-${{ matrix.name }}
+          path: ${{ runner.temp }}/app
+          if-no-files-found: error
+          retention-days: 1
+
+  build:
+    needs: [roots, windows-app]
     name: build (${{ matrix.goos }}-${{ matrix.name }})
     strategy:
       fail-fast: true
@@ -202,10 +229,6 @@ jobs:
           done
       - name: cbb-helper, the Go program beside cbb
         run: |
-          if [ "$GOOS" = windows ]; then
-            # The tray app, a module of its own; on Windows it needs no cgo.
-            (cd apps/desktop && go build -trimpath -ldflags "-s -w -H=windowsgui" -o "$RUNNER_TEMP/cbb-desktop.exe" .)
-          fi
           # cbb-helper, the Go helper cbb starts as its child,
           # with the release's version: a release cbb takes
           # only a helper of its own release. The routers' builds (mips) go
@@ -222,6 +245,12 @@ jobs:
           sudo apt-get install -y -q --no-install-recommends libgtk-4-dev libwebkitgtk-6.0-dev
           cd apps/desktop
           go build -trimpath -ldflags "-s -w" -o "$RUNNER_TEMP/cbb-desktop" .
+      - name: the Windows app, built on Windows
+        if: matrix.goos == 'windows'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: windows-app-${{ matrix.name }}
+          path: ${{ runner.temp }}/app
       - name: sign the Windows programs (Authenticode), with a certificate in the secrets
         # A code signing certificate as a base64 PKCS#12 file and its
         # password; without them the programs stay unsigned, as before.
@@ -238,7 +267,9 @@ jobs:
           cert="$RUNNER_TEMP/cert.pfx" pass="$RUNNER_TEMP/cert.pass"
           (umask 077 && printf '%s' "$CERT_BASE64" | base64 -d >"$cert" && printf '%s' "$CERT_PASSWORD" >"$pass")
           trap 'rm -f "$cert" "$pass"' EXIT
-          for f in cbb.exe cbbw.exe cbb-desktop.exe cbb-helper.exe; do
+          # The app's own libraries too; the rest of its folder is .NET and
+          # packages, as their makers publish them.
+          for f in cbb.exe cbbw.exe cbb-helper.exe app/cbb-desktop.exe app/cbb-desktop.dll app/Cbb.Core.dll app/cbb_ffi.dll; do
             osslsigncode sign -pkcs12 "$cert" -readpass "$pass" -h sha256 \
               -n cbb -i https://github.com/HunterEwok/cbb \
               -ts http://timestamp.digicert.com \

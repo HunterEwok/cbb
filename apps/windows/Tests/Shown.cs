@@ -5,6 +5,7 @@ using Cbb.Engines;
 using Cbb.Local;
 using Cbb.Model;
 using Cbb.Screens;
+using Cbb.Ui;
 using Cbb.Views;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
@@ -12,6 +13,7 @@ using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Automation.Provider;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
+using Windows.System;
 
 namespace Cbb.Tests;
 
@@ -80,6 +82,11 @@ public sealed class Shown : IDisposable
     public FrameworkElement The(string id)
     {
         var all = With(id);
+        if (all.Count > 1 && With("question") is [var question])
+        {
+            // The yes of a question has the name of the button that asked it.
+            all = [.. Under(question).Where(e => AutomationProperties.GetAutomationId(e) == id)];
+        }
         Assert.HasCount(1, all, id);
         return all[0];
     }
@@ -97,8 +104,12 @@ public sealed class Shown : IDisposable
     public static bool Can(FrameworkElement e) => e is not Control c || c.IsEnabled;
 
     /// <summary>Presses a button, a switch or a mark as a help program does.</summary>
-    public async Task Press(string id)
+    public async Task Press(string id, bool once = false)
     {
+        if (once && !Has(id))
+        {
+            return;
+        }
         var e = The(id);
         Assert.IsTrue(Can(e), id + " cannot be pressed");
         var peer = FrameworkElementAutomationPeer.CreatePeerForElement(e);
@@ -132,5 +143,80 @@ public sealed class Shown : IDisposable
                 break;
         }
         await Now();
+    }
+
+    /// <summary>Waits for what an engine on its own threads does, and draws it.</summary>
+    public async Task Until(Func<bool> so, string what)
+    {
+        for (var end = DateTime.UtcNow.AddSeconds(10); ;)
+        {
+            await Now();
+            if (so())
+            {
+                return;
+            }
+            Assert.IsTrue(DateTime.UtcNow < end, $"{what} did not come. The window:\n{Text()}\nThe log:\n{string.Join("\n", Logged)}");
+            await Task.Delay(5);
+        }
+    }
+
+    public Task Until(string id) => Until(() => Has(id), id);
+
+    public Task Says(string text) => Until(() => Text().Contains(text, StringComparison.Ordinal), "'" + text + "'");
+
+    /// <summary>Presses a button once it is there and can be pressed.</summary>
+    public async Task Go(string id)
+    {
+        await Until(() => With(id).Count > 0 && Can(The(id)), id);
+        await Press(id);
+    }
+
+    internal Node NodeOf(FrameworkElement e) => ((Slot)e.Tag).Node;
+
+    /// <summary>The element of this ID whose name begins so, as a tile's with the name of its device.</summary>
+    public FrameworkElement Named(string id, string name) =>
+        With(id).Single(e => AutomationProperties.GetName(e).StartsWith(name, StringComparison.Ordinal));
+
+    /// <summary>What a right click on the element offers, or a click on a button with a menu.</summary>
+    public IReadOnlyList<MenuLine> Menu(FrameworkElement e) => (NodeOf(e).Menu ?? (NodeOf(e) as Push)?.Opens ?? throw new AssertFailedException("no menu"))();
+
+    /// <summary>Chooses a line of a menu by its text, and then one of the lines under it.</summary>
+    public async Task Choose(FrameworkElement e, params string[] texts)
+    {
+        var lines = Menu(e);
+        // Made as the system shows it.
+        MenuLine.Flyout(lines);
+        MenuLine? line = null;
+        foreach (string text in texts)
+        {
+            line = lines.SingleOrDefault(l => l.Text == text) ?? throw new AssertFailedException($"no '{text}' among: {string.Join(", ", lines.Select(l => l.Text))}");
+            lines = line.Lines;
+        }
+        Assert.IsTrue(line!.Enabled, line.Text);
+        line.Does!();
+        await Now();
+    }
+
+    /// <summary>Chooses in a drop-down list.</summary>
+    public async Task Pick(string id, string text)
+    {
+        var box = (ComboBox)The(id);
+        box.SelectedIndex = box.Items.Select(i => (i as ComboBoxItem)?.Content as string ?? i as string).ToList().IndexOf(text) is >= 0 and var at ? at : throw new AssertFailedException("no " + text);
+        await Now();
+    }
+
+    /// <summary>Presses a key where the element is.</summary>
+    public async Task<bool> Key(FrameworkElement e, VirtualKey key, bool ctrl = false, bool alt = false)
+    {
+        bool took = NodeOf(e).Keys?.Invoke(new Chord(key, ctrl, alt)) == true;
+        await Now();
+        return took;
+    }
+
+    /// <summary>The one question over the window.</summary>
+    public async Task Yes(string id)
+    {
+        await Until("question");
+        await Go(id);
     }
 }

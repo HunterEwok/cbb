@@ -8,10 +8,6 @@
     <PackageVersion Include="Google.Protobuf" Version="3.37.1" />
     <PackageVersion Include="H.NotifyIcon.WinUI" Version="2.4.1" />
     <PackageVersion Include="Microsoft.WindowsAppSDK" Version="2.7.2" />
-    <PackageVersion Include="Microsoft.WindowsAppSDK.Foundation" Version="2.7.2" />
-    <PackageVersion Include="Microsoft.WindowsAppSDK.InteractiveExperiences" Version="2.7.2" />
-    <PackageVersion Include="Microsoft.WindowsAppSDK.Runtime" Version="2.7.2" />
-    <PackageVersion Include="Microsoft.WindowsAppSDK.WinUI" Version="2.7.2" />
     <PackageVersion Include="System.Security.Cryptography.ProtectedData" Version="10.0.3" />
     <PackageVersion Include="Uno.WinUI" Version="7.0.65" />
     <PackageVersion Include="Uno.Fonts.Fluent" Version="2.9.4" />

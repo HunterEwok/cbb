@@ -16,8 +16,12 @@ public static unsafe partial class Native
 {
     public const string Core = "cbb_ffi";
 
-    /// <summary>The folder of the library when it is not beside the app, as in the tests.</summary>
-    private static readonly string? Folder = Environment.GetEnvironmentVariable("CBB_NATIVE");
+    /// <summary>
+    /// The folder of the library when it is not beside the app: only the tests
+    /// say one. A variable of the environment would let another program give
+    /// the app a library of its own.
+    /// </summary>
+    internal static string? Folder { get; set; }
 
 #pragma warning disable CA2255 // The one place where the app's library is found.
     [ModuleInitializer]
