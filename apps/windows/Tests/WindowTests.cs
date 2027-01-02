@@ -555,6 +555,25 @@ public sealed class WindowTests
         Assert.IsNull(logic[HM.Screen]);
     }
 
+    /// <summary>Why files did not go stands beside them, and each time in the log.</summary>
+    [TestMethod]
+    public async Task WhyFilesDidNotGoIsInTheLog()
+    {
+        using var library = new ScreenLibrary();
+        List<string> lines = [];
+        var logic = new ScreenLogic(library, _ => Task.FromResult(new Response { Error = new Error { Code = "clip/disk", Message = "full", Details = "no room" } }), lines.Add);
+        logic.Event(new Event { StateChanged = Group(Of(2, "Phone")) });
+        await logic.Open(new ScreenOpen { Screen = FL.Screen });
+        lines.Clear();
+        await logic.Press(FL.Screen, FL.Send, new ScreenPress { Files = new ScreenFiles { Device = Id(2), Parts = { new MediaPart { Path = "a.txt", File = "/a.txt", Size = 1 } } } });
+        var going = logic[FL.Screen]!.Files.Going.Single();
+        Assert.AreEqual("clip/disk", going.Problem.Code);
+        StringAssert.Contains(lines.Single(), "clip/disk");
+        StringAssert.Contains(lines.Single(), "no room");
+        await logic.Press(FL.Screen, FL.SendAgain, new ScreenPress { Going = going.Number });
+        Assert.HasCount(2, lines);
+    }
+
     // MARK: Files that came
 
     /// <summary>The engine inside the app leaves files to the app, which saves them at once; one that does not save says why, and is not tried again and again.</summary>
@@ -673,6 +692,13 @@ public sealed class WindowTests
         Assert.AreEqual("macOS 27.1", D(default, "macos", version: "27.1").SystemWithVersion());
         Assert.AreEqual("macOS", D(default, "macos").SystemWithVersion());
         Assert.HasCount(5, Enum.GetValues<DeviceKind>().Select(k => Devices.Says(k, KeyLevel.KeyFiles)).Distinct().ToList());
+        // Nothing a device says of its own key is proven yet.
+        Assert.AreEqual("The device says: Phone · Key location unknown", Devices.Says(DeviceKind.Phone, KeyLevel.KeyProven));
+        Assert.AreEqual("The device says: Phone · Keys in hardware", Devices.Says(DeviceKind.Phone, KeyLevel.KeyHardware));
+        // The device that the app runs on is there, whatever the group hears of it.
+        Assert.IsTrue(new Device { Self = true }.IsOnline());
+        Assert.IsTrue(new Device { Online = true }.IsOnline());
+        Assert.IsFalse(new Device().IsOnline());
         Assert.HasCount(4, Enum.GetValues<KeyLevel>().Select(Devices.Keys).Distinct().ToList());
         Assert.HasCount(4, Enum.GetValues<Connection>().Select(c => c.Title()).Distinct().ToList());
         Assert.AreEqual(0ul, MuteTime.Ever.Ms());

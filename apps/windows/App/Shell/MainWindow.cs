@@ -27,7 +27,7 @@ internal sealed partial class MainWindow : Window
         Title = "CBB";
         ExtendsContentIntoTitleBar = true;
         _stage = new Stage(model) { SystemIsDark = SystemIsDark };
-        _stage.Ui.Camera = Scanner.View(e => model.Says(model.Tell.Error(e, T("The camera did not start. Paste the text of the QR code instead."))));
+        _stage.Ui.Camera = Scanner.View(e => model.Says(model.Tell.Error(e, T("The camera did not start. Paste the text of the QR code instead."))), model.Log.Write);
         _stage.Ui.Grip = SetTitleBar;
         _stage.Dressed += Dress;
         Content = _stage.Root;

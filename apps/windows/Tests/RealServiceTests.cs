@@ -140,7 +140,7 @@ public sealed class RealServiceTests
         await app.Go("CR.done");
         await app.Yes("kept");
         await app.Says("The group is made");
-        Assert.IsTrue(app.Model.IsRoot);
+        await app.IsRoot();
 
         // The code that the other computer shows, as the camera or a link gives it.
         var opened = (await other.Call(new Request { ProcessOpen = new ProcessOpen { Join = new ProcessOpen.Types.Join { OwnCode = new() } } })).ProcessOpen;
@@ -164,7 +164,7 @@ public sealed class RealServiceTests
         await app.Until(() => app.Model.Devices.Any(d => d.Shown() == "Laptop" && d.Online), "Laptop online");
 
         // A file goes to it over the service.
-        string file = Path.Combine(Directory.CreateTempSubdirectory("cbbt").FullName, "report.txt");
+        string file = Path.Combine(Scratch.Folder(), "report.txt");
         await File.WriteAllTextAsync(file, "what the report says");
         await app.Model.Send([file], app.Model.Devices.First(d => d.Shown() == "Laptop").Key());
         Assert.IsNull(app.Model.Message);

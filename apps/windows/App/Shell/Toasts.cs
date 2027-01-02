@@ -20,7 +20,7 @@ internal static class Toasts
     public static event Action<string?>? Pressed;
 
     /// <summary>Before anything asks how the app was started.</summary>
-    public static void Begin()
+    public static void Begin(Action<string> log)
     {
         try
         {
@@ -34,7 +34,7 @@ internal static class Toasts
         catch (COMException e)
         {
             // Without them the window says the same.
-            System.Diagnostics.Debug.WriteLine("no notifications: " + e);
+            log("no notifications: " + e);
         }
     }
 

@@ -81,9 +81,19 @@ public sealed class FakeSystem : ISystem
         return Task.CompletedTask;
     }
 
-    public string Downloads { get; } = Directory.CreateTempSubdirectory("cbb-test-downloads").FullName;
+    public string Downloads { get; } = Scratch.Folder();
 
-    public string Incoming { get; } = Directory.CreateTempSubdirectory("cbb-test-incoming").FullName;
+    public string Incoming { get; } = Scratch.Folder();
+}
+
+/// <summary>New empty folders, which go with the run of the tests.</summary>
+public static class Scratch
+{
+    private static readonly DirectoryInfo s_all = Directory.CreateTempSubdirectory("cbb-test");
+
+    public static string Folder() => s_all.CreateSubdirectory(Guid.NewGuid().ToString("N")).FullName;
+
+    public static void Remove() => s_all.Delete(recursive: true);
 }
 
 /// <summary>An engine that answers what the test says, and keeps what it was asked.</summary>
