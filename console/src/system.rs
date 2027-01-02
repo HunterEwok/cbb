@@ -253,6 +253,19 @@ mod tests {
         let again = written(&invitation, "other", None).unwrap_err();
         assert_eq!(again.kind(), ErrorKind::AlreadyExists);
         assert_eq!(std::fs::read_to_string(&invitation).unwrap(), "cbb://invite\n");
+
+        // Under sudo it goes to the person who ran it. A user who is not root
+        // can give nothing away, and then there is no half of a file either.
+        let given = folder.join("given.cbb");
+        let gives = written(&given, "cbb://invite", Some((12_345, 23_456)));
+        if user == 0 {
+            gives.unwrap();
+            let owner = std::fs::metadata(&given).unwrap();
+            assert_eq!((owner.uid(), owner.gid()), (12_345, 23_456));
+        } else {
+            assert_eq!(gives.unwrap_err().kind(), ErrorKind::PermissionDenied);
+            assert!(!given.exists());
+        }
         std::fs::remove_dir_all(&folder).unwrap();
     }
 }

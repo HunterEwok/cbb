@@ -189,6 +189,8 @@ impl MessageDecrypter for Way {
 
 #[cfg(test)]
 mod tests {
+    use rustls::{ContentType, ProtocolVersion};
+
     use super::*;
 
     /// The known answer that the working group of TLS gives for P_SHA256
@@ -203,6 +205,23 @@ mod tests {
         PrfSha256.for_secret(&mut out, &secret, b"test label", &seed);
         let want = "e3f229ba727be17b8d122620557cd453c2aab21d07c3d495329b52d4e61edb5a6b301791e90d35c9c9a46b4e14baf9af0fa022f7077def17abfd3797c0564bab4fbc91666e9def9b97fce34f796789baa48082d122ee42c5a72e5a5110fff70187347b66";
         assert_eq!(out.to_vec(), hex(want));
+    }
+
+    /// RFC 5246, section 6.2.1: a record holds 16 KiB at most, and the peer that sends more
+    /// is refused.
+    #[test]
+    fn a_record_holds_16_kib() {
+        let way = || Way { key: Aes128Gcm::new_from_slice(&[7; 16]).unwrap(), iv: nonce(&[1; FIXED], &[2; EXPLICIT]) };
+        let sent = |len: usize| {
+            let (text, kind, version) = (vec![5; len], ContentType::ApplicationData, ProtocolVersion::TLSv1_2);
+            let msg = OutboundPlainMessage { typ: kind, version, payload: text.as_slice().into() };
+            let mut wire = way().encrypt(msg, 3).unwrap().encode();
+            // Behind the kind, the version and the length of the record.
+            let (_, payload) = wire.split_at_mut(5);
+            way().decrypt(InboundOpaqueMessage::new(kind, version, payload), 3).map(|m| m.payload == text)
+        };
+        assert_eq!(sent(1 << 14), Ok(true));
+        assert_eq!(sent((1 << 14) + 1), Err(Error::PeerSentOversizedRecord));
     }
 
     /// Only this provider has suites of TLS 1.2.

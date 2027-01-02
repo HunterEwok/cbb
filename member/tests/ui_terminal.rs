@@ -105,6 +105,11 @@ fn settings(line: &File) -> String {
 }
 
 fn ui(svc: &Svc) -> Ui {
+    opened(svc, "xterm-256color")
+}
+
+/// The same in a terminal that says so of itself.
+fn opened(svc: &Svc, term: &str) -> Ui {
     let (mut person, mut line) = (0, 0);
     let mut size = libc::winsize { ws_row: HEIGHT as u16, ws_col: WIDTH as u16, ws_xpixel: 0, ws_ypixel: 0 };
     // SAFETY: openpty writes the two descriptors that it opens; the name and the settings may be null.
@@ -118,6 +123,7 @@ fn ui(svc: &Svc) -> Ui {
     };
     let before = settings(&line);
     let child = command(svc.dir.as_path(), &svc.socket(false))
+        .env("TERM", term)
         .stdin(Stdio::from(line.try_clone().unwrap()))
         .stdout(Stdio::from(line.try_clone().unwrap()))
         .spawn()
@@ -271,4 +277,9 @@ fn it_says_why_it_does_not_open() {
     let out = command(&svc.dir, &svc.socket(false)).arg("more").output().unwrap();
     assert_eq!(out.status.code(), Some(2));
     assert!(String::from_utf8_lossy(&out.stderr).contains("usage: cbb ui"));
+    // A terminal that puts text only at the end, as an editor's, is none to draw on.
+    let mut dumb = opened(&svc, "dumb");
+    assert_eq!(dumb.ends().code(), Some(1));
+    dumb.given_back();
+    assert!(!dumb.cells.lock().unwrap().text().contains("Create a group"));
 }

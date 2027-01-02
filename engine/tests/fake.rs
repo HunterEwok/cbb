@@ -350,6 +350,20 @@ fn the_main_device_removes_several_devices_at_once() {
     assert_eq!(app.devices().len(), 1);
 }
 
+/// The apps put the tiles as they come, and this device stands first among them.
+#[test]
+fn this_device_is_the_first_tile() {
+    for scenario in ["member", "admin", "root"] {
+        let mut a = App::new(scenario);
+        let me = a.devices().into_iter().find(|d| d.self_).expect("this device").id;
+        let R::DevicesView(view) = a.ok(Op::DevicesView(api::DevicesView {})) else { panic!() };
+        let tiles: Vec<_> = view.tiles.into_iter().map(|t| t.tile).collect();
+        assert_eq!(tiles[0], Some(api::tile::Tile::Device(me.clone())), "{scenario}");
+        assert_eq!(tiles.iter().filter(|t| **t == tiles[0]).count(), 1, "{scenario}: it stands there once");
+        assert_eq!(tiles.len(), a.devices().len(), "{scenario}");
+    }
+}
+
 #[test]
 fn a_main_device_without_its_key_leaves_when_the_person_agrees() {
     let leave = |close, without_closing| Op::GroupLeave(api::GroupLeave { close, without_closing });
