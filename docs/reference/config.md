@@ -125,6 +125,7 @@ These variables do not affect standard installations. See
 | `CBB_TEST_ATTEST_ROOTS` | `cbb-helper` (`testhooks` build only) | PEM file replacing Google's Android key attestation root certificates. Ignored in release builds. |
 | `CBB_TEST_AVAHI` | Go tests of mDNS and of the service | Enables tests that require a running `avahi-daemon`. |
 | `CBB_TEST_BLUEZ` | `cbb-helper` on Linux (`testhooks` build only) | D-Bus address of a mock BlueZ daemon (`bluetest`) instead of the system bus. Ignored in release builds. |
+| `CBB_TEST_BROWSER` | The tests of the Linux app (`apps/linux/test.sh`) | File where the tests' own browser writes the link that it got. |
 | `CBB_TEST_CLIPBOARD` | The tests of `cbb agent` on Windows (`member/tests/agent`, `member/src/agent/tests`) | `1` permits tests to overwrite the live Windows clipboard, and to open a window that takes the focus. |
 | `CBB_TEST_GROUP` | `cbb` (`testhooks` build only) | `host`, `one` or `two` opens the service as that device of the ready-made group of `testdata/bus`: a service in no group gets that device's records in its state folder, and later starts go on from them. Ignored in release builds. |
 | `CBB_TEST_IPV6` | `cbb` tests | `1` fails IPv6 tests instead of skipping when IPv6 loopback is unavailable. |

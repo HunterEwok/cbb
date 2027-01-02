@@ -87,8 +87,8 @@ fn a_camera_that_is_gone_is_not_started() {
 fn without_gstreamer_there_is_no_camera() {
     let none = Path::new("libno-such-library.so.0");
     assert!(Gst::load(none, none).err().unwrap().contains("libno-such-library"));
-    // Another library has other functions.
-    let other = Path::new("libgtk-4.so.1");
+    // Another library has other functions. Not GTK's: it may link GStreamer, and then finds them there.
+    let other = Path::new("libglib-2.0.so.0");
     assert!(Gst::load(other, other).err().unwrap().contains("gst_init_check"));
     assert!(library().is_ok());
 }

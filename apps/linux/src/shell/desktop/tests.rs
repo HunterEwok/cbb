@@ -93,10 +93,16 @@ async fn what_it_gives_to_the_desktop() {
     desktop.copy_text("123-456");
     let board = gdk::Display::default().unwrap().clipboard();
     assert_eq!(board.read_text_future().await.unwrap().as_deref(), Some("123-456"));
-    desk.with(|d| d.broken = true);
+    // GTK 4.14 gives a link to the portal, a newer one outside a sandbox to the browser itself (test.sh).
+    let browser = std::env::var_os("CBB_TEST_BROWSER").expect("run the tests with test.sh");
+    let opened = || std::fs::read_to_string(&browser).unwrap_or_default().contains("https://cbb.tools");
     desktop.browse("https://cbb.tools");
+    until("the link", || desk.asked("https://cbb.tools") || opened()).await;
+    assert!(lines.borrow().is_empty(), "{:?}", lines.borrow());
+    desk.with(|d| d.broken = true);
+    desktop.browse("nobody-opens-it:link");
     until("a word on the browser", || !lines.borrow().is_empty()).await;
-    assert!(lines.borrow()[0].contains("the browser: ") && desk.asked("https://cbb.tools"));
+    assert!(lines.borrow()[0].contains("the browser: "));
     desk.with(|d| d.broken = false);
     assert!(desktop.incoming().ends_with("cbb/incoming") && desktop.downloads().is_absolute());
     assert_eq!(desktop.updates_itself(), cfg!(not(feature = "inside")));

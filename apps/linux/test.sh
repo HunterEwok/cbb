@@ -35,6 +35,25 @@ fi
 # own, and the processor draws, as no runner has a graphics card.
 export GDK_BACKEND=x11 GDK_DEBUG=no-portals GSK_RENDERER=cairo LANG=C.UTF-8
 unset CBB_LANG || true
+# The person's own programs and choices stay out of it: the browser here only
+# writes down the link it gets.
+own=$(mktemp -d)
+trap 'rm -rf "$own"' EXIT
+export XDG_DATA_HOME="$own/data" XDG_CONFIG_HOME="$own/config" CBB_TEST_BROWSER="$own/opened"
+mkdir -p "$XDG_DATA_HOME/applications" "$XDG_CONFIG_HOME"
+cat >"$own/browser" <<'EOF'
+#!/bin/sh
+echo "$1" >>"$CBB_TEST_BROWSER"
+EOF
+chmod +x "$own/browser"
+cat >"$XDG_DATA_HOME/applications/browser.desktop" <<EOF
+[Desktop Entry]
+Type=Application
+Name=Browser
+Exec=$own/browser %u
+MimeType=x-scheme-handler/https;
+EOF
+printf '[Default Applications]\nx-scheme-handler/https=browser.desktop\n' >"$XDG_CONFIG_HOME/mimeapps.list"
 under() {
 	sh ../../tools/lan/lan.sh xvfb-run -a -s "-screen 0 1280x1024x24" dbus-run-session -- "$@"
 }
