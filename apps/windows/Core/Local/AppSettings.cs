@@ -48,17 +48,14 @@ public sealed class AppSettings
     /// <summary>The sheet before joining is not shown again (JN3).</summary>
     public bool SkipsJoinNotice { get => Flag("skipJoinNotice") == true; set => Set("skipJoinNotice", value); }
 
-    /// <summary>Show error details; null follows the build.</summary>
     /// <summary>The advanced rows of Settings show.</summary>
     public bool Advanced { get => Flag("advanced") == true; set => Set("advanced", value); }
 
     /// <summary>The person closed the card about a lost device.</summary>
     public bool LostPhoneClosed { get => Flag("lostPhoneClosed") == true; set => Set("lostPhoneClosed", value); }
 
+    /// <summary>Show error details; null follows the build.</summary>
     public bool? ErrorDetails { get => Flag("errorDetails"); set => Set("errorDetails", value); }
-
-    /// <summary>The row Show error details is there, after the seven presses on the version.</summary>
-    public bool ShowsErrorSwitch { get => Flag("errorSwitch") == true; set => Set("errorSwitch", value); }
 
     /// <summary>The person agreed once to sync over the internet (HM8).</summary>
     public bool AgreedInternet { get => Flag("agreedInternet") == true; set => Set("agreedInternet", value); }
@@ -71,6 +68,9 @@ public sealed class AppSettings
 
     /// <summary>The engine inside the app: the name of this device.</summary>
     public string DeviceName { get => Text("deviceName", ""); set => Set("deviceName", value); }
+
+    /// <summary>The engine inside the app: the names of the keys of Windows Hello that seal the keys of the group's owner.</summary>
+    public IReadOnlyList<string> OwnerKeys { get => List("ownerKeys"); set => Set("ownerKeys", value); }
 
     private string Text(string key, string none) => _values[key] is JsonValue v && v.TryGetValue(out string? s) ? s : none;
 

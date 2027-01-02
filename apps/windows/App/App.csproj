@@ -24,6 +24,15 @@
     <SelfContained>true</SelfContained>
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
   </PropertyGroup>
+  <!-- The build for the Microsoft Store: a package, with the engine inside. -->
+  <PropertyGroup Condition="'$(Store)' == 'true'">
+    <DefineConstants>$(DefineConstants);STORE</DefineConstants>
+    <WindowsPackageType>MSIX</WindowsPackageType>
+    <GenerateAppxPackageOnBuild Condition="$([MSBuild]::IsOSPlatform('Windows'))">true</GenerateAppxPackageOnBuild>
+    <!-- The store signs the package itself. -->
+    <AppxPackageSigningEnabled>false</AppxPackageSigningEnabled>
+    <AppxBundle>Never</AppxBundle>
+  </PropertyGroup>
   <!-- Elsewhere than on Windows the compiler only checks the code: the tools that
        pack the app run there alone. -->
   <PropertyGroup Condition="!$([MSBuild]::IsOSPlatform('Windows'))">
@@ -32,8 +41,15 @@
     <WindowsAppSDKSelfContained>false</WindowsAppSDKSelfContained>
   </PropertyGroup>
   <ItemGroup>
+    <Content Include="Assets/**" CopyToOutputDirectory="PreserveNewest" />
+    <AppxManifest Include="Package.appxmanifest" Condition="'$(Store)' == 'true'" />
+    <!-- The Rust library, which build.ps1 builds. -->
+    <Content Include="$(NativeLibrary)" Link="cbb_ffi.dll" CopyToOutputDirectory="PreserveNewest" Condition="'$(NativeLibrary)' != ''" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="../Core/Core.csproj" />
     <PackageReference Include="Microsoft.WindowsAppSDK" />
     <PackageReference Include="H.NotifyIcon.WinUI" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" />
   </ItemGroup>
 </Project>
