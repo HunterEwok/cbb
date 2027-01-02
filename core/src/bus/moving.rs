@@ -48,6 +48,7 @@ use cpb::status::Status;
 use zeroize::Zeroizing;
 
 use crate::bus::DeviceId;
+use crate::bus::away::Away;
 use crate::bus::error::{Error, cause};
 use crate::bus::group::{Recovery, mark, mark_tag};
 use crate::bus::group_copy::{Edition, Held, NAME, Opens, Recoveries};
@@ -477,6 +478,14 @@ impl Moved {
         let Some((_, kept)) = kept else { return Err(Error::Broken("group/copy")) };
         let recoveries = Held::read(kept)?.recoveries.without();
         self.keep_copy(&recoveries)
+    }
+
+    /// The device was in no group: it uses the way over the internet from the start, as
+    /// one that joins does.
+    pub fn with_internet(&mut self) -> Result<(), Error> {
+        self.set.retain(|(name, _)| *name != RecordName::Away);
+        self.set.push((RecordName::Away, Away::joining()?.keep()));
+        Ok(())
     }
 
     /// Puts the group in the place of the records, with `owner`, the sealed keys

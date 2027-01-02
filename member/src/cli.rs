@@ -722,6 +722,7 @@ pub(crate) fn recovery(g: &Global, args: &[String]) -> Result<()> {
     if card && !asks || app.is_some() && more || again > 0 && slots.len() > again + 1 {
         return Err(usage(recovery_usage()));
     }
+    let outside = crate::group_cli::status(g)?.group.is_empty();
     // A window that cannot get the code moves nothing.
     let window = app.map(|a| open_app_file(Path::new(a)).map(|f| (a, f))).transpose()?;
     let Some(begun) = begin(g, crate::control::op::RECOVER, in_file, sealed, asks && window.is_none())? else {
@@ -760,7 +761,11 @@ pub(crate) fn recovery(g: &Global, args: &[String]) -> Result<()> {
     if now.keys_in == "file" {
         println!("{}", root_key_in_file());
     }
-    Ok(())
+    if !outside {
+        return Ok(());
+    }
+    println!("{}", crate::pair_cli::all_on());
+    crate::pair_cli::came_in(g, &crate::pair_cli::System::this())
 }
 
 /// What becomes of the recovery key that moved the group: it is needed until

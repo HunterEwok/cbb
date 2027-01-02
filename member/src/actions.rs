@@ -96,6 +96,17 @@ impl Settings {
         self.actions.sort_by_key(|a| PRESETS.iter().position(|p| *p == a.name).unwrap_or(PRESETS.len()));
     }
 
+    /// Turns every action on, the presets and the user's own; which keys they take
+    /// stays. A `rootless` install has none that needs a polkit rule, which only root
+    /// writes.
+    pub fn all_on(&mut self, rootless: bool) {
+        for a in self.all() {
+            if !rootless || rights_of(&a.name).is_empty() {
+                self.set(Action { on: true, ..a });
+            }
+        }
+    }
+
     /// Turns every action off; which keys they take stays for the next time.
     pub fn all_off(&mut self) {
         for a in &mut self.actions {
@@ -454,6 +465,14 @@ mod tests {
         let mut off = s.clone();
         off.all_off();
         assert!(on(&off).is_empty() && off.get(REBOOT).any_key);
+        let mut all = off.clone();
+        all.set(Action { name: "backup".into(), command: vec!["/bin/true".into()], ..Default::default() });
+        let mut rootless = all.clone();
+        all.all_on(false);
+        assert_eq!(on(&all), [&PRESETS[..], &["backup"]].concat());
+        assert!(all.get(REBOOT).any_key && !all.get(SHUTDOWN).any_key, "which keys it takes stays");
+        rootless.all_on(true);
+        assert_eq!(on(&rootless), [CANCEL, RESTART, LAYOUT, "backup"], "no polkit rule without root");
         // The user's own actions come after the presets, and saving keeps
         // them as they were, without what this version does not know.
         std::fs::write(

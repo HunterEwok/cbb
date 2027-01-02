@@ -42,10 +42,9 @@ fn service(name: &str, group: &'static str, says: Vec<Process>) -> (Global, Aske
     let asked = Asked::default();
     let (seen, says, now) = (asked.clone(), Mutex::new(VecDeque::from(says)), Mutex::new(None::<Process>));
     let g = fake_service(name, move |m| {
-        let mut says = says.lock().unwrap();
         if m.header.op == "status" {
-            // The group comes with the last state.
-            let is_in = !group.is_empty() || says.is_empty();
+            // The group comes with the end of the joining.
+            let is_in = !group.is_empty() || now.lock().unwrap().as_ref().is_some_and(|p| p.state == "done");
             let away = Away { on: is_in, servers: vec!["203.0.113.7".into()], ..Default::default() };
             let group = if is_in { "home" } else { "" };
             let s = Status { group: group.into(), away: is_in.then_some(away), ..Default::default() };
@@ -57,8 +56,8 @@ fn service(name: &str, group: &'static str, says: Vec<Process>) -> (Global, Aske
         }
         // A question stands until the person answers it.
         let mut now = now.lock().unwrap();
-        if m.header.name != "next" || now.as_ref().is_none_or(|p| p.state != "confirm") {
-            *now = says.pop_front();
+        if !matches!(m.header.name.as_str(), "next" | "watch") || now.as_ref().is_none_or(|p| p.state != "confirm") {
+            *now = says.lock().unwrap().pop_front();
         }
         vec![now.clone().map_or_else(
             || control::failure(&Error::msg("it failed")),
@@ -196,7 +195,7 @@ fn an_invitation_is_no_argument() {
     assert!(e.message().contains("standard input") && !e.for_log().contains("join#"), "{}", e.for_log());
 }
 
-struct Fake(Arc<Mutex<Vec<Grant>>>);
+pub(crate) struct Fake(pub Arc<Mutex<Vec<Grant>>>);
 
 impl Limit for Fake {
     fn present(&self) -> bool {
@@ -219,10 +218,15 @@ impl Limit for Fake {
 #[test]
 fn the_service_may_reach_the_server_of_the_invitation() {
     let grants = Arc::new(Mutex::new(Vec::new()));
-    let net = |elevated| Net {
-        limit: Some(Box::new(Fake(grants.clone()))),
-        elevated,
-        resolve: Box::new(|h| Ok(vec![h.parse().unwrap()])),
+    let allowed = Arc::new(Mutex::new(0));
+    let system = |elevated| {
+        let counts = allowed.clone();
+        let net = Net {
+            limit: Some(Box::new(Fake(grants.clone()))),
+            elevated,
+            resolve: Box::new(|h| Ok(vec![h.parse().unwrap()])),
+        };
+        System { net, allows: Box::new(move |_| *counts.lock().unwrap() += 1) }
     };
     let reached = || {
         let all = std::mem::take(&mut *grants.lock().unwrap());
@@ -238,15 +242,16 @@ fn the_service_may_reach_the_server_of_the_invitation() {
         service("invite-join", "", vec![state(1, "connecting"), shows.clone(), Process { ..state(3, "done") }]);
     let from = in_file(&g);
     let joins = Joins { from: &from, yes: true, app: None };
-    assert_eq!(join_over(&g, &net(false), &joins).unwrap_err().message(), NEED_ROOT);
+    assert_eq!(join_over(&g, &system(false), &joins).unwrap_err().message(), NEED_ROOT);
     assert!(take(&asked).is_empty() && reached().is_empty());
-    join_over(&g, &net(true), &joins).unwrap();
+    join_over(&g, &system(true), &joins).unwrap();
     let sent = take(&asked);
     let (h, typed) = &sent[0];
     assert_eq!((h.op.as_str(), h.kind.as_str(), h.consent, typed), ("join", "invite", true, &text()));
     let h = serde_json::to_string(h).unwrap();
     assert!(!h.contains("join#") && !h.contains(PATH), "the text is in no header, which a log may have: {h}");
     assert_eq!(reached(), ["203.0.113.7"]);
+    assert_eq!(*allowed.lock().unwrap(), 1, "the user's session and the actions of root");
     std::fs::remove_dir_all(&g.state).unwrap();
 
     // It fails, and a window follows it: cbb waits for the end all the same.
@@ -254,9 +259,10 @@ fn the_service_may_reach_the_server_of_the_invitation() {
     let (from, app) = (in_file(&g), g.state.join("window").to_str().unwrap().to_owned());
     std::fs::write(&app, "").unwrap();
     let joins = Joins { from: &from, yes: true, app: Some(&app) };
-    join_over(&g, &net(true), &joins).unwrap();
+    join_over(&g, &system(true), &joins).unwrap();
     assert_eq!(std::fs::read(&app).unwrap(), b"c0de");
-    assert_eq!(names(&asked), ["join", "next", "next"]);
+    assert_eq!(names(&asked), ["join", "watch", "watch"]);
     assert_eq!(reached(), ["203.0.113.7", ""]);
+    assert_eq!(*allowed.lock().unwrap(), 1, "it did not join");
     std::fs::remove_dir_all(&g.state).unwrap();
 }

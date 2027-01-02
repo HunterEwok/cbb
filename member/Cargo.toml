@@ -62,7 +62,7 @@ default = ["web"]
 windowless = []
 # testhooks lets Go's service tests steer the service through their hooks
 # (CBB_TEST_*, src/testbuild.rs); never a release's.
-testhooks = ["dep:cpb", "dep:ml-dsa"]
+testhooks = ["dep:cpb", "dep:ml-dsa", "cbb-engine/testkit"]
 # testkit opens the YubiKey of the tests (piv::recovery::fake) to the tests of
 # ffi/; never in a release.
 testkit = []
@@ -138,7 +138,7 @@ windows = { version = "0.101", features = ["Foundation", "Security_Credentials",
 # The release-signing keys of the tests (cbb_core::release::testing).
 cbb-core = { path = "../core", features = ["std", "tls", "testkit"] }
 # Cuts the writes of files short, as a power cut does.
-cbb-engine = { path = "../engine", features = ["cpb", "faults"] }
+cbb-engine = { path = "../engine", features = ["cpb", "faults", "testkit"] }
 # The screens of an app on this computer, over the service.
 cbb-screens = { path = "../screens" }
 # Signs the releases the update tests check.

@@ -364,7 +364,7 @@ fn an_invitation_reads_as_it_was_written() {
 }
 
 /// A host that is on a network too, a device that joined over the server, and one
-/// that joined on that network with its internet off: the two never met. `sleeps`
+/// that joined on that network, where it did not get to the server: the two never met. `sleeps`
 /// is whether the first one was away while the second one joined.
 fn two_that_never_met(sleeps: bool) -> (World<'static>, usize, usize) {
     let mut w = world();
@@ -377,23 +377,45 @@ fn two_that_never_met(sleeps: bool) -> (World<'static>, usize, usize) {
     w.wait(10 * SECOND);
     w.is_in(far);
     w.sleeps(far, sleeps);
-    let near = w.joins_near();
+    let near = w.joins_near(false);
     w.sleeps(HOST, true);
     w.sleeps(far, false);
     (w, far, near)
 }
 
 /// The settings signed for its admission told a new device where the other one is.
-/// So the two find each other as soon as it uses the internet, without the host.
+/// So the two find each other as soon as it gets to the server, without the host.
 #[test]
 fn a_device_that_joined_at_home_reaches_one_it_never_met() {
     let (mut w, far, near) = two_that_never_met(false);
     w.wait(MINUTE);
     assert!(!w.meets(near, far) && !w.meets(far, near), "{}", w.said());
-    w.internet(near);
+    w.connects(near, true);
     w.wait(SECOND);
     w.copied(near, far, "from the new one");
     w.copied(far, near, "to the new one");
+}
+
+/// A device uses the internet from the moment it joined, however it did. So two that
+/// came in on the network of the host, one after the other, go on over the server when
+/// they leave it, without the host and without a word of their person.
+#[test]
+fn devices_that_joined_at_home_go_on_over_the_internet() {
+    let mut w = world();
+    w.host_is_near();
+    let one = w.joins_near(true);
+    let first = w.devices[one].id();
+    w.net.set(first, false);
+    let two = w.joins_near(true);
+    let second = w.devices[two].id();
+    w.net.set(second, false);
+    for d in [one, two] {
+        assert!(w.devices[d].member.away().on() && w.devices[d].member.away().mailbox().is_some(), "{}", w.said());
+    }
+    w.sleeps(HOST, true);
+    w.wait(MINUTE);
+    w.copied(one, two, "from one");
+    w.copied(two, one, "from two");
 }
 
 /// Who was away while a device joined does not know it. It hears of it from the
@@ -401,7 +423,7 @@ fn a_device_that_joined_at_home_reaches_one_it_never_met() {
 #[test]
 fn a_device_that_missed_an_admission_hears_of_it_from_the_host() {
     let (mut w, far, near) = two_that_never_met(true);
-    w.internet(near);
+    w.connects(near, true);
     w.wait(10 * MINUTE);
     assert!(!w.meets(near, far) && !w.meets(far, near), "{}", w.said());
     w.sleeps(HOST, false);
@@ -411,21 +433,21 @@ fn a_device_that_missed_an_admission_hears_of_it_from_the_host() {
     w.copied(far, near, "to the new one");
 }
 
-/// Two devices turned the internet on after the last change of the group, on
+/// Two devices got to the server after the last change of the group only, on
 /// networks of their own: the host knows where both are, and the others hear it
 /// with what the owner signs next.
 #[test]
 fn two_that_came_to_the_server_later_wait_for_the_next_change() {
     let mut w = world();
     w.host_is_near();
-    let one = w.joins_near();
+    let one = w.joins_near(false);
     let first = w.devices[one].id();
     w.net.set(first, false);
-    let two = w.joins_near();
+    let two = w.joins_near(false);
     let second = w.devices[two].id();
     w.net.set(second, false);
     for d in [one, two] {
-        w.internet(d);
+        w.connects(d, true);
     }
     w.wait(10 * MINUTE);
     assert!(w.meets(one, HOST) && w.meets(two, HOST), "{}", w.said());

@@ -256,6 +256,7 @@ fn a_member_becomes_the_main_device() {
     assert_eq!(end.device.unwrap().name, "Pixel");
     assert_eq!(one.hello().role(), Role::Root);
     assert_eq!((one.person.asked(), &*one.runs.lock().unwrap()), (1, &vec![true, false]));
+    assert_eq!(*one.allows.lock().unwrap(), [true], "it was in the group: what its person turned off stays off");
     refused(one.answer(&process, 0, A::Saved(true)), "process/unknown");
     one.close(&process);
 
@@ -536,6 +537,7 @@ fn a_device_in_no_group_takes_the_group_of_a_lost_one() {
     new.answer(&process, 0, A::Saved(true)).unwrap();
     assert_eq!(group(&new), ["Phone", "Pixel"]);
     assert_eq!(&*new.runs.lock().unwrap(), &[true]);
+    assert_eq!((&*new.allows.lock().unwrap(), new.away()), (&vec![true], true), "as after a joining");
 
     found(&one, &new);
     until("the member hears of the move", &[&one, &new], || group(&one) == ["Phone", "Pixel"]);

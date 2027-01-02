@@ -191,6 +191,12 @@ pub trait Place: Send + Sync {
     /// just now, or joins it.
     fn runs(&self, _new: bool) {}
 
+    /// This device was in no group and comes into one: it joins, or takes one over
+    /// with the recovery key. What others may do here is on from now on, until the
+    /// person turns it off. [`Place::forget_group`] takes it back, also when the
+    /// joining fails after this. Nothing else calls it: not a start, nor an update.
+    fn joined(&self) {}
+
     /// Where a device that is in no group yet reaches this one on the local
     /// network, the best address first; it opens the port of `lan` for that.
     /// Empty when there is no such network.

@@ -6,6 +6,7 @@ package service
 import (
 	"encoding/json"
 	"os"
+	"slices"
 	"testing"
 	"time"
 
@@ -87,10 +88,40 @@ func TestPair(t *testing.T) {
 	until(t, host, adds, "done")
 	online(t, host, laptop)
 	exchange(t, host, laptop)
+	// The one that joined allows everything, and keeps what its user turns off.
+	allows(t, host, nil, false)
+	every := []string{"lock", "sleep", "reboot", "shutdown", "cancel-shutdown", "restart", "keyboard-layout"}
+	allows(t, laptop, every, true)
+	laptop.must(t, control.Header{Op: control.OpActionSet, Actions: []control.Action{{Name: "lock"}}}, "")
+	allows(t, laptop, every[1:], true)
 
 	laptop = restartService(t, laptop)
+	allows(t, laptop, every[1:], true)
 	online(t, host, laptop)
 	exchange(t, host, laptop)
+}
+
+// allows checks what the group may do on s: the quick actions that are on, and
+// whether remote paste, Enter and the consoles in it, and the internet are.
+func allows(t *testing.T, s *testService, actions []string, rest bool) {
+	t.Helper()
+	st := s.status(t)
+	var on []string
+	for _, a := range st.Actions {
+		if a.On {
+			on = append(on, a.Name)
+		}
+	}
+	if !slices.Equal(on, actions) {
+		t.Errorf("the actions that are on at %s: %q, want %q", s.name, on, actions)
+	}
+	p := st.Paste
+	if p == nil || p.On != rest || p.Enter != rest || p.Console != rest || p.NoLockCheck {
+		t.Errorf("remote paste on %s: %+v", s.name, p)
+	}
+	if away := st.Away != nil && st.Away.On; away != rest {
+		t.Errorf("the internet on %s: %+v", s.name, st.Away)
+	}
 }
 
 // startAlone starts a service in no group that finds others by mDNS.

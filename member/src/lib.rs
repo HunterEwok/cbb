@@ -1193,6 +1193,24 @@ fn own_command(name: &str, command: &[String]) -> Result<()> {
     actions::set_own_command(&dir.join("cbb"), name, command)
 }
 
+/// After this device joined, where the service turned everything on: remote paste may
+/// press Enter in the session of the user who ran cbb too, by that user's own word
+/// beside the service's switch, and the service has the rights of the actions that are
+/// on, which an action that was turned off before took from it. Only root gives them;
+/// the installer gave them to a new install.
+pub(crate) fn allows_all_here(g: &Global) {
+    if let Err(e) = own_paste_consent(actions::PasteConsent { enter: true, no_lock_check: false }) {
+        eprintln!("{}", tr!("cbb: remote paste will not press Enter in this session: {}", l10n::error_text(&e)));
+    }
+    if !is_root() {
+        return;
+    }
+    let status = control::Message::new(group_cli::header("status"), Vec::new());
+    if let Err(e) = request(g, &status).and_then(|m| grant(&m)) {
+        eprintln!("{}", tr!("cbb: some quick actions have no right to run: {}", l10n::error_text(&e)));
+    }
+}
+
 /// Writes what the user who runs cbb allows a remote paste in the user's
 /// session, in that user's settings, never with root's rights: under sudo
 /// cbb writes it as that user, and also root's own, which the text

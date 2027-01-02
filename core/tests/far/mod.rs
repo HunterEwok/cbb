@@ -181,8 +181,9 @@ impl<'m> World<'m> {
     }
 
     /// A new device on the network of the host, whose person takes its code: it is
-    /// in, and its way over the internet is off.
-    pub fn joins_near(&mut self) -> usize {
+    /// in, and uses the internet as every device that joins. `reaches` is whether it
+    /// gets to the server from there.
+    pub fn joins_near(&mut self, reaches: bool) -> usize {
         let (records, post) = (MemoryRecords::default(), Post::default());
         let place = self.net.join_new();
         let (addrs, memory) = (place.addrs(), (self.memory)());
@@ -193,7 +194,7 @@ impl<'m> World<'m> {
             Member::join(time(self.now), memory, p, about, Times::default(), "Phone", Meet::Show(addrs)).unwrap();
         self.devices.push(Device::new(member, records));
         self.posts.push(post);
-        self.on.push(true);
+        self.on.push(reaches);
         self.still.push(false);
         let now = self.now;
         self.host().take_code(now, CODE_S, group::Came::Link(&shown.link)).unwrap();
@@ -258,12 +259,6 @@ impl<'m> World<'m> {
     pub fn sleeps(&mut self, at: usize, still: bool) {
         self.still[at] = still;
         self.engine(at);
-    }
-
-    /// The person turns the internet on at a device.
-    pub fn internet(&mut self, at: usize) {
-        let now = self.now;
-        self.devices[at].member.internet(now, true).unwrap();
     }
 
     /// Whether the device `at` has met `other`.
