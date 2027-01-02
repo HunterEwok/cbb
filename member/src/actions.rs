@@ -745,7 +745,7 @@ mod own_tests {
             assert_eq!(mode & 0o777, 0o600);
         }
         // The apps of this system write the same.
-        #[cfg(feature = "ui")]
+        #[cfg(all(unix, feature = "ui"))]
         for (enter, no_lock_check) in [(false, false), (true, true), (true, false)] {
             cbb_console::PasteConsent { enter, no_lock_check }.keep(&dir).unwrap();
             assert_eq!(paste_consent(&dir).unwrap(), PasteConsent { enter, no_lock_check });
