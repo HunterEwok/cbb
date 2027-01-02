@@ -1018,6 +1018,8 @@ from other devices, no TV remote and no command line.
 - **The icon** (`shell/tray.rs`) is a StatusNotifierItem, which KDE, Xfce, Cinnamon and others show, and GNOME
   with its AppIndicator extension, as Ubuntu has it. Where nothing shows it, closing the window ends the
   app, and the service goes on.
+  A thread of its own speaks with the panel: one that does not answer holds up neither the window nor the end of the app,
+  and the log says so after 10 seconds.
 - **Opening:** `cbb-tray.desktop` starts it at sign-in with `--quiet`, as the icon alone. Started again, or by a
   `cbb://` link, it opens the window of the one that runs; `tools.cbb.App.desktop` names it for those
   links. **Open at sign-in** writes an entry of the same name with `Hidden=true` for the person.

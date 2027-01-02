@@ -5,22 +5,31 @@
 //! KDE and freedesktop.org. What the menu says and does is in
 //! `cbb_desk::model::tray`; the panel speaks to a thread of its own, which
 //! hands each press to the window's. In a GNOME without an extension for it
-//! nothing shows the icon, and the app goes on without.
+//! nothing shows the icon, and the app goes on without. So it does where the
+//! panel does not answer: only that thread waits for it.
 
 use std::cell::{Cell, RefCell};
+use std::convert::Infallible;
 use std::rc::{Rc, Weak};
+use std::sync::mpsc;
+use std::time::Duration;
 
-use cbb_desk::log::Log;
 use cbb_desk::model::App;
 use cbb_desk::model::tray::{self, Face, Line};
 use gtk::prelude::*;
 use gtk::{gdk, gio, glib};
-use ksni::blocking::{Handle, TrayMethods};
+use ksni::blocking::TrayMethods;
 use ksni::menu::{CheckmarkItem, StandardItem, Submenu};
 use ksni::{Icon, MenuItem, ToolTip};
 
 use super::ID;
 use crate::guard::guard;
+
+/// How long the panel has to take the icon before the log says that it does
+/// not answer.
+const ANSWER: Duration = Duration::from_secs(10);
+/// How long the app waits at its end for the icon to go.
+const GO: Duration = Duration::from_secs(1);
 
 /// What the panel asks for, without anything of the window's thread.
 #[derive(Debug, Clone, PartialEq)]
@@ -122,12 +131,64 @@ thread_local! {
     static HERE: RefCell<Weak<Inside>> = const { RefCell::new(Weak::new()) };
 }
 
+/// The thread that speaks with the panel.
+struct Panel {
+    /// What the icon shows next. The thread takes the icon away and ends once
+    /// this is gone.
+    shows: mpsc::Sender<(Icon, Shown)>,
+    /// Gone when the thread is.
+    ended: mpsc::Receiver<Infallible>,
+}
+
+impl Panel {
+    fn start(item: Item) -> Panel {
+        let ((shows, next), (ends, ended)) = (mpsc::channel(), mpsc::channel());
+        std::thread::spawn(move || {
+            let _ends = ends;
+            speak(item, &next);
+        });
+        Panel { shows, ended }
+    }
+}
+
+/// Shows the icon, and what it changes to, until the app ends. Each step may
+/// wait for the panel for as long as it likes.
+fn speak(item: Item, next: &mpsc::Receiver<(Icon, Shown)>) {
+    let sandboxed = std::path::Path::new("/.flatpak-info").exists();
+    let handle = match item.assume_sni_available(true).disable_dbus_name(sandboxed).spawn() {
+        Ok(handle) => handle,
+        Err(e) => {
+            let why = e.to_string();
+            return here(move |inside| inside.answered(Some(&why)));
+        }
+    };
+    here(|inside| inside.answered(None));
+    while let Ok(mut now) = next.recv() {
+        while let Ok(later) = next.try_recv() {
+            now = later;
+        }
+        handle.update(move |item| (item.icon, item.shown) = now);
+    }
+    handle.shutdown().wait();
+}
+
+/// Does something with the icon on the window's thread.
+fn here(does: impl FnOnce(&Inside) + Send + 'static) {
+    glib::MainContext::default().invoke(move || {
+        if let Some(inside) = HERE.with_borrow(Weak::upgrade) {
+            guard(|| does(&inside));
+        }
+    });
+}
+
 pub struct Tray(Rc<Inside>);
 
 struct Inside {
     app: Rc<App>,
     quits: Rc<dyn Fn()>,
-    handle: RefCell<Option<Handle<Item>>>,
+    panel: RefCell<Option<Panel>>,
+    /// The panel took the icon, or cannot.
+    answered: Cell<bool>,
     /// The lines that the panel shows, whose closures stay on this thread.
     lines: RefCell<Vec<Line>>,
     shown: RefCell<Option<Shown>>,
@@ -140,14 +201,21 @@ impl Tray {
         let inside = Rc::new(Inside {
             app: app.clone(),
             quits: Rc::new(quits),
-            handle: RefCell::default(),
+            panel: RefCell::default(),
+            answered: Cell::default(),
             lines: RefCell::default(),
             shown: RefCell::default(),
             asked: Cell::default(),
             light: Cell::default(),
         });
         HERE.set(Rc::downgrade(&inside));
-        inside.begin(&app.log);
+        inside.begin();
+        let waits = Rc::downgrade(&inside);
+        glib::timeout_add_local_once(ANSWER, move || {
+            if let Some(inside) = waits.upgrade().filter(|inside| !inside.answered.get()) {
+                inside.app.log.write("no icon in the panel: it does not answer; the icon comes once it does");
+            }
+        });
         let asks = Rc::downgrade(&inside);
         app.on_changed(move || {
             if let Some(inside) = asks.upgrade() {
@@ -167,28 +235,28 @@ impl Tray {
     }
 
     pub fn end(self) {
-        if let Some(handle) = self.0.handle.take() {
-            handle.shutdown().wait();
+        let Some(Panel { shows, ended }) = self.0.panel.take() else { return };
+        drop(shows);
+        // Without an answer there is no icon to take away.
+        if self.0.answered.get() && ended.recv_timeout(GO) == Err(mpsc::RecvTimeoutError::Timeout) {
+            self.0.app.log.write("the icon is left in the panel: it does not answer");
         }
     }
 }
 
 impl Inside {
-    fn begin(&self, log: &Log) {
-        let tells = |did: Did, token: Option<String>| {
-            glib::MainContext::default().invoke(move || {
-                let here = HERE.with_borrow(Weak::upgrade);
-                if let Some(here) = here {
-                    guard(|| here.did(&did, token.as_deref()));
-                }
-            });
-        };
+    fn begin(&self) {
+        let tells = |did: Did, token: Option<String>| here(move |inside| inside.did(&did, token.as_deref()));
         let shown = self.see();
         let item = Item { icon: icon(shown.face, shown.light), shown, tells: Box::new(tells) };
-        let sandboxed = std::path::Path::new("/.flatpak-info").exists();
-        match item.assume_sni_available(true).disable_dbus_name(sandboxed).spawn() {
-            Ok(handle) => _ = self.handle.replace(Some(handle)),
-            Err(e) => log.write(&format!("no icon in the panel: {e}")),
+        self.panel.replace(Some(Panel::start(item)));
+    }
+
+    /// The panel took the icon, or cannot, and why.
+    fn answered(&self, why: Option<&str>) {
+        self.answered.set(true);
+        if let Some(why) = why {
+            self.app.log.write(&format!("no icon in the panel: {why}"));
         }
     }
 
@@ -221,10 +289,10 @@ impl Inside {
         let before = self.shown.take();
         let shown = self.see();
         if before.as_ref() != Some(&shown)
-            && let Some(handle) = &*self.handle.borrow()
+            && let Some(panel) = &*self.panel.borrow()
         {
-            let icon = icon(shown.face, shown.light);
-            handle.update(move |item| (item.icon, item.shown) = (icon, shown));
+            // The thread is gone where the panel cannot take the icon.
+            let _ = panel.shows.send((icon(shown.face, shown.light), shown));
         }
     }
 

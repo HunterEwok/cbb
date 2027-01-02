@@ -128,7 +128,8 @@ profile cbb-service flags=(attach_disconnected) {
   @{sys}/devices/virtual/tty/tty0/active r,
   @{sys}/firmware/devicetree/base/model r,
   @{sys}/fs/cgroup/{,**} r,
-  @{sys}/kernel/kexec_loaded r,
+  # Linux 7.0 has it in a folder.
+  @{sys}/kernel/{kexec_loaded,kexec/loaded} r,
   @{sys}/kernel/mm/transparent_hugepage/hpage_pmd_size r,
 
   include if exists <local/cbb-service>
