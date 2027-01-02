@@ -37,7 +37,7 @@ func TestWhileItGrows(t *testing.T) {
 		t.Errorf("endless: %v", err)
 	}
 	broke := errors.New("no")
-	if err := whileItGrows(t.Context(), still, time.Minute, grows, func(context.Context) error { return broke }); err != broke {
+	if err := whileItGrows(t.Context(), still, time.Minute, grows, func(context.Context) error { return broke }); !errors.Is(err, broke) {
 		t.Errorf("an error: %v", err)
 	}
 }

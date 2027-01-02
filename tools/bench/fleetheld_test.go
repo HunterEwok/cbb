@@ -121,7 +121,7 @@ func TestMeasured(t *testing.T) {
 		}
 	}
 	broke := errors.New("no")
-	if _, err := measured(func() (time.Duration, string, error) { return 0, "", broke }, func(string) {}); err != broke {
+	if _, err := measured(func() (time.Duration, string, error) { return 0, "", broke }, func(string) {}); !errors.Is(err, broke) {
 		t.Errorf("an error: %v", err)
 	}
 }
