@@ -1,0 +1,26 @@
+# OSV-Scanner: advisories in the Linux app's crates that CI's advisories job lets
+# pass, each with the reason and a date to look again. It sits beside Cargo.lock
+# because OSV-Scanner, and Scorecard's run of it, read the file next to each lockfile.
+# Reference: https://google.github.io/osv-scanner/configuration/
+
+# All three say that a crate is unmaintained, none that it is vulnerable: zbus 6
+# took them in, so no later version of them comes. They have one way into the
+# app, ksni 0.3 (the icon in the tray) through zbus 5. ksni 0.4 is on zbus 6,
+# which the xdg-dbus-proxy of Ubuntu 24.04 and Debian 12 cuts off: the Flatpak
+# has no icon there. ksni is held for the same reason (.github/dependabot.yml,
+# exceptions.toml), so the day it moves to 0.4 takes that and these three away
+# together.
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0370"
+ignoreUntil = 2027-06-01T00:00:00Z
+reason = "zvariant is unmaintained, not vulnerable; ksni 0.3 brings it through zbus 5, and ksni 0.4 loses the Flatpak's icon on Ubuntu 24.04 and Debian 12"
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0371"
+ignoreUntil = 2027-06-01T00:00:00Z
+reason = "zbus_names is unmaintained, not vulnerable; ksni 0.3 brings it through zbus 5, and ksni 0.4 loses the Flatpak's icon on Ubuntu 24.04 and Debian 12"
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0372"
+ignoreUntil = 2027-06-01T00:00:00Z
+reason = "zvariant_derive is unmaintained, not vulnerable; ksni 0.3 brings it through zbus 5, and ksni 0.4 loses the Flatpak's icon on Ubuntu 24.04 and Debian 12"

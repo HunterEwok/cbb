@@ -36,6 +36,27 @@ what = "RUSTSEC-2026-0387"
 reason = "crypto-bigint 0.5 through trouble-host's p256 0.13, the Nano's Bluetooth pairing only"
 review = 2027-01-27
 
+[[exception]]
+kind = "osv"
+file = "apps/linux/osv-scanner.toml"
+what = "RUSTSEC-2026-0370"
+reason = "zvariant is unmaintained, not vulnerable: zbus 6 has it as its module wire; only ksni 0.3 brings it, through zbus 5, and goes with the entry of ksni below, which says why it is held"
+review = 2027-06-01
+
+[[exception]]
+kind = "osv"
+file = "apps/linux/osv-scanner.toml"
+what = "RUSTSEC-2026-0371"
+reason = "zbus_names is unmaintained, not vulnerable: zbus 6 has it as its module names; only ksni 0.3 brings it, through zbus 5, and goes with the entry of ksni below, which says why it is held"
+review = 2027-06-01
+
+[[exception]]
+kind = "osv"
+file = "apps/linux/osv-scanner.toml"
+what = "RUSTSEC-2026-0372"
+reason = "zvariant_derive is unmaintained, not vulnerable: zbus 6 has it as its macros; only ksni 0.3 brings it, through zbus 5, and goes with the entry of ksni below, which says why it is held"
+review = 2027-06-01
+
 # Dependencies held back
 
 [[exception]]
@@ -49,7 +70,7 @@ review = 2027-06-01
 kind = "dependabot"
 file = ".github/dependabot.yml"
 what = "ksni"
-reason = "ksni 0.4 builds on zbus 6, which the xdg-dbus-proxy of Ubuntu 24.04 and Debian 12 cuts off: no icon in the Flatpak there"
+reason = "ksni 0.4 builds on zbus 6, which the xdg-dbus-proxy of Ubuntu 24.04 and Debian 12 cuts off: no icon in the Flatpak there; the three advisories of apps/linux/osv-scanner.toml go together with it"
 review = 2027-06-01
 
 [[exception]]
