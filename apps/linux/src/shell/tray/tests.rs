@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
+use std::time::Instant;
+
 use cbb_desk::api::{AppState, EngineStatusResult};
 use cbb_desk::settings::Settings;
 use ksni::Tray as _;
@@ -10,10 +12,20 @@ use crate::fakes::{FakeEngine, FakeSystem};
 use crate::testing::{self, Desk, desk, until};
 
 fn app(engine: Rc<FakeEngine>) -> Rc<App> {
-    let (log, _) = testing::log();
+    logged(engine).0
+}
+
+/// As app, with the lines of its log.
+fn logged(engine: Rc<FakeEngine>) -> (Rc<App>, Rc<RefCell<Vec<String>>>) {
+    let (log, lines) = testing::log();
     let settings = Rc::new(Settings::new(None, log.clone()));
     let logic = Box::new(cbb_screens::Screens::default());
-    App::new(engine, logic, Rc::new(FakeSystem::new()), settings, log, crate::guard::spawn())
+    (App::new(engine, logic, Rc::new(FakeSystem::new()), settings, log, crate::guard::spawn()), lines)
+}
+
+/// The app's answer that there is a group of this name.
+fn group(name: &str) -> AppState {
+    AppState { engine: Some(EngineStatusResult { group: name.into(), ..Default::default() }), ..Default::default() }
 }
 
 #[gtk::test]
@@ -130,4 +142,76 @@ async fn pressed_in_the_panel() {
     panel(&bus, &icon, "/MenuBar", menu, "Event", press).await;
     until("the end", || over.get()).await;
     tray.end();
+}
+
+/// A panel that does not answer keeps neither the app nor its end waiting, and the log says so; once it answers, the
+/// icon shows what is so by then.
+#[gtk::test]
+fn a_silent_panel_keeps_nobody_waiting() {
+    glib::MainContext::default().block_on(async {
+        let desk = desk(Desk { silent: true, ..Desk::default() });
+        let engine = FakeEngine::new(AppState::default());
+        let (app, lines) = logged(engine.clone());
+        app.start();
+        let from = Instant::now();
+        let tray = Tray::new(&app, || {});
+        assert!(from.elapsed() < GO, "{:?}", from.elapsed());
+        until("the icon", || desk.with(|d| !d.icons.is_empty())).await;
+        // The loop goes on meanwhile, and the state changes.
+        let state = || tray.0.shown.borrow().as_ref().map(|s| s.state.clone()).unwrap();
+        let before = state();
+        engine.says(group("g"));
+        until("the group", || state() != before).await;
+        let said = |words: &str| lines.borrow().iter().any(|l| l.contains(words));
+        until("the line in the log", || said("no icon in the panel: it does not answer")).await;
+        assert!(!tray.0.answered.get());
+        desk.panel_answers();
+        until("the answer", || tray.0.answered.get()).await;
+        let (bus, icon) =
+            (gio::bus_get_future(gio::BusType::Session).await.unwrap(), desk.with(|d| d.icons[0].clone()));
+        let asks = ("org.kde.StatusNotifierItem", "ToolTip").to_variant();
+        let end = Instant::now() + Duration::from_secs(20);
+        loop {
+            let properties = "org.freedesktop.DBus.Properties";
+            let tip = panel(&bus, &icon, "/StatusNotifierItem", properties, "Get", asks.clone()).await;
+            if tip.print(false).contains(&state()) {
+                break;
+            }
+            assert!(Instant::now() < end, "the icon says {tip}, not {:?}", state());
+            glib::timeout_future(Duration::from_millis(5)).await;
+        }
+        tray.end();
+        assert!(!said("the icon is left in the panel"));
+    });
+}
+
+/// The app ends at once while a panel has never answered, and soon where one answers no more.
+#[gtk::test]
+fn ends_beside_a_silent_panel() {
+    glib::MainContext::default().block_on(async {
+        for answers_first in [false, true] {
+            let desk = desk(Desk { silent: !answers_first, ..Desk::default() });
+            let engine = FakeEngine::new(AppState::default());
+            let (app, lines) = logged(engine.clone());
+            app.start();
+            let tray = Tray::new(&app, || {});
+            until("the icon", || desk.with(|d| !d.icons.is_empty())).await;
+            if answers_first {
+                until("the answer", || tray.0.answered.get()).await;
+                desk.with(|d| d.silent = true);
+                desk.panel_restarts();
+                until("the icon again", || desk.with(|d| d.icons.len() > 1)).await;
+                // The app goes on, whatever the icon shows.
+                engine.says(group("g"));
+                let shown = tray.0.shown.borrow().clone();
+                until("the group", || *tray.0.shown.borrow() != shown).await;
+            }
+            let from = Instant::now();
+            tray.end();
+            let took = from.elapsed();
+            assert!(took < if answers_first { GO * 3 } else { GO }, "{took:?}");
+            let left = lines.borrow().iter().any(|l| l.contains("the icon is left in the panel: it does not answer"));
+            assert_eq!(left, answers_first);
+        }
+    });
 }

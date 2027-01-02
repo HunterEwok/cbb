@@ -51,11 +51,20 @@ pub struct Desk {
     pub secret: Vec<u8>,
     pub scheme: u32,
     pub asked: Vec<String>,
+    /// The panel takes an icon without an answer until [`Held::panel_answers`].
+    pub silent: bool,
     /// The icons that came to the panel.
     pub icons: Vec<String>,
 }
 
 static DESK: Mutex<Option<Desk>> = Mutex::new(None);
+/// The loop of the desktop's thread, and its connection.
+static RUNS: OnceLock<(glib::MainContext, gio::DBusConnection)> = OnceLock::new();
+
+thread_local! {
+    /// The calls that a silent panel has yet to answer, on the desktop's thread.
+    static WAITS: RefCell<Vec<gio::DBusMethodInvocation>> = const { RefCell::new(Vec::new()) };
+}
 
 /// What a test has of the desktop: no other test has it at the same time.
 pub struct Held {
@@ -65,10 +74,10 @@ pub struct Held {
 /// The desktop of the session, made when the first test asks for it.
 pub fn desk(desk: Desk) -> Held {
     static ONE: Mutex<()> = Mutex::new(());
-    static RUNS: OnceLock<()> = OnceLock::new();
+    static MADE: OnceLock<()> = OnceLock::new();
     let held = Held { _one: ONE.lock().unwrap_or_else(PoisonError::into_inner) };
     *DESK.lock().unwrap_or_else(PoisonError::into_inner) = Some(desk);
-    RUNS.get_or_init(|| {
+    MADE.get_or_init(|| {
         let (ready, is) = mpsc::channel();
         std::thread::spawn(move || serve(&ready));
         is.recv().expect("the desktop runs: start the tests with dbus-run-session");
@@ -84,6 +93,25 @@ impl Held {
     pub fn asked(&self, what: &str) -> bool {
         self.with(|desk| desk.asked.iter().any(|a| a.contains(what)))
     }
+
+    /// The silent panel answers what it was asked, and everything from now on.
+    pub fn panel_answers(&self) {
+        self.with(|desk| desk.silent = false);
+        RUNS.get().expect("the desktop runs").0.invoke(|| WAITS.take().into_iter().for_each(|c| c.return_value(None)));
+    }
+
+    /// The panel starts again: the icons come to it once more.
+    pub fn panel_restarts(&self) {
+        let (_, bus) = RUNS.get().expect("the desktop runs");
+        name(bus, "ReleaseName", &(PANEL,).to_variant());
+        name(bus, "RequestName", &(PANEL, 4u32).to_variant());
+    }
+}
+
+impl Drop for Held {
+    fn drop(&mut self) {
+        self.panel_answers();
+    }
 }
 
 fn with<T>(of: impl FnOnce(&mut Desk) -> T) -> T {
@@ -91,6 +119,7 @@ fn with<T>(of: impl FnOnce(&mut Desk) -> T) -> T {
 }
 
 const PORTAL: &str = "org.freedesktop.portal.Desktop";
+const PANEL: &str = "org.kde.StatusNotifierWatcher";
 const OBJECT: &str = "/org/freedesktop/portal/desktop";
 const SEEN: &str = r#"<node>
 <interface name="org.freedesktop.portal.Secret">
@@ -140,7 +169,7 @@ fn serve(ready: &mpsc::Sender<()>) {
             (OBJECT, "org.freedesktop.portal.Settings"),
             (OBJECT, "org.freedesktop.portal.OpenURI"),
             ("/org/freedesktop/Notifications", "org.freedesktop.Notifications"),
-            ("/StatusNotifierWatcher", "org.kde.StatusNotifierWatcher"),
+            ("/StatusNotifierWatcher", PANEL),
         ] {
             let interface = node.lookup_interface(interface).expect("it is above");
             let answers = |bus: gio::DBusConnection,
@@ -160,23 +189,21 @@ fn serve(ready: &mpsc::Sender<()>) {
             };
             bus.register_object(path, &interface).method_call(answers).property(property).build().expect("registered");
         }
-        for name in [PORTAL, "org.freedesktop.Notifications", "org.kde.StatusNotifierWatcher"] {
-            let owned = bus.call_sync(
-                Some("org.freedesktop.DBus"),
-                "/org/freedesktop/DBus",
-                "org.freedesktop.DBus",
-                "RequestName",
-                Some(&(name, 4u32).to_variant()),
-                None,
-                gio::DBusCallFlags::NONE,
-                5000,
-                none,
-            );
-            assert_eq!(owned.expect("an answer").get::<(u32,)>(), Some((1,)), "{name} is somebody else's here");
+        for one in [PORTAL, "org.freedesktop.Notifications", PANEL] {
+            name(&bus, "RequestName", &(one, 4u32).to_variant());
         }
+        _ = RUNS.set((context.clone(), bus));
         _ = ready.send(());
         glib::MainLoop::new(Some(&context), false).run();
     });
+}
+
+/// Takes a name on the bus, or gives it back.
+fn name(bus: &gio::DBusConnection, method: &str, with: &glib::Variant) {
+    let to = "org.freedesktop.DBus";
+    let (path, flags) = ("/org/freedesktop/DBus", gio::DBusCallFlags::NONE);
+    let did = bus.call_sync(Some(to), path, to, method, Some(with), None, flags, 5000, gio::Cancellable::NONE);
+    assert_eq!(did.expect("an answer").get::<(u32,)>(), Some((1,)), "{method} {with}: it is somebody else's here");
 }
 
 fn answer(
@@ -220,8 +247,11 @@ fn answer(
         }
         "Notify" => return call.return_value(Some(&(7u32,).to_variant())),
         "RegisterStatusNotifierItem" => {
-            with(|desk| desk.icons.push(arguments.child_value(0).get().expect("a name")));
-            return call.return_value(None);
+            let silent = with(|desk| {
+                desk.icons.push(arguments.child_value(0).get().expect("a name"));
+                desk.silent
+            });
+            return if silent { WAITS.with_borrow_mut(|all| all.push(call)) } else { call.return_value(None) };
         }
         _ => return call.return_value(None),
     };
