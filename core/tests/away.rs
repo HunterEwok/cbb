@@ -317,6 +317,30 @@ fn a_mailbox_that_is_known_makes_nobody_near_who_turned_the_internet_off() {
     }
 }
 
+/// The internet is off at a device whose mailbox the owner signed, and another one starts
+/// again: the first word it hears is that there is no mailbox. That counts more than the
+/// settings, so nothing is left where nobody looks for it.
+#[test]
+fn after_a_start_the_word_of_a_device_without_a_mailbox_counts_more_than_the_settings() {
+    let (mut g, _) = recoverable();
+    let one = g.ids[ONE];
+    off(&mut g, ONE);
+    g.pass(5 * SECOND);
+    g.connected(ONE, false);
+    g.start(TWO).unwrap();
+    g.pass(5 * SECOND);
+    assert!(g.member(TWO).settings().cards.iter().any(|(d, _)| *d == one), "the owner signed it");
+    assert_eq!(sees(&mut g, TWO, ONE), (true, false));
+    g.path(ONE, false);
+    g.pass(MINUTE);
+    let before = g.office.put();
+    g.copy(TWO, "for those at home");
+    g.pass(3 * MINUTE);
+    assert_eq!(g.shown(HOST).as_deref(), Some("for those at home"));
+    assert!(!sees(&mut g, TWO, ONE).0);
+    assert_eq!(g.office.put(), before, "{}", g.log(TWO));
+}
+
 /// The person turns the internet off: from then on nothing of this device goes to a
 /// server, whether another one is far away or this one starts again. At home the
 /// exchange goes on.
