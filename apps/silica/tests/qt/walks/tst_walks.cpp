@@ -781,11 +781,13 @@ private slots:
         SOON(p.press(name(Screen::MV::keySheet)));
         SOON(p.press(name(Screen::MV::device) + QLatin1Char('.') + office));
         SOON(p.press(name(Screen::MV::devicesNext)));
+        SOON(p.press(name("MV.done")));
+        QVERIFY(p.yes(name("MV.unsaved")));
         SOON(p.pageName() == QLatin1String("PinDialog"));
         QVERIFY(!p.app.m_member.isRoot());
         QVERIFY(p.type(name("pin.field"), name("135790")));
         QVERIFY(p.yes(name("pin.yes")));
-        SOON(p.has(name("MV.done")));
+        SOON(p.app.m_member.isRoot());
     }
 
     // MV7

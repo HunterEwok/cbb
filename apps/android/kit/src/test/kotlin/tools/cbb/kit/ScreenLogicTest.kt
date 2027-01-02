@@ -165,7 +165,7 @@ class ScreenLogicTest {
         l.event(Event(state_changed = cbb.api.v1.AppState(group = cbb.api.v1.GroupSnapshotResult(role = EngineHelloResult.Role.MEMBER))))
         run { l.open(ScreenOpen(screen = Screens.FL.name)) }
         logged.clear()
-        val files = cbb.api.v1.ScreenFiles(device = okio.ByteString.of(7), parts = listOf(cbb.api.v1.MediaPart(path = "a.txt", file = "/a.txt", size = 1)))
+        val files = cbb.api.v1.ScreenFiles(device = okio.ByteString.of(7), parts = listOf(cbb.api.v1.MediaPart(path = "a.txt", file_ = "/a.txt", size = 1)))
         run { l.press(Screens.FL.send, Screens.FL.name, ScreenPress(files = files)) }
         val going = l.screens[Screens.FL.name]!!.files!!.going.single()
         assertEquals("clip/disk", going.problem?.code)

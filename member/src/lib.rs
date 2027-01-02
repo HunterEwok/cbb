@@ -87,10 +87,10 @@ mod settings;
 mod sys;
 mod testbuild;
 mod tpm;
-#[cfg(target_os = "linux")]
-mod uinput;
 #[cfg(all(unix, feature = "ui"))]
 mod ui_cli;
+#[cfg(target_os = "linux")]
+mod uinput;
 mod update;
 mod update_os;
 pub mod uptime;

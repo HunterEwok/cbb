@@ -137,7 +137,7 @@ impl App {
 /// What the screen shows as not done: of its last step, and of each lot of files that did not go.
 fn problems(screen: &Screen) -> Vec<(u64, &api::Error)> {
     let going = content!(Some(screen), Files).map_or(&[][..], |files| &files.going);
-    let lots = going.iter().filter_map(|g| Some((g.number.into(), g.problem.as_ref()?)));
+    let lots = going.iter().filter_map(|g| Some((g.number, g.problem.as_ref()?)));
     screen.problem.iter().map(|p| (0, p)).chain(lots).collect()
 }
 

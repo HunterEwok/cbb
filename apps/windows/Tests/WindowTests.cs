@@ -565,12 +565,12 @@ public sealed class WindowTests
         logic.Event(new Event { StateChanged = Group(Of(2, "Phone")) });
         await logic.Open(new ScreenOpen { Screen = FL.Screen });
         lines.Clear();
-        await logic.Press(FL.Screen, FL.Send, new ScreenPress { Files = new ScreenFiles { Device = Id(2), Parts = { new MediaPart { Path = "a.txt", File = "/a.txt", Size = 1 } } } });
+        await logic.Press(FL.Screen, FL.Send, p => p.Files = new ScreenFiles { Device = Id(2), Parts = { new MediaPart { Path = "a.txt", File = "/a.txt", Size = 1 } } });
         var going = logic[FL.Screen]!.Files.Going.Single();
         Assert.AreEqual("clip/disk", going.Problem.Code);
         StringAssert.Contains(lines.Single(), "clip/disk");
         StringAssert.Contains(lines.Single(), "no room");
-        await logic.Press(FL.Screen, FL.SendAgain, new ScreenPress { Going = going.Number });
+        await logic.Press(FL.Screen, FL.SendAgain, p => p.Going = going.Number);
         Assert.HasCount(2, lines);
     }
 

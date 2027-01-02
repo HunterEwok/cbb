@@ -440,14 +440,14 @@ and goes without the app group and the shared keychain, which need the developer
 as the simulator's build does: the share extension finds no group in it.
 
 The Windows app (`apps/windows`, C# with WinUI 3; docs/apps.md, "The Windows app"). The app is built
-on Windows, with the .NET 10 SDK and Rust; its tests also run on Linux, with the SDK, Xvfb and Noto fonts:
+on Windows, with the .NET 10 SDK and Rust; its tests also run on Linux, with Xvfb, iproute2, Noto fonts and Microsoft's SDK (`dotnet-install.sh --channel 10.0`; Ubuntu's package stops with NU1403, as its parts differ from `packages.lock.json`):
 
 ```sh
 cargo build -p cbb-ffi -p cbb-member && CBB_NATIVE=target/debug sh apps/windows/test.sh   # Linux
 pwsh apps/windows/build.ps1 -Test    # Windows: the tests on WinUI
 pwsh apps/windows/build.ps1          # the app for the installer, in dist/windows-app; -Store: the store's package
 apps/windows/api/gen.sh              # the API's messages again, after a change to the schema
-# The Linux app (docs/apps.md; sudo apt-get install libgtk-4-dev libadwaita-1-dev; for the tests also xvfb and GStreamer's plugins):
+# The Linux app (docs/apps.md; sudo apt-get install libgtk-4-dev libadwaita-1-dev; for the tests also xvfb, iproute2 and GStreamer's plugins):
 cargo build -p cbb-member && sh apps/linux/test.sh && sh apps/linux/build.sh dist/linux-app
 cargo test -p cbb-console   # the app for the terminal, cbb ui; CBB_PICTURES=DIR writes what each example shows
 ```

@@ -18,6 +18,8 @@
 #include "outbox.h"
 #include "ownerseal.h"
 #include "platform/keystore.h"
+#include "screennames.h"
+#include "screens.h"
 #include "text.h"
 #include "words.h"
 

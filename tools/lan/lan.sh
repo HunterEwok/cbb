@@ -15,8 +15,8 @@ set -eu
 
 [ $# -gt 0 ] || { echo "usage: lan.sh COMMAND [ARG...]" >&2; exit 2; }
 
-if [ "${CBB_LAN:-}" = made ]; then
-	unset CBB_LAN
+if [ "$1" = --inside ]; then # by itself, in the new network
+	shift
 	ip link add lan0 type veth peer name lan1
 	ip address add 192.168.77.2/24 dev lan0
 	for link in lo lan0 lan1; do ip link set "$link" up; done
@@ -31,4 +31,4 @@ fi
 echo "lan.sh: no local network here: the command gets one of its own" >&2
 own=-n
 [ "$(id -u)" = 0 ] || own=-rn
-CBB_LAN=made exec unshare "$own" sh "$0" "$@"
+exec unshare "$own" sh "$0" --inside "$@"
