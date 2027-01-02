@@ -111,6 +111,7 @@ This device's TPM keeps the key of its group.	Ключ к группе этог�
 CBB uses TCP port %s instead of 8764. If a firewall on the network limits incoming connections, allow TCP %s from the local network.	CBB использует TCP-порт %s вместо 8764. Если брандмауэр в сети ограничивает входящие подключения, разрешите TCP %s из локальной сети.
 the uinput helper did not start; see journalctl -u cbb-uinput	помощник uinput не запустился; см. journalctl -u cbb-uinput
 the desktop agent of %s did not start again; it starts at their next login	агент рабочего стола %s не перезапустился; он запустится при следующем входе этого пользователя
+the CBB app of %s did not start again; open it from the applications menu	приложение CBB пользователя %s не перезапустилось; откройте его из меню приложений
 cbb global allow failed; run sudo cbb global allow once the service runs.	cbb global allow не удалось; выполните sudo cbb global allow, когда служба заработает.
 CBB is running on TCP port %s. To remove it: sudo sh %s/uninstall.sh	CBB работает на TCP-порту %s. Удалить: sudo sh %s/uninstall.sh
 Next: run sudo -u cbb %s pair here, then choose Add a device on the group's main device and scan the code or type the digits shown here.	Дальше: запустите здесь sudo -u cbb %s pair, затем на главном устройстве группы выберите «Добавить устройство» и отсканируйте код или введите цифры, показанные здесь.

@@ -221,7 +221,8 @@ STRIDE categories: **S**poofing, **T**ampering, **R**epudiation, **I**nformation
   programs may open user namespaces. And it may take the label on by itself (`aa-exec -p cbb`) while
   `kernel.apparmor_restrict_unprivileged_unconfined` is 0, as on Debian and Ubuntu 24.04. So under AppArmor the label stops a program that does not
   aim at CBB, and not one that does. The policy for SELinux closes both ways, but not for a user in a domain
-  other than `unconfined_t`, whose `cbb` gets no label. Therefore the label takes away no confirmation, and whoever is root passes in any case.
+  other than `unconfined_t`, whose `cbb` gets no label. The window loads plugins of GTK and GStreamer, and under SELinux also
+  those that the user's own folders and variables name. Therefore the label takes away no confirmation, and whoever is root passes in any case.
 - **Local OS clipboard**: Any process running as the signed-in user can read the local clipboard;
   Connect Beyond Borders cannot isolate copies from other programs on the same desktop.
 - **Hardware testing coverage**: Components not yet tested on physical hardware are listed in

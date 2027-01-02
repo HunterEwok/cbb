@@ -1025,6 +1025,8 @@ from other devices, no TV remote and no command line.
   as digits or text.
 - **An update** replaces the program on the disk. The app goes on as the new one at once when the person
   pressed **Update**, else when nobody uses its window.
+- **Its label:** where AppArmor or SELinux labels CBB's programs, the app has one of its own, by which the service
+  knows it ([design](design.md#labels-on-linux)).
 - **Errors:** a debug build shows the error's code and text under the message, and seven clicks on the
   version in **Settings** do so in a release build; until **Show error details** is set there, `CBB_DEBUG=1` and `=0` decide. Each error
   that was shown is in `~/.local/state/cbb/app.log`. The app's settings are in `~/.config/cbb/app.json`.

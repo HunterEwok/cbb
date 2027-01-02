@@ -111,6 +111,7 @@ This device's TPM keeps the key of its group.	此设备的 TPM 保存其群组�
 CBB uses TCP port %s instead of 8764. If a firewall on the network limits incoming connections, allow TCP %s from the local network.	CBB 使用 TCP 端口 %s，而不是 8764。如果网络上的防火墙限制入站连接，请允许来自本地网络的 TCP %s。
 the uinput helper did not start; see journalctl -u cbb-uinput	uinput 辅助程序未启动；请查看 journalctl -u cbb-uinput
 the desktop agent of %s did not start again; it starts at their next login	%s 的桌面代理未能重新启动；它会在该用户下次登录时启动
+the CBB app of %s did not start again; open it from the applications menu	%s 的 CBB 应用未能重新启动；请从应用菜单中打开它
 cbb global allow failed; run sudo cbb global allow once the service runs.	cbb global allow 失败；服务运行后请执行 sudo cbb global allow。
 CBB is running on TCP port %s. To remove it: sudo sh %s/uninstall.sh	CBB 正在 TCP 端口 %s 上运行。卸载：sudo sh %s/uninstall.sh
 Next: run sudo -u cbb %s pair here, then choose Add a device on the group's main device and scan the code or type the digits shown here.	下一步：在此处运行 sudo -u cbb %s pair，然后在群组的主设备上选择“添加设备”，扫描此处显示的二维码或输入此处显示的数字。

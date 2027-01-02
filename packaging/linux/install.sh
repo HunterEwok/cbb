@@ -309,7 +309,10 @@ if [ "$helper" = yes ] && [ -f "$traybin" ]; then
 	if ! command -v ldd >/dev/null 2>&1 || ldd -r "$traybin" 2>&1 | grep -q 'not found\|undefined symbol'; then
 		say "Not installed: the CBB app, which needs GTK 4.14 and libadwaita 1.5 (Debian and Ubuntu: %s; Fedora: %s). Install them and run this again to add it." "libgtk-4-1 libadwaita-1-0" "gtk4 libadwaita"
 	else
-		install -m 0755 "$traybin" "${cbb%/*}/cbb-desktop"
+		# As cbb itself above.
+		cp "$traybin" "${cbb%/*}/cbb-desktop.new"
+		chmod 0755 "${cbb%/*}/cbb-desktop.new"
+		mv -f "${cbb%/*}/cbb-desktop.new" "${cbb%/*}/cbb-desktop"
 		made /etc/xdg/autostart
 		install -d -m 0755 /etc/xdg/autostart
 		place 0644 "$here/cbb-tray.desktop" /etc/xdg/autostart/cbb-tray.desktop

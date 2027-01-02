@@ -111,6 +111,7 @@ This device's TPM keeps the key of its group.	TPM ya kifaa hiki huhifadhi ufungu
 CBB uses TCP port %s instead of 8764. If a firewall on the network limits incoming connections, allow TCP %s from the local network.	CBB inatumia mlango wa TCP %s badala ya 8764. Ikiwa firewall kwenye mtandao inazuia miunganisho inayoingia, ruhusu TCP %s kutoka mtandao wa karibu.
 the uinput helper did not start; see journalctl -u cbb-uinput	msaidizi wa uinput haukuanza; angalia journalctl -u cbb-uinput
 the desktop agent of %s did not start again; it starts at their next login	wakala wa eneo-kazi wa %s haukuanza tena; utaanza watakapoingia tena
+the CBB app of %s did not start again; open it from the applications menu	programu ya CBB ya %s haikuanza tena; ifungue kutoka kwenye menyu ya programu
 cbb global allow failed; run sudo cbb global allow once the service runs.	cbb global allow imeshindwa; endesha sudo cbb global allow huduma ikishaanza.
 CBB is running on TCP port %s. To remove it: sudo sh %s/uninstall.sh	CBB inaendeshwa kwenye mlango wa TCP %s. Kuiondoa: sudo sh %s/uninstall.sh
 Next: run sudo -u cbb %s pair here, then choose Add a device on the group's main device and scan the code or type the digits shown here.	Kinachofuata: endesha sudo -u cbb %s pair hapa, kisha chagua Ongeza kifaa kwenye kifaa kikuu cha kikundi na uchanganue msimbo au uandike tarakimu zinazoonyeshwa hapa.

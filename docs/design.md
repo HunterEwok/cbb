@@ -284,24 +284,27 @@ program that opened a connection (`SO_PEERSEC`). The label stays with the connec
 program that connects and then starts `cbb` in its place does not get it. `packaging/linux` holds a
 profile for each of the two:
 
-- `cbb` runs under a label of its own (`cbb`, `cbb_client_t`) whoever starts it. The profile leaves it the user's
-  rights, since `cbb` copies any file of the user's. It keeps other code out: AppArmor
-  lets it load libraries only from the system's folders, SELinux takes variables such as `LD_PRELOAD` from it, and a program that `cbb` starts, such as the command of a user's own action,
-  leaves the label. One that runs under a tool which forbids new rights (`NoNewPrivs`) cannot leave it
+- `cbb` runs under a label of its own (`cbb`, `cbb_client_t`) whoever starts it, and the window under another
+  (`cbb-desktop`, `cbb_desktop_t`). The profiles leave them the user's rights, since they copy and send any file of
+  the user's. They keep other code out: AppArmor lets them load libraries only from the system's folders, SELinux
+  takes variables such as `LD_PRELOAD` from them, and a program that they start, such as the command of a user's own
+  action, leaves the label. One that runs under a tool which forbids new rights (`NoNewPrivs`) cannot leave it
   under AppArmor, and there `cbb` starts no other program.
 - SELinux also forbids every program to debug one with the label, to take the label on without starting
-  the program file, and to put the file's own type on another file. Only systemd starts the domain that
+  the program file, and to put a program file's own type on another file. Only systemd starts the domain that
   may (`cbb_label_t`), for the administrator.
 - The service runs under a second one (`cbb-service`, `cbb_t`), which limits it beside the sandbox of its
   unit. The console and virtual keyboard helpers run as root without a profile.
-- The next window on Linux gets a label beside that of `cbb`, and its name goes into `member/src/labels.rs`.
+- The app for the terminal is `cbb` itself and has its label. Another program of CBB's own gets a label beside
+  these two, and its name goes into `member/src/labels.rs`.
 
 `labels.sh` has three modes and keeps the choice in `/etc/cbb/labels`. `observe`, which the installer starts with, only logs
 the programs that the service would refuse. `enforce` refuses them, and `off` takes the profiles
 away, after it stopped what runs under SELinux's labels: nobody can end a process whose label is gone. The service learns the mode from the system and not from a setting that could differ from it:
 AppArmor's label says it (`cbb-service (enforce)`, with `//&unconfined` in it where the system keeps programs from taking a
-label on by themselves), and SELinux's module has the switch `cbb_check_labels`. In
-`enforce` the service takes the AppArmor label `cbb (enforce)` alone. A profile that only complains has the same name but
+label on by themselves), and SELinux's module has the switch `cbb_check_labels`. A program gets its label as it starts, so
+`labels.sh` starts the agent and the window of each desktop session again. In
+`enforce` the service takes the AppArmor labels `cbb (enforce)` and `cbb-desktop (enforce)` alone. A profile that only complains has the same name but
 keeps nobody out, and a program that gave itself the name may have a second label beside it.
 
 Nothing is refused for want of a label system. Where the system has neither, where its tools do not take

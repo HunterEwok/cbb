@@ -8,38 +8,52 @@
 ;   cbb_t         the service
 ;   cbb_client_t  cbb as a user runs it: the commands and the desktop agent.
 ;                 The service takes this label for CBB's own programs.
-;   cbb_exec_t    the program file, which alone leads into cbb_client_t
-;   cbb_label_t   the one domain that may put cbb_exec_t on a file, which
+;   cbb_desktop_t the window, cbb-desktop, in the same way
+;   cbb_exec_t, cbb_desktop_exec_t
+;                 their program files, each of which alone leads into its
+;                 domain
+;   cbb_label_t   the one domain that may put these two on a file, which
 ;                 only systemd starts
 ;
-; A window of CBB's own is a domain beside cbb_client_t, with its own type of
-; program file and the same deny rules, and its name in member/src/labels.rs.
+; Another program of CBB's own goes into cbb_programs, with its own type of
+; program file in cbb_programs_exec, and its name into member/src/labels.rs.
 
 (type cbb_t)
 (type cbb_client_t)
+(type cbb_desktop_t)
 (type cbb_label_t)
 (type cbb_exec_t)
+(type cbb_desktop_exec_t)
 (type cbb_var_lib_t)
 (type cbb_runtime_t)
 (roletype object_r cbb_exec_t)
+(roletype object_r cbb_desktop_exec_t)
 (roletype object_r cbb_var_lib_t)
 (roletype object_r cbb_runtime_t)
 (roletype system_r cbb_t)
 (roletype system_r cbb_label_t)
 (roletype unconfined_r cbb_client_t)
 (roletype system_r cbb_client_t)
+(roletype unconfined_r cbb_desktop_t)
+(roletype system_r cbb_desktop_t)
 
-(typeattributeset domain (cbb_t cbb_client_t cbb_label_t))
-(typeattributeset corenet_unlabeled_type (cbb_t cbb_client_t))
-(typeattributeset file_type (cbb_exec_t cbb_var_lib_t cbb_runtime_t))
-(typeattributeset non_security_file_type (cbb_exec_t cbb_var_lib_t cbb_runtime_t))
-(typeattributeset non_auth_file_type (cbb_exec_t cbb_var_lib_t cbb_runtime_t))
-(typeattributeset exec_type (cbb_exec_t))
-(typeattributeset entry_type (cbb_exec_t))
-(typeattributeset application_exec_type (cbb_exec_t))
+(typeattribute cbb_programs)
+(typeattributeset cbb_programs (cbb_client_t cbb_desktop_t))
+(typeattribute cbb_programs_exec)
+(typeattributeset cbb_programs_exec (cbb_exec_t cbb_desktop_exec_t))
+
+(typeattributeset domain (cbb_t cbb_client_t cbb_desktop_t cbb_label_t))
+(typeattributeset corenet_unlabeled_type (cbb_t cbb_client_t cbb_desktop_t))
+(typeattributeset file_type (cbb_exec_t cbb_desktop_exec_t cbb_var_lib_t cbb_runtime_t))
+(typeattributeset non_security_file_type (cbb_exec_t cbb_desktop_exec_t cbb_var_lib_t cbb_runtime_t))
+(typeattributeset non_auth_file_type (cbb_exec_t cbb_desktop_exec_t cbb_var_lib_t cbb_runtime_t))
+(typeattributeset exec_type (cbb_exec_t cbb_desktop_exec_t))
+(typeattributeset entry_type (cbb_exec_t cbb_desktop_exec_t))
+(typeattributeset application_exec_type (cbb_exec_t cbb_desktop_exec_t))
 (typeattributeset pidfile (cbb_runtime_t))
 
 (filecon "/usr/local/bin/cbb" file (system_u object_r cbb_exec_t ((s0) (s0))))
+(filecon "/usr/local/bin/cbb-desktop" file (system_u object_r cbb_desktop_exec_t ((s0) (s0))))
 (filecon "/var/lib/cbb(/.*)?" any (system_u object_r cbb_var_lib_t ((s0) (s0))))
 (filecon "/run/cbb(/.*)?" any (system_u object_r cbb_runtime_t ((s0) (s0))))
 
@@ -48,42 +62,53 @@
 (boolean cbb_check_labels false)
 
 ;
-; The clients: cbb may do all that the user's other programs may, since it
-; copies any file of the user's. Its label says what runs, not what it may do.
+; The programs of a user: they may do all that the user's others may, since
+; they copy any file of the user's. The label says what runs, not what it may do.
 ;
-(typeattributeset application_domain_type (cbb_client_t))
-(typeattributeset unconfined_domain_type (cbb_client_t))
-(typeattributeset kern_unconfined (cbb_client_t))
-(typeattributeset corenet_unconfined_type (cbb_client_t))
-(typeattributeset devices_unconfined_type (cbb_client_t))
-(typeattributeset files_unconfined_type (cbb_client_t))
-(typeattributeset filesystem_unconfined_type (cbb_client_t))
-(typeattributeset selinux_unconfined_type (cbb_client_t))
-(typeattributeset can_change_object_identity (cbb_client_t))
-(typeattributeset process_uncond_exempt (cbb_client_t))
-(typeattributeset mcssetcats (cbb_client_t))
-(typeattributeset named_filetrans_domain (cbb_client_t))
-(typeattributeset userdom_filetrans_type (cbb_client_t))
-(typeattributeset ubacproc (cbb_client_t))
+(typeattributeset application_domain_type (cbb_client_t cbb_desktop_t))
+(typeattributeset unconfined_domain_type (cbb_client_t cbb_desktop_t))
+(typeattributeset kern_unconfined (cbb_client_t cbb_desktop_t))
+(typeattributeset corenet_unconfined_type (cbb_client_t cbb_desktop_t))
+(typeattributeset devices_unconfined_type (cbb_client_t cbb_desktop_t))
+(typeattributeset files_unconfined_type (cbb_client_t cbb_desktop_t))
+(typeattributeset filesystem_unconfined_type (cbb_client_t cbb_desktop_t))
+(typeattributeset selinux_unconfined_type (cbb_client_t cbb_desktop_t))
+(typeattributeset can_change_object_identity (cbb_client_t cbb_desktop_t))
+(typeattributeset process_uncond_exempt (cbb_client_t cbb_desktop_t))
+(typeattributeset mcssetcats (cbb_client_t cbb_desktop_t))
+(typeattributeset named_filetrans_domain (cbb_client_t cbb_desktop_t))
+(typeattributeset userdom_filetrans_type (cbb_client_t cbb_desktop_t))
+(typeattributeset ubacproc (cbb_client_t cbb_desktop_t))
 (optional cbb_client_dbus
-	(typeattributeset dbusd_unconfined (cbb_client_t))
-	(allow cbb_client_t system_dbusd_t (dbus (acquire_svc send_msg)))
-	(allow cbb_client_t self (dbus (acquire_svc send_msg))))
+	(typeattributeset dbusd_unconfined (cbb_client_t cbb_desktop_t))
+	(allow cbb_programs system_dbusd_t (dbus (acquire_svc send_msg)))
+	(allow cbb_programs self (dbus (acquire_svc send_msg))))
 (optional cbb_client_x
-	(typeattributeset x_domain (cbb_client_t))
-	(typeattributeset xserver_unconfined_type (cbb_client_t)))
+	(typeattributeset x_domain (cbb_client_t cbb_desktop_t))
+	(typeattributeset xserver_unconfined_type (cbb_client_t cbb_desktop_t)))
 (optional cbb_client_storage
-	(typeattributeset storage_unconfined_type (cbb_client_t)))
+	(typeattributeset storage_unconfined_type (cbb_client_t cbb_desktop_t)))
+; The drivers and GStreamer, which the window loads, make code as it runs.
+(booleanif (deny_execmem)
+	(false
+		(allow cbb_desktop_t self (process (execmem)))))
 
 ; From the user's other programs into the label, by the program file alone.
-(allow unconfined_t cbb_exec_t (file (ioctl read getattr map execute open)))
-(allow unconfined_t cbb_client_t (process (transition)))
+(allow unconfined_t cbb_programs_exec (file (ioctl read getattr map execute open)))
+(allow unconfined_t cbb_programs (process (transition)))
 (allow cbb_client_t cbb_exec_t (file (ioctl read getattr lock map execute execute_no_trans open entrypoint)))
-(allow cbb_client_t unconfined_t (fd (use)))
-(allow cbb_client_t unconfined_t (process (sigchld)))
+(allow cbb_desktop_t cbb_desktop_exec_t (file (ioctl read getattr lock map execute execute_no_trans open entrypoint)))
+(allow cbb_programs unconfined_t (fd (use)))
+(allow cbb_programs unconfined_t (process (sigchld)))
 (typetransition unconfined_t cbb_exec_t process cbb_client_t)
+(typetransition unconfined_t cbb_desktop_exec_t process cbb_desktop_t)
+; One may start the other, as an action of the user's own that opens the window.
+(allow cbb_client_t cbb_desktop_t (process (transition siginh rlimitinh)))
+(allow cbb_desktop_t cbb_client_t (process (transition siginh rlimitinh)))
+(typetransition cbb_client_t cbb_desktop_exec_t process cbb_desktop_t)
+(typetransition cbb_desktop_t cbb_exec_t process cbb_client_t)
 
-; And out of it again with every other program that cbb starts, such as the
+; And out of it again with every other program that they start, such as the
 ; commands of the user's own actions: they are no part of CBB. (abrt's helper
 ; has a domain of its own from every program.)
 ; Another module may send those with the rights of a user to a domain of its
@@ -94,15 +119,18 @@
 	(typeattributeset cbb_elsewhere_exec (container_runtime_exec_t)))
 (typeattribute cbb_other_exec)
 (typeattributeset cbb_other_exec
-	(and (or exec_type (or application_exec_type (or user_home_type (or bin_t usr_t)))) (not (or cbb_exec_t (or cbb_elsewhere_exec abrt_helper_exec_t)))))
-(typetransition cbb_client_t cbb_other_exec process unconfined_t)
-(allow cbb_client_t unconfined_t (process (transition siginh rlimitinh)))
+	(and (or exec_type (or application_exec_type (or user_home_type (or bin_t usr_t)))) (not (or cbb_programs_exec (or cbb_elsewhere_exec abrt_helper_exec_t)))))
+(typetransition cbb_programs cbb_other_exec process unconfined_t)
+(allow cbb_programs unconfined_t (process (transition siginh rlimitinh)))
 (allow unconfined_t cbb_other_exec (file (entrypoint)))
-(allow unconfined_t cbb_client_t (fd (use)))
-(allow unconfined_t cbb_client_t (process (sigchld)))
-(typeattribute cbb_every_other_type)
-(typeattributeset cbb_every_other_type (not cbb_exec_t))
-(deny cbb_client_t cbb_every_other_type (file (execute_no_trans)))
+(allow unconfined_t cbb_programs (fd (use)))
+(allow unconfined_t cbb_programs (process (sigchld)))
+(typeattribute cbb_not_client_exec)
+(typeattributeset cbb_not_client_exec (not cbb_exec_t))
+(deny cbb_client_t cbb_not_client_exec (file (execute_no_trans)))
+(typeattribute cbb_not_desktop_exec)
+(typeattributeset cbb_not_desktop_exec (not cbb_desktop_exec_t))
+(deny cbb_desktop_t cbb_not_desktop_exec (file (execute_no_trans)))
 
 ;
 ; What keeps the label CBB's own. The targeted policy lets a user's programs
@@ -114,16 +142,16 @@
 ; brought along leads nowhere.
 (typeattribute cbb_anyone) ; another module may forget to call its domain one
 (typeattributeset cbb_anyone (all))
-(deny cbb_anyone cbb_client_t (process (ptrace dyntransition noatsecure share)))
-(deny cbb_anyone cbb_client_t (process2 (nosuid_transition)))
+(deny cbb_anyone cbb_programs (process (ptrace dyntransition noatsecure share)))
+(deny cbb_anyone cbb_programs (process2 (nosuid_transition)))
 
-; Nobody puts the type of CBB's program file on a file of their own. The
+; Nobody puts the type of CBB's program files on a file of their own. The
 ; tools that set labels belong to the user too, who runs them with a list of
 ; labels of their own; so it takes a domain that only systemd starts, for the
 ; administrator, and no user's program passes for systemd.
 (typeattribute cbb_not_label)
 (typeattributeset cbb_not_label (not cbb_label_t))
-(deny cbb_not_label cbb_exec_t (file (create relabelto)))
+(deny cbb_not_label cbb_programs_exec (file (create relabelto)))
 (typeattribute cbb_not_init)
 (typeattributeset cbb_not_init (not init_t))
 (deny cbb_not_init cbb_label_t (process (transition dyntransition)))
@@ -149,7 +177,7 @@
 (allow cbb_label_t locale_t (file (read getattr map open)))
 (allow cbb_label_t self (capability (fowner dac_read_search)))
 (allow cbb_label_t bin_t (file (relabelfrom)))
-(allow cbb_label_t cbb_exec_t (file (getattr relabelfrom relabelto)))
+(allow cbb_label_t cbb_programs_exec (file (getattr relabelfrom relabelto)))
 (allow cbb_label_t security_t (filesystem (getattr)))
 (allow cbb_label_t security_t (dir (read getattr open search)))
 (allow cbb_label_t security_t (file (read write getattr map open)))
