@@ -2187,6 +2187,11 @@ jobs:
           packages: xvfb fonts-noto-core fonts-droid-fallback
           cache: windows-views
           no-recommends: "true"
+      - name: the app's API messages are the schema's (apps/windows/api/gen.sh)
+        run: |
+          apps/windows/api/gen.sh
+          git status --porcelain -- apps/windows/Core/Api
+          test -z "$(git status --porcelain -- apps/windows/Core/Api)" || { echo "run apps/windows/api/gen.sh and commit apps/windows/Core/Api"; exit 1; }
       - name: the library the app links, and cbb
         run: cargo build --locked -p cbb-ffi -p cbb-member
       - name: every screen of the shared examples, and the app on both engines
@@ -3792,12 +3797,13 @@ jobs:
       - name: OSV-Scanner
         # govulncheck checks the service's Go module in the check job; this checks the
         # cbb's crates with their fuzz targets', the Android apps' libraries, the
-        # tray app's module and the npm packages of the website's checks, the check
+        # tray app's module, the Windows app's packages, and the npm packages of the website's checks, the check
         # job's tools and the HarmonyOS app's generator and tests.
         run: |
           go run github.com/google/osv-scanner/v2/cmd/osv-scanner@v2.6.0 scan source \
             -L Cargo.lock -L esp32/Cargo.lock -L core/fuzz/Cargo.lock -L member/fuzz/Cargo.lock \
             -L apps/desktop/go.mod \
+            -L apps/windows/App/packages.lock.json -L apps/windows/Core/packages.lock.json \
             -L apps/android/app/gradle.lockfile -L apps/android/shared/gradle.lockfile \
             -L apps/android/wear/gradle.lockfile -L apps/android/kit/gradle.lockfile \
             -L site/package-lock.json -L .github/tools/package-lock.json \

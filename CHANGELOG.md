@@ -47,6 +47,10 @@ All notable changes to cbb are documented in this file. The format follows
   moved here to the end, closed and left with the same steps and words, files go to one device and wait for the person, and
   the connection mark on the main screen says why it does not sync. On Aurora OS 4 and Sailfish OS, which keep the keys
   in a file, it says that the phone cannot make a group.
+- A new app for Windows, in WinUI 3, in place of the tray app there ([docs/apps.md](docs/apps.md), "The Windows
+  app"): the screens, steps and words of the Mac app, the icon in the notification area, and Windows Hello for what changes
+  the group. A second version of it for the Microsoft Store carries the engine inside and needs no service and no
+  administrator; it syncs while it is open.
 - Android and HarmonyOS ask for the fingerprint, the face or the screen lock each time the app comes to the front on a phone or a
   tablet, as the iPhone does ([docs/apps.md](docs/apps.md), "Entering the app"). The tile, the widget and sharing a text work without it.
 - The iPhone, iPad, Mac, Android, HarmonyOS and Aurora OS show and change the server of the group ([docs/scenario.md](docs/scenario.md), SV): on the main

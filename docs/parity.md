@@ -51,8 +51,8 @@ Table markers: **yes** (supported), **OS** (restricted by the operating system; 
 | Detect unknown blocking firewall via home check | yes | yes | yes | `cbb status` warns when home peers cannot connect inbound |
 | Act as a Bluetooth LE keyboard | yes (`cbb keyboard`, BlueZ) | **OS** | **OS** | macOS and Windows reserve the Bluetooth HID service for the OS |
 | Network TV remote (Android TV, Google TV, Apple TV, Roku) | yes (`cbb remote`) | yes | yes | Shared Go helper implementation |
-| Group settings in desktop apps (lifetimes, key level, recovery key on YubiKey) | yes (tray app) | yes (Mac app) | yes (tray app) | Invokes `cbb ttl`, `cbb keys`, and `cbb recovery -leave … -yubikey` |
-| Group notices, and invitations in desktop apps | yes (tray app) | yes (Mac app) | yes (tray app) | Displays `cbb status` notices; invites and joins [from another network](bus-joining.md#from-another-network) |
+| Group settings in desktop apps (lifetimes, key level, recovery key on YubiKey) | yes (tray app) | yes (Mac app) | yes (Windows app) | On Linux through `cbb ttl`, `cbb keys` and `cbb recovery -leave … -yubikey` |
+| Group notices, and invitations in desktop apps | yes (tray app) | yes (Mac app) | yes (Windows app) | Shows the notices; invites and joins [from another network](bus-joining.md#from-another-network) |
 | Tested on physical hardware | yes | yes | not yet | Windows tested in an Arm Windows 11 VM |
 
 ## Phones
@@ -66,7 +66,7 @@ Table markers: **yes** (supported), **OS** (restricted by the operating system; 
 | Manage devices (make admin, remove) | yes | yes | yes | yes | Only the main device; not tried on real phones yet |
 | Main-device settings (key level, copy lifetimes, recovery key) | yes | yes | yes | yes | Not built yet on phones ([On the bus](bus.md), "Not built") |
 | Move the group with the recovery key (sheet or YubiKey) | yes: sheet, or YubiKey via NFC or USB-C (`UsbManager`, `ccid_bulk`) | yes: sheet, or YubiKey via NFC or USB-C (`CryptoTokenKit` where supported) | yes: sheet, or YubiKey via USB-C through `pcscd` (`pcsc`) | yes: sheet, or YubiKey via NFC (`IsoDep`) or USB-C (`usbManager`, `ccid_bulk`) | The core speaks PIV through the app (`host.card`); the iPhone, iPad, Mac, Android, HarmonyOS and Aurora OS do the whole move, not tried on real devices yet; `cbb recovery` does the whole move, on a computer outside the group too; USB-C card paths not yet tested on physical cards |
-| Keep [the copy of the group](bus-owner.md#the-copy-of-the-group) and give it to a new device | yes | yes | yes | yes | The core does it. **Copy of the group** on the iPhone, iPad, Mac, Android, HarmonyOS and Aurora OS, and `cbb group-copy` on a computer, choose the devices on the main device; the tray app has no screen yet |
+| Keep [the copy of the group](bus-owner.md#the-copy-of-the-group) and give it to a new device | yes | yes | yes | yes | The core does it. **Copy of the group** on the iPhone, iPad, Mac, Android, HarmonyOS, Aurora OS and Windows, and `cbb group-copy` on a computer, choose the devices on the main device; the tray app has no screen yet |
 | Sync over the internet (**Internet**) | yes (background and foreground) | While app is open (**OS**) | While app runs | While app runs or continuous task | Over [the server of the group](bus-group.md#the-server-of-the-group); not tried on real phones yet; iOS suspends background network connections |
 | Receive copies automatically | yes (foreground service) | **OS** (while app is open) | yes | While app is in foreground | iOS restricts clipboard reads and writes to the foreground |
 | Send copies without a tap | yes (accessibility service) | **OS** | **OS** | **OS** | iOS uses Back Tap / Action button shortcut; Aurora OS and HarmonyOS send when brought to the foreground |
@@ -119,7 +119,8 @@ physical hardware.
 | Android app (full and reproducible F-Droid APKs) | Built and tested in CI (unit tests, emulator, reproducibility) | Not yet |
 | Aurora OS and Sailfish OS app (`apps/silica`) | Built (unsigned RPMs for Aurora 5, Aurora 4, Sailfish OS) and Qt host tests in CI | Yes (F+ R570E on Aurora OS 5.1.5); group creation, YubiKey over `pcscd`, a token that seven wrong PINs locked, and sync over the internet not yet tried on the phone |
 | HarmonyOS app (`apps/harmony`) | Rust core, N-API module, ArkTS compiler/linter, and Node logic tests in CI (HAP requires HarmonyOS CLI / DevEco Studio) | Not yet |
-| Mac app (menu bar) and Linux/Windows tray app | Built and tested in CI | Mac app on macOS; tray app in Windows 11 VM; Linux tray app not yet |
+| Mac app (menu bar) and Linux tray app | Built and tested in CI | Mac app on macOS; Linux tray app not yet |
+| Windows app (`apps/windows`), with the service and for the Microsoft Store | Its screens and logic tested on Linux and on WinUI in CI, which builds both packages too | Not yet |
 | Apple Watch, Wear OS, and HarmonyOS watch apps | Built and tested in CI (Apple Watch, Wear OS, HarmonyOS watch Node tests) | Apple Watch Ultra (device list); Wear OS and HarmonyOS watch not yet |
 | `cbb` without `cbb-helper` on small Linux devices | Built and tested in CI e2e | Yes (joined a group on a Raspberry Pi Zero W) |
 | Arduino Nano ESP32 firmware | Wi-Fi, USB, and BLE keyboard built and tested in QEMU in CI | Not yet |

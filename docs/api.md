@@ -207,14 +207,14 @@ of an encoded `Response`. A connection carries any number of requests, one at a 
 Only CBB's own programs speak the API there (`member/src/clients.rs`). The service asks the
 system which program is at the other end and takes it when it runs as root or as the service's
 user; on a Mac whose service is signed by a developer team, when its code is valid and signed by
-the same team; on Windows whose service is signed, when its program file is validly signed by
-the same certificate; in unsigned Mac and Windows builds, when its program file lies in the
-service's own folder and, on the Mac, that file and every folder above it belong to root and
-nobody else may write them; in a debug build of an unsigned service (`cargo build` without
-`--release`), any program of a user who may reach the socket, as on Linux, so that an app run
-from Xcode or Visual Studio needs no signature (a release build never carries this). The program counts only where the system ties it to the connection
-and keeps other code out of it (the Mac's audit token and hardened runtime, Windows'
-signatures). On Linux and the other Unix systems a program of the user may connect and then
+the same team; on Windows, when its program file lies in the service's own folder or in the folder
+`app` there, which only administrators may write, and, where the service is signed, is validly
+signed by the same certificate; in an unsigned Mac build, when its program file lies in the
+service's own folder, and that file and every folder above it belong to root and nobody else may
+write them; in a debug build of an unsigned service (`cargo build` without `--release`), any program
+of a user who may reach the socket, as on Linux, so that an app run from Xcode or Visual Studio needs
+no signature. The program counts only where the system ties it to the connection and keeps other code out of it (the Mac's audit token and hardened runtime, the folder on
+Windows). On Linux and the other Unix systems a program of the user may connect and then
 start CBB's in its place, or start CBB's with a library of its own, so there the socket's own
 rules decide: every program of a user who may reach the socket counts as CBB's
 ([threat model](threat-model.md), "Residual risks"). Any other program gets one
@@ -487,11 +487,12 @@ CBB_API_WRITE=1 cargo test -p cbb-api   # write src/v1.rs and the vectors
 cargo test -p cbb-api                   # check them
 ```
 
-The apps' messages are generated from the same schema and committed too, and CI writes each again and fails when a file differs:
+The apps' messages are generated from the same schema and committed too; CI writes each again and fails when a file differs:
 
 | App | Written by | Where | CI job |
 |---|---|---|---|
 | Android | `./gradlew -p kit generateMainProtos` in `apps/android` | `apps/android/kit/src/generated` | `android` |
+| Windows | `apps/windows/api/gen.sh` | `apps/windows/Core/Api` | `windowsviews` |
 | iPhone, iPad, Watch, Mac | `apps/ios/CBBKit/api/gen.sh` | `apps/ios/CBBKit/Sources/CBBAPI` | `kit` |
 | Aurora OS | `apps/silica/api/gen.sh` | `apps/silica/src/api` | `phonelogic` |
 | HarmonyOS | `apps/harmony/api/gen.sh` | `apps/harmony/entry/src/main/ets/api`, and the part of protobuf.js that they run on in `ets/third_party/protobufjs` | `phonelogic` |

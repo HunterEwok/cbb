@@ -26,7 +26,8 @@ details.
 | HarmonyOS app | Release off | Settings: tap the version seven times to reveal **Show error details** | App log |
 | Watch apps (Apple Watch, Wear OS, HarmonyOS watch) | Follows paired phone | Follows the paired phone's **Show error details** switch | Paired phone's app log |
 | Mac app | Debug builds | Settings: **Show error details** (also `-ShowErrorDetails YES\|NO` or `defaults write tools.cbb.mac ShowErrorDetails -bool YES`); passes `CBB_DEBUG` to `cbb` commands it runs | Service log |
-| Tray app (Linux and Windows) | Debug builds | Settings: tap the version seven times to reveal **Show error details**; passes `CBB_DEBUG` to `cbb` commands it runs | Standard error |
+| Windows app | Debug builds | Settings: click the version seven times to reveal **Show error details** | `%LOCALAPPDATA%\cbb\app\log.txt` |
+| Tray app (Linux) | Debug builds | Settings: tap the version seven times to reveal **Show error details**; passes `CBB_DEBUG` to `cbb` commands it runs | Standard error |
 | POSIX installers (`get.sh`, `install.sh`, `uninstall.sh`) | Off | `CBB_ERROR_DETAILS=1` prints every command as it runs (`set -x`); otherwise failures print only the exit status | Standard error |
 | Windows installers (`get.ps1`, `install.ps1`, `uninstall.ps1`) | Off | `-Details` switch or `CBB_ERROR_DETAILS=1` prints the full PowerShell error record and stack trace | Console output |
 | `.cbb` on ZX Spectrum Next | Off | `.cbb -d` | `cbb` log on the attached Raspberry Pi |

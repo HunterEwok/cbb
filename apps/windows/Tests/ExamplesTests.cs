@@ -132,7 +132,7 @@ public sealed class ExamplesTests
                 await app.Now();
                 string which = $"{file}-{language}-{at + 1:00}-{n + 1:00}";
                 await Pictures.Take(app.Stage.Root, which);
-                wrong.AddRange(Looked(app, screen, names).Select(w => $"{which}: {w}"));
+                wrong.AddRange(Looked(app, screen, names).Concat(app.Nameless()).Select(w => $"{which}: {w}"));
                 seen++;
             }
         }

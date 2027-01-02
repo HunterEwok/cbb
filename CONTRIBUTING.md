@@ -439,12 +439,16 @@ The build has its own bundle identifier (`CBB_BUNDLE_ID`, `dev.<team>.cbb`)
 and goes without the app group and the shared keychain, which need the developer account,
 as the simulator's build does: the share extension finds no group in it.
 
-The tray app for Linux and Windows, a Go module of its own (Linux needs GTK 4 and
-WebKitGTK: `sudo apt-get install libgtk-4-dev libwebkitgtk-6.0-dev`):
+The Windows app (`apps/windows`, C# with WinUI 3; docs/apps.md, "The Windows app"). The app is built
+on Windows, with the .NET 10 SDK and Rust; its tests also run on Linux, with the SDK, Xvfb and Noto fonts:
 
 ```sh
+cargo build -p cbb-ffi -p cbb-member && CBB_NATIVE=target/debug sh apps/windows/test.sh   # Linux
+pwsh apps/windows/build.ps1 -Test    # Windows: the tests on WinUI
+pwsh apps/windows/build.ps1          # the app for the installer, in dist/windows-app; -Store: the store's package
+apps/windows/api/gen.sh              # the API's messages again, after a change to the schema
+# The tray app for Linux, a Go module of its own (sudo apt-get install libgtk-4-dev libwebkitgtk-6.0-dev):
 cd apps/desktop && go vet ./... && go test ./... && go build -o cbb-desktop .
-# Windows: go build -ldflags -H=windowsgui -o cbb-desktop.exe .
 ```
 
 The Mac app (macOS with Xcode):

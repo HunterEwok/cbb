@@ -12,6 +12,7 @@ using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Automation.Provider;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Media;
 using Windows.System;
 
@@ -93,6 +94,25 @@ public sealed class Shown : IDisposable
 
     public bool Has(string id) => With(id).Count > 0;
 
+    /// <summary>What a person can press or fill in, but a screen reader has no word for: where it stands.</summary>
+    public IEnumerable<string> Nameless() => All
+        .Where(e => e is ButtonBase or TextBox or PasswordBox or ToggleSwitch or ComboBox or Slider && e.ActualWidth > 0 && OwnPart(e) is false)
+        .Where(e => AutomationProperties.GetName(e).Length == 0 && e is not ContentControl { Content: string { Length: > 0 } })
+        .Select(e => $"{e.GetType().Name} {AutomationProperties.GetAutomationId(e)} has no name");
+
+    /// <summary>A part of the system's own control, such as the clear button in a field.</summary>
+    private static bool OwnPart(FrameworkElement e)
+    {
+        for (var up = VisualTreeHelper.GetParent(e); up is not null; up = VisualTreeHelper.GetParent(up))
+        {
+            if (up is TextBox or PasswordBox or ToggleSwitch or ComboBox or Slider or ScrollBar)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /// <summary>What the element says, with all in it.</summary>
     public string Text(string id) => string.Join(" ", Texts(The(id)));
 
@@ -167,6 +187,7 @@ public sealed class Shown : IDisposable
     /// <summary>Presses a button once it is there and can be pressed.</summary>
     public async Task Go(string id)
     {
+        Assert.AreEqual("", string.Join("\n", Nameless()));
         await Until(() => With(id).Count > 0 && Can(The(id)), id);
         await Press(id);
     }

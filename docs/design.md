@@ -260,8 +260,9 @@ The command line, the desktop connector and the console helper speak JSON on the
 admin sockets, which the system's file rights guard (docs/protocol.md, section 8). The desktop
 apps speak the app API on the same sockets (docs/api.md, "The engine in the service"), and
 there the service also asks the system which program connected: only CBB's own programs,
-signed by the same Apple team or Windows certificate as the service, or in an unsigned build
-put beside it by the administrator, get answers. A debug build of an unsigned service (`cargo
+signed by the same Apple team as the service, or put beside it by the administrator, get
+answers; on Windows they lie beside it always, and a signed service wants its own certificate on
+them too, since an app loads the libraries of the folder it lies in. A debug build of an unsigned service (`cargo
 build` without `--release`) takes every program of a user in the socket's group, as on Linux, so
 that a developer runs the app from Xcode or Visual Studio with nothing to sign; a release build
 never carries this. A program of a user in the socket's group that
@@ -569,9 +570,10 @@ side](mailbox-client.md) is `engine/src/mailbox.rs`.
   CI builds the macOS targets on macOS runners. Every archive but the routers' carries
   `cbb-helper`, built with the same version, since a release `cbb` takes only a helper of its
   own release.
-- The tray app (`apps/desktop`) goes in the Windows archives and, built with cgo on a runner
-  of each architecture for GTK 4 and WebKitGTK, in the `linux/amd64` and `linux/arm64`
-  archives.
+- The Windows app (`apps/windows/build.ps1`) is built on a Windows runner for each architecture and
+  goes in the Windows archives as the folder `app`. The tray app for Linux (`apps/desktop`), built
+  with cgo on a runner of each architecture for GTK 4 and WebKitGTK, goes in the `linux/amd64` and
+  `linux/arm64` archives.
 - The Raspberry Pi Zero W (ARMv6) runs Raspberry Pi OS. Connect Beyond Borders does not depend
   on distribution specifics. The systemd units use directives from systemd 248 and later and
   are checked with `systemd-analyze verify`.
@@ -1323,9 +1325,10 @@ wire format and the keys are in docs/protocol.md, section 16.
   same command in its status (`update_command`), which `cbb status` and the apps show
   instead of an update button. The release workflow publishes the formula and the winget
   manifest from the same sums.
-- **The tray app** checks with the service and shows "Update to X" with a button that runs
-  `cbb update` through UAC or pkexec, like its other admin actions; for a copy a package
-  manager installed it shows that manager's command instead.
+- **The Windows app and the tray app** check with the service and show "Update to X" with a button that runs
+  `cbb update` through UAC or pkexec, like their other admin actions; for a copy a package
+  manager installed they show that manager's command instead. The Microsoft Store updates its
+  version of the Windows app.
 - **The Mac app** comes in the release's installer package (`packaging/macos/pkg.sh`) and
   through Homebrew; it has no updater of its own. Its "Update to X" runs `cbb update`, and
   for Homebrew's copy it shows brew's command to copy into Terminal instead. Where the
@@ -1372,7 +1375,7 @@ Where each part runs and how it is installed:
 | Linux, FreeBSD | the service as a system service (systemd, rc.d) under its own user; the agent (desktop connector) in each desktop session; optional helpers for uinput, tmux and the text console | `get.sh` and `install.sh`, Docker |
 | OpenWrt, OPNsense | the service under procd or rc.d, limited to the LAN zones | `get.sh`, the package feed, the OPNsense plugin hook |
 | macOS | the service as a LaunchDaemon, the pasteboard agent as a LaunchAgent, the Mac app | `get.sh`, Homebrew |
-| Windows | the service as a Windows service, the agent at sign-in, the tray app | `get.ps1`, `install.ps1`, winget |
+| Windows | the service as a Windows service, the agent at sign-in, the Windows app | `get.ps1`, `install.ps1`, winget; the Microsoft Store for the app alone |
 | Android, iPhone, watches, TVs | the app, with its kit and the Rust core in its process | the APK in each release; TestFlight for the iPhone |
 | Small Linux devices, ESP32 | `cbb` as a system service, without its helper; the firmware | `get.sh --no-helper`; flashing |
 
