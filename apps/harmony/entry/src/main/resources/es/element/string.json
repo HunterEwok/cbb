@@ -330,7 +330,6 @@
     {"name": "recovery_write_down", "value": "Anota la clave o guarda esta página, y consérvala en un lugar seguro."},
     {"name": "recovery_write_sheet", "value": "Escribir en una hoja"},
     {"name": "recovery_wrote", "value": "Ya la anoté"},
-    {"name": "refused_action_key_in_file", "value": "%1$s ejecuta esta acción rápida solo para dispositivos cuyas claves están en hardware."},
     {"name": "refused_action_missing", "value": "%1$s no tiene esa acción rápida."},
     {"name": "refused_action_off", "value": "Esta acción rápida está desactivada en %1$s. Su usuario la activa allí."},
     {"name": "refused_app_closed", "value": "Abre la app CBB en %1$s. En un Mac, permítela también en Ajustes del Sistema, Privacidad y seguridad, Accesibilidad."},

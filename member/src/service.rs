@@ -624,21 +624,13 @@ impl Service {
                 actions::PRESETS.join(", ")
             )));
         };
-        set.set(actions::Action { name: a.name.clone(), on: a.on, any_key: a.any_key, command });
+        set.set(actions::Action { name: a.name.clone(), on: a.on, command });
         self.save_actions(&set).map_err(|e| e.context(cbb_core::en!("saving the quick actions")))?;
         if a.on {
             self.refusals.lifted_for(refusal::ACTION_OFF, &a.name);
         }
-        if a.on && a.any_key {
-            self.refusals.lifted_for(refusal::ACTION_KEY_IN_FILE, &a.name);
-        }
         self.notices_changed();
-        (self.log)(&cbb_core::said!(
-            "cbb: the action {} is {} here (any key {})",
-            a.name,
-            if a.on { "on" } else { "off" },
-            a.any_key
-        ));
+        (self.log)(&cbb_core::said!("cbb: the action {} is {} here", a.name, if a.on { "on" } else { "off" }));
         Ok(self.action_reply(&set))
     }
 
@@ -1303,10 +1295,7 @@ struct Ended {
 
 /// The presets as cbb action shows them.
 fn action_status(set: &actions::Settings) -> Vec<control::Action> {
-    set.all()
-        .into_iter()
-        .map(|a| control::Action { name: a.name, on: a.on, any_key: a.any_key, command: a.command })
-        .collect()
+    set.all().into_iter().map(|a| control::Action { name: a.name, on: a.on, command: a.command }).collect()
 }
 
 /// One user's open connections to a control socket at most, so that one

@@ -164,13 +164,23 @@ func quickActions(ctx context.Context, r *Report, f *Fleet, timeout time.Duratio
 		}
 		return nil
 	})
-	// Q4: reboot only for keys in hardware unless -any-key.
+	// Q4: whoever sends commands reboots a device and shuts it down; that the keys
+	// of these containers are in files changes nothing. A container has no system to
+	// reboot: the device tries, and its log of the actions says what was missing.
 	r.Case("fleet/Q4-file-keys", func() error {
-		if err := succeeds(ctx, t, "cbb action enable reboot -yes", "", "keys in hardware only"); err != nil {
-			return err
+		defer func() { _, _ = Run(ctx, m, "cbb action off", "") }()
+		for a, by := range map[string]*Device{"reboot": root, "shutdown": t} {
+			if err := succeeds(ctx, m, "cbb action enable "+a+" -yes", "", a+": on, for every device of the group"); err != nil {
+				return err
+			}
+			if err := actionRefused(ctx, by, m, a, "did not do it"); err != nil {
+				return err
+			}
+			if err := succeeds(ctx, m, "cat /var/lib/cbb/actions-log.json", "", "so CBB cannot "+a+" it"); err != nil {
+				return err
+			}
 		}
-		defer func() { _, _ = Run(ctx, t, "cbb action disable reboot", "") }()
-		return actionRefused(ctx, root, t, "reboot", "whose keys are in hardware")
+		return nil
 	})
 	// restarts runs the action restart, which is on, on the device on, and waits
 	// until both have each other again: the service restarts a moment after its

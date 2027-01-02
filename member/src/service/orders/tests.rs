@@ -66,7 +66,7 @@ fn a_quick_action_runs_in_the_session_of_an_agent() {
     let w = World::alone("act");
     let cmd = vec!["true".to_string()];
     let mut set = actions::load(&w.dir).unwrap();
-    set.set(actions::Action { name: "backup".into(), on: true, any_key: true, command: cmd.clone() });
+    set.set(actions::Action { name: "backup".into(), on: true, command: cmd.clone() });
     set.set(actions::Action { name: "off".into(), command: cmd.clone(), ..Default::default() });
     actions::save(&w.dir, &set).unwrap();
     let mut n = 0;

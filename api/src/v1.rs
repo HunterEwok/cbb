@@ -548,9 +548,6 @@ pub struct ActionInfo {
     /// Built in, as opposed to the person's own command.
     #[prost(bool, tag = "4")]
     pub preset: bool,
-    /// Any device of the group may call it.
-    #[prost(bool, tag = "6")]
-    pub any_device: bool,
     /// The person's own command line; only on the computer itself.
     #[prost(string, tag = "7")]
     pub command: ::prost::alloc::string::String,

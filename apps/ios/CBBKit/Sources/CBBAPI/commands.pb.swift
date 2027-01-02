@@ -246,9 +246,6 @@ public nonisolated struct Cbb_Api_V1_ActionInfo: Sendable {
   /// Built in, as opposed to the person's own command.
   public var preset: Bool = false
 
-  /// Any device of the group may call it.
-  public var anyDevice: Bool = false
-
   /// The person's own command line; only on the computer itself.
   public var command: String = String()
 
@@ -680,7 +677,7 @@ nonisolated extension Cbb_Api_V1_CommandSend.Action: SwiftProtobuf.Message, Swif
 
 nonisolated extension Cbb_Api_V1_ActionInfo: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ActionInfo"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}name\0\u{1}on\0\u{1}preset\0\u{4}\u{2}any_device\0\u{1}command\0\u{b}by\0\u{c}\u{5}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}name\0\u{1}on\0\u{1}preset\0\u{2}\u{3}command\0\u{b}by\0\u{b}any_device\0\u{c}\u{5}\u{1}\u{c}\u{6}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -692,7 +689,6 @@ nonisolated extension Cbb_Api_V1_ActionInfo: SwiftProtobuf.Message, SwiftProtobu
       case 2: try { try decoder.decodeSingularStringField(value: &self.name) }()
       case 3: try { try decoder.decodeSingularBoolField(value: &self.on) }()
       case 4: try { try decoder.decodeSingularBoolField(value: &self.preset) }()
-      case 6: try { try decoder.decodeSingularBoolField(value: &self.anyDevice) }()
       case 7: try { try decoder.decodeSingularStringField(value: &self.command) }()
       default: break
       }
@@ -712,9 +708,6 @@ nonisolated extension Cbb_Api_V1_ActionInfo: SwiftProtobuf.Message, SwiftProtobu
     if self.preset != false {
       try visitor.visitSingularBoolField(value: self.preset, fieldNumber: 4)
     }
-    if self.anyDevice != false {
-      try visitor.visitSingularBoolField(value: self.anyDevice, fieldNumber: 6)
-    }
     if !self.command.isEmpty {
       try visitor.visitSingularStringField(value: self.command, fieldNumber: 7)
     }
@@ -726,7 +719,6 @@ nonisolated extension Cbb_Api_V1_ActionInfo: SwiftProtobuf.Message, SwiftProtobu
     if lhs.name != rhs.name {return false}
     if lhs.on != rhs.on {return false}
     if lhs.preset != rhs.preset {return false}
-    if lhs.anyDevice != rhs.anyDevice {return false}
     if lhs.command != rhs.command {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true

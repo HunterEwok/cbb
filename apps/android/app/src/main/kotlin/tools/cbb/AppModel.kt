@@ -1208,7 +1208,6 @@ class AppModel(private val app: Context) {
             "copy_missing" -> R.string.refused_copy_missing
             "action_off" -> R.string.refused_action_off
             "action_missing" -> R.string.refused_action_missing
-            "action_key_in_file" -> R.string.refused_action_key_in_file
             "no_files" -> R.string.refused_no_files
             "too_large" -> R.string.refused_too_large
             "no_room" -> R.string.refused_no_room

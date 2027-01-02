@@ -1049,7 +1049,7 @@ fn read_order(m: &Value<'_>) -> Read<Order> {
 
 /// The codes of the words with which a device refuses a command
 /// ([`crate::refusal`]).
-const WORDS: [(&str, ErrorCode); 19] = [
+const WORDS: [(&str, ErrorCode); 18] = [
     (refusal::LATE, code::LATE),
     (refusal::PASTE_OFF, ErrorCode::new(0x8001)),
     (refusal::ENTER_OFF, ErrorCode::new(0x8002)),
@@ -1061,7 +1061,6 @@ const WORDS: [(&str, ErrorCode); 19] = [
     (refusal::COPY_MISSING, ErrorCode::new(0x8009)),
     (refusal::ACTION_OFF, ErrorCode::new(0x800A)),
     (refusal::ACTION_MISSING, ErrorCode::new(0x800B)),
-    (refusal::ACTION_KEY_IN_FILE, ErrorCode::new(0x800D)),
     (refusal::NO_USER, ErrorCode::new(0x8010)),
     (refusal::NO_FILES, ErrorCode::new(0x8011)),
     (refusal::TOO_LARGE, code::TOO_LARGE),

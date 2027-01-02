@@ -140,8 +140,7 @@ impl Service {
                 res.reason = format!("this device has no action {:?}", name);
             }
             Ok(set) => {
-                // Nothing proves yet where the sender's key is.
-                if let Some((word, why)) = actions::check(&set.get(name), false) {
+                if let Some((word, why)) = actions::check(&set.get(name)) {
                     res.why = word.into();
                     res.reason = why;
                 } else if !self.acts.lock().unwrap().allow(&key_of(from), uptime::wall_ms()) {

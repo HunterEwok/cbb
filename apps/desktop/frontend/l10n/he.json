@@ -4,7 +4,6 @@
   "%d s": "%d שנ׳",
   "%s (%s) used the invitation. Admit it only if the device shows the same fingerprint:": "%s (%s) השתמש בהזמנה. קבלו אותו רק אם המכשיר מציג את אותה טביעת אצבע:",
   "%s asked for a quick action that is off here.": "%s ביקש פעולה מהירה שכבויה כאן.",
-  "%s asked for a quick action that runs here only for devices whose keys are in hardware.": "%s ביקש פעולה מהירה שמתבצעת כאן רק עבור מכשירים שהמפתחות שלהם בחומרה.",
   "%s is not a device of this group.": "%s הוא לא מכשיר של הקבוצה הזו.",
   "%s joined the group.": "%s הצטרף לקבוצה.",
   "%s left the group.": "%s עזב את הקבוצה.",

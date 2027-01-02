@@ -222,7 +222,6 @@ func refusedText(_ n: Cbb_Api_V1_Notice, names: [String: String], _ bundle: Bund
     case "console_off": return String(localized: "\(by) tried to paste into a text console, and pasting into consoles is off on this computer.", bundle: bundle)
     case "app_closed": return String(localized: "\(by) tried to paste here while the CBB app was closed or could not type. Keep it open and allowed in Accessibility.", bundle: bundle)
     case "action_off": return String(localized: "\(by) asked for a quick action that is off here.", bundle: bundle)
-    case "action_key_in_file": return String(localized: "\(by) asked for a quick action that runs here only for devices whose keys are in hardware.", bundle: bundle)
     default: return String(localized: "This computer refused a command from \(by).", bundle: bundle)
     }
 }

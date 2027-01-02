@@ -4,7 +4,6 @@
   "%d s": "%d ث",
   "%s (%s) used the invitation. Admit it only if the device shows the same fingerprint:": "استخدم %s (%s) الدعوة. اقبله فقط إن عرض الجهاز البصمة نفسها:",
   "%s asked for a quick action that is off here.": "طلب %s إجراءً سريعًا متوقفًا هنا.",
-  "%s asked for a quick action that runs here only for devices whose keys are in hardware.": "طلب %s إجراءً سريعًا لا يُنفَّذ هنا إلا للأجهزة التي مفاتيحها في العتاد.",
   "%s is not a device of this group.": "%s ليس جهازًا من هذه المجموعة.",
   "%s joined the group.": "انضم %s إلى المجموعة.",
   "%s left the group.": "غادر %s المجموعة.",

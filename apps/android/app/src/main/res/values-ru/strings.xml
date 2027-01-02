@@ -421,7 +421,6 @@
     <string name="recovery_unsaved_body">Без него потеря этого устройства означает, что придётся создать новую группу и заново добавить в неё все остальные.</string>
     <string name="recovery_unsaved_title">Выйти, не сохранив ключ восстановления?</string>
     <string name="recovery_write_sheet">Записать на лист</string>
-    <string name="refused_action_key_in_file">%1$s выполняет это быстрое действие только для устройств с аппаратными ключами.</string>
     <string name="refused_action_missing">На %1$s нет такого быстрого действия.</string>
     <string name="refused_action_off">На %1$s это быстрое действие выключено. Включить его можно только там.</string>
     <string name="refused_app_closed">Откройте приложение CBB на %1$s. На Mac также разрешите его в Системных настройках, раздел «Конфиденциальность и безопасность», «Универсальный доступ».</string>

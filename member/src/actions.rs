@@ -31,15 +31,12 @@ pub const PRESETS: &[&str] = &[LOCK, SLEEP, REBOOT, SHUTDOWN, CANCEL, RESTART, L
 /// How many actions of their own a device's user may add.
 pub const MAX_OWN: usize = 32;
 
-/// One action as this device's user set it: on or off, and whether a
-/// device whose key is in a file may reboot.
+/// One action as this device's user set it: on or off.
 #[derive(Serialize, Deserialize, Default, Debug, Clone, PartialEq, Eq)]
 pub struct Action {
     pub name: String,
     #[serde(default)]
     pub on: bool,
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub any_key: bool,
     /// The program and its arguments of the user's own action, which the
     /// agent runs as the user signed in; empty for a preset.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -96,8 +93,7 @@ impl Settings {
         self.actions.sort_by_key(|a| PRESETS.iter().position(|p| *p == a.name).unwrap_or(PRESETS.len()));
     }
 
-    /// Turns every action on, the presets and the user's own; which keys they take
-    /// stays. A `rootless` install has none that needs a polkit rule, which only root
+    /// Turns every action on, the presets and the user's own. A `rootless` install has none that needs a polkit rule, which only root
     /// writes.
     pub fn all_on(&mut self, rootless: bool) {
         for a in self.all() {
@@ -107,7 +103,7 @@ impl Settings {
         }
     }
 
-    /// Turns every action off; which keys they take stays for the next time.
+    /// Turns every action off.
     pub fn all_off(&mut self) {
         for a in &mut self.actions {
             a.on = false;
@@ -134,13 +130,6 @@ pub fn save(dir: &Path, s: &Settings) -> Result<()> {
     let mut b = serde_json::to_vec_pretty(s).context(cbb_core::en!("cannot encode the quick actions"))?;
     b.push(b'\n');
     files::write_atomic(&dir.join(SETTINGS_FILE), &b, 0o600)
-}
-
-/// Whether only devices with keys in hardware run the action name until
-/// its user says otherwise: reboot and shut down, which a stolen key in a
-/// file must not do.
-pub fn hardware_by_default(name: &str) -> bool {
-    name == REBOOT || name == SHUTDOWN
 }
 
 /// The longest name of an action.
@@ -178,9 +167,7 @@ pub fn check_own(name: &str, command: &[String]) -> Option<String> {
 
 /// Why the action a, as this device's user set it, may not run now, or None:
 /// the refusal's word (`cbb_core::refusal`) and the full member's words.
-/// `in_hardware` says that the key of the device that asks is proven to be
-/// in hardware.
-pub fn check(a: &Action, in_hardware: bool) -> Option<(&'static str, String)> {
+pub fn check(a: &Action) -> Option<(&'static str, String)> {
     use cbb_core::refusal;
     let n = &a.name;
     if !a.on {
@@ -188,15 +175,6 @@ pub fn check(a: &Action, in_hardware: bool) -> Option<(&'static str, String)> {
             refusal::ACTION_OFF,
             format!(
                 "the action {n} is off on this device; its user turns it on there with {}cbb action enable {n}",
-                crate::rootless::sudo()
-            ),
-        ));
-    }
-    if hardware_by_default(n) && !a.any_key && !in_hardware {
-        return Some((
-            refusal::ACTION_KEY_IN_FILE,
-            format!(
-                "this device runs {n} only for devices whose keys are in hardware, and it does not know that of the sender's key; its user allows that with {}cbb action enable {n} -any-key",
                 crate::rootless::sudo()
             ),
         ));
@@ -425,20 +403,18 @@ mod tests {
     }
 
     #[test]
-    fn checks_the_signer_as_the_full_member() {
-        let on = |name: &str| Action { name: name.into(), on: true, ..Default::default() };
-        let (hardware, file) = (true, false);
-        let off = check(&Action { name: REBOOT.into(), ..Default::default() }, hardware).unwrap();
-        assert_eq!(off.0, cbb_core::refusal::ACTION_OFF);
-        assert!(off.1.contains("is off"));
-        assert_eq!(check(&on(REBOOT), hardware), None);
-        let refused = check(&on(REBOOT), file).unwrap();
-        assert_eq!(refused.0, cbb_core::refusal::ACTION_KEY_IN_FILE);
-        assert!(refused.1.contains("keys are in hardware"));
-        assert_eq!(check(&Action { any_key: true, ..on(REBOOT) }, file), None);
-        assert_eq!(check(&on(RESTART), file), None, "restart takes keys in files");
-        assert!(check(&on(SHUTDOWN), file).unwrap().1.contains("keys are in hardware"));
-        assert_eq!(check(&on(LOCK), file), None);
+    fn an_action_runs_while_it_is_on() {
+        for name in PRESETS.iter().chain(&["backup"]) {
+            let on = Action { name: name.to_string(), on: true, ..Default::default() };
+            assert_eq!(check(&on), None, "{name}");
+            let off = check(&Action { on: false, ..on }).unwrap();
+            assert_eq!(off.0, cbb_core::refusal::ACTION_OFF, "{name}");
+            assert!(off.1.contains("is off"), "{name}");
+        }
+    }
+
+    #[test]
+    fn an_action_of_the_users_own_has_a_name_and_a_program() {
         assert_eq!(check_own("backup", &["/usr/local/bin/backup".into()]), None);
         assert!(check_own(LOCK, &["/bin/true".into()]).unwrap().contains("is a preset"));
         assert!(check_own("backup", &["backup.sh".into()]).unwrap().contains("full path"));
@@ -457,20 +433,19 @@ mod tests {
         let mut s = load(&dir).unwrap();
         assert_eq!(s, Settings::default());
         s.set(Action { name: RESTART.into(), on: true, ..Default::default() });
-        s.set(Action { name: REBOOT.into(), on: true, any_key: true, ..Default::default() });
+        s.set(Action { name: REBOOT.into(), on: true, ..Default::default() });
         save(&dir, &s).unwrap();
         let s = load(&dir).unwrap();
         assert_eq!(on(&s), [REBOOT, RESTART], "the presets keep their order");
         assert!(!s.get(CANCEL).on);
         let mut off = s.clone();
         off.all_off();
-        assert!(on(&off).is_empty() && off.get(REBOOT).any_key);
+        assert!(on(&off).is_empty());
         let mut all = off.clone();
         all.set(Action { name: "backup".into(), command: vec!["/bin/true".into()], ..Default::default() });
         let mut rootless = all.clone();
         all.all_on(false);
-        assert_eq!(on(&all), [&PRESETS[..], &["backup"]].concat());
-        assert!(all.get(REBOOT).any_key && !all.get(SHUTDOWN).any_key, "which keys it takes stays");
+        assert_eq!(on(&all), [PRESETS, &["backup"]].concat());
         rootless.all_on(true);
         assert_eq!(on(&rootless), [CANCEL, RESTART, LAYOUT, "backup"], "no polkit rule without root");
         // The user's own actions come after the presets, and saving keeps
@@ -481,13 +456,13 @@ mod tests {
         )
         .unwrap();
         let mut s = load(&dir).unwrap();
-        assert!(s.get(REBOOT).any_key);
         assert_eq!(on(&s), [REBOOT, "backup"]);
         assert!(s.has("backup") && s.has(LOCK) && !s.has("backups"));
         assert_eq!(s.all().last().unwrap().name, "backup");
         s.set(Action { name: RESTART.into(), on: true, ..Default::default() });
         save(&dir, &s).unwrap();
-        assert!(!std::fs::read_to_string(dir.join(SETTINGS_FILE)).unwrap().contains("\"by\""));
+        let kept = std::fs::read_to_string(dir.join(SETTINGS_FILE)).unwrap();
+        assert!(!kept.contains("\"by\"") && !kept.contains("any_key"), "{kept}");
         let mut s = load(&dir).unwrap();
         assert_eq!(s.get("backup").command, ["/bin/true"]);
         assert!(s.get("backup").on);

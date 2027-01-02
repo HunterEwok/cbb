@@ -4,7 +4,6 @@
   "%d s": "%d s",
   "%s (%s) used the invitation. Admit it only if the device shows the same fingerprint:": "%s (%s) usó la invitación. Admítelo solo si el dispositivo muestra la misma huella:",
   "%s asked for a quick action that is off here.": "%s pidió una acción rápida que está desactivada aquí.",
-  "%s asked for a quick action that runs here only for devices whose keys are in hardware.": "%s pidió una acción rápida que aquí solo se ejecuta para dispositivos cuyas claves están en hardware.",
   "%s is not a device of this group.": "%s no es un dispositivo de este grupo.",
   "%s joined the group.": "%s se unió al grupo.",
   "%s left the group.": "%s salió del grupo.",

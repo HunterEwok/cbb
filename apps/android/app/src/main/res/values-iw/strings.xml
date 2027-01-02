@@ -421,7 +421,6 @@
     <string name="recovery_unsaved_body">בלעדיו, אובדן המכשיר הזה פירושו ליצור קבוצה חדשה ולצרף אליה מחדש כל מכשיר.</string>
     <string name="recovery_unsaved_title">לצאת בלי לשמור את מפתח השחזור?</string>
     <string name="recovery_write_sheet">לכתוב על דף</string>
-    <string name="refused_action_key_in_file">%1$s מבצע את הפעולה המהירה הזו רק עבור מכשירים שהמפתחות שלהם בחומרה.</string>
     <string name="refused_action_missing">ל־%1$s אין פעולה מהירה כזו.</string>
     <string name="refused_action_off">הפעולה המהירה הזו כבויה ב־%1$s. המשתמש שלו מפעיל אותה שם.</string>
     <string name="refused_app_closed">פתחו את אפליקציית CBB ב־%1$s. ב־Mac, התירו אותה גם בהגדרות המערכת, פרטיות ואבטחה, נגישות.</string>

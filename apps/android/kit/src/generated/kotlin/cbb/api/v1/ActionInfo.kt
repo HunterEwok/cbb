@@ -69,24 +69,13 @@ public class ActionInfo(
   )
   public val preset: Boolean = false,
   /**
-   * Any device of the group may call it.
-   */
-  @field:WireField(
-    tag = 6,
-    adapter = "com.squareup.wire.ProtoAdapter#BOOL",
-    label = WireField.Label.OMIT_IDENTITY,
-    jsonName = "anyDevice",
-    schemaIndex = 4,
-  )
-  public val any_device: Boolean = false,
-  /**
    * The person's own command line; only on the computer itself.
    */
   @field:WireField(
     tag = 7,
     adapter = "com.squareup.wire.ProtoAdapter#STRING",
     label = WireField.Label.OMIT_IDENTITY,
-    schemaIndex = 5,
+    schemaIndex = 4,
   )
   public val command: String = "",
   unknownFields: ByteString = ByteString.EMPTY,
@@ -105,7 +94,6 @@ public class ActionInfo(
     if (name != other.name) return false
     if (on != other.on) return false
     if (preset != other.preset) return false
-    if (any_device != other.any_device) return false
     if (command != other.command) return false
     return true
   }
@@ -118,7 +106,6 @@ public class ActionInfo(
       result = result * 37 + name.hashCode()
       result = result * 37 + on.hashCode()
       result = result * 37 + preset.hashCode()
-      result = result * 37 + any_device.hashCode()
       result = result * 37 + command.hashCode()
       super.hashCode = result
     }
@@ -131,7 +118,6 @@ public class ActionInfo(
     result += """name=${sanitize(name)}"""
     result += """on=$on"""
     result += """preset=$preset"""
-    result += """any_device=$any_device"""
     result += """command=${sanitize(command)}"""
     return result.joinToString(prefix = "ActionInfo{", separator = ", ", postfix = "}")
   }
@@ -141,10 +127,9 @@ public class ActionInfo(
     name: String = this.name,
     on: Boolean = this.on,
     preset: Boolean = this.preset,
-    any_device: Boolean = this.any_device,
     command: String = this.command,
     unknownFields: ByteString = this.unknownFields,
-  ): ActionInfo = ActionInfo(id, name, on, preset, any_device, command, unknownFields)
+  ): ActionInfo = ActionInfo(id, name, on, preset, command, unknownFields)
 
   public companion object {
     @JvmField
@@ -170,9 +155,6 @@ public class ActionInfo(
         if (value.preset != false) {
           size += ProtoAdapter.BOOL.encodedSizeWithTag(4, value.preset)
         }
-        if (value.any_device != false) {
-          size += ProtoAdapter.BOOL.encodedSizeWithTag(6, value.any_device)
-        }
         if (value.command != "") {
           size += ProtoAdapter.STRING.encodedSizeWithTag(7, value.command)
         }
@@ -192,9 +174,6 @@ public class ActionInfo(
         if (value.preset != false) {
           ProtoAdapter.BOOL.encodeWithTag(writer, 4, value.preset)
         }
-        if (value.any_device != false) {
-          ProtoAdapter.BOOL.encodeWithTag(writer, 6, value.any_device)
-        }
         if (value.command != "") {
           ProtoAdapter.STRING.encodeWithTag(writer, 7, value.command)
         }
@@ -205,9 +184,6 @@ public class ActionInfo(
         writer.writeBytes(value.unknownFields)
         if (value.command != "") {
           ProtoAdapter.STRING.encodeWithTag(writer, 7, value.command)
-        }
-        if (value.any_device != false) {
-          ProtoAdapter.BOOL.encodeWithTag(writer, 6, value.any_device)
         }
         if (value.preset != false) {
           ProtoAdapter.BOOL.encodeWithTag(writer, 4, value.preset)
@@ -228,12 +204,11 @@ public class ActionInfo(
         var name: String = ""
         var on: Boolean = false
         var preset: Boolean = false
-        var any_device: Boolean = false
         var command: String = ""
         val unknownFields = reader.forEachTag { tag ->
           if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
             when (tag) {
-              3, 4, 6 -> {
+              3, 4 -> {
                 reader.readUnknownField(tag)
                 return@forEachTag Unit
               }
@@ -244,7 +219,6 @@ public class ActionInfo(
             2 -> name = ProtoAdapter.STRING.decode(reader)
             3 -> on = ProtoAdapter.BOOL.decode(reader)
             4 -> preset = ProtoAdapter.BOOL.decode(reader)
-            6 -> any_device = ProtoAdapter.BOOL.decode(reader)
             7 -> command = ProtoAdapter.STRING.decode(reader)
             else -> reader.readUnknownField(tag)
           }
@@ -254,7 +228,6 @@ public class ActionInfo(
           name = name,
           on = on,
           preset = preset,
-          any_device = any_device,
           command = command,
           unknownFields = unknownFields
         )

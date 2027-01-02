@@ -188,7 +188,7 @@ Remote control
   paste-receive [on [-enter] [-console] [-no-lock-check] | off]
                           Show, or turn on or off, remote paste on this device;
                           off -on DEVICE or off -all turns it off elsewhere.
-  action [enable NAME [-any-key] | disable NAME | off]
+  action [enable NAME | disable NAME | off]
                           Show this device's quick actions, or turn one on or off here.
   action -on DEVICE NAME  Run the quick action NAME on another device;
                           action off -on DEVICE or -all turns them off elsewhere.
@@ -1030,7 +1030,7 @@ fn paste_line(p: &control::Paste) -> String {
 
 fn action_usage() -> &'static str {
     tr!(
-        "cbb action [enable NAME [-any-key] [-yes] | disable NAME | off |\n                   add NAME [-any-key] [-yes] -- PROGRAM ARGS | remove NAME]"
+        "cbb action [enable NAME [-yes] | disable NAME | off |\n                   add NAME [-yes] -- PROGRAM ARGS | remove NAME]"
     )
 }
 
@@ -1112,7 +1112,6 @@ fn cmd_action(g: &Global, args: &[String]) -> Result<()> {
                 a.command = rest.by_ref().cloned().collect();
                 break;
             }
-            Some("any-key") if a.on => a.any_key = true,
             Some("yes") if a.on => yes = true,
             _ => return Err(usage()),
         }
@@ -1305,11 +1304,7 @@ fn action_line(a: &control::Action) -> String {
     if !a.on {
         return format!("off{run}");
     }
-    let mut who = tr!("every device of the group").to_string();
-    if actions::hardware_by_default(&a.name) && !a.any_key {
-        who += tr!(", keys in hardware only");
-    }
-    tr!("on, for {}{}", who, run)
+    tr!("on, for {}{}", tr!("every device of the group"), run)
 }
 
 /// What turning a on lets the group's devices do, and the rights it grants
@@ -1330,10 +1325,7 @@ fn action_warning(a: &control::Action) -> String {
     } else {
         tr!("run {} here as the user signed in", a.command.join(" "))
     };
-    let mut who = tr!("the group's devices").to_string();
-    if actions::hardware_by_default(&a.name) && !a.any_key {
-        who += tr!(" whose keys are in hardware (phones, computers with the key in a TPM)");
-    }
+    let who = tr!("the group's devices");
     let mut s = tr!("Turning {} on lets {} {}, from wherever they are in the group.\n", a.name, who, what);
     let rights = actions::rights(std::slice::from_ref(&a.name));
     if !rights.is_empty() {
@@ -2193,9 +2185,9 @@ mod tests {
         assert_eq!(h.op, "action_set");
         let want = control::Action { name: "lock".into(), on: true, ..Default::default() };
         assert_eq!(h.actions, vec![want]);
-        super::cmd_action(&g, &a(&["enable", "reboot", "-any-key", "-yes"])).unwrap();
+        super::cmd_action(&g, &a(&["enable", "reboot", "-yes"])).unwrap();
         let h = last();
-        assert!(h.actions[0].on && h.actions[0].any_key, "{:?}", h.actions);
+        assert!(h.actions[0].on, "{:?}", h.actions);
         super::cmd_action(&g, &a(&["disable", "lock"])).unwrap();
         let h = last();
         assert_eq!(h.actions, vec![control::Action { name: "lock".into(), ..Default::default() }]);
@@ -2204,7 +2196,7 @@ mod tests {
         for bad in [
             &["what"][..],
             &["enable"],
-            &["disable", "lock", "-any-key"],
+            &["enable", "reboot", "-any-key", "-yes"],
             &["disable", "lock", "-yes"],
             &["enable", "lock", "phone"],
             &["enable", "lock", "--", "/bin/true"],
@@ -2223,57 +2215,48 @@ mod tests {
     }
 
     /// The line of an action and what turning it on lets the admins do, as
-    /// docs/reference/cli.md says: reboot and shutdown take keys in hardware
-    /// unless -any-key, and the rights it needs are named.
+    /// docs/reference/cli.md says, with the rights it needs.
     #[test]
     fn an_action_says_who_runs_it_and_what_it_lets_them_do() {
-        let act = |name: &str, on, any_key, command: &[&str]| control::Action {
+        let act = |name: &str, on, command: &[&str]| control::Action {
             name: name.into(),
             on,
-            any_key,
             command: command.iter().map(|s| s.to_string()).collect(),
         };
-        assert_eq!(super::action_line(&act("lock", false, false, &[])), "off");
-        assert_eq!(super::action_line(&act("backup", false, false, &["/bin/b", "-x"])), "off: /bin/b -x");
-        assert_eq!(super::action_line(&act("lock", true, false, &[])), "on, for every device of the group");
-        assert_eq!(
-            super::action_line(&act("reboot", true, false, &[])),
-            "on, for every device of the group, keys in hardware only"
-        );
-        assert_eq!(super::action_line(&act("reboot", true, true, &[])), "on, for every device of the group");
-        assert_eq!(
-            super::action_line(&act("backup", true, false, &["/bin/b"])),
-            "on, for every device of the group: /bin/b"
-        );
+        assert_eq!(super::action_line(&act("lock", false, &[])), "off");
+        assert_eq!(super::action_line(&act("backup", false, &["/bin/b", "-x"])), "off: /bin/b -x");
+        assert_eq!(super::action_line(&act("lock", true, &[])), "on, for every device of the group");
+        assert_eq!(super::action_line(&act("reboot", true, &[])), "on, for every device of the group");
+        assert_eq!(super::action_line(&act("backup", true, &["/bin/b"])), "on, for every device of the group: /bin/b");
 
-        let w = super::action_warning(&act("lock", true, false, &[]));
+        let w = super::action_warning(&act("lock", true, &[]));
         assert!(w.starts_with("Turning lock on lets the group's devices lock this device's screen"), "{w}");
         assert!(
             w.ends_with("Any device of the group can turn it off from afar, and only you turn it on again.\n\n"),
             "{w}"
         );
         assert!(w.contains("  org.freedesktop.login1.lock-sessions\n"), "{w}");
-        let w = super::action_warning(&act("restart", true, false, &[]));
+        let w = super::action_warning(&act("restart", true, &[]));
         assert!(!w.contains("polkit"), "restart needs no right: {w}");
-        let w = super::action_warning(&act("reboot", true, false, &[]));
-        assert!(w.contains("the group's devices whose keys are in hardware"), "{w}");
+        let w = super::action_warning(&act("reboot", true, &[]));
+        assert!(!w.contains("hardware"), "{w}");
         assert!(w.contains("reboot this device, a minute after they ask"), "{w}");
         assert!(w.contains("polkit rule"), "{w}");
         for r in crate::actions::rights(&["reboot".to_string()]) {
             assert!(w.contains(&format!("  {r}\n")), "{r}: {w}");
         }
-        let w = super::action_warning(&act("shutdown", true, true, &[]));
-        assert!(w.contains("shut this device down") && !w.contains("hardware"), "{w}");
+        let w = super::action_warning(&act("shutdown", true, &[]));
+        assert!(w.contains("shut this device down"), "{w}");
         for (name, what) in [
             ("sleep", "put this device to sleep"),
             ("cancel-shutdown", "cancel a reboot or shutdown"),
             ("restart", "restart the CBB service here"),
             ("keyboard-layout", "Bluetooth keyboard"),
         ] {
-            let w = super::action_warning(&act(name, true, false, &[]));
+            let w = super::action_warning(&act(name, true, &[]));
             assert!(w.contains(what), "{name}: {w}");
         }
-        let w = super::action_warning(&act("backup", true, false, &["/bin/b", "now"]));
+        let w = super::action_warning(&act("backup", true, &["/bin/b", "now"]));
         assert!(w.contains("run /bin/b now here as the user signed in"), "{w}");
     }
 }

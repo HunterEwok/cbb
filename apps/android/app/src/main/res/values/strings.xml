@@ -424,7 +424,6 @@
     <string name="recovery_unsaved_body">Without it, losing this device means making a new group and joining every device to it again.</string>
     <string name="recovery_unsaved_title">Leave without saving the recovery key?</string>
     <string name="recovery_write_sheet">Write on a sheet</string>
-    <string name="refused_action_key_in_file">%1$s runs this quick action only for devices whose keys are in hardware.</string>
     <string name="refused_action_missing">%1$s has no such quick action.</string>
     <string name="refused_action_off">This quick action is off on %1$s. Its user turns it on there.</string>
     <string name="refused_app_closed">Open the CBB app on %1$s. On a Mac, also allow it in System Settings, Privacy &amp; Security, Accessibility.</string>

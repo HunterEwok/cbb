@@ -74,8 +74,6 @@ typedef struct _cbb_api_v1_ActionInfo {
     bool on;
     /* Built in, as opposed to the person's own command. */
     bool preset;
-    /* Any device of the group may call it. */
-    bool any_device;
     /* The person's own command line; only on the computer itself. */
     char *command;
 } cbb_api_v1_ActionInfo;
@@ -112,7 +110,7 @@ extern "C" {
 #define cbb_api_v1_CommandSend_Mute_init_default {0}
 #define cbb_api_v1_CommandSend_Paste_init_default {0, {NULL}, 0, 0, 0}
 #define cbb_api_v1_CommandSend_Action_init_default {NULL}
-#define cbb_api_v1_ActionInfo_init_default       {NULL, NULL, 0, 0, 0, NULL}
+#define cbb_api_v1_ActionInfo_init_default       {NULL, NULL, 0, 0, NULL}
 #define cbb_api_v1_ActionsList_init_default      {0}
 #define cbb_api_v1_ActionsListResult_init_default {0, NULL}
 #define cbb_api_v1_ActionsSet_init_default       {false, cbb_api_v1_ActionInfo_init_default}
@@ -122,7 +120,7 @@ extern "C" {
 #define cbb_api_v1_CommandSend_Mute_init_zero    {0}
 #define cbb_api_v1_CommandSend_Paste_init_zero   {0, {NULL}, 0, 0, 0}
 #define cbb_api_v1_CommandSend_Action_init_zero  {NULL}
-#define cbb_api_v1_ActionInfo_init_zero          {NULL, NULL, 0, 0, 0, NULL}
+#define cbb_api_v1_ActionInfo_init_zero          {NULL, NULL, 0, 0, NULL}
 #define cbb_api_v1_ActionsList_init_zero         {0}
 #define cbb_api_v1_ActionsListResult_init_zero   {0, NULL}
 #define cbb_api_v1_ActionsSet_init_zero          {false, cbb_api_v1_ActionInfo_init_zero}
@@ -151,7 +149,6 @@ extern "C" {
 #define cbb_api_v1_ActionInfo_name_tag           2
 #define cbb_api_v1_ActionInfo_on_tag             3
 #define cbb_api_v1_ActionInfo_preset_tag         4
-#define cbb_api_v1_ActionInfo_any_device_tag     6
 #define cbb_api_v1_ActionInfo_command_tag        7
 #define cbb_api_v1_ActionsListResult_actions_tag 1
 #define cbb_api_v1_ActionsSet_action_tag         1
@@ -212,7 +209,6 @@ X(a, POINTER,  SINGULAR, STRING,   id,                1) \
 X(a, POINTER,  SINGULAR, STRING,   name,              2) \
 X(a, STATIC,   SINGULAR, BOOL,     on,                3) \
 X(a, STATIC,   SINGULAR, BOOL,     preset,            4) \
-X(a, STATIC,   SINGULAR, BOOL,     any_device,        6) \
 X(a, POINTER,  SINGULAR, STRING,   command,           7)
 #define cbb_api_v1_ActionInfo_CALLBACK NULL
 #define cbb_api_v1_ActionInfo_DEFAULT NULL

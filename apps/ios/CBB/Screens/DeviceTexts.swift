@@ -24,7 +24,6 @@ func commandText(_ why: String, on device: String, _ bundle: Bundle) -> String {
     case "copy_missing": return String(localized: "The images or files did not reach \(d). Try again.", bundle: bundle)
     case "action_off": return String(localized: "This quick action is off on \(d). Its user turns it on there.", bundle: bundle)
     case "action_missing": return String(localized: "\(d) has no such quick action.", bundle: bundle)
-    case "action_key_in_file": return String(localized: "\(d) runs this quick action only for devices whose keys are in hardware.", bundle: bundle)
     case "no_files": return String(localized: "\(d) does not take files.", bundle: bundle)
     case "too_large": return String(localized: "That is more than \(d) takes at once. Send less.", bundle: bundle)
     case "no_room": return String(localized: "\(d) has no room for more files: those that came before are not taken yet.", bundle: bundle)

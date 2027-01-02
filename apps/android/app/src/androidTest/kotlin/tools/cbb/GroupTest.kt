@@ -241,7 +241,7 @@ class GroupTest {
     @Test
     fun a7_quickActions() {
         val pc = idOf(Bench.PC)
-        Bench.run(Bench.PC, "cbb action enable restart -any-key -yes")
+        Bench.run(Bench.PC, "cbb action enable restart -yes")
         val pid = { Bench.run(Bench.PC, "pgrep -o -f '^cbb service'").trim() }
         val before = pid()
         val notYet = "does not work in this build yet"

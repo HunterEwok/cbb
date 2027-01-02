@@ -421,7 +421,6 @@
     <string name="recovery_unsaved_body">इसके बिना, यह डिवाइस खोने का मतलब है नया समूह बनाना और हर डिवाइस को फिर से उससे जोड़ना।</string>
     <string name="recovery_unsaved_title">रिकवरी कुंजी सहेजे बिना निकलें?</string>
     <string name="recovery_write_sheet">काग़ज़ पर लिखें</string>
-    <string name="refused_action_key_in_file">%1$s यह त्वरित क्रिया केवल उन डिवाइसों के लिए चलाता है जिनकी कुंजियाँ हार्डवेयर में हैं।</string>
     <string name="refused_action_missing">%1$s पर ऐसी कोई त्वरित क्रिया नहीं है।</string>
     <string name="refused_action_off">%1$s पर यह त्वरित क्रिया बंद है। उसका उपयोगकर्ता उसे वहाँ चालू करता है।</string>
     <string name="refused_app_closed">%1$s पर CBB ऐप खोलें। Mac पर उसे सिस्टम सेटिंग्स, गोपनीयता और सुरक्षा, एक्सेसिबिलिटी में अनुमति भी दें।</string>

@@ -972,8 +972,7 @@ export const app: AppModel = new AppModel();
 export function refusal(why: string, device: string): string {
   const d = device.length > 0 ? device : t('refused_device');
   const known = ['paste_off', 'enter_off', 'console_off', 'app_closed', 'no_target', 'locked', 'busy', 'too_many',
-    'copy_missing', 'action_off', 'action_missing', 'action_key_in_file',
-    'no_files', 'too_large', 'no_room', 'sync_off', 'no_command', 'no_answer'];
+    'copy_missing', 'action_off', 'action_missing', 'no_files', 'too_large', 'no_room', 'sync_off', 'no_command', 'no_answer'];
   // What has the words of another one.
   const word = why === 'no_user' ? 'no_target' : why === 'late' ? 'busy' : why;
   return t(known.includes(word) ? `refused_${word}` : 'refused_other', d);

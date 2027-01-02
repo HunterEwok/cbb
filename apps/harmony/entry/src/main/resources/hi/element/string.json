@@ -330,7 +330,6 @@
     {"name": "recovery_write_down", "value": "कुंजी लिख लें या यह पेज सहेजें, और इसे सुरक्षित रखें।"},
     {"name": "recovery_write_sheet", "value": "काग़ज़ पर लिखें"},
     {"name": "recovery_wrote", "value": "मैंने लिख लिया"},
-    {"name": "refused_action_key_in_file", "value": "%1$s यह त्वरित क्रिया केवल उन डिवाइसों के लिए चलाता है जिनकी कुंजियाँ हार्डवेयर में हैं।"},
     {"name": "refused_action_missing", "value": "%1$s पर ऐसी कोई त्वरित क्रिया नहीं है।"},
     {"name": "refused_action_off", "value": "%1$s पर यह त्वरित क्रिया बंद है। उसका उपयोगकर्ता उसे वहाँ चालू करता है।"},
     {"name": "refused_app_closed", "value": "%1$s पर CBB ऐप खोलें। Mac पर उसे सिस्टम सेटिंग्स, गोपनीयता और सुरक्षा, एक्सेसिबिलिटी में अनुमति भी दें।"},

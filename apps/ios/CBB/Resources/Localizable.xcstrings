@@ -93,52 +93,6 @@
         }
       }
     },
-    "%@ asked for a quick action that runs here only for devices whose keys are in hardware.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "طلب %@ إجراءً سريعًا لا يُنفَّذ هنا إلا للأجهزة التي مفاتيحها في العتاد."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ pidió una acción rápida que aquí solo se ejecuta para dispositivos cuyas claves están en hardware."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ ביקש פעולה מהירה שמתבצעת כאן רק עבור מכשירים שהמפתחות שלהם בחומרה."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ ने एक त्वरित क्रिया माँगी जो यहाँ केवल उन डिवाइसों के लिए चलती है जिनकी कुंजियाँ हार्डवेयर में हैं।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ запросил быстрое действие, которое здесь выполняется только для устройств с аппаратными ключами."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ iliomba kitendo cha haraka ambacho hapa huendeshwa kwa vifaa ambavyo funguo zake ziko kwenye maunzi tu."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ 请求了一个快捷操作，而这里只为密钥存放在硬件中的设备执行它。"
-          }
-        }
-      }
-    },
     "%@ asks to join the group. Forwarded by %@.": {
       "localizations": {
         "ar": {
@@ -1009,52 +963,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ 拒绝了取消：更改保持不变。"
-          }
-        }
-      }
-    },
-    "%@ runs this quick action only for devices whose keys are in hardware.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ينفّذ %@ هذا الإجراء السريع فقط للأجهزة التي مفاتيحها في العتاد."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ ejecuta esta acción rápida solo para dispositivos cuyas claves están en hardware."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ מבצע את הפעולה המהירה הזו רק עבור מכשירים שהמפתחות שלהם בחומרה."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ यह त्वरित क्रिया केवल उन डिवाइसों के लिए चलाता है जिनकी कुंजियाँ हार्डवेयर में हैं।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ выполняет это быстрое действие только для устройств с аппаратными ключами."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ huendesha kitendo hiki cha haraka kwa vifaa ambavyo funguo zake ziko kwenye maunzi tu."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ 只为密钥存放在硬件中的设备执行这个快捷操作。"
           }
         }
       }

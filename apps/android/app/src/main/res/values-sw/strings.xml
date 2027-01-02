@@ -421,7 +421,6 @@
     <string name="recovery_unsaved_body">Bila huo, kupoteza kifaa hiki kunamaanisha kuunda kikundi kipya na kuunganisha kila kifaa tena.</string>
     <string name="recovery_unsaved_title">Utoke bila kuhifadhi ufunguo wa urejeshaji?</string>
     <string name="recovery_write_sheet">Andika kwenye karatasi</string>
-    <string name="refused_action_key_in_file">%1$s huendesha kitendo hiki cha haraka kwa vifaa ambavyo funguo zake ziko kwenye maunzi tu.</string>
     <string name="refused_action_missing">%1$s haina kitendo cha haraka kama hicho.</string>
     <string name="refused_action_off">Kitendo hiki cha haraka kimezimwa kwenye %1$s. Mtumiaji wake hukiwasha huko.</string>
     <string name="refused_app_closed">Fungua programu ya CBB kwenye %1$s. Kwenye Mac, iruhusu pia katika Mipangilio ya Mfumo, Faragha na Usalama, Ufikivu.</string>

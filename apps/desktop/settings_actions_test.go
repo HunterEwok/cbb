@@ -129,13 +129,12 @@ func TestRefusalText(t *testing.T) {
 	d := &Desk{tr: map[string]string{}}
 	seen := map[string]string{}
 	for why, words := range map[string]string{
-		"paste_off":          "remote paste is off",
-		"enter_off":          "Enter or line breaks",
-		"console_off":        "pasting into consoles is off",
-		"app_closed":         "the CBB app was closed",
-		"action_off":         "a quick action that is off here",
-		"action_key_in_file": "keys are in hardware",
-		"something new":      "refused a command from",
+		"paste_off":     "remote paste is off",
+		"enter_off":     "Enter or line breaks",
+		"console_off":   "pasting into consoles is off",
+		"app_closed":    "the CBB app was closed",
+		"action_off":    "a quick action that is off here",
+		"something new": "refused a command from",
 	} {
 		got := d.refusalText(control.Notice{Args: map[string]any{"by": "MacBook", "why": why}})
 		if !strings.Contains(got, "MacBook") || !strings.Contains(got, words) {

@@ -421,7 +421,6 @@
     <string name="recovery_unsaved_body">Sin ella, perder este dispositivo significa crear un grupo nuevo y unir de nuevo todos los dispositivos.</string>
     <string name="recovery_unsaved_title">¿Salir sin guardar la clave de recuperación?</string>
     <string name="recovery_write_sheet">Escribir en una hoja</string>
-    <string name="refused_action_key_in_file">%1$s ejecuta esta acción rápida solo para dispositivos cuyas claves están en hardware.</string>
     <string name="refused_action_missing">%1$s no tiene esa acción rápida.</string>
     <string name="refused_action_off">Esta acción rápida está desactivada en %1$s. Su usuario la activa allí.</string>
     <string name="refused_app_closed">Abre la app CBB en %1$s. En un Mac, permítela también en Ajustes del Sistema, Privacidad y seguridad, Accesibilidad.</string>

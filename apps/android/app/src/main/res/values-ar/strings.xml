@@ -421,7 +421,6 @@
     <string name="recovery_unsaved_body">من دونه، فقدان هذا الجهاز يعني إنشاء مجموعة جديدة وضم كل جهاز إليها من جديد.</string>
     <string name="recovery_unsaved_title">هل تريد الخروج دون حفظ مفتاح الاسترداد؟</string>
     <string name="recovery_write_sheet">كتابته على ورقة</string>
-    <string name="refused_action_key_in_file">ينفّذ %1$s هذا الإجراء السريع فقط للأجهزة التي مفاتيحها في العتاد.</string>
     <string name="refused_action_missing">ليس لدى %1$s إجراء سريع كهذا.</string>
     <string name="refused_action_off">هذا الإجراء السريع متوقف على %1$s. يشغّله مستخدمه هناك.</string>
     <string name="refused_app_closed">افتح تطبيق CBB على %1$s. وعلى Mac، اسمح له أيضًا في إعدادات النظام، الخصوصية والأمن، تسهيلات الاستخدام.</string>

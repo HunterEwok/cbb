@@ -314,10 +314,10 @@ what a device that is not there would miss.
 
 | ID | Case | How | Needs |
 |---|---|---|---|
-| Q1 | `cbb action` lists the presets and which are on; all off at first | real, fleet | |
+| Q1 | A device that joins has all presets on, with the polkit rule, and remote paste with Enter and consoles; the group runs them; what its user turns off there is refused and stays off over a restart; leaving turns all of it off | real, fleet | |
 | Q2 | `enable` and `disable` with the explanation and `yes`; the polkit rule written and removed on Linux | real, helper | |
 | Q3 | Each preset on each system: lock, sleep, reboot (after a minute), shutdown, cancel-shutdown, restart the service; macOS and Windows through the agent, which needs someone signed in; the reboot and restart of cbb without its helper | real, helper | |
-| Q4 | Reboot and shutdown are refused to a device whose keys are in files unless `-any-key` allows it | fleet | |
+| Q4 | Reboot and shutdown run for the main device and for a plain member, also with their keys in files | fleet | |
 | Q5 | Own actions: `add NAME -- /full/path args` runs exactly that as the signed-in user, its exit status comes back, it is killed after 15 s; a relative path is refused; `remove` | real | |
 | Q6 | `-on DEVICE NAME` from any device of the group, with the result back; a target where it is off says how to turn it on; one that is stopped is not connected; a removed device is refused, also one that does not know it | real, fleet | |
 | Q7 | `off -on DEVICE` and `off -all` from any device; only the device's user turns them on again | fleet | |

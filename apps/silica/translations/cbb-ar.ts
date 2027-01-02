@@ -513,10 +513,6 @@
         <translation>رفض %1 ذلك.</translation>
     </message>
     <message>
-        <source>%1 runs this quick action only for devices whose keys are in hardware.</source>
-        <translation>ينفّذ %1 هذا الإجراء السريع فقط للأجهزة التي مفاتيحها في العتاد.</translation>
-    </message>
-    <message>
         <source>A newer version of CBB saved this group. Update CBB on this device.</source>
         <translation>حفظ إصدار أحدث من CBB هذه المجموعة. حدِّث CBB على هذا الجهاز.</translation>
     </message>

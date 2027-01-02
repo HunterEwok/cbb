@@ -339,7 +339,7 @@ catalogue.
 | Q.8 | restart the service | Q3 |
 | Q.9 | Through the agent on macOS and Windows | Q3 |
 | Q.10 | The presets without the helper | Q3 |
-| Q.11 | `-any-key` | Q4 |
+| Q.11 | Reboot and shutdown for whoever sends commands | Q4 |
 | Q.12 | Own actions: `add`, `remove`, 15 s | Q5 |
 | Q.13 | `cbb action -on DEVICE NAME` | Q6 |
 | Q.14 | `cbb action off -on`, `-all` | Q7 |
