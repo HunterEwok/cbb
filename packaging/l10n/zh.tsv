@@ -104,7 +104,7 @@ this archive has no install-rootless.sh, so it cannot install without root	此�
 systemd is required	需要 systemd
 an account named cbb exists here and is not this service's (its comment is not "cbb service"); it would get the group's keys. Rename or remove it, then run install.sh again.	这里已有名为 cbb 的账户，且不属于本服务（其注释不是“cbb service”）；它会获得群组的密钥。请重命名或删除它，然后再次运行 install.sh。
 a group named cbb exists here with members (%s), and no service account; they would reach the service. Rename or remove the group, then run install.sh again.	这里已有名为 cbb 的用户组，其中有成员（%s），但没有服务账户；这些成员将能访问服务。请重命名或删除该用户组，然后再次运行 install.sh。
-Not installed: the tray app, which needs GTK 4 and WebKitGTK 6.0 (Debian and Ubuntu: %s; Fedora: %s). Install them and run this again to add it.	未安装：托盘应用，它需要 GTK 4 和 WebKitGTK 6.0（Debian 和 Ubuntu：%s；Fedora：%s）。安装它们后再次运行即可添加。
+Not installed: the CBB app, which needs GTK 4.14 and libadwaita 1.5 (Debian and Ubuntu: %s; Fedora: %s). Install them and run this again to add it.	未安装：CBB 应用，它需要 GTK 4.14 和 libadwaita 1.5（Debian 和 Ubuntu：%s；Fedora：%s）。安装它们后再次运行即可添加。
 could not load the uinput module now; it loads at the next boot	现在无法加载 uinput 模块；它会在下次启动时加载
 100.64.0.0/10 counts as the local network on this device (--home-cgnat on).	在此设备上，100.64.0.0/10 算作本地网络（--home-cgnat on）。
 This device's TPM keeps the key of its group.	此设备的 TPM 保存其群组的密钥。
@@ -117,7 +117,6 @@ Next: run sudo -u cbb %s pair here, then choose Add a device on the group's main
 CBB is removed. Its keys stay in %s/cbb for a reinstall; --purge removes them.	CBB 已移除。其密钥保留在 %s/cbb 中以便重新安装；--purge 会删除它们。
 CBB is removed. Its keys stay in /var/lib/cbb for a reinstall; --purge removes them.	CBB 已移除。其密钥保留在 /var/lib/cbb 中以便重新安装；--purge 会删除它们。
 %s does not run on this Mac	%s 无法在这台 Mac 上运行
-%s was built without cgo, so it cannot link this Mac's clipboard; use a release build, or build it with CGO_ENABLED=1	%s 构建时未启用 cgo，因此无法连接这台 Mac 的剪贴板；请使用发布版本，或用 CGO_ENABLED=1 构建
 --in-place needs a path of letters, digits and / . _ + -, not %s	--in-place 需要由字母、数字和 / . _ + - 组成的路径，而不是 %s
 %s is a link, likely Homebrew's; run this with --in-place %s	%s 是一个链接，可能来自 Homebrew；请带 --in-place %s 运行
 100.64.0.0/10 counts as the local network on this Mac (--home-cgnat on).	在这台 Mac 上，100.64.0.0/10 算作本地网络（--home-cgnat on）。
@@ -225,7 +224,7 @@ CBB is removed. Its keys stay in %s for a reinstall; -Purge removes them.	CBB �
 cbb for MIPS has no sync over the internet yet.	MIPS 版 cbb 暂不支持通过互联网同步。
 --no-helper is for Linux	--no-helper 仅适用于 Linux
 cbb runs here with its helper, and this installer does not take the helper away. Remove cbb first; its group stays: %s	这里的 cbb 与其辅助程序一起运行，此安装程序不会移除辅助程序。请先移除 cbb，其群组会保留：%s
---uinput needs cbb's helper, which runs the desktop connector	--uinput 需要 cbb 的辅助程序，桌面连接器在其中运行
+--uinput needs the desktop agent, which --no-helper leaves out	--uinput 需要桌面代理，而 --no-helper 不安装它
 the polkit actions that confirm admin actions were not written; the apps ask for the administrator's password instead	未写入确认管理操作的 polkit 操作；应用将改为询问管理员密码
 the rights that confirm admin actions were not written; the Mac app asks for the administrator's password instead	未写入确认管理操作的权限；Mac 应用将改为询问管理员密码
 %s has SLH-DSA-SHA2-128s but does not check it as cbb signs it; update openssl (or CBB_VERIFY=skip to install unchecked)	%s 支持 SLH-DSA-SHA2-128s，但不能按 cbb 的签名方式验证它；请更新 openssl（或用 CBB_VERIFY=skip 跳过验证安装）
@@ -262,3 +261,12 @@ The server is removed, with its key: its link does not work any more.	服务器�
 The server is removed. Its key and the path of its link stay in %s for a reinstall; --purge removes them.	服务器已删除。它的密钥和链接路径保留在 %s 中，供重新安装时使用；--purge 会将其删除。
 --server goes with no other option	--server 不能与其他选项一起使用
 there is no server for MIPS	没有适用于 MIPS 的服务器
+this system's AppArmor does not take CBB's profiles: %s	此系统的 AppArmor 不接受 CBB 的配置文件：%s
+AppArmor did not load CBB's profiles: %s	AppArmor 未加载 CBB 的配置文件：%s
+this system's SELinux does not take CBB's module: %s	此系统的 SELinux 不接受 CBB 的模块：%s
+SELinux did not label CBB's program: %s	SELinux 未能为 CBB 的程序添加标签：%s
+The service no longer checks the labels of programs: any program of a user in the cbb group counts as CBB's.	服务不再检查程序的标签：cbb 组中用户的任何程序都视为 CBB 的程序。
+no labels here: the rights of the service's socket decide	此处没有标签：由服务套接字的权限决定
+%s now labels CBB's programs, and the service refuses others the app API, remote pastes and quick actions.	%s 现在会为 CBB 的程序添加标签，服务会拒绝其他程序使用应用 API、远程粘贴和快捷操作。
+%s now labels CBB's programs, and the service only logs others: journalctl -u cbb	%s 现在会为 CBB 的程序添加标签，服务只在日志中记录其他程序：journalctl -u cbb
+the labels of CBB's programs were not set up; the rights of the service's socket decide	未能设置 CBB 程序的标签；由服务套接字的权限决定

@@ -112,7 +112,10 @@ fn an_app_in_no_group_hears_what_cbb_cannot_do_yet() {
     // What the app provides and nothing here takes is not listed.
     assert_eq!(h.capabilities, ["qr.read", "media.send", "recovery.card", "presence"]);
     assert_eq!(c.code(Op::ClipSend(api::ClipSend { text: "x".into(), secret: false })), "group/none");
-    assert_eq!(c.code(Op::HostPushFace(Default::default())), "group/none");
+    assert_eq!(c.code(Op::HostAttestStatus(Default::default())), "group/none");
+    // Nobody could wake it: the token stays in the phone.
+    let token = api::host_push::Token::Google("its token".into());
+    assert!(matches!(c.ok(Op::HostPush(api::HostPush { token: Some(token) })), R::Done(_)));
     // This app keeps no key of a group owner.
     assert_eq!(c.code(process(K::CreateGroup(Default::default()))), "records/key");
     let invite = api::process_open::join::Code::Invite("x".into());
@@ -236,6 +239,25 @@ fn refused(tag: &str, answers: &[(i32, &str, &str)]) {
         assert!(!c.hello().in_group);
     }
     c.done();
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+/// The apps call from threads of their system, and those of Swift's tasks have
+/// half a megabyte of stack, which the keys of a group alone take.
+#[test]
+fn a_thread_with_little_stack_makes_a_group() {
+    let d = dir("stack");
+    let cfg = api::EngineConfig { no_mdns: true, ..config(&d) };
+    let makes = || {
+        let phone = Phone::default();
+        let mut c = phone.open(&cfg);
+        let (process, _) = create(&mut c).unwrap();
+        c.ok(answer(&process, api::process_answer::Answer::Saved(true)));
+        assert!(c.hello().in_group);
+        c.done();
+    };
+    let little = std::thread::Builder::new().stack_size(256 * 1024);
+    std::thread::scope(|s| little.spawn_scoped(s, makes).unwrap().join().unwrap());
     let _ = std::fs::remove_dir_all(&d);
 }
 
@@ -488,7 +510,7 @@ fn the_first_start_erases_the_group_of_0_6() {
 fn an_extension_opens_an_engine_without_keys() {
     let d = dir("tools");
     let mut c = Calls::open(api::EngineConfig { dir: d.clone(), ..Default::default() });
-    assert_eq!(c.code(Op::HostPushKey(Default::default())), "engine/not_written");
+    assert_eq!(c.code(Op::HostAttestStatus(Default::default())), "group/none");
     c.done();
     let _ = std::fs::remove_dir_all(&d);
 }
@@ -582,15 +604,6 @@ fn the_host_operations_without_a_group_answer() {
     let d = dir("host");
     let mut c = Calls::open(config(&d));
 
-    for op in [
-        Op::HostPushKey(Default::default()),
-        Op::HostPushLimits(Default::default()),
-        Op::HostPushRegistration(Default::default()),
-        Op::HostPushOpen(Default::default()),
-    ] {
-        assert_eq!(c.code(op), "engine/not_written");
-    }
-
     // Bug reports: the app files its break, the person allows it, and the
     // report waits for the app to post it to the robot.
     let R::EngineStatus(st) = c.ok(Op::EngineStatus(Default::default())) else { panic!() };
@@ -658,6 +671,15 @@ fn a_release_check_passes_its_roots() {
     let v = seen.lock().unwrap().clone();
     assert_eq!(v["op"], "release_check_status");
     assert_eq!(v["args"]["roots"], serde_json::json!([{ "alg": 1, "key": "AQI=", "name": "r", "use": "" }]));
+
+    let c = api::HostReleaseCheck {
+        what: Some(api::host_release_check::What::Vapid("cbb.tools".into())),
+        keys: b"k".to_vec(),
+        ..Default::default()
+    };
+    crate::engine::host::release_check(&core, c).unwrap();
+    let v = seen.lock().unwrap().clone();
+    assert_eq!((&v["op"], &v["args"]["name"]), (&"release_vapid".into(), &"cbb.tools".into()));
 }
 
 /// The ready-made group (testdata/bus).
@@ -875,11 +897,18 @@ fn an_app_whose_group_is_over_erases_it() {
     let _ = std::fs::remove_dir_all(&d);
 }
 
-/// A phone and a watch name their system to the group, and no address of a
-/// network card.
+/// An app names its system and the form of its device to the group, and no
+/// address of a network card.
 #[test]
 fn a_phone_names_no_network_card() {
-    for (os, form) in [("ios", "phone"), ("android", "phone"), ("watchos", "watch")] {
+    for (os, form) in [
+        ("ios", "phone"),
+        ("android", "phone"),
+        ("watchos", "watch"),
+        ("macos", "laptop"),
+        ("windows", "desktop"),
+        ("linux", "desktop"),
+    ] {
         let a = super::about(&api::EngineConfig { os: os.into(), os_version: "26.1".into(), ..config("") });
         assert_eq!((a.form.as_str(), a.os.as_str(), a.os_version.as_str()), (form, os, "26.1"));
         assert_eq!(a.mac, None);

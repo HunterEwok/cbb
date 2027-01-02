@@ -45,6 +45,8 @@ struct Subscriber {
     /// Its user.
     who: Option<peer::Who>,
     tx: mpsc::SyncSender<api::Event>,
+    /// The files on their way that it knows of.
+    moving: Vec<api::FilesMoving>,
 }
 
 /// The API's side of the service: the app's state and who gets its events.
@@ -57,12 +59,18 @@ pub(super) struct Api {
 }
 
 impl Api {
-    /// Subscribes a program of `who`, which hears `first` before all else.
-    pub(super) fn subscribe(&self, who: Option<peer::Who>, first: Option<E>) -> mpsc::Receiver<api::Event> {
+    /// Subscribes a program of `who`, which hears `first` before all else, and can
+    /// ask for the files `moving`.
+    pub(super) fn subscribe(
+        &self,
+        who: Option<peer::Who>,
+        first: Option<E>,
+        moving: Vec<api::FilesMoving>,
+    ) -> mpsc::Receiver<api::Event> {
         let (tx, rx) = mpsc::sync_channel(EVENTS_QUEUE);
         // The queue is empty, so it takes the first one.
         first.into_iter().for_each(|e| drop(tx.try_send(api::Event { event: Some(e) })));
-        self.subscribers.lock().unwrap().push(Subscriber { who, tx });
+        self.subscribers.lock().unwrap().push(Subscriber { who, tx, moving });
         rx
     }
 
@@ -80,6 +88,25 @@ impl Api {
     /// Sends e to the subscribers of the user `owner` alone.
     pub(super) fn emit_to(&self, owner: Option<peer::Who>, e: E) {
         self.send(e, |who| matches!((owner, who), (Some(a), Some(b)) if peer::same_user(a, b)));
+    }
+
+    /// Tells each subscriber which files are on their way, as `of` gives them for its
+    /// user. One for whom nothing changed hears nothing: that others send
+    /// something is not for it.
+    pub(super) fn moving(&self, of: impl Fn(Option<peer::Who>) -> Vec<api::FilesMoving>) {
+        self.subscribers.lock().unwrap().retain_mut(|s| {
+            let moving = of(s.who);
+            if moving == s.moving {
+                return true;
+            }
+            let e = E::ClipFilesMoving(api::ClipFilesMoving { moving: moving.clone() });
+            match s.tx.try_send(api::Event { event: Some(e) }) {
+                Ok(()) => s.moving = moving,
+                Err(mpsc::TrySendError::Full(_)) => {}
+                Err(mpsc::TrySendError::Disconnected(_)) => return false,
+            }
+            true
+        });
     }
 
     fn send(&self, e: E, hears: impl Fn(Option<peer::Who>) -> bool) {
@@ -257,10 +284,18 @@ fn header(op: &str, args: Value) -> Ans<Header> {
     serde_json::from_value(Value::Object(fields)).map_err(|e| error::bug("engine/request", e.to_string()))
 }
 
-/// The service's error as the API's: the engine's own keeps its code.
+/// The service's error as the API's: the engine's own keeps its code, and
+/// what came of the system's question has one of its own, since the app says
+/// nothing of a question that the person closed.
 fn service_error(e: &Error, kind: K) -> api::Error {
     match e.find::<EngineError>() {
         Some(e) => e.0.clone(),
+        None if e.message() == crate::confirm::CANCELLED => {
+            error::refused("owner/declined", "The person did not confirm it.").details(e.details())
+        }
+        None if e.message() == crate::confirm::UNAVAILABLE => {
+            error::refused("host/authorize", "This computer cannot ask the person to confirm it.").details(e.details())
+        }
         None => core_error(&json!({ "message": e.message(), "details": e.details() }), kind),
     }
 }
@@ -406,9 +441,8 @@ fn request_of(op: &Op) -> Ans<Option<(Header, Vec<u8>)>> {
         }
         Op::ActionsSet(s) => {
             let a = s.action.as_ref().ok_or_else(|| need("Say which action."))?;
-            let by: Vec<String> = a.by.iter().map(|d| hex(d)).collect();
-            let action = json!({ "name": if a.id.is_empty() { &a.name } else { &a.id }, "on": a.on, "by": by,
-                "any_key": a.any_device, "command": if a.command.is_empty() { Vec::new() } else { vec![a.command.clone()] } });
+            let action = json!({ "name": if a.id.is_empty() { &a.name } else { &a.id }, "on": a.on,
+                "command": if a.command.is_empty() { Vec::new() } else { vec![a.command.clone()] } });
             (header("action_set", json!({ "actions": [action] }))?, none())
         }
         Op::ActionsRemove(r) => (header("action_remove", json!({ "name": r.id }))?, none()),
@@ -538,6 +572,13 @@ impl Conn {
             Op::ProcessAnswer(a) => self.answer_process(a),
             Op::ProcessNext(n) => self.next_of_process(n),
             Op::ProcessClose(c) => self.close_process(&c.process),
+            Op::ClipFiles(_) => match self.svc.engine().call(op)? {
+                R::ClipFiles(mut f) => {
+                    f.moving = self.svc.sendings.heard_by(self.who(), &f.moving);
+                    Ok(R::ClipFiles(f))
+                }
+                _ => Err(error::bug("engine/answer", "clip.files")),
+            },
             op if is_open(&op) => self.svc.engine().call(op),
             Op::ActionsList(_) => self.actions(&self.status_json()?),
             Op::HostAdminConfirm(c) => self.confirm(&c.request),
@@ -910,14 +951,6 @@ fn action(a: &Value) -> api::ActionInfo {
         preset: command.is_empty(),
         name,
         on: a.at("on").as_bool().unwrap_or(false),
-        by: a
-            .at("by")
-            .as_array()
-            .map(|b| {
-                b.iter().map(|d| crate::releases::unhex(d.as_str().unwrap_or_default()).unwrap_or_default()).collect()
-            })
-            .unwrap_or_default(),
-        any_device: a.at("any_key").as_bool().unwrap_or(false),
         command: command.join(" "),
     }
 }

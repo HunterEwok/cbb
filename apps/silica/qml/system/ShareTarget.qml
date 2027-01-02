@@ -6,11 +6,15 @@ import Sailfish.Share 1.0
 
 // CBB in the system's share menu (the desktop entry's X-Share Methods text,
 // secret and files): a text shared to it goes to the group as this phone's
-// copy, or as a secret with Send as a secret, and so do images and files, up
-// to 50 MB together, as the iPhone's share extension and Android's share
-// sheet do. Loaded apart, so that a system without Sailfish.Share still runs
+// copy, or as a secret with Send as a secret; images and files ask for their
+// device (docs/scenario.md, SF). Loaded apart, so that a system without Sailfish.Share still runs
 // the app.
 Item {
+    id: target
+    objectName: "shares"
+    // Files ask for their device: the app comes to the front.
+    signal asks()
+
     function sendTexts(resources, secret) {
         for (var i = 0; i < resources.length; i++) {
             var r = resources[i]
@@ -21,7 +25,11 @@ Item {
         }
     }
 
+    // For the tests, which press the entries as the system does.
+    readonly property var providers: [texts, secrets, files]
+
     ShareProvider {
+        id: texts
         method: "text"
         capabilities: ["text/plain"]
 
@@ -29,6 +37,7 @@ Item {
     }
 
     ShareProvider {
+        id: secrets
         method: "secret"
         capabilities: ["text/plain"]
 
@@ -36,6 +45,7 @@ Item {
     }
 
     ShareProvider {
+        id: files
         method: "files"
         capabilities: ["image/*", "video/*", "audio/*", "application/*", "text/*"]
 
@@ -48,7 +58,8 @@ Item {
                 else if (typeof r === "string" && r !== "")
                     paths.push(r.replace(/^file:\/\//, ""))
             }
-            app.member.shareFiles(paths.length)
+            target.asks()
+            app.shareFiles(paths)
         }
     }
 }

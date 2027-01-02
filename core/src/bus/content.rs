@@ -603,6 +603,11 @@ impl Giving {
         more > 0
     }
 
+    /// How many bytes of the content the device has.
+    pub fn there(&self) -> u64 {
+        u64::from(self.before).saturating_add(u64::from(self.up_to)).saturating_mul(PACKET).min(self.object.length)
+    }
+
     /// The packets go over this connection from now on; None where they may get
     /// lost.
     pub fn goes_over(&mut self, connection: Option<u64>) {
@@ -684,6 +689,32 @@ mod tests {
 
     fn took(up_to: u32, lost: Vec<(u32, u32)>) -> Took {
         Took { transfer: 7, up_to, lost }
+    }
+
+    /// A device that says it has more than went has what went, and one that says it has
+    /// less has what it had.
+    #[test]
+    fn a_device_has_no_more_than_went_and_no_less_than_it_had() {
+        let mut g = giving();
+        g.took(0, &took(0, vec![]));
+        let went = all(&mut g).len() as u64;
+        assert!(went > 0 && went < 1_000);
+        g.took(10, &took(5, vec![]));
+        assert_eq!(g.there(), 5 * PACKET);
+        for (says, has) in [(u32::MAX, went), (3, went), (0, went)] {
+            g.took(20, &took(says, vec![]));
+            assert_eq!(g.there(), has * PACKET, "it says {says}");
+        }
+        // The last packet of a content is a short one.
+        let object = Object { sha256: [1; 32], length: PACKET + 1 };
+        let get = Get { object, from: 1, instead: None };
+        let mut g = Giving::new(0, DeviceId([2; 32]), &get, 7, Zeroizing::new(Vec::new()));
+        assert_eq!(g.there(), PACKET);
+        g.took(0, &took(0, vec![]));
+        assert_eq!(g.next(), Some((1, true)));
+        g.went(1);
+        g.took(0, &took(9, vec![]));
+        assert_eq!(g.there(), PACKET + 1);
     }
 
     /// On a connection that loses nothing, what the device misses is still on its

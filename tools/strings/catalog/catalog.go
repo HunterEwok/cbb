@@ -5,7 +5,8 @@
 // the files each app's platform reads: the String Catalogs of the iPhone,
 // Watch and Mac apps, the Android app's and the watch's res/values*/strings.xml,
 // the Aurora app's Qt translations, the HarmonyOS app's
-// resources/*/element/string.json and the tray app's frontend/l10n.
+// resources/*/element/string.json, the Windows app's Core/Texts and the tray
+// app's frontend/l10n.
 //
 // apps/l10n/en.json lists every string once: its ID (the English text, or the
 // text with the first place in brackets where the same English needs another
@@ -14,15 +15,17 @@
 // other language's file holds the translation of every string under its ID.
 // A place is one of
 //
-//	ios, ios-share, ios-push, ios-watch, ios-widgets, mac                  the String Catalogs, keyed by the English
+//	ios, ios-share, ios-watch, ios-widgets, mac                  the String Catalogs, keyed by the English
 //	ios-plist:KEY                                                          the iPhone app's InfoPlist catalog, keyed by KEY
+//	windows                                                                the Windows app, keyed by the English
 //	tray                                                                   the tray app, keyed by the English
-//	aurora:CONTEXT                                                         the Aurora app's Qt context, keyed by the English
+//	aurora:NAME                                                            the Aurora app's text with the ID NAME (Qt's text IDs)
 //	android:NAME, wear:NAME                                                the Android app's and the watch's resource NAME
 //	harmony:NAME, harmony-wear:NAME                                        the HarmonyOS app's and its watch's string NAME
 //
 // Every text is plain: Generate escapes it for Android's resources, the
-// XML of Qt's files and the HarmonyOS app's JSON.
+// XML of Qt's files and the HarmonyOS app's JSON, and writes its places for
+// Qt as %1, %2.
 package catalog
 
 import (
@@ -67,7 +70,6 @@ var catalogs = map[string]string{
 	"ios":         "apps/ios/CBB/Resources/Localizable.xcstrings",
 	"ios-plist":   "apps/ios/CBB/Resources/InfoPlist.xcstrings",
 	"ios-share":   "apps/ios/ShareExtension/Localizable.xcstrings",
-	"ios-push":    "apps/ios/NotificationService/Localizable.xcstrings",
 	"ios-watch":   "apps/ios/Watch/Localizable.xcstrings",
 	"ios-widgets": "apps/ios/Widgets/Localizable.xcstrings",
 	"mac":         "apps/macos/CBBMac/Resources/Localizable.xcstrings",
@@ -108,15 +110,15 @@ var androidName = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
 func place(p string) (kind, key string, err error) {
 	kind, key, _ = strings.Cut(p, ":")
 	switch kind {
-	case "ios", "ios-share", "ios-push", "ios-watch", "ios-widgets", "mac", "tray":
+	case "ios", "ios-share", "ios-watch", "ios-widgets", "mac", "windows", "desk", "tray":
 		if key != "" {
 			return "", "", fmt.Errorf("place %q takes no key", p)
 		}
-	case "ios-plist", "aurora":
+	case "ios-plist":
 		if key == "" {
 			return "", "", fmt.Errorf("place %q needs a key after the colon", p)
 		}
-	case "android", "wear", "harmony", "harmony-wear":
+	case "android", "wear", "aurora", "harmony", "harmony-wear":
 		if !androidName.MatchString(key) {
 			return "", "", fmt.Errorf("place %q needs a resource name after the colon", p)
 		}
@@ -126,9 +128,9 @@ func place(p string) (kind, key string, err error) {
 	return kind, key, nil
 }
 
-// directive matches a format directive of the platforms: printf's (%s,
-// %1$s, %lld, %@, %d) and Qt's (%1).
-var directive = regexp.MustCompile(`%(?:%|([0-9]+)\$(l{0,2}[a-z@])|(l{0,2}[a-z@])|([0-9]+))`)
+// directive matches a format directive, as printf has them: %s, %1$s, %lld,
+// %@, %d.
+var directive = regexp.MustCompile(`%(?:%|([0-9]+)\$(l{0,2}[a-z@])|(l{0,2}[a-z@]))`)
 
 // directives returns the arguments a text takes, each once, as its
 // position and its kind: a translation may reorder them (%2$@ before
@@ -143,8 +145,6 @@ func directives(s string) []string {
 		case m[3] != "":
 			next++
 			out = append(out, fmt.Sprint(next)+" "+m[3])
-		case m[4] != "":
-			out = append(out, m[4]+" qt")
 		}
 	}
 	sort.Strings(out)
@@ -195,7 +195,7 @@ func Load(read func(name string) ([]byte, error)) (Source, error) {
 				problems = append(problems, fmt.Sprintf("%q: %v", id, err))
 				continue
 			}
-			if key == "" || kind == "aurora" {
+			if key == "" {
 				key += "\x00" + s.EN
 			}
 			if other, ok := taken[kind+"\x00"+key]; ok {
@@ -252,9 +252,12 @@ func (src Source) Generate() map[string][]byte {
 		out[file] = src.xcstrings(kind)
 	}
 	for _, l := range Languages {
-		out["apps/desktop/frontend/l10n/"+l+".json"] = src.tray(l)
+		out["apps/desktop/frontend/l10n/"+l+".json"] = src.byEnglish("tray", l)
+		out["apps/windows/Core/Texts/"+l+".json"] = src.byEnglish("windows", l)
+		out["desk/texts/"+l+".json"] = src.byEnglish("desk", l)
 		out["apps/silica/translations/cbb-"+l+".ts"] = src.qt(l)
 	}
+	out["apps/silica/translations/cbb-en.ts"] = src.qt("")
 	for kind, res := range harmonyRes {
 		out[res+"/base/element/string.json"] = src.harmony(kind, "")
 		for _, l := range Languages {
@@ -388,11 +391,14 @@ func (src Source) xcstrings(kind string) []byte {
 	return b.Bytes()
 }
 
-// tray writes the tray app's texts of a language, keyed by the English.
-func (src Source) tray(l string) []byte {
+// byEnglish writes an app's texts of a language, keyed by the English: the
+// Windows app's and the tray app's.
+func (src Source) byEnglish(kind, l string) []byte {
 	var o ordered
-	for _, k := range src.at("tray") {
-		o = append(o, [2]string{k.s.EN, k.s.Texts[l]})
+	for _, k := range src.at(kind) {
+		if !k.s.Fixed {
+			o = append(o, [2]string{k.s.EN, k.s.Texts[l]})
+		}
 	}
 	return o.json()
 }
@@ -410,26 +416,43 @@ const (
 
 // REUSE-IgnoreEnd
 
-// qt writes the Aurora app's translations of a language.
+// qt writes the Aurora app's texts by their IDs: English ("") or a language's,
+// the names that stay as they are in each.
 func (src Source) qt(l string) []byte {
 	var b bytes.Buffer
 	b.WriteString("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<!DOCTYPE TS>\n")
 	b.WriteString(xmlLicense + xmlCopyright)
 	b.WriteString("<!-- " + generated + " -->\n")
-	b.WriteString("<TS version=\"2.1\" language=\"" + lang(qtLang, l) + "\">\n")
-	strs := src.at("aurora")
-	for i, k := range strs {
-		if i == 0 || strs[i-1].key != k.key {
-			b.WriteString("<context>\n    <name>" + xmlText(k.key) + "</name>\n")
-		}
-		b.WriteString("    <message>\n        <source>" + xmlText(k.s.EN) + "</source>\n")
-		b.WriteString("        <translation>" + xmlText(k.s.Texts[l]) + "</translation>\n    </message>\n")
-		if i == len(strs)-1 || strs[i+1].key != k.key {
-			b.WriteString("</context>\n")
-		}
+	code := "en"
+	if l != "" {
+		code = lang(qtLang, l)
 	}
-	b.WriteString("</TS>\n")
+	b.WriteString("<TS version=\"2.1\" language=\"" + code + "\">\n<context>\n    <name></name>\n")
+	for _, k := range src.at("aurora") {
+		text := k.s.EN
+		if l != "" && !k.s.Fixed {
+			text = k.s.Texts[l]
+		}
+		b.WriteString("    <message id=\"" + k.key + "\">\n        <source>" + xmlText(qtText(k.s.EN)) + "</source>\n")
+		b.WriteString("        <translation>" + xmlText(qtText(text)) + "</translation>\n    </message>\n")
+	}
+	b.WriteString("</context>\n</TS>\n")
 	return b.Bytes()
+}
+
+// qtText writes the places of a text as Qt has them: %1 for %1$s, %s and %d.
+func qtText(s string) string {
+	next := 0
+	return directive.ReplaceAllStringFunc(s, func(d string) string {
+		if d == "%%" {
+			return "%"
+		}
+		if n, _, ok := strings.Cut(d[1:], "$"); ok {
+			return "%" + n
+		}
+		next++
+		return fmt.Sprint("%", next)
+	})
 }
 
 // android writes an Android project's strings: English ("") with the names

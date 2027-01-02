@@ -193,5 +193,30 @@
 		"valid": true,
 		"save": "comX.txt",
 		"clean": "comX.txt"
+	},
+	{
+		"name": "end.",
+		"valid": false,
+		"clean": "end._"
+	},
+	{
+		"name": "report.pdf.",
+		"valid": false,
+		"clean": "report.pdf._"
+	},
+	{
+		"name": "end ",
+		"valid": false,
+		"clean": "end _"
+	},
+	{
+		"name": "a\u001fb",
+		"valid": false,
+		"clean": "a_b"
+	},
+	{
+		"name": "a:b",
+		"valid": false,
+		"clean": "a_b"
 	}
 ]

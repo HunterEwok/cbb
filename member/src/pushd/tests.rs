@@ -14,8 +14,26 @@ use rustls::{ServerConnection, StreamOwned};
 
 use super::*;
 
+/// A folder of one test, gone with it.
+pub(super) struct Folder(pub std::path::PathBuf);
+
+impl Folder {
+    pub(super) fn new() -> Folder {
+        let name = cbb_core::bytes::hex(&cbb_core::bytes::random_bytes::<8>());
+        let dir = std::env::temp_dir().join(format!("cbb-wake-{name}"));
+        std::fs::create_dir(&dir).unwrap();
+        Folder(dir)
+    }
+}
+
+impl Drop for Folder {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
 /// A certificate and its key, made up for one test.
-fn made_up() -> (Vec<u8>, Vec<u8>) {
+pub(super) fn made_up() -> (Vec<u8>, Vec<u8>) {
     let key = certs::new_key().unwrap();
     (certs::self_signed("test", &certs::signing_key(&key).unwrap()).unwrap(), key)
 }
@@ -69,6 +87,40 @@ fn fake_h2(status: u16, body: &'static [u8]) -> (SocketAddr, std::thread::JoinHa
     (addr, t)
 }
 
+/// A host may have taken a request and closed before it answered: the phone would be
+/// woken twice if it got the request again.
+#[test]
+fn a_request_that_may_have_been_taken_is_not_posted_again() {
+    let (reach, taken) = platform(100, |_, body| (if body == b"lost" { 0 } else { 200 }, Vec::new()));
+    let pool = h2::Pool::new(reach, apns::PRODUCTION, Duration::from_secs(5));
+    assert_eq!(pool.post("/a", &[], b"one").unwrap().status, Some(200));
+    let e = pool.post("/b", &[], b"lost").unwrap_err();
+    assert!(e.for_log().contains("closed the connection"), "{}", e.for_log());
+    assert_eq!(taken.lock().unwrap().len(), 2);
+    assert_eq!(pool.post("/c", &[], b"two").unwrap().status, Some(200));
+}
+
+/// A kept connection that the host closed meanwhile takes no request.
+#[test]
+fn a_connection_closed_meanwhile_is_not_used() {
+    let (reach, taken) = platform(1, |_, _| (200, Vec::new()));
+    let pool = h2::Pool::new(reach, apns::PRODUCTION, Duration::from_secs(5));
+    for n in 1..=5 {
+        assert_eq!(pool.post("/a", &[], b"x").unwrap().status, Some(200));
+        assert_eq!(taken.lock().unwrap().len(), n);
+    }
+    let (reach, _) = platform(100, |_, _| (200, Vec::new()));
+    let pool = h2::Pool::new(reach, apns::PRODUCTION, Duration::from_secs(5));
+    pool.post("/a", &[], b"x").unwrap();
+    assert!(pool.ready(), "a good one is kept");
+    pool.post("/a", &[], b"bye").unwrap();
+    let start = std::time::Instant::now();
+    while pool.ready() {
+        assert!(start.elapsed() < Duration::from_secs(20), "the closed connection is still kept");
+        std::thread::yield_now();
+    }
+}
+
 #[test]
 fn the_http2_client_posts_and_reads_the_status_and_the_body() {
     for (status, body) in [(200u16, &b""[..]), (410, &br#"{"reason":"Unregistered"}"#[..])] {
@@ -80,7 +132,7 @@ fn the_http2_client_posts_and_reads_the_status_and_the_body() {
         assert_eq!(a.body, body);
         let block = t.join().unwrap();
         assert_eq!(block, h2::header_block("api.push.apple.com", "/3/device/00ff", &[("apns-topic", "tools.cbb")]));
-        assert_eq!(apns::outcome(&a), if status == 200 { Outcome::Sent } else { Outcome::Gone });
+        assert_eq!(apns::outcome(&a).outcome, if status == 200 { Outcome::Sent } else { Outcome::Gone });
     }
 }
 
@@ -120,12 +172,7 @@ fn live_apple_sandbox_answers_without_a_token() {
     let mut c = h2::Conn::start(tls).unwrap();
     let path = format!("/3/device/{}", "00".repeat(32));
     let a = c
-        .post(
-            host,
-            &path,
-            &[("apns-topic", apns::TOPIC), ("apns-push-type", "alert")],
-            apns::payload(&[0; 16], None).as_bytes(),
-        )
+        .post(host, &path, &[("apns-topic", apns::TOPIC), ("apns-push-type", "alert")], apns::payload(true).as_bytes())
         .unwrap();
     std::eprintln!("status {:?} body {}", a.status, String::from_utf8_lossy(&a.body));
     assert!(String::from_utf8_lossy(&a.body).contains("reason"));
@@ -143,7 +190,8 @@ type Answers = dyn Fn(&[u8], &[u8]) -> (u16, Vec<u8>);
 
 /// A fake platform host over TLS and HTTP/2, at one address for every host
 /// name: each request gets `answer`'s status and body, and a connection is
-/// closed after `per_conn` requests. Gives the way to it and the requests
+/// closed after `per_conn` requests, after one with the status 0, which
+/// gets no answer, and without a word after the answer to the body `bye`. Gives the way to it and the requests
 /// it took.
 pub(super) fn platform(
     per_conn: usize,
@@ -210,6 +258,11 @@ fn h2_serve(s: &mut (impl Read + Write), per_conn: usize, seen: &Taken, answer: 
         if (kind == 0 || kind == 1) && flags & 1 != 0 {
             let (status, reply) = answer(&block, &body);
             seen.lock().unwrap().push((std::mem::take(&mut block), std::mem::take(&mut body)));
+            if status == 0 {
+                // It took the request and says nothing.
+                return Ok(());
+            }
+            let bye = seen.lock().unwrap().last().is_some_and(|(_, body)| body == b"bye");
             let digits = status.to_string();
             let mut hb = vec![0x08, u8::try_from(digits.len()).unwrap()];
             hb.extend_from_slice(digits.as_bytes());
@@ -226,6 +279,9 @@ fn h2_serve(s: &mut (impl Read + Write), per_conn: usize, seen: &Taken, answer: 
             }
             s.write_all(&out)?;
             s.flush()?;
+            if bye {
+                return Ok(());
+            }
         }
     }
     Ok(())

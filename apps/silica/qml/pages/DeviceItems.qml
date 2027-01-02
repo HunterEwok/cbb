@@ -4,9 +4,9 @@
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import "arrange.js" as Arrange
-import "devices.js" as Devices
+import "text.js" as T
 
-// The items of one level of the arrangement (App::arranged), as tiles or
+// The items of one level of the arrangement (Member::tiles), as tiles or
 // as a list (the setting deviceList), on the main page and a collection's
 // page. A tap opens a device or a collection; a long press opens the
 // changes of the arrangement for it, and among the tiles a long press then
@@ -23,8 +23,12 @@ Column {
     property string chosen: ""
     property var openCollection: null
 
-    // This phone is an item as the others are: first until the user moves it.
-    function arrange(level, index, inCollection) {
+    // This phone stays first: nothing arranges it or moves before it.
+    function arrange(all, at, inCollection) {
+        if (Arrange.mine(all[at]))
+            return
+        var level = all.filter(function(item) { return !Arrange.mine(item) })
+        var index = level.indexOf(all[at])
         pageStack.push(Qt.resolvedUrl("ArrangePage.qml"), {
             item: level[index], level: level, index: index, view: items.view, inCollection: inCollection
         })
@@ -44,11 +48,17 @@ Column {
 
     ListModel { id: shown }
 
+    // The state comes again with each change of a device: tiles that stay in
+    // their order stay as they are, or a press on one would end.
     function rebuild() {
-        shown.clear()
-        if (app.deviceList)
+        var count = app.deviceList ? 0 : level.length
+        var same = shown.count === count
+        for (var i = 0; same && i < count; i++)
+            same = shown.get(i).idx === i
+        if (same)
             return
-        for (var i = 0; i < level.length; i++)
+        shown.clear()
+        for (i = 0; i < count; i++)
             shown.append({ idx: i })
     }
     onLevelChanged: if (dragFrom < 0) rebuild()
@@ -71,7 +81,7 @@ Column {
         for (var i = 0; i < shown.count; i++)
             if (shown.get(i).idx === at)
                 pos = i
-        if (pos < 0)
+        if (pos < 0 || Arrange.mine(level[at]))
             return
         dragFrom = at
         dragPos = pos
@@ -96,7 +106,7 @@ Column {
             return
         var f = tile.mapToItem(tiles, mouse.x, mouse.y)
         var over = tileAt(f.x, f.y)
-        if (over < 0) {
+        if (over < 0 || Arrange.mine(items.level[shown.get(over).idx])) {
             dragHit = -1
             dragInto = -1
             return
@@ -156,14 +166,12 @@ Column {
         var item = items.level[from]
         var op = null
         if (into >= 0) {
-            op = { op: "into", device: item.device.id, collection: items.level[shown.get(into).idx].id }
+            op = { into: { device: item.device.id, collection: items.level[shown.get(into).idx].id } }
         } else if (pos !== from) {
-            op = pos + 1 < shown.count
-                    ? { op: "move", item: Arrange.ref(item), before: Arrange.ref(items.level[shown.get(pos + 1).idx]) }
-                    : { op: "move", item: Arrange.ref(item) }
+            op = Arrange.before(item, pos + 1 < shown.count ? items.level[shown.get(pos + 1).idx] : undefined)
         }
         if (op)
-            app.arrange(op)
+            app.member.arrange(op)
         else
             rebuild()
     }
@@ -282,11 +290,11 @@ Column {
     }
 
     Repeater {
-        model: app.deviceList ? items.level : []
+        model: app.deviceList ? items.level.length : 0
         Column {
             width: items.width
-            property var entry: modelData
             property int at: index
+            property var entry: items.level[at] || { kind: "" }
             DeviceRow {
                 visible: entry.kind === "device"
                 width: parent.width
@@ -296,6 +304,7 @@ Column {
                 onPressAndHold: items.arrange(items.level, at, items.inCollection)
             }
             BackgroundItem {
+                objectName: "c." + (entry.id || "")
                 visible: entry.kind === "collection"
                 width: parent.width
                 height: Theme.itemSizeSmall
@@ -308,7 +317,7 @@ Column {
                     anchors.verticalCenter: parent.verticalCenter
                     horizontalAlignment: Text.AlignRight
                     text: entry.kind === "collection"
-                          ? entry.name + " · " + qsTr("%1 of %2 online").arg(Arrange.online(entry.devices)).arg(entry.devices.length)
+                          ? entry.name + " · " + T.t("collection_online", Arrange.online(entry.devices), entry.devices.length)
                           : ""
                     font.pixelSize: Theme.fontSizeSmall
                     color: Theme.highlightColor
@@ -316,12 +325,12 @@ Column {
                 }
             }
             Repeater {
-                model: entry.kind === "collection" ? entry.devices : []
+                model: entry.kind === "collection" ? entry.devices.length : 0
                 DeviceRow {
                     width: items.width
-                    device: modelData
+                    device: entry.devices[index] || ({})
                     choose: items.choose
-                    chosen: modelData.id === items.chosen
+                    chosen: device.id === items.chosen
                     onPressAndHold: items.arrange(Arrange.items(entry.devices), index, entry.id)
                 }
             }

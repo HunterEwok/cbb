@@ -20,18 +20,11 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         MainActor.assumeIsolated { PushSetup.shared.failed(error) }
     }
 
-    /// A background push from the push service, whose body ("c") the sender
-    /// marked silent: a copy or an event the person needs no notification
-    /// for. The app wakes its group for the half minute iOS gives it, takes
-    /// what the group holds now, the copy among it, and hands over what it
-    /// has itself not yet given: the next gesture finds the copy without
-    /// waiting.
+    /// A device of the group needs this phone (docs/bus-exchange.md, "Waking
+    /// a device"): the push says nothing more. The app runs its group for most
+    /// of the half minute that iOS gives it, and takes what waits.
     func application(_ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable: Any],
                      fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void) {
-        guard userInfo["c"] is String else {
-            completionHandler(.noData)
-            return
-        }
         _ = MainActor.assumeIsolated {
             Task { @MainActor in
                 await AppModel.shared.refreshInBackground(wait: .seconds(20), records: .seconds(3))

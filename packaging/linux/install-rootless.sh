@@ -9,7 +9,7 @@
 #   sh install.sh --rootless [--port N] [--home-cgnat on|off] [--auto-update on|off] [--no-helper] [--no-pair] path/to/cbb
 #
 # install.sh runs this script for --rootless. It puts the binary in
-# ~/.local/bin, the service (and, with the helper, the desktop agent) in the
+# ~/.local/bin, the service (and, without --no-helper, the desktop agent) in the
 # user's systemd user units, the tmux configuration in
 # ~/.local/share/cbb, the settings in ~/.config/cbb
 # and the state in ~/.local/state/cbb, and starts the service.
@@ -17,7 +17,7 @@
 # never the group's root or an admin. It has no firewall rules, no
 # TPM, no uinput or console helper and no polkit rule, and it runs while
 # the user is logged in unless the user may linger. --no-helper leaves
-# cbb-helper out, and a device installed without it stays so on later runs
+# cbb-helper and the desktop agent out, and a device installed without it stays so on later runs
 # and updates. uninstall.sh, run as the same user, removes it again.
 set -eu
 
@@ -165,7 +165,7 @@ rm -rf "$share/l10n"
 cp -R "$here/../l10n" "$share/l10n"
 install -m 0644 "$here/../tmux/cbb.conf" "$share/tmux.conf"
 place "$here/cbb-rootless.service" "$units/cbb.service"
-# The desktop agent is the helper's.
+# The desktop agent, which --no-helper leaves out.
 if [ "$helper" = yes ]; then
 	install -d -m 0755 "$config/autostart"
 	place "$here/cbb-agent.service" "$units/cbb-agent.service"

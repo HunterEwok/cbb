@@ -29,6 +29,13 @@
           {
             "entities": ["entity.system.home"],
             "actions": ["action.system.home"]
+          },
+          // An invitation or the code of a server, from any app that shows a
+          // cbb:// link (model/Flows.ets).
+          {
+            "entities": ["entity.system.browsable"],
+            "actions": ["ohos.want.action.viewData"],
+            "uris": [{ "scheme": "cbb" }]
           }
         ]
       }
@@ -44,8 +51,8 @@
         "type": "form",
         "metadata": [{ "name": "ohos.extension.form", "resource": "$profile:form_config" }]
       },
-      // CBB in the Share menu: a text, images or files shared to it go to
-      // the group as a copy of this phone, without opening the app
+      // CBB in the Share menu: a text shared to it goes to the group as a
+      // copy of this phone, files wait for the app to ask for the device
       // (shareextability/ShareExtAbility.ets).
       {
         "name": "ShareExtAbility",
@@ -82,7 +89,7 @@
       { "name": "ohos.permission.KEEP_BACKGROUND_RUNNING" },
       // The YubiKey with the group's recovery key, over NFC (common/YubiKey.ets).
       { "name": "ohos.permission.NFC_TAG" },
-      // Printing the new group's recovery sheet (pages/Recovery.ets).
+      // Printing the new group's recovery sheet (components/RecoveryView.ets).
       { "name": "ohos.permission.PRINT" },
       // Keeping the pairing, invitation and recovery pages out of screenshots
       // (common/Private.ets).

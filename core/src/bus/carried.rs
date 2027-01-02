@@ -60,6 +60,7 @@ impl Code {
             Came::Link(line) => {
                 let link = Link::read(line)?;
                 link.is_joiner()?;
+                link.has_place()?;
                 Ok(Code(link.text()))
             }
             Came::Digits(digits) => {
@@ -259,6 +260,13 @@ impl Carrying {
     pub fn request(&self, number: Id, made: Made) -> Option<Request> {
         let (code, secret) = self.code.clone().filter(|_| self.number == number)?;
         Some(Request { number, made, code, secret })
+    }
+
+    /// The number of a code that waits for the host, and whether the host may take it
+    /// without its person.
+    pub fn waits(&self) -> Option<(Id, bool)> {
+        let (_, secret) = self.code.as_ref().filter(|_| self.goes())?;
+        Some((self.number, secret.is_some()))
     }
 
     /// The code `number` went to `to`: it is here no longer.
@@ -509,6 +517,7 @@ impl Brought {
                 }
             }
             Step::Over(Over::Unsaved) => self.ends(Stands::Closed(Why::Unsaved)),
+            Step::Over(Over::Ended) => self.ends(Stands::Closed(Why::Ended)),
             // Whatever failed on the way, the admin hears of it when the time
             // is up, not when it happened.
             _ => {}

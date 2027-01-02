@@ -65,7 +65,7 @@ func installedCases(ctx context.Context, r *Report, d *Device, archive string) {
 		if after != before {
 			return fmt.Errorf("install.sh again changed the settings:\n%s", footprintDiff(before, after, ""))
 		}
-		// Back to the defaults for the cases after.
+		// As the cases after have it.
 		for _, c := range []string{"cbb sync on", "cbb config max-copy 100MiB", "cbb action off", "cbb paste-receive off"} {
 			if _, err := Run(ctx, d, c, ""); err != nil {
 				return fmt.Errorf("%s: %w", c, err)

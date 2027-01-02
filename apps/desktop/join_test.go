@@ -120,6 +120,49 @@ func TestJoinInviteDoesNotBegin(t *testing.T) {
 	}
 }
 
+// TestJoinByCodeStays: while this computer in no group joins by a code, cbb pair
+// -app stays as the administrator, for what the system allows the service once it
+// is in; the window goes on with the code meanwhile and says what failed after.
+func TestJoinByCodeStays(t *testing.T) {
+	files := make(chan string, 1)
+	release := make(chan error)
+	d, s := inviteDesk(t, func(s *fakeService, args []string, _ string) error {
+		if len(args) != 3 || !slices.Equal(args[:2], []string{"pair", "-app"}) {
+			t.Errorf("ran cbb %q", args)
+		}
+		if err := os.WriteFile(args[2], []byte(s.begins(pairingState{State: "show", Digits: "12345678"})), 0o600); err != nil {
+			t.Error(err)
+		}
+		files <- args[2]
+		return <-release
+	})
+	s.mu.Lock()
+	s.status.Group = ""
+	s.mu.Unlock()
+	d.refresh()
+	says := func() string {
+		d.mu.Lock()
+		defer d.mu.Unlock()
+		return d.message
+	}
+	for _, fails := range []error{nil, &adminError{msg: "The firewall kept its old rule."}} {
+		if p := d.BeginPairing(); p.State != "show" || p.Digits != "1234 5678" {
+			t.Fatalf("while cbb stays: %+v, the window says %q", p, says())
+		}
+		file := <-files
+		release <- fails
+		waitFor(t, "the file with the code goes", func() bool {
+			_, err := os.Stat(file)
+			return os.IsNotExist(err)
+		}, func(gone bool) bool { return gone })
+		if fails != nil {
+			waitFor(t, "the window says why", says, func(m string) bool { return m == "The firewall kept its old rule." })
+		} else if m := says(); m != "" {
+			t.Errorf("all went well: the window says %q", m)
+		}
+	}
+}
+
 // A failed invitation or pairing says why in the window.
 func TestInviteAndWindowFail(t *testing.T) {
 	old := adminRun

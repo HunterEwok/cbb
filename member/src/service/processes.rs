@@ -194,7 +194,8 @@ impl Service {
     pub(super) fn subscribe(&self, who: Option<peer::Who>) -> mpsc::Receiver<api::Event> {
         let begun = self.processes.0.lock().unwrap();
         let open = begun.iter().rev().filter(|b| b.followed && b.is_of(who)).find_map(|b| b.told.as_ref());
-        self.api.subscribe(who, open.filter(|t| !ended(t)).map(|t| E::Process(t.clone())))
+        let moving = self.sendings.heard_by(who, &self.engine().moving());
+        self.api.subscribe(who, open.filter(|t| !ended(t)).map(|t| E::Process(t.clone())), moving)
     }
 
     /// Where the process `id` of the engine stands now.

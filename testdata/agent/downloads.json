@@ -1,0 +1,148 @@
+{
+	"xdg_downloads": [
+		{
+			"conf": "",
+			"home": "/home/me",
+			"want": ""
+		},
+		{
+			"conf": "# XDG_DOWNLOAD_DIR=\"$HOME/no\"\n",
+			"home": "/home/me",
+			"want": ""
+		},
+		{
+			"conf": "XDG_DOWNLOAD_DIR=\"$HOME/Téléchargements\"\n",
+			"home": "/home/me",
+			"want": "/home/me/Téléchargements"
+		},
+		{
+			"conf": "XDG_DESKTOP_DIR=\"$HOME/D\"\nXDG_DOWNLOAD_DIR=\"/data/in\"",
+			"home": "/home/me",
+			"want": "/data/in"
+		},
+		{
+			"conf": "XDG_DOWNLOAD_DIR=\"$HOME/\"\n",
+			"home": "/home/me",
+			"want": ""
+		},
+		{
+			"conf": "XDG_DOWNLOAD_DIR=\"$HOME\"\n",
+			"home": "/home/me",
+			"want": ""
+		},
+		{
+			"conf": "XDG_DOWNLOAD_DIR=\"in\"\n",
+			"home": "/home/me",
+			"want": ""
+		},
+		{
+			"conf": "  XDG_DOWNLOAD_DIR=\"$HOME/a\"  \r\n",
+			"home": "/home/me",
+			"want": "/home/me/a"
+		},
+		{
+			"conf": "XDG_DOWNLOAD_DIR=$HOME/bare\n",
+			"home": "/home/me",
+			"want": "/home/me/bare"
+		},
+		{
+			"conf": "XDG_DOWNLOAD_DIR=\"/data//x/../in/\"\n",
+			"home": "/home/me",
+			"want": "/data/in"
+		},
+		{
+			"conf": "XDG_DOWNLOAD_DIR=\"/home/me/\"\n",
+			"home": "/home/me",
+			"want": ""
+		},
+		{
+			"conf": "XDG_DOWNLOAD_DIR=\"/home/you/../me\"\n",
+			"home": "/home/me",
+			"want": ""
+		},
+		{
+			"conf": "XDG_DOWNLOAD_DIR=\"\"\n",
+			"home": "/home/me",
+			"want": ""
+		},
+		{
+			"conf": "XDG_DOWNLOAD_DIR=\"/\"\n",
+			"home": "/home/me",
+			"want": "/"
+		},
+		{
+			"conf": "XDG_DOWNLOAD_DIR=\"/../..\"\n",
+			"home": "/home/me",
+			"want": "/"
+		},
+		{
+			"conf": "XDG_DOWNLOAD_DIR=\"rel\"\nXDG_DOWNLOAD_DIR=\"/second\"\n",
+			"home": "/home/me",
+			"want": "/second"
+		},
+		{
+			"conf": "XDG_DOWNLOAD_DIR=\"/first\"\nXDG_DOWNLOAD_DIR=\"/second\"\n",
+			"home": "/home/me",
+			"want": "/first"
+		},
+		{
+			"conf": "XDG_DOWNLOAD_DIR =\"/space\"\n",
+			"home": "/home/me",
+			"want": ""
+		},
+		{
+			"conf": "export XDG_DOWNLOAD_DIR=\"/exported\"\n",
+			"home": "/home/me",
+			"want": ""
+		},
+		{
+			"conf": "XDG_DOWNLOAD_DIR=\"/a/$HOME/b\"\n",
+			"home": "/home/me",
+			"want": "/a/$HOME/b"
+		},
+		{
+			"conf": "XDG_DOWNLOAD_DIR=\"/with space/é\" \n",
+			"home": "/home/me",
+			"want": "/with space/é"
+		},
+		{
+			"conf": {
+				"b64": "WERHX0RPV05MT0FEX0RJUj0iL25vdP91dGY4Igo="
+			},
+			"home": "/home/me",
+			"want": {
+				"b64": "L25vdP91dGY4"
+			}
+		},
+		{
+			"conf": "XDG_DOWNLOAD_DIR=\"\"/quotes\"\"\n",
+			"home": "/home/me",
+			"want": "/quotes"
+		},
+		{
+			"conf": "XDG_DOWNLOAD_DIR=\"$HOME/x\"\n",
+			"home": "/home/me/",
+			"want": "/home/me/x"
+		},
+		{
+			"conf": "XDG_DOWNLOAD_DIR=\"$HOME\"\n",
+			"home": "/home/me/",
+			"want": ""
+		},
+		{
+			"conf": "XDG_DOWNLOAD_DIR=\"/home/me\"\n",
+			"home": "/home/me/",
+			"want": ""
+		},
+		{
+			"conf": "XDG_DOWNLOAD_DIR=\"$HOME/x\"\n",
+			"home": "/",
+			"want": "/x"
+		},
+		{
+			"conf": "XDG_DOWNLOAD_DIR=\"/\"\n",
+			"home": "/",
+			"want": ""
+		}
+	]
+}

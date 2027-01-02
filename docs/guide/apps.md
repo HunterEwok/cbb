@@ -17,7 +17,7 @@ window and menu icon over the background service running on that computer.
 | **Android without Google** (F-Droid build) | `cbb-fdroid-X.Y.Z.apk` in each [GitHub release](https://github.com/HunterEwok/cbb/releases) | Reproducible build with no Google Play services; uses UnifiedPush for closed-app notifications and omits Wear OS |
 | **Android TV, Google TV, and Fire OS** | Same Android APK (`cbb-X.Y.Z.apk` or `cbb-fdroid-X.Y.Z.apk`) | D-pad interface; joins as a receive-only member |
 | **iPhone and iPad** (iOS 17 or later) | Comes in version 0.7; until then, built from `apps/ios` with Xcode | Control Center switch requires iOS 18 or later |
-| **Apple Watch** (watchOS 10 or later) | Bundled with the iPhone app | Works through the paired iPhone |
+| **Apple Watch** (watchOS 10 or later) | Bundled with the iPhone app | Works through the paired iPhone, and over the internet when that is out of reach |
 | **Wear OS** (Wear OS 3 or later) | `cbb-wear-X.Y.Z.apk` in each [GitHub release](https://github.com/HunterEwok/cbb/releases) (install with `adb install`) | Works through the paired Android phone (full build) |
 | **Aurora OS and Sailfish OS** | Built from `apps/silica` (signed RPMs for Aurora OS 5.1.5) | Stores keys in OP-TEE (the main key behind an app PIN) on Aurora 5; file keys on Aurora 4 and Sailfish OS |
 | **HarmonyOS** (HarmonyOS 5 or later, phone, tablet, and watch) | Waits for AppGallery; until then, built from `apps/harmony` | Stores keys in HUKS; watch app works through the paired HarmonyOS phone |
@@ -43,8 +43,8 @@ When you open the app with no group configured, you have three choices:
   main device. **Show QR Code** shows this phone's own QR code and eight digits instead, for the main
   device to scan or type. A phone always joins as a member; the main device can promote it to an admin afterward.
 - **Join with an invitation:** Joins a group over the internet, through the group's server. It scans
-  the invitation's QR code or takes its text; on iPhone and Android it also opens the invitation's
-  file.
+  the invitation's QR code or takes its text; it also opens the
+  invitation's file.
 
 To add a device from **Home** on the main device, tap **+** and choose **Add a device** or
 **Send an invitation** (for a device that is [not on the local
@@ -115,9 +115,8 @@ How copying and pasting work depends on your phone's operating system:
   - The **Sync** tile in Android Quick Settings toggles sync on or off (long-press to open the
     app).
 - **Aurora OS and HarmonyOS:** Opening the app syncs as above. **Share → Connect Beyond Borders**
-  sends text, images, and files (up to 50 MB together); on HarmonyOS it queues them and **CBB**
-  sends them the next time you open it. Aurora OS shows status and quick sync actions on its app
-  cover; HarmonyOS includes a home-screen widget and Live View status.
+  sends text, and asks which device gets images and files; on HarmonyOS the text goes the next time you open **CBB**.
+  Aurora OS shows the status on its app cover, where sync goes off and on; HarmonyOS includes a home-screen widget and Live View status.
 
 For images, formatted text, and where received files are saved, see
 [Images, files and formatted text](images-and-files.md).
@@ -149,9 +148,8 @@ A device's page has the buttons that your phone may use on it:
   remote paste enabled ([Remote paste](remote-paste.md)).
 - **Quick actions:** Run allowed actions such as locking or sleeping a computer
   ([Quick actions](quick-actions.md)).
-- **Make it an admin** (main device only): An admin computer
-  [starts adding devices with `cbb pair`](without-app.md#3-add-a-second-admin-and-keep-your-recovery-sheet-safe), and you
-  confirm each one on the main device. The apps add devices on the main device alone. Macs with
+- **Make it an admin** (main device only): Let another phone or
+  computer [start adding devices](#add-a-device-on-an-admin). You confirm each one on the main device. Macs with
   Apple silicon or a T2 chip keep their keys in the Secure Enclave, and Linux and
   Windows PCs with a TPM keep them in the TPM. Whoever copies the keys of a device that keeps them in a
   file can act as this admin, and the app says so first
@@ -165,13 +163,35 @@ seven wrong PINs permanently lock the key storage behind it. The phone cannot ch
 more. Because the lock outlives leaving the group, the phone can be a main device again only after
 **CBB** is reinstalled.
 
+### Add a device on an admin
+
+When the main device is not at hand, an admin starts adding a device, and you confirm it on the main
+device:
+
+1. On the new device choose **Join a group**. It shows a QR code and eight digits.
+2. On the admin choose **Add a device**, then scan the code or type the digits, and confirm with your
+   face, fingerprint or passcode. The phone needs a screen lock for that.
+3. On the main device open **CBB**. **Home** says **NAME asks to join the group. Forwarded by ADMIN.** Tap
+   **Answer**, check that this is the device you are adding, and tap **Add**.
+
+**Result:** The new device, the admin and the main device all say that it joined.
+
+- The code is good for 5 minutes. When the main device was off for longer, begin again.
+- The main device and the new one have to be on the same local network. The admin only carries the code.
+- If a question comes up that you did not start, tap **Don't add**, and see whether the admin is still in your
+  hands.
+- **Without the question:** turn on **Settings > Advanced settings > Add without asking** on the main device. It then
+  asks once about each admin, whose device can open the group's key from there on.
+- The iPhone, iPad and Mac apps do this. On other computers, `cbb pair` does
+  ([Without the app](without-app.md#3-add-a-second-admin-and-keep-your-recovery-sheet-safe)).
+
 ### A second phone and a lost phone
 
 - **Add a second phone:** On the second phone tap **Join a group**, then **Show QR Code**. On your
   main phone tap **+**, choose **Add a device** and scan that code. The second phone joins as a member.
 - **If a phone is lost:** Remove it from **Home** on the main device. Your other devices stay
   in the group. If the lost phone was the **main device**, open **Settings > Move the group to
-  this phone** on another device in the group, provide your recovery key (sheet or YubiKey), and
+  this device** on another device in the group, provide your recovery key (sheet or YubiKey), and
   leave the lost phone unticked so the group refuses it. See
   [If a device is lost](lost-device.md).
 
@@ -189,11 +209,12 @@ Basic settings appear first on the **Settings** screen:
 - **Notifications:** Turn individual switches on or off for devices joining or leaving, admin
   changes, main-device changes, and problems with the connection to the server (on iPhone, under
   **Advanced settings**, **Notify me when**). On Android, **Notify me when the app is closed**
-  enables sealed push notices that wake the phone without revealing your copies; the switch says
-  what Google and the project's push service learn. On iPhone, **Turn on notifications** shows
+  lets your devices wake the phone when they need it, with a push that holds nothing of your copies; the switch says
+  what Google and the project's push service learn. HarmonyOS has the same switch, with Huawei in Google's place, and
+  Huawei delivers such notifications only in mainland China. On iPhone, **Turn on notifications** shows
   while notifications are off and says what Apple and the project's push service learn; once you
-  allow them, sealed push notices come by themselves, and they turn off in iOS's settings.
-- **Recovery key** (on the main device), or on other phones **Move the group to this phone**
+  allow them, your devices can wake the phone in the same way, and they turn off in iOS's settings.
+- **Recovery key** (on the main device), or on other phones **Move the group to this device**
   under **Advanced settings**.
 - **Leave the group:** Deletes this phone's keys and group data while keeping your preferences. Devices of the group that are on drop this phone from their lists at once.
   If this phone is the main device and other devices remain, the button is **Close the group**: it
@@ -233,7 +254,7 @@ scans or types, and runs as a receive-only member.
 ## Watches
 
 The **Apple Watch**, **Wear OS**, and **HarmonyOS watch** apps work through their paired phone
-and never hold your clipboard. Each watch app displays:
+and never show your clipboard. Each watch app displays:
 
 - How many devices are online and the device list (organized by your phone's collections)
 - Recent group events (Wear OS and HarmonyOS watches)
@@ -249,7 +270,13 @@ admin, or take that back) ask your iPhone to do them; open CBB on the iPhone if 
 so.
 
 To add an Apple Watch, open CBB on the watch and tap **Join a group**: it shows a code, which you
-scan on its own iPhone with **Add a device**.
+scan on its own iPhone with **Add a device**. That iPhone has to be the group's main device. If
+another device is, such as a Mac, make an invitation there and open it on the iPhone while the watch
+shows its code. The watch is a device of its own and stays in the group when the iPhone leaves it.
+
+When its iPhone is out of reach, an Apple Watch reaches your group over the internet by itself. To turn that
+off, use **Sync without iPhone** in the watch's settings. With [a server of your own](../admin/server.md#behind-a-web-server)
+it works only if that has a certificate from a public authority, such as Let's Encrypt.
 
 ## Desktop apps
 
@@ -279,5 +306,22 @@ Both desktop apps provide:
   (seven clicks on the version). The Mac app has the same two round buttons and the same connection
   symbol at the bottom of its window as the iPhone (point at the symbol to read why, click it for
   more).
+
+## In a terminal
+
+On a computer without a desktop, or over SSH, run:
+
+```sh
+cbb ui
+```
+
+It opens the same screens as the desktop apps, written in text: your devices, adding and joining, files, and
+settings. It runs on every computer but Windows.
+
+- **Keys:** Tab and the arrows move, Enter presses, Space opens a device's menu, Esc goes back, and Ctrl+C
+  closes the app. Your clipboard goes on syncing.
+- **Adding a phone:** the app shows a QR code in the terminal for the phone to scan. Another computer
+  joins by its eight digits.
+- **Changing the group:** run `sudo cbb ui` if the app says that only the administrator may do it.
 
 When something does not work as expected, see [Troubleshooting](troubleshooting.md).

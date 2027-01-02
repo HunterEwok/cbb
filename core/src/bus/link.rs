@@ -757,6 +757,8 @@ impl Links {
             *v = Visit { since: v.since, ..Visit::new(now, core::mem::take(&mut v.addrs.all)) };
         }
         self.named = match &door {
+            // The app carries the connection to one without an address.
+            Door::To(addrs) | Door::Named(addrs) if addrs.is_empty() => None,
             Door::To(addrs) | Door::Named(addrs) => Some(Visit::new(now, addrs.clone())),
             Door::Closed | Door::Open | Door::Search => None,
         };
@@ -795,16 +797,36 @@ impl Links {
     /// Another end connected from `from`. None when the connection is to be
     /// closed at once: too many are unknown, or the device takes none.
     pub fn accepted(&mut self, from: IpAddr) -> Option<Conn> {
+        self.comes(Some(from))
+    }
+
+    /// The app carries a connection between this device and another one. `dials` says
+    /// what for, when this end is the one that dials; the other end does otherwise.
+    /// It has no address, and this device does not make it anew when it ends. None
+    /// when the connection is to be closed at once, as in [`Links::accepted`]: also
+    /// one to the door when this device goes to nobody for a joining.
+    pub fn carried(&mut self, dials: Option<Way>) -> Option<Conn> {
+        let Some(way) = dials else { return self.comes(None) };
+        let goes = way == Way::Group || matches!(self.door, Door::To(_) | Door::Named(_));
+        // No place on the network has an empty name.
+        let link = Link { way, ..Link::new(Some(String::new()), None) };
+        (goes && self.may_dial()).then(|| self.add(link))
+    }
+
+    /// One more connection that another end made; those that the app carries have no
+    /// address and count as from one.
+    fn comes(&mut self, from: Option<IpAddr>) -> Option<Conn> {
         if !self.on || self.links.len() >= MAX_LINKS {
             return None;
         }
         let strangers = || self.links.values().filter(|l| l.dialed.is_none() && l.device.is_none());
-        let of_one = strangers().filter(|l| l.from == Some(from)).count();
+        let of_one = strangers().filter(|l| l.from == from).count();
         // Programs of this computer share one address.
-        if strangers().count() >= MAX_STRANGERS || (of_one >= MAX_STRANGERS_OF_ONE && !from.is_loopback()) {
+        let shared = from.is_some_and(|a| a.is_loopback());
+        if strangers().count() >= MAX_STRANGERS || (of_one >= MAX_STRANGERS_OF_ONE && !shared) {
             return None;
         }
-        Some(self.add(Link::new(None, Some(from))))
+        Some(self.add(Link::new(None, from)))
     }
 
     fn add(&mut self, link: Link) -> Conn {

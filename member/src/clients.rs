@@ -11,12 +11,15 @@
 //! - on a Mac whose service is signed with a developer team, its code is
 //!   valid and signed by the same team (Code Signing Services, from the
 //!   connection's audit token);
-//! - on Windows whose service is signed (Authenticode), its program file is
-//!   signed, validly, by the same certificate;
-//! - on an unsigned Mac or Windows build, its program file lies in the
-//!   service's own folder, and on the Mac that file and every folder above
-//!   it belong to root and nobody else may write them, so only the
-//!   administrator could have put it there;
+//! - on Windows, its program file lies in the service's own folder or in
+//!   the app's folder there, which only administrators may write, and where
+//!   the service is signed (Authenticode) it is signed, validly, by the same
+//!   certificate. The signature alone does not do: the app loads the
+//!   libraries that lie beside it, so a copy of it elsewhere may run any;
+//! - on an unsigned Mac build, its program file lies in the service's own
+//!   folder, and that file and every folder above it belong to root and
+//!   nobody else may write them, so only the administrator could have put
+//!   it there;
 //! - in a debug build of an unsigned service (`cargo build` without
 //!   `--release`), any program of a user who may reach the socket, as on
 //!   Linux: so that a developer runs the app from Xcode or Visual Studio
@@ -27,13 +30,13 @@
 //! The program counts only where the system ties it to the connection and
 //! keeps other code out of it: the Mac's audit token names the program that
 //! runs now, and its hardened runtime and Windows' signatures keep a
-//! signed program the vendor's. On Linux and the other Unix systems nothing
-//! does: a program of the user may connect and then start CBB's in its
-//! place, or start CBB's with a library of its own, so a check of the
-//! program file would only look like one. There the socket's own access
-//! rules decide (docs/protocol.md, section 8): every program of a user who
-//! may reach the socket counts as CBB's (docs/threat-model.md, "Residual
-//! risks").
+//! signed program the vendor's. On Linux the label of AppArmor or SELinux
+//! does, where the system has CBB's profiles (crate::labels): the program
+//! file says nothing, since a program of the user may connect and then start
+//! CBB's in its place. Without labels, and on the other Unix systems, the
+//! socket's own access rules decide (docs/protocol.md, section 8): every
+//! program of a user who may reach the socket counts as CBB's
+//! (docs/threat-model.md, "Residual risks").
 //!
 //! The JSON requests of 0.6 keep the socket's own access rules
 //! (docs/protocol.md, section 8), except a watcher that offers remote
@@ -65,7 +68,7 @@ fn by_program(conn: &UnixStream) -> Result<(), String> {
         let program = program(conn)
             .ok_or_else(|| cbb_core::en!("the system does not say which program connected").to_string())?;
         return match win::signer(&program) {
-            Some(s) if s == signer => Ok(()),
+            Some(s) if s == signer => in_place(&program, &own_program()?),
             Some(_) => Err(cbb_core::en!("{} is signed by another certificate", program.display())),
             None => Err(cbb_core::en!("{} carries no valid signature", program.display())),
         };
@@ -81,10 +84,86 @@ fn by_program(conn: &UnixStream) -> Result<(), String> {
             .ok_or_else(|| cbb_core::en!("the system does not say which program connected").to_string())?;
         in_place(&program, &own_program()?)
     }
-    #[cfg(not(any(target_os = "macos", windows)))]
+    #[cfg(target_os = "linux")]
+    {
+        linux::labelled(conn)
+    }
+    #[cfg(not(any(target_os = "macos", windows, target_os = "linux")))]
     {
         let _ = conn;
         Ok(())
+    }
+}
+
+#[cfg(target_os = "linux")]
+mod linux {
+    use std::collections::BTreeMap;
+    use std::sync::Mutex;
+    use std::time::{Duration, Instant};
+
+    use crate::labels::{self, Verdict};
+    use crate::service::log_line;
+    use crate::sys::UnixStream;
+
+    /// How often the same label is logged, and how many labels are remembered.
+    pub(super) const LOG_EVERY: Duration = Duration::from_secs(600);
+    pub(super) const MOST_LABELS: usize = 64;
+
+    /// Takes the program by its label, as the system's profiles ask.
+    pub fn labelled(conn: &UnixStream) -> Result<(), String> {
+        let pid = || crate::peer::pid(conn).unwrap_or_default();
+        match labels::of(conn) {
+            Verdict::None | Verdict::Own => Ok(()),
+            Verdict::Unknown => {
+                now_and_then("", || {
+                    cbb_core::said!(
+                        "cbb: this kernel does not say the labels of programs; the rights of the service's socket decide"
+                    )
+                });
+                Ok(())
+            }
+            Verdict::Observed(label) => {
+                now_and_then(&label, || {
+                    cbb_core::said!(
+                        "cbb: process {} has the label {}, not that of a program of CBB; it is let through while labels are only observed",
+                        pid(),
+                        label
+                    )
+                });
+                Ok(())
+            }
+            Verdict::Refused(label) => {
+                Err(cbb_core::en!("process {} has the label {}, not that of a program of CBB", pid(), label))
+            }
+        }
+    }
+
+    /// Logs a line about a label unless one came lately: a program may connect
+    /// again and again.
+    fn now_and_then(label: &str, line: impl FnOnce() -> String) {
+        static LATELY: Mutex<Lately> = Mutex::new(Lately(BTreeMap::new()));
+        let first = LATELY.lock().unwrap_or_else(|e| e.into_inner()).first(label, Instant::now());
+        if first {
+            log_line(&line());
+        }
+    }
+
+    /// The labels logged lately, each with its time.
+    #[derive(Default)]
+    pub(super) struct Lately(BTreeMap<String, Instant>);
+
+    impl Lately {
+        /// Whether a line about the label is due at the time now: none came for
+        /// LOG_EVERY, and fewer than MOST_LABELS others did. It then counts as
+        /// logged.
+        pub(super) fn first(&mut self, label: &str, now: Instant) -> bool {
+            self.0.retain(|_, at| now.saturating_duration_since(*at) < LOG_EVERY);
+            if self.0.len() >= MOST_LABELS || self.0.contains_key(label) {
+                return false;
+            }
+            self.0.insert(label.into(), now);
+            true
+        }
     }
 }
 
@@ -97,13 +176,22 @@ fn own_program() -> std::result::Result<PathBuf, String> {
         .map_err(|e| format!("cannot read where the service's program lies: {e}"))
 }
 
+/// Whether program lies in the folder of the service's program `own`, or,
+/// with app, in the folder of the app there.
+#[cfg(any(target_os = "macos", windows, test))]
+#[cfg_attr(all(target_os = "macos", debug_assertions), allow(dead_code))]
+fn beside(program: &std::path::Path, own: &std::path::Path, app: bool) -> bool {
+    let (Some(folder), Some(of)) = (program.parent(), own.parent()) else { return false };
+    folder == of || app && folder == of.join("app")
+}
+
 /// Whether program lies in the folder of the service's program `own`, and
 /// on Unix only the administrator could have put it there.
 #[cfg(any(target_os = "macos", windows))]
-#[cfg_attr(debug_assertions, allow(dead_code))]
+#[cfg_attr(all(target_os = "macos", debug_assertions), allow(dead_code))]
 fn in_place(program: &Path, own: &Path) -> std::result::Result<(), String> {
     let program = program.canonicalize().map_err(|e| format!("{}: {e}", program.display()))?;
-    if program.parent() != own.parent() {
+    if !beside(&program, own, cfg!(windows)) {
         return Err(cbb_core::en!("{} lies outside the service's folder", program.display()));
     }
     #[cfg(unix)]
@@ -414,6 +502,59 @@ mod win {
 #[cfg(all(test, unix))]
 mod tests {
     use super::*;
+
+    /// A program without the label may connect again and again: its label is
+    /// logged once in ten minutes, and not put off by what came between.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_label_is_logged_once_in_ten_minutes() {
+        use std::time::{Duration, Instant};
+        let (mut lately, start) = (linux::Lately::default(), Instant::now());
+        let at = |s: u64| start + Duration::from_secs(s);
+        for (s, label, want) in [
+            (0, "unconfined", true),
+            (0, "unconfined", false),
+            (5, "firefox (enforce)", true),
+            (599, "unconfined", false),
+            (600, "unconfined", true),
+            (601, "unconfined", false),
+            (604, "firefox (enforce)", false),
+            (605, "firefox (enforce)", true),
+            (1199, "unconfined", false),
+            (1200, "unconfined", true),
+        ] {
+            assert_eq!(lately.first(label, at(s)), want, "{label} after {s} s");
+        }
+    }
+
+    /// A program that gives itself ever new labels fills neither the log nor
+    /// the memory: 64 labels in ten minutes.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn no_more_than_64_labels_are_logged_in_ten_minutes() {
+        use std::time::{Duration, Instant};
+        let (mut lately, start) = (linux::Lately::default(), Instant::now());
+        let mut logged = |from: u64, after: u64| {
+            let now = start + Duration::from_secs(after);
+            (from..from + 100).filter(|n| lately.first(&format!("label {n}"), now)).count()
+        };
+        assert_eq!(logged(0, 0), 64);
+        assert_eq!(logged(100, 599), 0);
+        assert_eq!(logged(200, 600), 64);
+    }
+
+    #[test]
+    fn the_app_lies_in_a_folder_of_its_own_beside_the_service() {
+        use std::path::Path;
+        let own = Path::new("/programs/cbb/cbb");
+        let is = |p: &str, app| beside(Path::new(p), own, app);
+        assert!(is("/programs/cbb/cbb-helper", false));
+        assert!(is("/programs/cbb/app/cbb-desktop", true));
+        assert!(!is("/programs/cbb/app/cbb-desktop", false));
+        assert!(!is("/programs/cbb/app/more/cbb-desktop", true));
+        assert!(!is("/programs/cbb/other/cbb-desktop", true));
+        assert!(!is("/home/app/cbb-desktop", true));
+    }
 
     #[cfg(target_os = "macos")]
     #[test]

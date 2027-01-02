@@ -9,13 +9,13 @@
 # The Linux archive of each architecture carries this script, and cbb's Go
 # helper (cbb-helper) where the release builds one: everywhere but MIPS.
 # It installs the binary and its helper to /usr/local/bin, the service
-# user, the systemd unit, with the helper the desktop autostart entry and user unit,
-# the tray app when the archive has it and the machine has GTK 4 and WebKitGTK
-# 6.0 (with its autostart and menu entries), and the tmux configuration, adds the user
+# user, the systemd unit, the desktop agent's autostart entry and user unit,
+# the app when the archive has it and the machine has GTK 4.14 and libadwaita
+# 1.5 (with its autostart and menu entries), and the tmux configuration, adds the user
 # who ran sudo to the cbb group, and starts or restarts the service.
 # --console also starts tmux after a login on the text console and the
-# console helper for remote paste there. --uinput, with cbb's
-# helper, adds the uinput helper, which presses the keys of a remote
+# console helper for remote paste there. --uinput
+# adds the uinput helper, which presses the keys of a remote
 # paste on desktops without another way (GNOME and KDE without the portal's
 # dialog), and loads the uinput module at boot. --port moves
 # the member port from 8764 to N, kept in /etc/cbb/cbb.env
@@ -32,9 +32,8 @@
 # --auto-update on|off (or CBB_AUTO_UPDATE) answers
 # whether cbb updates itself once a day to a signed release,
 # which it asks otherwise and keeps (packaging/update.sh, cbb update -auto).
-# --no-helper leaves cbb-helper out, for a small device that needs none of
-# what it does (keys in the TPM, the desktop's clipboard and keys,
-# Bluetooth); a device installed without it stays so on later runs and
+# --no-helper leaves cbb-helper and the desktop agent out, for a small device
+# without a desktop, a Bluetooth keyboard or TVs; a device installed without it stays so on later runs and
 # updates. Without its helper, cbb, once running and in no group, starts
 # pairing at once and shows its code and digits
 # (packaging/pair.sh); --no-pair
@@ -185,7 +184,7 @@ fi
 # cbb runs with its helper when the archive has one, unless --no-helper
 # says otherwise or cbb runs here without it already; then it stays so.
 # To go on without a helper that is there, cbb is removed first: that takes
-# the helper's desktop parts away too.
+# the desktop agent away too.
 helper=no
 if [ -f "$(dirname "$bin")/cbb-helper" ] && [ "$nohelper" = no ]; then
 	helper=yes
@@ -212,7 +211,11 @@ elif gr=$(getent group cbb) && [ -n "$(printf '%s\n' "$gr" | cut -d: -f4)" ]; th
 	exit 1
 fi
 install -d -m 0755 "${cbb%/*}"
-install -m 0755 "$bin" "$cbb"
+# Under a name of its own first: install would ask SELinux for the label of
+# CBB's program, which only labels.sh may give.
+cp "$bin" "$cbb.new"
+chmod 0755 "$cbb.new"
+mv -f "$cbb.new" "$cbb"
 # made records a path install.sh is about to create, which was not there,
 # in $share/created, kept across runs: uninstall.sh removes it again once
 # nothing else is in it.
@@ -240,8 +243,8 @@ fi
 # Two servers that an install of 0.6 left there and nothing runs any more.
 rm -f "${cbb%/*}/cbb-forward" "${cbb%/*}/cbb-relay"
 # The project's servers, which their systemd units (cbb-bug.service,
-# cbb-digest.service) start.
-for server in cbb-bug cbb-digest; do
+# cbb-digest.service, cbb-wake.service) start.
+for server in cbb-bug cbb-digest cbb-wake; do
 	if [ -f "$(dirname "$bin")/$server" ]; then
 		install -m 0755 "$(dirname "$bin")/$server" "${cbb%/*}/$server"
 	fi
@@ -285,8 +288,7 @@ else
 	rm -f "$smallconf"
 	rmdir "${smallconf%/*}" 2>/dev/null || true
 fi
-# Desktop sessions start the connector, which the helper runs, with the
-# session.
+# Desktop sessions start the agent with the session.
 # Desktops with graphical-session.target start it as a user unit, which the
 # installer restarts after an update (below); others from the autostart entry.
 if [ "$helper" = yes ]; then
@@ -298,26 +300,34 @@ if [ "$helper" = yes ]; then
 	systemctl --global enable cbb-agent.service >/dev/null 2>&1 || true
 fi
 
-# The tray app, when the archive has it (amd64 and arm64) and this machine
-# has the GTK 4 and WebKitGTK 6.0 it runs on; a server without them keeps
-# the service and the agent. It starts with each desktop session and is in
-# the applications menu.
+# The app, when the archive has it (amd64 and arm64) and this machine has the
+# GTK 4.14 and libadwaita 1.5 it runs on, no older ones, which lack functions
+# that it calls; a server without them keeps the service and the agent. It
+# starts with each desktop session and is in the applications menu.
 traybin=$(dirname "$bin")/cbb-desktop
 if [ "$helper" = yes ] && [ -f "$traybin" ]; then
-	if ! command -v ldd >/dev/null 2>&1 || ldd "$traybin" 2>&1 | grep -q 'not found'; then
-		say "Not installed: the tray app, which needs GTK 4 and WebKitGTK 6.0 (Debian and Ubuntu: %s; Fedora: %s). Install them and run this again to add it." "libgtk-4-1 libwebkitgtk-6.0-4" "gtk4 webkitgtk6.0"
+	if ! command -v ldd >/dev/null 2>&1 || ldd -r "$traybin" 2>&1 | grep -q 'not found\|undefined symbol'; then
+		say "Not installed: the CBB app, which needs GTK 4.14 and libadwaita 1.5 (Debian and Ubuntu: %s; Fedora: %s). Install them and run this again to add it." "libgtk-4-1 libadwaita-1-0" "gtk4 libadwaita"
 	else
 		install -m 0755 "$traybin" "${cbb%/*}/cbb-desktop"
-		install -d -m 0755 "$share"
-		install -m 0644 "$here/cbb.png" "$share/cbb.png"
 		made /etc/xdg/autostart
 		install -d -m 0755 /etc/xdg/autostart
 		place 0644 "$here/cbb-tray.desktop" /etc/xdg/autostart/cbb-tray.desktop
 		# SteamOS replaces /usr with each update; its menu comes from the desktop.
 		if [ "$steamos" = no ]; then
-			made /usr/local/share/applications
-			install -d -m 0755 /usr/local/share/applications
-			place 0644 "$here/cbb.desktop" /usr/local/share/applications/cbb.desktop
+			icons=/usr/local/share/icons
+			menu=/usr/local/share/applications
+			for d in $icons/hicolor/256x256/apps $icons/hicolor/256x256 $icons/hicolor $icons $menu/mimeinfo.cache $menu; do
+				made "$d"
+			done
+			install -d -m 0755 $menu $icons/hicolor/256x256/apps
+			install -m 0644 "$here/cbb.png" $icons/hicolor/256x256/apps/tools.cbb.CBB.png
+			place 0644 "$here/tools.cbb.CBB.desktop" $menu/tools.cbb.CBB.desktop
+			rm -f $menu/cbb.desktop "$share/cbb.png"
+			# The app opens the links of invitations (cbb:).
+			if command -v update-desktop-database >/dev/null 2>&1; then
+				update-desktop-database -q $menu || true
+			fi
 		fi
 	fi
 fi
@@ -336,7 +346,7 @@ if [ "$console" = yes ]; then
 fi
 if [ "$uinput" = yes ]; then
 	if [ "$helper" = no ]; then
-		note install.sh "--uinput needs cbb's helper, which runs the desktop connector"
+		note install.sh "--uinput needs the desktop agent, which --no-helper leaves out"
 		exit 2
 	fi
 	echo uinput >/etc/modules-load.d/cbb-uinput.conf
@@ -474,6 +484,14 @@ if [ "$port" != 8764 ]; then
 	say "CBB uses TCP port %s instead of 8764. If a firewall on the network limits incoming connections, allow TCP %s from the local network." "$port" "$port"
 fi
 
+# AppArmor's or SELinux's labels of CBB's programs, in the mode chosen with
+# labels.sh before; without them cbb runs as well.
+install -m 0644 "$here/labels.sh" "$share/labels.sh"
+install -m 0644 "$here/agents.sh" "$share/agents.sh"
+rm -rf "$share/apparmor" "$share/selinux"
+cp -R "$here/apparmor" "$here/selinux" "$share/"
+sh "$share/labels.sh" setup || note install.sh "the labels of CBB's programs were not set up; the rights of the service's socket decide"
+
 systemctl daemon-reload
 # systemd starts a unit five times in ten seconds and then refuses, and a
 # restart does not lift that: a binary that kept failing (an update that cbb
@@ -509,24 +527,11 @@ answers() { # cbb
 }
 answers "$cbb" || true
 
-# The agents running in desktop sessions still run the old binary: stop
-# them, and start the user unit again in each session that has one, so the
-# clipboard links again without logging out and in. A desktop without
-# graphical-session.target starts the agent again at its next login.
+# The agents running in desktop sessions still run the old binary.
 if [ "$helper" = yes ]; then
-	if command -v pkill >/dev/null 2>&1; then
-		pkill -x -f "$cbb agent" >/dev/null 2>&1 || true
-	fi
-	for dir in /run/user/*/systemd; do
-		[ -d "$dir" ] || continue
-		user=$(stat -c %U "$dir") || continue
-		if systemctl --user -M "$user@" is-active -q graphical-session.target 2>/dev/null; then
-			systemctl --user -M "$user@" daemon-reload >/dev/null 2>&1 || true
-			systemctl --user -M "$user@" reset-failed cbb-agent.service >/dev/null 2>&1 || true
-			systemctl --user -M "$user@" restart cbb-agent.service >/dev/null 2>&1 ||
-				note install.sh "the desktop agent of %s did not start again; it starts at their next login" "$user"
-		fi
-	done
+	# shellcheck source=packaging/linux/agents.sh
+	. "$here/agents.sh"
+	restart_agents "$cbb"
 fi
 # A limit that cbb global wrote is brought in line with what the service
 # asks for, once it answers.

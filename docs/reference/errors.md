@@ -26,7 +26,9 @@ details.
 | HarmonyOS app | Release off | Settings: tap the version seven times to reveal **Show error details** | App log |
 | Watch apps (Apple Watch, Wear OS, HarmonyOS watch) | Follows paired phone | Follows the paired phone's **Show error details** switch | Paired phone's app log |
 | Mac app | Debug builds | Settings: **Show error details** (also `-ShowErrorDetails YES\|NO` or `defaults write tools.cbb.mac ShowErrorDetails -bool YES`); passes `CBB_DEBUG` to `cbb` commands it runs | Service log |
-| Tray app (Linux and Windows) | Debug builds | Settings: tap the version seven times to reveal **Show error details**; passes `CBB_DEBUG` to `cbb` commands it runs | Standard error |
+| Windows app | Debug builds | Settings: click the version seven times to reveal **Show error details** | `%LOCALAPPDATA%\cbb\app\log.txt` |
+| Linux app | Debug builds | Settings: click the version seven times to reveal **Show error details**; until it is set, `CBB_DEBUG=1` and `=0` decide | `~/.local/state/cbb/app.log` |
+| `cbb ui` | Debug builds | Settings: press Enter seven times on the version to reveal **Show error details**; until it is set, `-debug` and `CBB_DEBUG` decide | `~/.local/state/cbb/ui.log`, under `sudo` in root's home |
 | POSIX installers (`get.sh`, `install.sh`, `uninstall.sh`) | Off | `CBB_ERROR_DETAILS=1` prints every command as it runs (`set -x`); otherwise failures print only the exit status | Standard error |
 | Windows installers (`get.ps1`, `install.ps1`, `uninstall.ps1`) | Off | `-Details` switch or `CBB_ERROR_DETAILS=1` prints the full PowerShell error record and stack trace | Console output |
 | `.cbb` on ZX Spectrum Next | Off | `.cbb -d` | `cbb` log on the attached Raspberry Pi |
@@ -67,8 +69,6 @@ API a refusal is the error `command/<word>` ([the app API](../api.md)).
 | `copy_missing` | The images or files of a paste did not reach the device. | Try again. |
 | `action_off` | The quick action is off on the device. | Its user turns it on with `sudo cbb action enable`. |
 | `action_missing` | The device has no such quick action. | Pick another. |
-| `action_not_for_you` | The device runs the action only for other devices. | Send it from another device. |
-| `action_key_in_file` | The device runs the action only for devices whose keys are in hardware. | Send it from such a device. |
 | `sync_off` | The exchange is off on the device, so it takes no files. | Turn sync on there. |
 | `no_files` | The device saves no files that others send, such as a phone. | Pick a computer. |
 | `too_large` | The files are over the limit of the device. | Send less, or raise its `cbb config max-copy`. |
@@ -79,7 +79,7 @@ API a refusal is the error `command/<word>` ([the app API](../api.md)).
 | `no_answer` | No answer came. The sender's own word: the device may have done it. | Look at the device before you try again. |
 
 A refusal its user can lift (`paste_off`, `enter_off`, `console_off`, `app_closed`,
-`action_off`, `action_key_in_file`) stays on the refusing computer for an hour as a notice
+`action_off`) stays on the refusing computer for an hour as a notice
 ([apps](../apps.md#refused-commands)); every other one tells only the sender.
 
 ### What does not go
@@ -109,6 +109,8 @@ say how that ended.
 | `join/main_restarted` | The main device started again and does not remember the code. | Look on the main device whether the new one is there. |
 | `join/main_failed` | The main device failed; the details name its reason. | Look at its log. |
 | `join/request_over` | On the main device: the question is over. | Begin again on the admin. |
+| `join/watch` | This is the code of a watch, which only the iPhone it is paired with can add. | Open CBB on that iPhone and add the watch there. |
+| `join/watch_main` | The iPhone that the watch is paired with is not the main device. | Make that iPhone the main device, then add the watch. |
 
 ### Joining from another network
 
@@ -126,6 +128,7 @@ end of an invitation: the codes `server/...` say what is wrong with it.
 | `join/invite_used` | Another device came with it first. | Tell the person who invited you: somebody else may have read it. |
 | `join/invite_refused` | On the main device: you said no. | Make a new one for the device that you meant. |
 | `join/invite_ended` | On the main device: the group has another server now, or none. | Make a new one. |
+| `server/certificate` | An Apple Watch does not take the certificate that the group's server made itself. | Put [a web site with a certificate of a public CA](../admin/server.md#behind-a-web-server) in front of the server, or sync near the iPhone. |
 | `server/old_http` | The web server at the server's address speaks no HTTP/2. | On a server of your own, [turn it on](../admin/server.md#behind-a-web-server) in the web server in front of it. |
 | `server/full`, `share/full`, `mailbox/full`, `mailbox/busy` | The server has no room, or your network has used its share. | Try again later, or use [a server of your own](../admin/server.md). |
 

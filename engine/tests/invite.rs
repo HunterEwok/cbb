@@ -7,8 +7,12 @@
 
 #![cfg(not(windows))]
 
+#[path = "invite/alone.rs"]
+mod alone;
 #[allow(dead_code, reason = "the tests of a move use the rest of it")]
 mod devices;
+#[path = "invite/screens.rs"]
+mod screens;
 
 use std::path::PathBuf;
 use std::sync::atomic::Ordering;

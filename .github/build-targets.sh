@@ -63,16 +63,15 @@ EOF
 	# on the same list.
 	no_hooks "$out" "$os" "$arch"
 	if [ "$os" = windows ]; then
-		# The tray app goes in the archive too, as at a release.
-		(cd apps/desktop && go build -trimpath -ldflags=-H=windowsgui -o "$out/cbb-desktop.exe" .)
+		# The app is built on Windows, in CI's job windowsapp, and the
+		# installer's job adds it.
 		RUST_NOTICES=$out/rust-notices sh packaging/archive.sh "$out/cbb.exe" "$os" "$name" "$dir/dist"
 		unzip -Z1 "$dir/dist/cbb-$os-$name.zip" >"$out/list"
-		for f in cbb.exe cbbw.exe cbb-desktop.exe cbb-helper.exe packaging/windows/install.ps1 packaging/windows/uninstall.ps1; do
+		for f in cbb.exe cbbw.exe cbb-helper.exe packaging/windows/install.ps1 packaging/windows/uninstall.ps1; do
 			grep -qx "cbb/$f" "$out/list" || { echo "build-targets.sh: no $f in the $os/$name archive" >&2; exit 1; }
 		done
 		file "$out/cbb.exe" | grep -q '(console)'
 		file "$out/cbbw.exe" | grep -q '(GUI)'
-		file "$out/cbb-desktop.exe" | grep -q '(GUI)'
 		unzip -p "$dir/dist/cbb-$os-$name.zip" cbb/THIRD_PARTY_NOTICES >"$out/notices"
 	else
 		RUST_NOTICES=$out/rust-notices sh packaging/archive.sh "$out/cbb" "$os" "$name" "$dir/dist"

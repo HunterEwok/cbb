@@ -2,10 +2,11 @@
 
 package tools.cbb
 
-import tools.cbb.kit.Member
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import tools.cbb.kit.Member
 
 class DeviceKindTest {
     private fun device(role: String = "member", os: String? = null, info: Member.DeviceInfo? = null) =
@@ -38,6 +39,9 @@ class DeviceKindTest {
         assertEquals(LiveGroup.Hold(2_000), LiveGroup.Hold.of(2_000, now = 1_000))
         assertNull(LiveGroup.Hold.of(1_000, now = 1_000))
         assertNull(LiveGroup.Hold.of(null))
-        assertEquals(listOf(900_000L, 3_600_000L, 28_800_000L, 0L), PauseTime.entries.map { it.ms })
+        val now = 1_767_265_200_000L
+        assertEquals(listOf(3_600_000L, 28_800_000L, 0L), (MuteTime.entries - MuteTime.TOMORROW).map { it.ms(now) })
+        // To 8 in the morning, which is at most a day and eight hours away.
+        assertTrue(MuteTime.TOMORROW.ms(now) in 28_800_000L..115_200_000L)
     }
 }

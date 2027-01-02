@@ -34,7 +34,7 @@ A computer that joins your group has every built-in action on. To see them, or t
 after it was turned off, run these commands on the target computer (use `sudo` on Linux, macOS, and FreeBSD; use an
 administrator terminal without `sudo` on Windows):
 
-1. List all actions and see who is allowed to run each one:
+1. List all actions and see which are on:
 
    ```sh
    cbb action
@@ -51,21 +51,6 @@ administrator terminal without `sudo` on Windows):
    **Result:** The action turns on for every device in your group. On Linux, Connect Beyond Borders
    writes `/etc/polkit-1/rules.d/60-cbb.rules` granting the service only the polkit rights needed
    for the enabled actions.
-
-3. Optionally restrict which devices can run an action:
-   - Limit by kind with `-by` (`root` for the main device, `phone` for phones,
-     `computer` for computers, `watch` for watches):
-
-     ```sh
-     sudo cbb action enable reboot -by root,phone
-     ```
-
-   - By default, `reboot` and `shutdown` accept only devices that prove their keys live in hardware.
-     No device can prove that yet, so allow these actions with `-any-key`:
-
-     ```sh
-     sudo cbb action enable reboot -any-key
-     ```
 
 To turn one action off again:
 
@@ -84,7 +69,7 @@ digits, or hyphens, starting with a letter).
 1. Register the command on the target computer, giving the program by its full path after `--`:
 
    ```sh
-   sudo cbb action add backup -by phone -- /usr/local/bin/backup.sh --quick
+   sudo cbb action add backup -- /usr/local/bin/backup.sh --quick
    ```
 
 2. Read the summary of what the action allows and type `yes`.
@@ -113,7 +98,7 @@ sudo cbb action remove backup
 
   **Result:** `cbb` prints whether the action ran or why the target refused it.
 
-- **From the main device or an admin phone:**
+- **From a phone:**
   1. Open **CBB** and tap the online target computer on **Home**.
   2. Under **Quick actions**, tap the action you want to run.
   3. Confirm with your face, fingerprint, passcode, or (on Aurora OS) your admin PIN. `reboot`
@@ -136,8 +121,7 @@ sudo cbb action remove backup
   sudo cbb action off -all           # every computer in the group
   ```
 
-- **Remotely from the main device or an admin phone:** Open the device page on **Home** and tap
-  **Turn all off**.
+- **Remotely from a phone:** Open the device page on **Home** and tap **Turn all off**.
 
 **Result:** Every quick action on the affected computers turns off immediately. Only each
 computer's own user can turn them on again locally.

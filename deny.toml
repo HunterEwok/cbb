@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# cargo-deny: what the lite member's crates may be. CI's advisories job checks both
-# workspaces with it, this one and esp32/ (with --config ../deny.toml):
+# cargo-deny: what the crates may be. CI's advisories job checks the three
+# workspaces with it, this one, esp32/ and apps/linux/ (with --config):
 #   cargo deny --locked check licenses bans sources
 # Known vulnerabilities are left to OSV-Scanner in the same job.
 # Reference: https://embarkstudios.github.io/cargo-deny/
@@ -30,7 +30,7 @@ allow = [
     "Zlib",
 ]
 confidence-threshold = 0.9
-# One list for both workspaces, so a license only one of them uses is fine.
+# One list for all workspaces, so a license only one of them uses is fine.
 unused-allowed-license = "allow"
 
 # The Mozilla roots as data, which rustls-platform-verifier takes only on

@@ -68,6 +68,12 @@ uint8_t *cbb_qr_read(const uint8_t *gray, size_t width, size_t height, size_t st
 uint8_t *cbb_qr_make(const uint8_t *text, size_t len, size_t *answer_len);
 
 /*
+ * The digits of a new device in len bytes of UTF-8 text, as a person typed them in any script that the core reads: the
+ * answer is {"ok":{"digits":"..."}}, in ASCII, or an error.
+ */
+uint8_t *cbb_digits_read(const uint8_t *text, size_t len, size_t *answer_len);
+
+/*
  * The app API's engine (src/engine.rs, docs/api.md, "The engine inside the
  * app"): Protobuf bytes, not JSON. config is an encoded EngineConfig; the
  * answers are encoded Responses, given back with cbb_free. Its fake runs
@@ -144,7 +150,8 @@ void cbb_chip_signed(uint64_t request, int32_t outcome, const uint8_t *bytes, si
  * cbb_engine_open writes a Response (done, or the error) to answer and
  * answer_len and returns the engine, NULL when it did not start.
  * cbb_engine_call answers an encoded Request; an operation that waits for
- * the network or a person blocks, so the app calls it off its main thread.
+ * the network or a person blocks, so the app calls it off its main thread,
+ * also from one with little stack: the engine answers on a thread of its own.
  * cbb_engine_close stops the engine; the pointer stays valid for the rest
  * of the process, so a call on another thread still gets an answer.
  */

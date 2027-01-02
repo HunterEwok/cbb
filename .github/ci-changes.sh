@@ -25,6 +25,8 @@ iosapp=false   # the iPhone and Watch apps' build and UI tests, which read no Go
 padkeys=false  # the arrow keys on the iPad: their test runs twenty times
 macos=false    # the Mac app, which shares the iPhone app's theme
 desktop=false  # the tray app
+winapp=false   # the Windows app
+linuxapp=false # the Linux app
 android=false  # the Kotlin kit, the Android and Wear OS apps, the F-Droid build
 zxnext=false   # the ZX Spectrum Next dot command
 silica=false   # the app for Aurora OS and Sailfish OS
@@ -38,6 +40,7 @@ for f in $files; do
 	case $f in
 	.github/workflows/ci.yml | .github/actions/* | .github/ci-changes.sh | .github/differential.sh | go.mod | go.sum | testdata/*) all=true ;;
 	packaging/zxnext/*) zxnext=true ;; # the Next's files for the site, not the members' packages
+	packaging/flatpak/*) linuxapp=true ;; # its job builds and tries the Flatpak
 	packaging/macos/*) core=true; macos=true ;; # the Mac app's job tests the .pkg
 	packaging/build.sh | packaging/mips.sh | packaging/notices.sh) core=true; rust=true ;; # cbb in Rust, built for the release
 	cmd/* | internal/* | packaging/* | tools/e2e/*) core=true ;;
@@ -49,16 +52,23 @@ for f in $files; do
 	tools/*) tools=true ;;
 	# The Rust core's rules, which the phone kits and the Aurora app link.
 	core/*) rust=true; ios=true; android=true; silica=true; harmony=true ;;
+	# What the Linux app and the console show and do.
+	desk/*) rust=true; linuxapp=true ;;
+	console/*) rust=true ;; # the app for the terminal, a part of cbb
 	ffi/* | Cargo.toml | Cargo.lock) rust=true; ios=true; android=true; silica=true; harmony=true ;;
+	# The shared logic of the screens, which the apps link.
+	screens/*) rust=true; ios=true; macos=true; android=true; silica=true; harmony=true ;;
 	# The computers' cbb, which the kits' interop tests run as the computer.
 	member/*) rust=true; ios=true; android=true; harmony=true ;;
 	esp32/* | .cargo/* | deny.toml | rustfmt.toml) rust=true ;;
 	apps/ios/*) ios=true; macos=true ;;
 	apps/macos/*) macos=true ;;
 	apps/desktop/*) desktop=true ;;
+	apps/windows/*) winapp=true ;;
+	apps/linux/*) linuxapp=true ;;
 	apps/android/*) android=true ;;
 	apps/zxnext/*) zxnext=true ;;
-	apps/silica/*) silica=true ;;
+	apps/silica/*) silica=true; tools=true ;; # a Go test reads its texts and its QML
 	apps/harmony/*) harmony=true ;;
 	site/* | docs/* | *.md | LICENSE) site=true ;;
 	.github/*.sh | .github/*.ps1) all=true ;; # the scripts ci.yml's jobs run
@@ -78,12 +88,12 @@ done
 iosapp=$ios
 
 # The jobs of one part that also read another's files.
-[ "$core" = false ] || { ios=true; desktop=true; android=true; rust=true; }
-[ "$rust" = false ] || zxnext=true
-[ "$design" = false ] || { ios=true; iosapp=true; macos=true; desktop=true; android=true; silica=true; harmony=true; site=true; }
+[ "$core" = false ] || { ios=true; desktop=true; winapp=true; linuxapp=true; android=true; rust=true; } # the installer packs the Windows app and the Linux one
+[ "$rust" = false ] || { zxnext=true; winapp=true; linuxapp=true; }
+[ "$design" = false ] || { ios=true; iosapp=true; macos=true; desktop=true; winapp=true; linuxapp=true; android=true; silica=true; harmony=true; site=true; }
 
 if [ "$all" = true ]; then
-	core=true tools=true rust=true ios=true iosapp=true macos=true desktop=true android=true zxnext=true silica=true harmony=true design=true site=true
+	core=true tools=true rust=true ios=true iosapp=true macos=true desktop=true winapp=true linuxapp=true android=true zxnext=true silica=true harmony=true design=true site=true
 fi
-printf 'core=%s\ntools=%s\nrust=%s\nios=%s\niosapp=%s\npadkeys=%s\nmacos=%s\ndesktop=%s\nandroid=%s\nzxnext=%s\nsilica=%s\nharmony=%s\ndesign=%s\nsite=%s\n' \
-	"$core" "$tools" "$rust" "$ios" "$iosapp" "$padkeys" "$macos" "$desktop" "$android" "$zxnext" "$silica" "$harmony" "$design" "$site"
+printf 'core=%s\ntools=%s\nrust=%s\nios=%s\niosapp=%s\npadkeys=%s\nmacos=%s\ndesktop=%s\nwinapp=%s\nlinuxapp=%s\nandroid=%s\nzxnext=%s\nsilica=%s\nharmony=%s\ndesign=%s\nsite=%s\n' \
+	"$core" "$tools" "$rust" "$ios" "$iosapp" "$padkeys" "$macos" "$desktop" "$winapp" "$linuxapp" "$android" "$zxnext" "$silica" "$harmony" "$design" "$site"

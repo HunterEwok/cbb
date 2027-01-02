@@ -153,12 +153,19 @@ fn near(start: &Start, c: &api::EngineConfig, own: Own, log: &Log) -> Result<Opt
     near.map(Some).map_err(|e| error::bug("engine/thread", e.to_string()))
 }
 
-/// What this device says of itself. The systems of phones and watches keep
-/// the address of the network card to themselves, so it names none.
+/// What this device says of itself. The systems of phones and watches, and the
+/// sandbox of a computer's app, keep the address of the network card to
+/// themselves, so it names none.
 fn about(c: &api::EngineConfig) -> About {
+    let form = match c.os.as_str() {
+        "watchos" => "watch",
+        "macos" => "laptop",
+        "windows" | "linux" => "desktop",
+        _ => "phone",
+    };
     About {
         version: c.version.clone(),
-        form: if c.os == "watchos" { "watch" } else { "phone" }.into(),
+        form: form.into(),
         os: c.os.clone(),
         os_version: c.os_version.clone(),
         ..Default::default()
@@ -215,6 +222,10 @@ fn place_of(answer: &Value) -> Result<yubikey::Place, api::Error> {
 }
 
 impl Place for App {
+    fn sends_requests(&self) -> bool {
+        self.provides(capability::REQUESTS)
+    }
+
     fn call(&self, op: Op, names: &dyn Fn() -> Vec<String>) -> Answer {
         let done = || Ok(R::Done(api::Done {}));
         match op {

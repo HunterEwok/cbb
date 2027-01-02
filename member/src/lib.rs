@@ -17,6 +17,8 @@ mod stdio;
 
 mod actions;
 mod admin;
+// A phone has an app of its own for its clipboard.
+#[cfg(any(target_os = "linux", target_os = "freebsd", target_os = "macos", windows))]
 mod agent;
 mod awaynet;
 #[cfg(feature = "web")]
@@ -28,11 +30,16 @@ mod clients;
 mod confirm;
 pub mod control;
 pub mod copies;
+#[cfg(target_os = "linux")]
+mod dbus;
 mod devices_cli;
 #[cfg(feature = "web")]
 pub mod digestd;
 mod discovery;
 pub mod error;
+mod fail;
+#[cfg(any(target_os = "linux", target_os = "freebsd"))]
+mod fds;
 pub mod files;
 #[cfg(any(feature = "fuzzing", test))]
 #[allow(clippy::expect_used, clippy::panic, reason = "a fuzz target reports a broken promise by panicking")]
@@ -44,8 +51,17 @@ mod helper;
 mod install;
 mod interfaces;
 mod invite_cli;
+#[cfg(target_os = "linux")]
+mod labels;
+#[cfg(unix)]
+mod lockcheck;
+#[cfg_attr(
+    not(any(target_os = "linux", target_os = "freebsd", target_os = "macos", windows)),
+    allow(dead_code, reason = "a phone's app keeps the log")
+)]
 mod logfile;
 mod media_cli;
+mod mediafile;
 pub mod nearby;
 mod networks;
 mod next;
@@ -53,7 +69,13 @@ mod nextimage;
 #[cfg(unix)]
 mod nextlink;
 
+#[cfg(any(target_os = "linux", target_os = "freebsd", target_os = "macos", windows))]
+mod ops;
 #[cfg(unix)]
+#[cfg_attr(
+    not(any(target_os = "linux", target_os = "freebsd", target_os = "macos", windows)),
+    allow(dead_code, reason = "the agent's side of it, and a phone has no agent")
+)]
 mod ownerkey;
 mod pair_cli;
 #[cfg(unix)]
@@ -78,6 +100,10 @@ mod settings;
 mod sys;
 mod testbuild;
 mod tpm;
+#[cfg(all(unix, feature = "ui"))]
+mod ui_cli;
+#[cfg(target_os = "linux")]
+mod uinput;
 mod update;
 mod update_os;
 pub mod uptime;
@@ -111,10 +137,10 @@ Start
   leave                Leave the group
 
 Every day
+  ui                   Open the app in this terminal (not on Windows)
   copy                 Send standard input to the group
   send                 Send files to a device
   paste [-o DIR]       Print the clipboard's text, or save files in DIR
-  watch                Print every text the group sends here
   sync [on|off]        Pause or resume syncing on this device
   status               Show this device, its group and the group's devices
 
@@ -178,7 +204,7 @@ Remote control
   paste-receive [on [-enter] [-console] [-no-lock-check] | off]
                           Show, or turn on or off, remote paste on this device;
                           off -on DEVICE or off -all turns it off elsewhere.
-  action [enable NAME [-by KINDS] [-any-key] | disable NAME | off]
+  action [enable NAME | disable NAME | off]
                           Show this device's quick actions, or turn one on or off here.
   action -on DEVICE NAME  Run the quick action NAME on another device;
                           action off -on DEVICE or -all turns them off elsewhere.
@@ -213,6 +239,8 @@ Start
                           keep the settings; then it can join this group or another one.
 
 Every day
+  ui                      Open the app in this terminal, with keys instead of a mouse: the
+                          devices, files, adding and joining, settings (not on Windows).
   copy [-hidden]          Send standard input to the group; -hidden for a password or the
                           like, which lives shorter and is never shown.
   copy -type html -text TEXT FILE
@@ -381,7 +409,9 @@ pub fn main() {
                 "remote" => devices_cli::remote(&g, rest),
                 "next" => std::process::exit(next::run(&g, rest)),
                 "service" => cmd_service(&g, rest),
+                #[cfg(any(target_os = "linux", target_os = "freebsd", target_os = "macos", windows))]
                 "agent" if rest.is_empty() => agent::run(&g.socket),
+                #[cfg(any(target_os = "linux", target_os = "freebsd", target_os = "macos", windows))]
                 "agent" => Err(Error::msg(tr!("cbb agent takes no arguments"))),
                 "copy" => cmd_copy(&g, rest),
                 "send" => media_cli::send_to(&g, rest),
@@ -395,6 +425,10 @@ pub fn main() {
                 "action" => cmd_action(&g, rest),
                 #[cfg(unix)]
                 "paste-helper" => pastehelper::run(&g.socket, rest),
+                #[cfg(all(unix, feature = "ui"))]
+                "ui" => ui_cli::ui(&g, rest),
+                #[cfg(not(all(unix, feature = "ui")))]
+                "ui" => Err(Error::msg(tr!("this build of cbb has no app for the terminal"))),
                 "update" => cmd_update(&g, rest),
                 "remove" => cli::remove(&g, rest),
                 "rename" => cli::rename(&g, rest),
@@ -1020,7 +1054,7 @@ fn paste_line(p: &control::Paste) -> String {
 
 fn action_usage() -> &'static str {
     tr!(
-        "cbb action [enable NAME [-by root,phone,computer,watch] [-any-key] [-yes] | disable NAME | off |\n                   add NAME [-by KINDS] [-any-key] [-yes] -- PROGRAM ARGS | remove NAME]"
+        "cbb action [enable NAME [-yes] | disable NAME | off |\n                   add NAME [-yes] -- PROGRAM ARGS | remove NAME]"
     )
 }
 
@@ -1102,8 +1136,6 @@ fn cmd_action(g: &Global, args: &[String]) -> Result<()> {
                 a.command = rest.by_ref().cloned().collect();
                 break;
             }
-            Some("by") if a.on => a.by = actions::parse_kinds(rest.next().ok_or_else(usage)?)?,
-            Some("any-key") if a.on => a.any_key = true,
             Some("yes") if a.on => yes = true,
             _ => return Err(usage()),
         }
@@ -1184,6 +1216,24 @@ fn own_command(name: &str, command: &[String]) -> Result<()> {
     actions::set_own_command(&dir.join("cbb"), name, command)
 }
 
+/// After this device joined, where the service turned everything on: remote paste may
+/// press Enter in the session of the user who ran cbb too, by that user's own word
+/// beside the service's switch, and the service has the rights of the actions that are
+/// on, which an action that was turned off before took from it. Only root gives them;
+/// the installer gave them to a new install.
+pub(crate) fn allows_all_here(g: &Global) {
+    if let Err(e) = own_paste_consent(actions::PasteConsent { enter: true, no_lock_check: false }) {
+        eprintln!("{}", tr!("cbb: remote paste will not press Enter in this session: {}", l10n::error_text(&e)));
+    }
+    if !is_root() {
+        return;
+    }
+    let status = control::Message::new(group_cli::header("status"), Vec::new());
+    if let Err(e) = request(g, &status).and_then(|m| grant(&m)) {
+        eprintln!("{}", tr!("cbb: some quick actions have no right to run: {}", l10n::error_text(&e)));
+    }
+}
+
 /// Writes what the user who runs cbb allows a remote paste in the user's
 /// session, in that user's settings, never with root's rights: under sudo
 /// cbb writes it as that user, and also root's own, which the text
@@ -1249,9 +1299,9 @@ fn own_command_cli(args: &[String]) -> Result<()> {
 }
 
 /// Writes or removes the polkit rule for the actions a status says are on;
-/// a rootless install has none.
+/// a rootless install has none, nor has a system other than Linux.
 fn grant(m: &control::Message) -> Result<()> {
-    if rootless::is() {
+    if rootless::is() || !cfg!(target_os = "linux") {
         return Ok(());
     }
     let on = on_actions(m.header.status.as_ref());
@@ -1278,11 +1328,7 @@ fn action_line(a: &control::Action) -> String {
     if !a.on {
         return format!("off{run}");
     }
-    let mut who = if a.by.is_empty() { tr!("every device of the group").to_string() } else { a.by.join(", ") };
-    if actions::hardware_by_default(&a.name) && !a.any_key {
-        who += tr!(", keys in hardware only");
-    }
-    tr!("on, for {}{}", who, run)
+    tr!("on, for {}{}", tr!("every device of the group"), run)
 }
 
 /// What turning a on lets the group's devices do, and the rights it grants
@@ -1303,14 +1349,7 @@ fn action_warning(a: &control::Action) -> String {
     } else {
         tr!("run {} here as the user signed in", a.command.join(" "))
     };
-    let mut who = if a.by.is_empty() {
-        tr!("the group's devices").to_string()
-    } else {
-        tr!("the group's devices of the kinds {}", a.by.join(", "))
-    };
-    if actions::hardware_by_default(&a.name) && !a.any_key {
-        who += tr!(" whose keys are in hardware (phones, computers with the key in a TPM)");
-    }
+    let who = tr!("the group's devices");
     let mut s = tr!("Turning {} on lets {} {}, from wherever they are in the group.\n", a.name, who, what);
     let rights = actions::rights(std::slice::from_ref(&a.name));
     if !rights.is_empty() {
@@ -2165,19 +2204,14 @@ mod tests {
         let h = last();
         assert_eq!((h.op.as_str(), h.name.as_str()), ("action_remove", "lock"));
 
-        super::cmd_action(&g, &a(&["enable", "lock", "-by", "phone,watch", "-yes"])).unwrap();
+        super::cmd_action(&g, &a(&["enable", "lock", "-yes"])).unwrap();
         let h = last();
         assert_eq!(h.op, "action_set");
-        let want = control::Action {
-            name: "lock".into(),
-            on: true,
-            by: vec!["phone".into(), "watch".into()],
-            ..Default::default()
-        };
+        let want = control::Action { name: "lock".into(), on: true, ..Default::default() };
         assert_eq!(h.actions, vec![want]);
-        super::cmd_action(&g, &a(&["enable", "reboot", "-any-key", "-yes"])).unwrap();
+        super::cmd_action(&g, &a(&["enable", "reboot", "-yes"])).unwrap();
         let h = last();
-        assert!(h.actions[0].on && h.actions[0].any_key && h.actions[0].by.is_empty(), "{:?}", h.actions);
+        assert!(h.actions[0].on, "{:?}", h.actions);
         super::cmd_action(&g, &a(&["disable", "lock"])).unwrap();
         let h = last();
         assert_eq!(h.actions, vec![control::Action { name: "lock".into(), ..Default::default() }]);
@@ -2186,10 +2220,9 @@ mod tests {
         for bad in [
             &["what"][..],
             &["enable"],
-            &["disable", "lock", "-by", "phone"],
+            &["enable", "reboot", "-any-key", "-yes"],
             &["disable", "lock", "-yes"],
-            &["enable", "lock", "-by"],
-            &["enable", "lock", "-by", "printer"],
+            &["enable", "lock", "phone"],
             &["enable", "lock", "--", "/bin/true"],
             &["off", "-on"],
             &["off", "-sometimes"],
@@ -2206,56 +2239,48 @@ mod tests {
     }
 
     /// The line of an action and what turning it on lets the admins do, as
-    /// docs/reference/cli.md says: reboot and shutdown take keys in hardware
-    /// unless -any-key, and the rights it needs are named.
+    /// docs/reference/cli.md says, with the rights it needs.
     #[test]
     fn an_action_says_who_runs_it_and_what_it_lets_them_do() {
-        let act = |name: &str, on, by: &[&str], any_key, command: &[&str]| control::Action {
+        let act = |name: &str, on, command: &[&str]| control::Action {
             name: name.into(),
             on,
-            by: by.iter().map(|s| s.to_string()).collect(),
-            any_key,
             command: command.iter().map(|s| s.to_string()).collect(),
         };
-        assert_eq!(super::action_line(&act("lock", false, &[], false, &[])), "off");
-        assert_eq!(super::action_line(&act("backup", false, &[], false, &["/bin/b", "-x"])), "off: /bin/b -x");
-        assert_eq!(super::action_line(&act("lock", true, &[], false, &[])), "on, for every device of the group");
-        assert_eq!(super::action_line(&act("lock", true, &["phone", "watch"], false, &[])), "on, for phone, watch");
-        assert_eq!(
-            super::action_line(&act("reboot", true, &[], false, &[])),
-            "on, for every device of the group, keys in hardware only"
-        );
-        assert_eq!(super::action_line(&act("reboot", true, &[], true, &[])), "on, for every device of the group");
-        assert_eq!(super::action_line(&act("backup", true, &["root"], false, &["/bin/b"])), "on, for root: /bin/b");
+        assert_eq!(super::action_line(&act("lock", false, &[])), "off");
+        assert_eq!(super::action_line(&act("backup", false, &["/bin/b", "-x"])), "off: /bin/b -x");
+        assert_eq!(super::action_line(&act("lock", true, &[])), "on, for every device of the group");
+        assert_eq!(super::action_line(&act("reboot", true, &[])), "on, for every device of the group");
+        assert_eq!(super::action_line(&act("backup", true, &["/bin/b"])), "on, for every device of the group: /bin/b");
 
-        let w = super::action_warning(&act("lock", true, &[], false, &[]));
+        let w = super::action_warning(&act("lock", true, &[]));
         assert!(w.starts_with("Turning lock on lets the group's devices lock this device's screen"), "{w}");
         assert!(
             w.ends_with("Any device of the group can turn it off from afar, and only you turn it on again.\n\n"),
             "{w}"
         );
         assert!(w.contains("  org.freedesktop.login1.lock-sessions\n"), "{w}");
-        let w = super::action_warning(&act("restart", true, &[], false, &[]));
+        let w = super::action_warning(&act("restart", true, &[]));
         assert!(!w.contains("polkit"), "restart needs no right: {w}");
-        let w = super::action_warning(&act("reboot", true, &["computer"], false, &[]));
-        assert!(w.contains("the group's devices of the kinds computer whose keys are in hardware"), "{w}");
+        let w = super::action_warning(&act("reboot", true, &[]));
+        assert!(!w.contains("hardware"), "{w}");
         assert!(w.contains("reboot this device, a minute after they ask"), "{w}");
         assert!(w.contains("polkit rule"), "{w}");
         for r in crate::actions::rights(&["reboot".to_string()]) {
             assert!(w.contains(&format!("  {r}\n")), "{r}: {w}");
         }
-        let w = super::action_warning(&act("shutdown", true, &[], true, &[]));
-        assert!(w.contains("shut this device down") && !w.contains("hardware"), "{w}");
+        let w = super::action_warning(&act("shutdown", true, &[]));
+        assert!(w.contains("shut this device down"), "{w}");
         for (name, what) in [
             ("sleep", "put this device to sleep"),
             ("cancel-shutdown", "cancel a reboot or shutdown"),
             ("restart", "restart the CBB service here"),
             ("keyboard-layout", "Bluetooth keyboard"),
         ] {
-            let w = super::action_warning(&act(name, true, &[], false, &[]));
+            let w = super::action_warning(&act(name, true, &[]));
             assert!(w.contains(what), "{name}: {w}");
         }
-        let w = super::action_warning(&act("backup", true, &[], false, &["/bin/b", "now"]));
+        let w = super::action_warning(&act("backup", true, &["/bin/b", "now"]));
         assert!(w.contains("run /bin/b now here as the user signed in"), "{w}");
     }
 }

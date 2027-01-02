@@ -1,16 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-//! Where a UnifiedPush message goes: the endpoint a phone's distributor
-//! gave, with the phone's keys, as the phone writes them into its token;
-//! which endpoints are posted to; and which addresses are dialed for them.
+//! The tokens that are a map: of UnifiedPush, the endpoint a phone's distributor
+//! gave, with the phone's keys; which endpoints are posted to; and which addresses are
+//! dialed for them. Of Huawei, its token with the phone's language.
 
 use std::net::{IpAddr, Ipv4Addr};
 
 use cbb_core::cbor::{self, Value};
 
-/// The longest endpoint: its token, with the keys, within 4096 bytes.
-const MAX_URL: usize = 4000;
+/// The longest endpoint: its token, with the keys, within what an address of the
+/// service holds.
+const MAX_URL: usize = cbb_core::wake::MAX_TOKEN - 92;
 
 /// A UnifiedPush token: the endpoint and RFC 8291's keys.
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -37,11 +38,26 @@ impl<'a> UnifiedPush<'a> {
         let auth = v.get(3).and_then(Value::as_bytes)?.try_into().ok()?;
         Some(UnifiedPush { url, p256dh, auth })
     }
+}
 
-    /// The token's encoding.
-    pub fn write(&self) -> Vec<u8> {
-        Value::Map(vec![(1, Value::Text(self.url)), (2, Value::Bytes(self.p256dh)), (3, Value::Bytes(self.auth))])
-            .encode()
+/// A token of Huawei's Push Kit, and in which language the phone shows its apps.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Huawei<'a> {
+    pub token: &'a str,
+    pub language: &'a str,
+}
+
+impl<'a> Huawei<'a> {
+    /// Reads a token; None for one that is not of this form.
+    pub fn read(token: &'a [u8]) -> Option<Huawei<'a>> {
+        let v = cbor::decode(token).ok()?;
+        if v.as_map()?.len() != 2 {
+            return None;
+        }
+        let text = |k| v.get(k).and_then(Value::as_text).filter(|t| !t.is_empty());
+        let token = text(1).filter(|t| t.bytes().all(|b| b.is_ascii_graphic()))?;
+        let language = text(2).filter(|l| l.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-'))?;
+        Some(Huawei { token, language })
     }
 }
 
@@ -133,6 +149,11 @@ pub(super) fn public_ip(ip: IpAddr) -> bool {
 mod tests {
     use super::*;
 
+    /// As the phone writes it.
+    fn write(t: &UnifiedPush<'_>) -> Vec<u8> {
+        cbb_core::wake::unified_push(t.url, t.p256dh, t.auth)
+    }
+
     /// A point of P-256, uncompressed: the generator's.
     fn point() -> [u8; 65] {
         use p256::elliptic_curve::sec1::ToSec1Point as _;
@@ -146,11 +167,11 @@ mod tests {
         let p256dh = point();
         let auth = [6u8; 16];
         let t = UnifiedPush { url: &url, p256dh: &p256dh, auth: &auth };
-        let token = t.write();
-        assert!(token.len() <= 4096, "{}", token.len());
+        let token = write(&t);
+        assert!(token.len() <= cbb_core::wake::MAX_TOKEN, "{}", token.len());
         assert_eq!(UnifiedPush::read(&token).unwrap(), t);
         let longer = String::from("https://up.example.org/") + &"a".repeat(MAX_URL - 22);
-        assert!(UnifiedPush::read(&UnifiedPush { url: &longer, ..t.clone() }.write()).is_none());
+        assert!(UnifiedPush::read(&write(&UnifiedPush { url: &longer, ..t.clone() })).is_none());
         // The endpoint: https to a host name, port 443, no user.
         for good in [
             "https://ntfy.example.net/upAbc123",
@@ -179,14 +200,14 @@ mod tests {
             "https://up.example.org\\@evil.example/x",
         ] {
             assert!(!up_url(bad), "{bad}");
-            let w = UnifiedPush { url: bad, ..t.clone() }.write();
+            let w = write(&UnifiedPush { url: bad, ..t.clone() });
             assert_eq!(UnifiedPush::read(&w), None, "{bad}");
         }
         // p256dh must be a point of P-256, uncompressed.
         let mut off = point();
         off[64] ^= 1;
-        assert_eq!(UnifiedPush::read(&UnifiedPush { p256dh: &off, ..t.clone() }.write()), None);
-        assert_eq!(UnifiedPush::read(&UnifiedPush { p256dh: &[4; 65], ..t.clone() }.write()), None);
+        assert_eq!(UnifiedPush::read(&write(&UnifiedPush { p256dh: &off, ..t.clone() })), None);
+        assert_eq!(UnifiedPush::read(&write(&UnifiedPush { p256dh: &[4; 65], ..t.clone() })), None);
     }
 
     #[test]
@@ -197,5 +218,20 @@ mod tests {
         for good in ["https://up.example.org/x", "https://1up.example.org/x", "https://up.example.o1/x"] {
             assert!(up_url(good), "{good}");
         }
+    }
+
+    #[test]
+    fn a_token_of_huawei_holds_what_push_kit_gave_and_a_language() {
+        let write = cbb_core::wake::huawei;
+        let t = Huawei { token: "MAAALgE4G98B_-x.y", language: "zh-Hans-CN" };
+        let token = write(t.token, t.language);
+        assert_eq!(Huawei::read(&token), Some(t));
+        for (token, language) in [("", "zh"), ("a", ""), ("a b", "zh"), ("a\n", "zh"), ("a", "zh_CN"), ("\u{e9}", "fr")]
+        {
+            assert_eq!(Huawei::read(&write(token, language)), None, "{token:?} {language:?}");
+        }
+        assert_eq!(Huawei::read(b"MAAALgE4G98B"), None, "not the token alone");
+        let up = cbb_core::wake::unified_push("https://up.example.org/x", &point(), &[6; 16]);
+        assert_eq!(Huawei::read(&up), None, "nor another's map");
     }
 }

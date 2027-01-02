@@ -51,6 +51,9 @@ func errorShown(ctx context.Context, d *Device, ec errorCase) error {
 			return err
 		}
 		if err := checkMessage(re.Output, ec, mode); err != nil {
+			if re.Late {
+				err = fmt.Errorf("the command went on for %s: %w", runTimeout, err)
+			}
 			return &RunError{Device: d.Name, Cmd: ec.cmd, Err: err, Output: re.Output}
 		}
 		if mode != "1" {

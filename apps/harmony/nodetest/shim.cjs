@@ -4,21 +4,24 @@
 // What stands in for the phone when the app's ArkTS runs under Node, as
 // build.cjs built it into CBB_TEST_OUT (run.sh): Hypium's describe, it and
 // expect; ArkUI's decorators; the kits, as objects that do nothing, except
-// @kit.ArkTS's util, which Node's own Buffer and TextEncoder play;
-// protobuf.js for its OpenHarmony port (@ohos/protobufjs); and
+// @kit.ArkTS's util, which Node's own Buffer and TextEncoder play; and
 // libcbb_napi.so's abi and call, which go to the real core through
 // core-call (CBB_CORE_CALL), its engine, which runs the core's fake engine
-// there, and its keys, made in memory. Anything else of the native module
+// there, and the shared logic of the screens; and its keys, made in memory. Anything else of the native module
 // throws. A test puts its own stand-in for a kit in globalThis.cbbKits;
 // what the stand-in leaves out does nothing.
 'use strict';
 const assert = require('node:assert');
 const { execFileSync, spawn } = require('node:child_process');
 const crypto = require('node:crypto');
+const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const Module = require('node:module');
 const test = require('node:test');
 
+// ArkUI, for the pages and components (arkui.cjs).
+require('./arkui.cjs').install(globalThis);
 globalThis.Trace = () => {};
 globalThis.ObservedV2 = (c) => c;
 // ArkUI's AppStorage, the app's values by name.
@@ -46,6 +49,7 @@ const util = {
     decodeSync(text) { return new Uint8Array(Buffer.from(text, 'base64')); }
   },
   TextEncoder: class { encodeInto(s) { return new TextEncoder().encode(s); } },
+  generateRandomUUID: () => crypto.randomUUID(),
   TextDecoder: { create: () => ({ decodeToString: (d) => new TextDecoder().decode(d) }) },
 };
 
@@ -70,6 +74,7 @@ const ok = (o) => Promise.resolve(JSON.stringify({ ok: o }));
 function engineOpen(config, onEvent, onLog) {
   const { cbb } = require(path.join(process.env.CBB_TEST_OUT, 'entry/src/main/ets/api/cbb.js'));
   const cfg = cbb.api.v1.EngineConfig.decode(new Uint8Array(config));
+  engineOpen.config = cbb.api.v1.EngineConfig.decode(new Uint8Array(config));
   cfg.fake = { scenario: globalThis.cbbScenario || 'member', stepMs: 0 };
   const child = spawn(core, ['engine'], { stdio: ['pipe', 'pipe', 'inherit'] });
   const e = { child, seq: 0, waiting: new Map(), closed: new Promise((r) => child.on('exit', r)) };
@@ -123,7 +128,37 @@ async function engineClose(e) {
   await e.closed;
 }
 
+// The shared logic of the screens (docs/screens.md), which answers at once:
+// core-call screens, one for the whole run, over two named pipes. Empty bytes
+// close every screen, for the next test.
+let screens;
+function screensTake(input) {
+  if (screens === undefined) {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cbb-screens-'));
+    const [to, from] = [path.join(dir, 'in'), path.join(dir, 'out')];
+    execFileSync('mkfifo', [to, from]);
+    const child = spawn(core, ['screens', to, from], { stdio: ['ignore', 'ignore', 'inherit'] });
+    screens = { to: fs.openSync(to, 'w'), from: fs.openSync(from, 'r') };
+    child.unref();
+    fs.rmSync(dir, { recursive: true });
+  }
+  const head = Buffer.alloc(4);
+  head.writeUInt32LE(input.byteLength, 0);
+  fs.writeSync(screens.to, Buffer.concat([head, Buffer.from(input)]));
+  const read = (n) => {
+    const b = Buffer.alloc(n);
+    for (let at = 0; at < n;) {
+      const got = fs.readSync(screens.from, b, at, n - at);
+      if (got === 0) throw new Error('core-call screens ended');
+      at += got;
+    }
+    return b;
+  };
+  return new Uint8Array(read(read(4).readUInt32LE(0))).buffer;
+}
+
 const napi = new Proxy({
+  screensTake,
   abi: () => Number(execFileSync(core, ['abi'], { encoding: 'utf8' })),
   call: (request) => execFileSync(core, { input: request, encoding: 'utf8' }),
   setAuth: () => {},
@@ -155,11 +190,12 @@ const hypium = {
   }),
 };
 
-// protobuf.js as on the phone, where no Long is there: 64-bit numbers read
-// as numbers.
-const protobuf = require('protobufjs/minimal');
-protobuf.util.Long = undefined;
-protobuf.configure();
+// The app's own protobuf.js as on the phone, where Node's Buffer is not there:
+// bytes are written to and read from a plain Uint8Array.
+const nodeBuffer = globalThis.Buffer;
+delete globalThis.Buffer;
+require(path.join(process.env.CBB_TEST_OUT, 'entry/src/main/ets/third_party/protobufjs/minimal.js'));
+globalThis.Buffer = nodeBuffer;
 
 // BuildProfile: a debug build, unless a test makes it a release one.
 const buildProfile = { DEBUG: true };
@@ -175,8 +211,7 @@ Module._load = function (request, ...rest) {
   if (request === '@ohos/hypium') return hypium;
   if (request === 'BuildProfile') return { __esModule: true, default: buildProfile };
   if (request === 'libcbb_napi.so') return napi;
-  if (request === '@kit.ArkTS') return { util };
-  if (request === '@ohos/protobufjs') return { __esModule: true, default: protobuf };
+  if (request === '@kit.ArkTS') return { util, buffer: { byteLength: (text) => Buffer.byteLength(text) } };
   if (request.startsWith('@kit.') || request.startsWith('@ohos.')) return new Proxy({}, { get: (_, k) => (k === '__esModule' ? false : nothing()) });
   return load.call(this, request, ...rest);
 };

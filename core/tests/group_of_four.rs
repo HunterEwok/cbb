@@ -12,7 +12,7 @@ mod home;
 
 use cbb_core::bus::group::Came;
 use cbb_core::bus::node::Signer;
-use cbb_core::bus::records::MemoryRecords;
+use cbb_core::bus::records::{MemoryRecords, RecordName, Records as _};
 use cbb_core::random::testing::Repeats;
 use group::{Change, Desk, EPOCH, Element, FILE, Group, HOST, Made, Owner};
 use home::Home;
@@ -31,8 +31,13 @@ fn made() -> Vec<u8> {
         home.is_in(at);
     }
     let ids = std::array::from_fn(|d| home.devices[d].id());
-    let records = std::array::from_fn(|d| home.devices[d].records.clone());
+    let records: [MemoryRecords; 4] = std::array::from_fn(|d| home.devices[d].records.clone());
     drop(home);
+    // The tests of the group begin on the local network: no device of it uses the
+    // internet before a test turns that on.
+    for r in &records {
+        r.clone().delete(RecordName::Away).unwrap();
+    }
 
     // The settings that the devices agreed on do not go into the file, so the last
     // group state names none.
@@ -49,8 +54,8 @@ fn made() -> Vec<u8> {
     Made { ids: g.ids, records: g.records }.written()
 }
 
-/// The file is what this makes. After a change of the bus that makes it another
-/// one, CBB_WRITE_GROUP_OF_FOUR=1 writes it anew.
+/// The file is what this makes. After a change of the bus or of the core that
+/// makes it another one, CBB_WRITE_GROUP_OF_FOUR=1 writes it anew.
 #[test]
 fn the_file_of_the_test_group_is_made_here() {
     let made = made();

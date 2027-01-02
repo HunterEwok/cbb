@@ -37,6 +37,8 @@ type RunError struct {
 	Cmd    string
 	Err    error
 	Output string
+	// Late is true when the command did not end in its time.
+	Late bool
 }
 
 func (e *RunError) Error() string {
@@ -66,10 +68,11 @@ func RunFor(ctx context.Context, d *Device, cmd, stdin string, timeout time.Dura
 	var out, errOut bytes.Buffer
 	c.Stdout, c.Stderr = &out, &errOut
 	if err := c.Run(); err != nil {
-		if ctx.Err() == context.DeadlineExceeded {
+		late := ctx.Err() == context.DeadlineExceeded
+		if late {
 			err = fmt.Errorf("no answer within %s: %w", timeout, err)
 		}
-		return out.String(), &RunError{Device: d.Name, Cmd: cmd, Err: err, Output: out.String() + errOut.String()}
+		return out.String(), &RunError{Device: d.Name, Cmd: cmd, Err: err, Output: out.String() + errOut.String(), Late: late}
 	}
 	return out.String(), nil
 }

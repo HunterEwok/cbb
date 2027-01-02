@@ -3,9 +3,10 @@
 
 // One send from the Share menu (docs/apps.md, "HarmonyOS"), as the iPhone's
 // share extension does it: the extension keeps the text in the app's files, and
-// the app's engine sends it the next time the app runs. Images and files go
-// to one device, which Share cannot ask for, so it says so. The extension runs no engine of its own, since two engines
-// with one device key would fight over the group's state.
+// the app's engine sends it the next time the app runs. Images and files wait
+// in the outbox (Outbox.ets), and the app asks which device gets them. The
+// extension runs no engine of its own, since two engines with one device key
+// would fight over the group's state.
 
 import { fileIo } from '@kit.CoreFileKit';
 import { Errors, Failure } from '../core/Errors';
@@ -39,18 +40,21 @@ function removeDir(dir: string): void {
   }
 }
 
-// Keeps what was shared for the app of the folder filesDir; undefined once
-// it is kept, else the failure to show.
-export function queueShared(filesDir: string, s: Shared): Failure | undefined {
+// Why the app of the folder filesDir takes nothing now; undefined when it does.
+export function notShared(filesDir: string): Failure | undefined {
   const m = Membership.load(filesDir);
   if (m === undefined) {
     return new Failure(t('share_no_group'), 'share: no member.json');
   }
-  if (m instanceof Failure) {
-    return m;
-  }
-  if (s.files.length > 0) {
-    return new Failure(t('error_media_one_device'), `share: ${s.files.length} files`);
+  return m instanceof Failure ? m : undefined;
+}
+
+// Keeps the shared text for the app of the folder filesDir; undefined once
+// it is kept, else the failure to show.
+export function queueShared(filesDir: string, s: Shared): Failure | undefined {
+  const not = notShared(filesDir);
+  if (not !== undefined) {
+    return not;
   }
   if (s.text.trim().length === 0) {
     return new Failure(t('error_share_nothing'), 'share: no text');

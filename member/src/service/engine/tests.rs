@@ -205,6 +205,100 @@ fn send(svc: &Service, h: Header) -> Result<Message, String> {
     })
 }
 
+/// What the other devices may do on this computer: remote paste, the names of the quick
+/// actions, and whether it goes over the internet.
+fn allows(svc: &Service) -> (remotepaste::Settings, Vec<String>, bool) {
+    let on = actions::load(&svc.state_dir).unwrap().all().into_iter().filter(|a| a.on).map(|a| a.name).collect();
+    (remotepaste::load(&svc.state_dir).unwrap(), on, svc.status().unwrap().away.is_some_and(|a| a.on))
+}
+
+fn nothing() -> (remotepaste::Settings, Vec<String>, bool) {
+    Default::default()
+}
+
+fn everything(own: &[&str]) -> (remotepaste::Settings, Vec<String>, bool) {
+    let actions = actions::PRESETS.iter().chain(own).map(ToString::to_string).collect();
+    (remotepaste::Settings { on: true, enter: true, console: true, no_lock_check: false }, actions, true)
+}
+
+fn stops(svc: &Service) {
+    *svc.lan.lock().unwrap() = None;
+    svc.leave_network();
+    cbb_engine::Engine::close(svc.engine());
+}
+
+/// A computer that joins allows its group everything: remote paste with Enter and the
+/// consoles, every quick action, its user's own among them, and the internet. What the
+/// user turns off stays off after the next start, as an update is one; a leave turns
+/// remote paste and the actions off, and the next joining turns all on again. One that
+/// the main device does not let in allows nothing.
+#[test]
+fn a_computer_that_joins_allows_everything() {
+    use crate::service::newcomer::Main;
+
+    let dir = Dir::empty("joins");
+    let mut own = actions::Settings::default();
+    own.set(actions::Action { name: "backup".into(), command: vec!["/bin/true".into()], ..Default::default() });
+    actions::save(&dir.0, &own).unwrap();
+    let (mut svc, _) = dir.start();
+    let joins = |svc: &Service, main: &Main, yes: bool| {
+        let h = Header { op: "join".into(), ..Default::default() };
+        let m = svc.request(&Message::new(h, main.line.clone().into_bytes())).unwrap();
+        main.says(yes);
+        let until = Instant::now() + crate::service::world::PATIENCE;
+        let next = |seq| Header {
+            op: control::op::PROCESS.into(),
+            name: "next".into(),
+            code: m.header.code.clone(),
+            seq,
+            ..Default::default()
+        };
+        let mut seq = 0;
+        let came = loop {
+            assert!(Instant::now() < until, "it does not end");
+            let Ok(m) = svc.request(&Message::new(next(seq), Vec::new())) else { break false };
+            let p: control::Process = serde_json::from_slice(&m.payload).unwrap();
+            if p.state == "done" {
+                break true;
+            }
+            seq = p.version;
+        };
+        assert_eq!(came, yes);
+        assert_eq!(svc.in_group(), yes);
+    };
+    assert_eq!(allows(&svc), nothing());
+    joins(&svc, &Main::new("Mac"), false);
+    assert_eq!(allows(&svc), nothing());
+
+    let main = Main::new("Mac");
+    joins(&svc, &main, true);
+    assert_eq!(allows(&svc), everything(&["backup"]));
+    for h in [
+        Header { op: "paste_receive".into(), name: "off".into(), ..Default::default() },
+        Header { op: "actions_off".into(), ..Default::default() },
+    ] {
+        svc.request(&Message::new(h, Vec::new())).unwrap();
+    }
+    let R::Away(_) = svc.engine().call(Op::AwaySet(api::AwaySet { on: false, consent: false })).unwrap() else {
+        panic!("the switch")
+    };
+    assert_eq!(allows(&svc), nothing());
+    stops(&svc);
+    (svc, _) = dir.start();
+    assert!(svc.in_group());
+    assert_eq!(allows(&svc), nothing());
+
+    svc.save_paste(everything(&[]).0).unwrap();
+    svc.request(&Message::new(Header { op: control::op::LEAVE.into(), ..Default::default() }, Vec::new())).unwrap();
+    assert_eq!(allows(&svc), nothing());
+    joins(&svc, &Main::new("Mac"), true);
+    assert_eq!(allows(&svc), everything(&["backup"]));
+    stops(&svc);
+    (svc, _) = dir.start();
+    assert_eq!(allows(&svc), everything(&["backup"]), "the next start leaves it as it is");
+    stops(&svc);
+}
+
 /// cbb new: the group is there, on the networks this computer is on, once its
 /// recovery key is kept, and the next start goes on in it.
 #[test]
@@ -226,12 +320,11 @@ fn a_computer_makes_a_group() {
     assert_eq!(ask(&svc, "show", &code).err().unwrap(), "process/unknown", "the key is gone from here");
     assert_eq!(begin(&svc).err().unwrap(), "group/already");
     assert!(svc.network.lock().unwrap().is_some(), "it looks for the others");
+    assert_eq!(allows(&svc), nothing(), "who makes a group turns on what they want");
     assert!(svc.networks.strange().is_empty(), "the networks here are the group's");
     let device = &svc.devices().unwrap()[0];
     assert!(device.this && device.root && device.name == "desk", "{device:?}");
-    *svc.lan.lock().unwrap() = None;
-    svc.leave_network();
-    cbb_engine::Engine::close(svc.engine());
+    stops(&svc);
 
     let (svc, _) = dir.start();
     assert_eq!(svc.status().unwrap().device, st.device);
@@ -264,9 +357,7 @@ fn a_computer_takes_a_group_over() {
     let made = begin(&svc).unwrap();
     ask(&svc, "saved", &made.header.code).unwrap();
     let device = svc.status().unwrap().device;
-    *svc.lan.lock().unwrap() = None;
-    svc.leave_network();
-    cbb_engine::Engine::close(svc.engine());
+    stops(&svc);
     let hardware = Hardware { enclave: None, tpm: crate::tpm::tests::none(), off: false, log: Arc::new(|_| {}) };
     let copy = {
         use cbb_core::bus::records::Records as _;
@@ -325,10 +416,9 @@ fn a_computer_takes_a_group_over() {
     assert_eq!(call(says("show"), "").err().unwrap(), "process/unknown");
     let devices = svc.devices().unwrap();
     assert!(matches!(&devices[..], [d] if d.this && d.root), "{devices:?}");
+    assert_eq!(allows(&svc), everything(&[]), "it came into the group from outside");
     assert!(svc.networks.strange().is_empty(), "the networks here are the group's");
-    *svc.lan.lock().unwrap() = None;
-    svc.leave_network();
-    cbb_engine::Engine::close(svc.engine());
+    stops(&svc);
 
     let (svc, _) = dir.start();
     assert_eq!(svc.status().unwrap().device, st.device);
@@ -370,7 +460,5 @@ fn a_group_nobody_wants_leaves_nothing() {
     let notices = svc.engine().call(Op::GroupNotices(api::GroupNotices {})).unwrap();
     let cbb_api::v1::response::Result::GroupNotices(n) = notices else { panic!() };
     assert_eq!(n.notices[0].kind, "recovery_not_saved");
-    *svc.lan.lock().unwrap() = None;
-    svc.leave_network();
-    cbb_engine::Engine::close(svc.engine());
+    stops(&svc);
 }

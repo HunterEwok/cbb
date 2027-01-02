@@ -11,7 +11,7 @@ import tools.cbb.kit.Engine
 /** An engine's error shows in the app's own words by its code (docs/api.md, "Errors and logs"). */
 class ErrorTextTest {
     private fun text(code: String, kind: Error.Kind) =
-        AppModel.summary(Engine.Failure(Error(code = code, kind = kind, message = "no")))
+        AppModel.summary(Engine.Failure(Error(code = code, kind = kind, message = "no"))).text
 
     @Test
     fun whatCbbDoesNotDoYetIsNoRefusal() {

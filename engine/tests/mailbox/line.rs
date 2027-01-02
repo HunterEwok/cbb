@@ -234,7 +234,7 @@ fn what_the_server_may_have_goes_once() {
     // The next one is the next request that the server sees.
     let next = std::thread::spawn(move || c.about().unwrap_err());
     let r = front.request();
-    assert_eq!((r.wire, r.method.as_str()), (1, "GET"));
+    assert_eq!((r.wire, r.method.as_str(), r.path.as_str()), (1, "GET", "/cbb/1/server"));
     front.cut(r.wire);
     next.join().unwrap();
 }
@@ -436,7 +436,7 @@ fn equal_requests_have_no_equal_length() {
     let (mut heads, mut bodies) = (BTreeSet::new(), BTreeSet::new());
     for _ in 0..1000 {
         let r = front.request();
-        let body = front.bodies.recv_timeout(LONG).unwrap();
+        let body = front.bodies.recv_timeout(LONG).unwrap().len();
         if r.method == "DELETE" {
             heads.insert(r.size);
         } else {

@@ -41,10 +41,10 @@ You can pass extra options to `get.sh` after `sh -s --`:
 - **Skip desktop paste dialogs (`--uinput`):** On GNOME and KDE, remote paste asks once in a
   system dialog before pressing keys. Adding `--uinput` installs `cbb-uinput.service` and loads
   the `uinput` kernel module so Connect Beyond Borders presses paste keys directly (never on a
-  login or lock screen). This option requires `cbb-helper`.
-- **Small devices without the helper (`--no-helper`):** Leaves out `cbb-helper` (the helper
-  program that handles desktop clipboards, remote paste key injection, Bluetooth
-  keyboards, and TV remotes) on small devices that only sync:
+  login or lock screen). It needs the desktop agent, which `--no-helper` leaves out.
+- **Small devices without the helper (`--no-helper`):** Leaves out the desktop agent and
+  `cbb-helper` (the helper program for Bluetooth keyboards and TV remotes) on small devices that
+  have no desktop:
 
   ```sh
   curl -fsSL https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | sudo sh -s -- --no-helper

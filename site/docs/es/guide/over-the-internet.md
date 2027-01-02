@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 7995b82771bf -->
+<!-- source: 393b90041bb9 -->
 # Por internet
 
 Para cualquiera que quiera que sus dispositivos sigan sincronizando fuera de su red local. En esta página activas **Internet** en tus dispositivos y eliges el servidor en el que se encuentran.
@@ -10,7 +10,7 @@ En la red local, tus dispositivos se conectan directamente. Por internet, se enc
 
 ## 1. Actívalo en cada dispositivo
 
-Cada dispositivo tiene su propio interruptor, y solo su propio usuario lo activa. No hace falta configurar nada más.
+Cada dispositivo tiene su propio interruptor, y solo su propio usuario lo activa. Un dispositivo que se une a tu grupo ya lo tiene activado; actívalo en el dispositivo donde creaste el grupo y donde lo hayas desactivado. No hace falta configurar nada más.
 
 - **Teléfonos:** Abre **CBB** y activa **Internet** (el globo) desde **Inicio**. Un teléfono sincroniza por internet mientras su app puede ejecutarse: en Android también en segundo plano, en los demás teléfonos mientras la app está abierta.
 - **App para Mac y app de la bandeja:** Activa **Internet**.
@@ -92,8 +92,8 @@ Un dispositivo nuevo suele unirse en la red local del dispositivo principal. Cua
 2. Envía el código QR, el texto o el archivo a quien tiene el dispositivo nuevo, por una vía que solo lea esa persona.
 3. En el dispositivo nuevo, abre la invitación:
 
-   - **Teléfono:** elige **Unirse con una invitación** y escanea su código QR o pega su texto. En iPhone y Android también puedes abrir su archivo.
-   - **App para Mac y app de la bandeja:** elige **Unirse con una invitación** y pega su texto.
+   - **Teléfono:** elige **Unirse con una invitación** y escanea su código QR, pega su texto o abre su archivo.
+   - **App para Mac y app de la bandeja:** elige **Unirse con una invitación** y pega su texto. La app para Mac también abre su archivo.
    - **Terminal:** ejecuta `sudo cbb pair -invite cbb.cbbinvite`.
 
    **Resultado:** El dispositivo nuevo muestra una huella, seis grupos de cinco dígitos.

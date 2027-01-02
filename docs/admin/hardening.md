@@ -5,10 +5,10 @@ For administrators who want to make a group harder to attack beyond the default 
 ordered by what they protect most, with trade-offs noted for each. For the security analysis behind
 each defence, see [Threat model](../threat-model.md).
 
-The defaults are safe for typical household use: every connection uses mutual TLS 1.3 under your group's
-keys, every copy is sealed end to end, the background service runs unprivileged in a sandbox,
-remote paste and quick actions stay off until each device's own user enables them, and nothing
-leaves your local network until you turn syncing over the internet on.
+The defaults are for a household whose devices all belong to one person: every connection uses mutual TLS 1.3
+under your group's keys, every copy is sealed end to end, and the background service runs unprivileged in a sandbox.
+A device that joins allows the others everything: remote paste with Enter and the text consoles, the quick
+actions, and sync over the internet. Where that is too much, turn it off there, as below.
 
 ## Protect the group's keys
 
@@ -46,6 +46,7 @@ leaves your local network until you turn syncing over the internet on.
 - **Keep the service sandbox intact.** On Linux, `cbb.service` runs as user `cbb` with
   `NoNewPrivileges=yes`, `ProtectSystem=strict`, `MemorySwapMax=0`, no capabilities, and restricted
   address families and system calls. Do not add systemd drop-ins that loosen these settings.
+- **Let only CBB's programs drive the service on Linux.** See [Label CBB's programs](#label-cbbs-programs-on-linux).
 - **Avoid rootless Linux installs where system installs are possible.** A rootless install
   (`install.sh --rootless`) runs under your user account, so any program you run can copy its key
   files. Use the standard system install whenever you have `sudo`.
@@ -58,16 +59,58 @@ leaves your local network until you turn syncing over the internet on.
   expires (60 seconds by default). To shorten that, down to 5 seconds, run for example
   `sudo cbb ttl - 15s` on the main device ([Command reference](../reference/cli.md)).
 
+## Label CBB's programs on Linux
+
+On a system with AppArmor or SELinux's targeted policy, the service can tell CBB's programs from the other
+programs of a user by the label that the system gives them. Others then get no app API, no remote pastes
+and no quick actions. The commands `cbb copy` and `cbb paste` and the tray app work as before.
+
+The installer puts the profiles in place and only observes. Look for a few days at what the service
+would refuse, and then turn the check on:
+
+```sh
+journalctl -u cbb | grep label
+sudo sh /usr/local/share/cbb/labels.sh enforce
+```
+
+`labels.sh status` names the system and the mode. `labels.sh observe` goes back to the log alone, and
+`labels.sh off` takes the profiles away, also for later updates.
+
+- **What `cbb` may no longer do.** It still reads and writes every file the user may. Under AppArmor in `enforce`
+  it loads libraries only from the system's folders, and under a tool that forbids new rights
+  (`NoNewPrivileges=yes` in a unit) it starts no other program. Under
+  SELinux, in `observe` too, your own actions start programs from a USB disk or a network folder only through a shell: `sh -c /media/disk/tool`.
+  Under AppArmor your own rules go into `/etc/apparmor.d/local/cbb`, and for the service into
+  `/etc/apparmor.d/local/cbb-service`.
+- **Keep programs from taking the label under AppArmor.** Ubuntu 25.04 and newer set this; Debian and
+  Ubuntu 24.04 do not. It holds for the whole system, and a container tool such as LXD may stop working with it:
+
+  ```sh
+  echo 'kernel.apparmor_restrict_unprivileged_unconfined = 1' | sudo tee /etc/sysctl.d/60-cbb-labels.conf
+  sudo sysctl --system
+  ```
+
+- **Keep programs from debugging others.** AppArmor does not stop a program without a profile from
+  debugging `cbb`, also one that it started itself. `kernel.yama.ptrace_scope = 2` leaves debugging to root. Where programs
+  may open user namespaces, as on Debian, they can still debug inside their own.
+- **Know what it needs.** AppArmor says the label to the service from Linux 6.17 on, and on Ubuntu before
+  that. With Debian 13's own kernel the service logs that it cannot tell, and the `cbb` group decides. SELinux
+  needs its tools in version 3.6 or newer: Fedora 40, RHEL 9.4 or newer. Users in a confined SELinux domain
+  (`staff_u`, `user_u`) get no label, so leave such a computer in `observe`.
+
+The label does not replace the limits above: a script that runs the real `cbb` passes
+([threat model](../threat-model.md), "Residual risks").
+
 ## Restrict remote paste and quick actions
 
-Both features remain off on every device until that device's own user turns them on locally.
+Both features are on from the moment a device joins, wherever its keys are. Only the device's own user
+turns them on again after they were turned off.
 
-- Enable only the targets and quick actions you use, on only the devices that need them, and limit
-  which admin kinds can run each action with `-by` (for example, `sudo cbb action enable lock -by
-  phone` allows only admin phones). Keep the default hardware-key requirement for `reboot` and
-  `shutdown` (omit `-any-key`).
-- Leave Enter disabled (`cbb paste-receive on` without `-enter`) so text with a line break is never
-  pasted into a terminal or text console.
+- Turn off what you do not use, right after the device joined: `sudo cbb paste-receive off` and
+  `sudo cbb action off` for all of it, or `sudo cbb action disable NAME` for one action. Whoever may send
+  commands to a device runs every action that is on there, `reboot` and `shutdown` too.
+- To keep remote paste without Enter and the consoles, run `sudo cbb paste-receive on` with no
+  flags: text with a line break is then never pasted into a terminal or text console.
 - Audit local logs when needed: every device logs who sent each paste or quick action (never secret
   text). To disable both features across every device in the group immediately from an admin, run
   `sudo cbb paste-receive off -all` and `sudo cbb action off -all`; only each device's own user can

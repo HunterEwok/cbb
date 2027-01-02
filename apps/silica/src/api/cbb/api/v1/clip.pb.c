@@ -33,6 +33,12 @@ PB_BIND(cbb_api_v1_ClipFiles, cbb_api_v1_ClipFiles, AUTO)
 PB_BIND(cbb_api_v1_ClipFilesResult, cbb_api_v1_ClipFilesResult, AUTO)
 
 
+PB_BIND(cbb_api_v1_FilesMoving, cbb_api_v1_FilesMoving, AUTO)
+
+
+PB_BIND(cbb_api_v1_ClipFilesMoving, cbb_api_v1_ClipFilesMoving, AUTO)
+
+
 PB_BIND(cbb_api_v1_ClipFilesTook, cbb_api_v1_ClipFilesTook, AUTO)
 
 

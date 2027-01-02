@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-// The recovery key on a YubiKey (common/YubiKey.ets) and the app's steps
-// that use it (model/AppModel.ets: findCard, sealOnCard, openCard), under
+// The recovery key on a YubiKey (common/YubiKey.ets) and the steps of the
+// screens that use it (model/Member.ets: send), under
 // Node with shim.cjs (run.sh): stand-ins for NFC reader mode and the USB
 // host, and the native module's setCard caught to drive the bytes. The
 // values come from CCID over USB (the smart card class 0x0B, bulk
@@ -12,7 +12,7 @@ const assert = require('node:assert');
 const path = require('node:path');
 const { describe, it, afterEach } = require('node:test');
 
-const { later, prefs, until } = require('./kits.cjs');
+const { later, until } = require('./kits.cjs');
 
 // What the phone has: its system capabilities, NFC, and the USB devices.
 const phone = { caps: new Set(['SystemCapability.USB.USBManager', 'SystemCapability.Communication.NFC.Tag']), nfc: true, nfcOn: true };
@@ -70,11 +70,11 @@ let card = null;
 native.setCard = (f, onUsb) => { card = { f, onUsb }; };
 const ets = path.join(out, 'entry/src/main/ets');
 const Y = require(path.join(ets, 'common/YubiKey.js'));
-const { AppModel } = require(path.join(ets, 'model/AppModel.js'));
-const { Membership } = require(path.join(ets, 'core/Membership.js'));
+const { Member } = require(path.join(ets, 'model/Member.js'));
+const { wordsOf } = require(path.join(ets, 'core/Words.js'));
 const { Failure } = require(path.join(ets, 'core/Errors.js'));
 const { Result } = require(path.join(ets, 'core/Core.js'));
-const { cbb } = require(path.join(ets, 'api/cbb.js'));
+const V1 = require(path.join(ets, 'api/cbb.js')).cbb.api.v1;
 
 const context = { abilityInfo: { bundleName: 'tools.cbb', name: 'EntryAbility', moduleName: 'entry' } };
 
@@ -88,24 +88,23 @@ afterEach(() => {
 
 describe('the recovery key on a YubiKey', () => {
   it('a failure of the core\'s PIV in the person\'s words', () => {
+    // The lines of member/src/piv.rs and member/src/piv/recovery.rs.
     const cases = [
-      ['the PIN is blocked', 'error_yubikey_blocked'],
-      ['wrong PIN, 2 tries left', 'error_yubikey_wrong_pin'],
-      ['a PIN has 6 to 8 digits', 'error_yubikey_wrong_pin'],
-      ['needs firmware 5.3', 'error_yubikey_old'],
-      ['the YubiKey holds no recovery key', 'error_yubikey_no_key'],
-      ['the YubiKey already holds this group\'s recovery key', 'error_yubikey_holds_one'],
-      ['no retired PIV slot is free', 'error_yubikey_no_free_slot'],
-      ['two recovery keys of the group', 'error_yubikey_two_slots'],
-      ['this YubiKey holds several recovery keys, in the slots 82, 83', 'error_yubikey_two_slots'],
-      ['the management key is not the default', 'error_yubikey_management_key'],
-      ['something else', 'error_yubikey'],
+      ['wrong PIN for the YubiKey; 2 attempts left before it is blocked', 'wrong_pin_tries'],
+      ['the YubiKey\'s PIN is blocked: unblock it with its PUK (ykman piv access unblock-pin)', 'error_yubikey_blocked'],
+      ['cbb keeps the recovery key on a YubiKey 5 with firmware 5.3 or later', 'error_yubikey_old'],
+      ['this YubiKey holds no recovery key of cbb', 'error_yubikey_no_key'],
+      ['this YubiKey already holds this group\'s recovery key: cbb opens it and never seals it again', 'error_yubikey_holds_one'],
+      ['every retired PIV slot of this YubiKey is in use', 'error_yubikey_no_free_slot'],
+      ['this YubiKey holds two recovery keys for this group: cbb does not choose between them', 'error_yubikey_two_slots'],
+      ['this YubiKey holds several recovery keys, in the slots 95, 94: name the slot of the one you mean', 'error_yubikey_two_slots'],
+      ['the YubiKey\'s management key is of an unknown kind', 'error_yubikey_management_key'],
+      ['something else', 'yubikey_did_not_answer'],
     ];
-    for (const [details, shown] of cases) {
-      const f = Y.cardFailure(new Failure('Refused.', details));
-      assert.strictEqual(f.message, shown, details);
-      assert.strictEqual(f.details, `${details} (Refused.)`);
-    }
+    for (const [said, shown] of cases) assert.strictEqual(wordsOf({ code: 'recovery/card', message: said }), shown, said);
+    // What the phone itself says of its reader.
+    assert.strictEqual(wordsOf({ code: 'recovery/no_card', message: 'x' }), 'yubikey_held_phone');
+    assert.strictEqual(wordsOf({ code: 'recovery/no_nfc', message: 'x' }), 'device_cannot_read');
   });
 
   it('the phone reaches a card over NFC or USB', () => {
@@ -129,7 +128,6 @@ describe('the recovery key on a YubiKey', () => {
 
   it('a YubiKey plugged in: its CCID interface, its bulk endpoints, the bytes', async () => {
     usb.devices = [{ name: 'mouse', configs: [{ interfaces: [{ clazz: 3 }] }] }, ccid(BULK)];
-    let plugged = 0;
     const r = await Y.withCard(context, async (transport) => {
       assert.strictEqual(card.onUsb, true);
       // A write goes out whole and answers one byte; a read answers a byte
@@ -147,10 +145,9 @@ describe('the recovery key on a YubiKey', () => {
       usb.wrote = 1;
       await assert.rejects(card.f(new Uint8Array([1, 2]).buffer), /took 1 of 2 bytes/);
       return transport;
-    }, () => plugged++);
+    });
     assert.strictEqual(r.failure, undefined);
     assert.strictEqual(r.answer, 'ccid_bulk');
-    assert.strictEqual(plugged, 1);
     assert.deepStrictEqual(usb.written, ['010203', '0102']);
   });
 
@@ -231,79 +228,56 @@ describe('the recovery key on a YubiKey', () => {
   });
 });
 
-// An app on a scripted engine whose member runs a group, in the role
-// membership gives.
-function onScript(answers, membership) {
-  const a = new AppModel();
-  a.init(require('node:fs').mkdtempSync(path.join(require('node:os').tmpdir(), 'cbb-yk-')), prefs());
-  a.membership = membership;
-  a.member.engine = {
-    call: async (request, what) => {
-      const op = Object.keys(request).find((k) => request[k] !== undefined && k !== 'api' && k !== 'id');
-      const f = answers[op];
-      if (f === undefined) return Result.failed(new Failure('unavailable', `${what}: engine/unavailable`, 'engine/unavailable'));
-      const r = await f(request[op]);
-      return r instanceof Failure ? Result.failed(r) : Result.of(cbb.api.v1.Response.create(r));
-    },
-    keys: () => {},
+// A member on an engine that answers as the test says; asked lists what it got.
+function onEngine(answer) {
+  const m = new Member();
+  const asked = [];
+  m.context = context;
+  m.engine = {
+    send: async (request) => { asked.push(structuredClone(request)); return answer(request); },
     close: async () => {},
   };
-  a.member.running = true;
-  return a;
+  return { m, asked };
 }
 
-describe('the app\'s steps with a YubiKey', () => {
-  it('finds a card: on USB true, none shows the failure', async () => {
-    const a = onScript({}, undefined);
+describe('the steps of a screen with a YubiKey', () => {
+  const seal = () => ({ processAnswer: { process: 'p1', version: 3, card: { pin: '123456' } } });
+
+  it('goes to the engine once the card is there, by the way that reaches it', async () => {
+    const { m, asked } = onEngine(() => Result.of(new V1.Response({ done: {} })));
     usb.devices = [ccid(BULK)];
-    assert.strictEqual(await a.findCard(context), true);
+    assert.ok((await m.send(seal())).done);
+    assert.deepStrictEqual(asked.map((q) => q.processAnswer.card), [{ pin: '123456', transport: 'ccid_bulk' }]);
+    // Erasing the key that a YubiKey holds goes the same way, over NFC too.
     usb.devices = [];
-    phone.caps = new Set();
-    assert.strictEqual(await a.findCard(context), undefined);
-    assert.match(a.error, /^error_no_nfc/);
-    a.busy = true;
-    assert.strictEqual(await a.findCard(context), undefined);
+    phone.caps = new Set(['SystemCapability.Communication.NFC.Tag']);
+    const erases = m.send({ recoveryErase: { card: { pin: '123456' } } });
+    await until(() => tagOn.handler !== null);
+    assert.strictEqual(asked.length, 1, 'nothing before the card');
+    tagOn.handler(undefined, { uid: [1] });
+    assert.ok((await erases).done);
+    assert.strictEqual(asked[1].recoveryErase.card.transport, 'apdu');
   });
 
-  it('seals the new group\'s recovery key on the card, which ends the creation', async () => {
-    const answered = [];
-    let answer = () => ({ done: {} });
-    const a = onScript({ processAnswer: (r) => { answered.push(r.card); return answer(); }, processClose: () => ({ done: {} }) }, Membership.of('01', 'g', true));
-    assert.strictEqual(await a.sealOnCard(context, '123456'), '');
-    a.creating = 'p1';
+  it('a refusal of the engine reaches the screen as it is', async () => {
+    const error = { code: 'recovery/card', message: 'this YubiKey holds no recovery key of cbb' };
+    const { m } = onEngine(() => Result.of(new V1.Response({ error })));
     usb.devices = [ccid(BULK)];
-    assert.strictEqual(await a.sealOnCard(context, '123456'), 'yubikey_sealed');
-    assert.deepStrictEqual(answered.map((c) => [c.pin, c.transport]), [['123456', 'ccid_bulk']]);
-    assert.strictEqual(a.creating, '');
-    a.creating = 'p2';
-    answer = () => new Failure('Refused.', 'wrong PIN', 'core/refused');
-    assert.strictEqual(await a.sealOnCard(context, '000000'), '');
-    assert.match(a.error, /^error_yubikey_wrong_pin/);
-    usb.devices = [];
-    phone.caps = new Set();
-    assert.strictEqual(await a.sealOnCard(context, '000000'), '');
-    assert.match(a.error, /^error_no_nfc/);
+    const r = await m.send(seal());
+    assert.strictEqual(wordsOf(r.error), 'error_yubikey_no_key');
   });
 
-  it('opens a change of root with the card, and ends it when the card fails', async () => {
-    let answer = () => ({ done: {} });
-    const closed = [];
-    const a = onScript({
-      processOpen: () => ({ processOpen: { process: 'c1', state: { process: 'c1', needKey: {} } } }),
-      processAnswer: () => answer(),
-      processClose: (r) => { closed.push(r.process); return { done: {} }; },
-    }, Membership.of('01', 'g', false));
-    usb.devices = [ccid(BULK)];
-    assert.strictEqual(await a.openCard(context, '123456'), true);
-    assert.strictEqual(a.changing, 'c1');
-    answer = () => new Failure('Refused.', 'the YubiKey holds no recovery key', 'core/refused');
-    assert.strictEqual(await a.openCard(context, '123456'), false);
-    assert.match(a.error, /^error_yubikey_no_key/);
-    assert.strictEqual(a.changing, '');
-    assert.deepStrictEqual(closed, ['c1', 'c1']);
-    a.member.running = false;
-    assert.strictEqual(await a.openCard(context, '1'), false);
-    a.busy = true;
-    assert.strictEqual(await a.openCard(context, '1'), false);
+  it('a phone that reaches no card says so, and the engine gets no PIN', async () => {
+    const { m, asked } = onEngine(() => Result.of(new V1.Response({ done: {} })));
+    phone.caps = new Set();
+    assert.strictEqual((await m.send(seal())).error.code, 'recovery/no_nfc');
+    phone.caps = new Set(['SystemCapability.Communication.NFC.Tag']);
+    const running = m.send(seal());
+    await until(() => tagOn.handler !== null);
+    tagOn.handler({ code: 3100201, message: 'off' }, undefined);
+    const r = await running;
+    assert.strictEqual(r.error.code, 'recovery/card');
+    assert.match(r.error.details, /reader mode: 3100201 off/);
+    assert.deepStrictEqual(asked, []);
   });
 });

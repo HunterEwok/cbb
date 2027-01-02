@@ -244,6 +244,8 @@ dependencies {
     testImplementation("org.robolectric:robolectric:4.18.1")
     testImplementation("androidx.test:core:1.7.0")
     testImplementation("androidx.test.ext:junit:1.3.0")
+    // Reads the examples of the shared screens (ExamplesTest): Protobuf's JSON into the kit's messages.
+    testImplementation("com.squareup.wire:wire-moshi-adapter:7.2.2")
     // The screenshots (ScreenshotTest), drawn by Robolectric's native graphics.
     testImplementation("io.github.takahirom.roborazzi:roborazzi:1.82.0")
     testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.82.0")

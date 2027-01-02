@@ -148,6 +148,12 @@ impl Place for Around {
         }
     }
 
+    fn joined(&self) {
+        if let Some(s) = self.0.upgrade() {
+            s.allow_all();
+        }
+    }
+
     fn seal(&self, card: &api::process_answer::Card, recovery: &Recovery) -> Result<yubikey::Place, api::Error> {
         let tag = recovery.tag();
         let sealed = piv::one_piv_card()
@@ -297,6 +303,7 @@ impl Service {
         match &e {
             E::ClipArrived(c) => self.arrived(c),
             E::ClipFilesArrived(f) => self.files_arrived(f),
+            E::ClipFilesMoving(m) => return self.files_moving(m),
             // How a process ended, for the programs of who began it.
             E::Process(s) => return self.tell_process(s),
             _ => {}
@@ -409,6 +416,26 @@ impl Service {
     pub(super) fn carries_changed(&self) {
         if let Some(e) = self.engine.get() {
             e.carries_changed();
+        }
+    }
+
+    /// Lets the other devices do everything here, as every device of a group is its
+    /// owner's: remote paste with Enter and the consoles, and all quick actions, the
+    /// user's own among them. An install without root has no consoles and only the
+    /// actions that need no right. The user turns off what they do not want.
+    fn allow_all(&self) {
+        let rootless = crate::rootless::is();
+        let paste = remotepaste::Settings { on: true, enter: true, console: !rootless, no_lock_check: false };
+        // The device is in the group all the same, and the user can turn on what failed.
+        if let Err(e) = self.save_paste(paste) {
+            (self.log)(&cbb_core::said!("cbb: remote paste could not be turned on: {}", e.for_log()));
+        }
+        let actions = actions::load(&self.state_dir).and_then(|mut set| {
+            set.all_on(rootless);
+            self.save_actions(&set)
+        });
+        if let Err(e) = actions {
+            (self.log)(&cbb_core::said!("cbb: the quick actions could not be turned on: {}", e.for_log()));
         }
     }
 

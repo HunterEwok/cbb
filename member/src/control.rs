@@ -165,6 +165,10 @@ pub struct Header {
     /// session (CBB's agent), which the service hands it with act.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub act: bool,
+    /// In send_media: the program hears how far the files are while it waits; in
+    /// the answers before the last one, how far.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub moved: Option<Moved>,
     /// In an act: the program and arguments of the user's own action;
     /// empty for a preset.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -220,9 +224,17 @@ impl core::fmt::Debug for Header {
             .field("keys", &self.keys)
             .field("keyboard", &self.keyboard)
             .field("act", &self.act)
+            .field("moved", &self.moved)
             .field("command", &self.command)
             .finish()
     }
+}
+
+/// How many bytes of the files that go to another device are there.
+#[derive(Serialize, Deserialize, Default, Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Moved {
+    pub done: u64,
+    pub total: u64,
 }
 
 /// Where this device's sync stands (docs/design.md, "Sync on and off"): the
@@ -542,10 +554,6 @@ pub struct Action {
     pub name: String,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub on: bool,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub by: Vec<String>,
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub any_key: bool,
     /// The program and arguments of a user's own action.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub command: Vec<String>,
@@ -1103,6 +1111,8 @@ mod tests {
         };
         let h = refused(cbb_core::refusal::PASTE_OFF);
         assert_eq!((h.error.as_str(), h.why.as_str()), ("desk: paste is off", cbb_core::refusal::PASTE_OFF));
+        // The apps read the code there, and say the error in their own words.
+        assert!(h.details.starts_with("command/paste_off: paste is off"), "{}", h.details);
         assert_eq!(refused("").why, "");
         assert_eq!(failure(&Error::msg("broke")).header.why, "");
     }

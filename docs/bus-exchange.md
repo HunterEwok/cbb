@@ -115,8 +115,7 @@ A copy, a command and its outcome, an offer of files or a word that a device lea
    go to the mailbox of the device, one time, with the time the thing has left. When both arrive, the bus
    drops the second.
 3. **Then it is forgotten.** Where the device has no mailbox, or the server does not answer, nobody tries
-   again. A copy that was made is made, whoever got it: nobody waits for that, and it is no error. The log
-   says when no device and no mailbox took it. The person hears that the device of a command is away, or that
+   again. A copy that was made is made, whoever got it: nobody waits for that, and it is no error. The person hears that the device of a command is away, or that
    a command that went out may have been carried out.
 4. **Without a life there** a thing is only passed on, to a device that is connected to its server now: the
    clocks, the states, files, and what the bus itself says.
@@ -127,6 +126,9 @@ A copy, a command and its outcome, an offer of files or a word that a device lea
 | A command | Until it is 10 seconds old |
 | The word of a device that leaves | 1 hour |
 | Everything else | Not at all |
+
+Files for one phone and a switch of it are [woken for](#waking-a-device): they wait here until it comes, and go
+then, one time.
 
 - **A device without a session** gets nothing: a copy goes to those that have one when it is made. Who begins a
   session later, new or started again, gets nothing of before: what lay in its mailbox does not open.
@@ -159,14 +161,14 @@ A device whose user allows the internet has a mailbox at the [server of the grou
 | 2, 3 | The name of the mailbox, and the put token |
 | 4 | How many packets a thing may have there, as the server says |
 | 5 | The key of the wrapper |
-| 6 | The push address of a phone. Nothing uses it yet |
+| 6 | The address at which a phone is [woken](#waking-a-device), empty for a device without one |
 | 7, 8 | The name and the put token of its mailbox at the [next server](bus-group.md#when-the-server-changes) |
 | 9 | How often the group had changed its server |
 
 - **Who has it.** A device says its card in its state. The host puts the cards of all devices into the
   [settings of the group](bus-group.md#the-settings-of-the-group), which the owner key signs with the next change. Of
   two devices that never met one has to know the card of the other: it announces itself there with its own card beside,
-  and they need no host for it. So a device that turns the internet on after its admission finds all whose cards
+  and they need no host for it. So a device finds all whose cards
   the settings had. If both got their cards after the last change, they find each other after the next one. The host does
   not pass cards on unsigned. A device that was away during an admission does not know the new device, whatever the
   cards say, until it hears the group's new state from the host. A device keeps the cards that others said to it in its record `known`,
@@ -185,11 +187,54 @@ A device whose user allows the internet has a mailbox at the [server of the grou
 - **Two devices that only a server connects** find each other by their announcements, which each passes to
   the others' mailboxes every 2 minutes, and at once when the straight way between them ends. They keep
   nothing there, so a device that sleeps misses them.
+- **With the internet off** a device uses no server: it says for 2 seconds, over its server too, that it has no card
+  any more, and after that nothing of it goes to a server, no push either. The others see it on the local network only.
 - **A new host** that nobody knows yet, on a phone that was never in the group, does the same with
   the cards of the group's copy, and its own card beside. A device answers an announcement from a device
   it has no session with by its own, at most once a minute to each, for the last 8 of them.
 - **Files** go over a server only where it takes the most packets, 128. Otherwise the error is
   `clip/no_files`: both devices need the same network, or a server of the person's own.
+
+## Waking a device
+
+A phone whose app is closed has no connection, and only its system can start the app, for a push message. The device
+that needs the phone asks the [push service](wake.md) for it, with the address in the phone's card. The message says
+nothing of what it is for. `core/src/bus/waking.rs` decides which one goes and when.
+
+| The phone is needed for | Push |
+|---|---|
+| A copy for everybody | None: the phone takes it when it wakes up, while the copy lives |
+| A paste, a quick action | None: they are for a computer that somebody looks at, and a phone carries out no quick action |
+| Files or pictures for this phone, a switch of it | One loud, at once |
+| The host, for a code that an admin carries, when its person has to confirm it | One loud, at once |
+| The host, for such a code that it takes alone | One silent, and one loud 30 seconds later |
+| The host, for a session: a device that the host has not let in exchanges nothing | One silent, and one loud 30 seconds later, only while a person acts at the device that waits |
+
+1. **Straight first.** A phone with a path gets no push.
+2. **Then its server says** after 2 seconds whether the phone is connected there. To hear it, the device passes on its
+   own announcement, which the phone may get twice. A phone that is connected gets no push.
+3. **Then the push.** Each goes once, whatever the service or the phone does with it. Before the loud one that
+   follows a silent one the server is asked again.
+4. **The thing waits** at the device that sends it, 5 minutes at most, and goes as soon as the phone is there: it has
+   a path, or was heard over its server. What is heard before any push may be the last word of an app that was closed
+   a moment ago, so its server is asked first. The time of the thing itself begins when it goes. After the 5 minutes the person hears that the
+   phone is away.
+
+- **A person acts** at a device while its app is on the screen, and for 60 seconds after they copied something there or
+  told the app, or `cbb` in a terminal, to do something. What the system or the app does by itself does not count: a
+  start, another network, a timer. So a server in a cupboard whose session ends at night never makes the host ring.
+- **A device that is not connected to its own server** does not know whether the phone is, and sends nothing until it is.
+- **When the service does not do it**, the log says why, and in debug mode the person reads it under the error of what
+  did not reach the phone.
+- **The address** comes from the service, which seals in it what the system of the phone gave the app
+  ([The service that wakes phones](wake.md)). The phone keeps it in its record `away` and asks for another one after 30 days,
+  and when the token of its system or the group changed: a device that left had the old one, so that goes.
+  The app names the token at each start ([`host.push`](api.md#what-the-host-tells), `engine/src/cpb/reach.rs`). When the service
+  does not give an address, the phone asks again later: after a minute, then twice as long, up to an hour, or after
+  the time that the service names.
+- **A phone with HarmonyOS** takes no silent push, since its system starts a closed app only when the person taps a
+  notification: the silent one is refused with `wake/no_way`, and the loud one follows by the same rule.
+- **Without an address**, or with the way over the internet off, a phone is away like any other device.
 
 ## Which copy is current
 
@@ -203,8 +248,10 @@ knew then. Of two alike, the greater ID wins.
   say, counted by each device from the age in the message.
 - **Two copies made at once** on two devices, within some tens of milliseconds, may stand in the other order: no
   clock is better than that.
-- **A copy that nobody took** stays on this device, and a line of the log says so. It is one too when all
-  other devices have the exchange off.
+- **A copy that nobody took** stays on this device. It is one too when all other devices have the exchange off.
+- **The log names a copy** by the start of its number and says which device did not answer in time, which one
+  answered later and so has it, that a newer copy took its place before its turn, and that no device said in
+  time that it has the copy and no mailbox has it.
 - **Only text goes to all.** Images and files that somebody copies stay on that device until the person sends
   them to another one.
 
@@ -243,7 +290,7 @@ named by its SHA-256, and the receiver asks for it.
   that it is busy, and asks again.
 - **Files for one device.** `offer` has their list: for each its type, path, length, SHA-256, and whether it is a
   folder, up to 10,000 of them. The device answers whether it takes them, asks for each, saves them, and says so with
-  `done`. An offer of which nobody asked anything for a minute ends.
+  `done`. An offer of which nobody asked anything for a minute after it went ends.
 - **Names** follow [Names of devices and files](protocol.md#names-of-devices-and-files): the sender cleans them, and a
   list that breaks a rule is refused.
 - **The limit** is that of the device that takes, 100 MiB or `cbb config max-copy`, and 1 GiB for one file.
@@ -255,6 +302,24 @@ named by its SHA-256, and the receiver asks for it.
   the key of the content. `key.json` beside the folders has the key of all `about`, wrapped as the
   [key of the records](bus.md#records-on-a-disk) is. When the hardware does not have that key any more, the lots go,
   the log says so, and the next ones come under a new key.
+
+### How far files are
+
+The app hears it by the event `clip_files_moving`: all files that are on their way, each with its ID, the other
+device, and how many bytes of how many are there. The event comes at once when files begin or end, and at most twice
+a second between that. `clip.files` has the same list for an app that began later. Files that are all there and saved
+are not in the list any more: the answer of `clip.send_media`, or `clip_files_arrived`, says how it went. Both
+devices count the same bytes, those that the receiver has (`engine/src/cpb/progress.rs`):
+
+- **The receiver** counts what it wrote. **The sender** counts what the receiver said with `took`, never more than
+  went and never less than before: a receiver that claims too much moves nothing. What came inside an answer, and the
+  last packet, count as they go, because nobody confirms them.
+- **The same content** in several files goes once and counts once.
+- **The last byte** is missing in the list until the receiver says with `done` that it saved all files.
+- **A break** changes nothing: the number waits where it was, and goes on from there.
+- **On a computer** the service tells of files that go to another device only to the programs of the user who sends
+  them, and of files that come to every program that sees `clip.files`. A paste of what was copied here is told to
+  nobody, because the service does not know whose it is.
 
 ## Releases
 
@@ -284,7 +349,13 @@ group downloads it once.
 | The outcome of a command is waited for | 30 s, anew each time more of its content came |
 | Commands of others that a device carries out at once | 8 |
 | A device that leaves waits for the others | 3 s |
+| A device whose person turned the internet off says so over its server | 2 s |
 | The clock of another device is read again after | 1 h |
+| A thing waits for a phone that is woken | 5 min |
+| The loud push follows the silent one after | 30 s |
+| A person acts at a device after they did something there | 60 s |
+| A phone asks for another push address after | 30 days |
+| A phone that got no push address asks again after | 1 min, then twice as long, up to 1 h |
 | The longest message, text or paste | 128 packets, 1 MiB |
 | A transfer without packets is dropped, once such ones take half of the places, or three quarters while the mailbox was not taken yet | 2 min |
 | A request that the bus does not take now goes again | after 250 ms, then twice as long, up to 8 s |

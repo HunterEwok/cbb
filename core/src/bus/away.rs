@@ -12,8 +12,9 @@ use hkdf::Hkdf;
 use sha2::Sha256;
 use zeroize::Zeroizing;
 
-use crate::bus::card::Card;
+use crate::bus::card::{Card, PUSH_MAX};
 use crate::bus::error::Error;
+use crate::bus::waking::Reached;
 use crate::cbor::{self, Value};
 use crate::mailbox::address::Address;
 use crate::mailbox::ask::Owner;
@@ -71,6 +72,8 @@ pub struct Away {
     seed: Option<Seed>,
     /// Where its mailbox was last, as the others hear of it.
     card: Option<Card>,
+    /// Where it gets its push messages.
+    push: Option<Reached>,
     /// The mailboxes for invitations that a server may still have, with the
     /// secrets that open them: each goes once its server closed it.
     doors: Vec<(Address, Token)>,
@@ -103,6 +106,11 @@ impl Away {
             _ => None,
         };
         let secrets = |v: &Value<'_>| v.as_array()?.iter().map(seed).collect();
+        let push = |p: &Value<'_>| {
+            let [address, made_ms, of] = p.as_array()? else { return None };
+            let address = Zeroizing::new(address.as_bytes().filter(|a| a.len() <= PUSH_MAX)?.to_vec());
+            Some(Reached { address, made_ms: made_ms.as_uint()?, of: of.as_bytes()?.try_into().ok()? })
+        };
         Ok(Away {
             on: v.get(1).and_then(Value::as_uint) == Some(1),
             seed: v.get(2).map(|s| seed(s).ok_or_else(broken)).transpose()?,
@@ -114,13 +122,22 @@ impl Away {
                 .map_or(Some(Vec::new()), |d| d.as_array()?.iter().map(door).collect())
                 .ok_or_else(broken)?,
             idle: v.get(7).map_or(Some(Vec::new()), secrets).ok_or_else(broken)?,
+            push: v.get(8).map(|p| push(p).ok_or_else(broken)).transpose()?,
             lives: false,
         })
     }
 
-    /// What a new device keeps that was invited to a group with this server.
+    /// What a device keeps that comes into a group: it uses the way, until its person
+    /// turns that off. It hears of the server from the group.
+    pub(crate) fn joining() -> Result<Away, Error> {
+        let mut away = Away::default();
+        away.turn(true)?;
+        Ok(away)
+    }
+
+    /// What a device keeps that was invited to a group with this server.
     pub(crate) fn invited(server: &Address, changes: u64) -> Result<Away, Error> {
-        let mut away = Away { on: true, ..Away::default() };
+        let mut away = Away::joining()?;
         away.at(server, changes)?;
         Ok(away)
     }
@@ -138,7 +155,26 @@ impl Away {
         m.extend((!links.is_empty()).then(|| (6, Value::Array(doors.collect()))));
         let idle = self.idle.iter().map(|s| Value::Bytes(s.as_slice()));
         m.extend((!self.idle.is_empty()).then(|| (7, Value::Array(idle.collect()))));
+        m.extend(self.push.as_ref().map(|p| {
+            let of = [Value::Bytes(&p.address), Value::Uint(p.made_ms), Value::Bytes(&p.of)];
+            (8, Value::Array(Vec::from(of)))
+        }));
         Zeroizing::new(Value::Map(m).encode())
+    }
+
+    /// Where this device gets its push messages.
+    pub fn push(&self) -> Option<&Reached> {
+        self.push.as_ref()
+    }
+
+    /// This device gets its push messages there from now on, or gets none. False when
+    /// the others hear nothing new by that.
+    pub(crate) fn reached(&mut self, push: Option<Reached>) -> bool {
+        self.push = push;
+        let address = self.push.as_ref().map(|p| p.address.clone()).unwrap_or_default();
+        let Some(card) = self.card.as_mut().filter(|c| c.push != address) else { return false };
+        (card.number, card.push) = (card.number.saturating_add(1), address);
+        true
     }
 
     /// Whether this device uses the way over the internet.
@@ -256,7 +292,7 @@ impl Away {
             token: putter.token,
             packets: putter.packets,
             key: wrapper(seed),
-            push: self.card.as_ref().map(|c| c.push.clone()).unwrap_or_default(),
+            push: self.push.as_ref().map(|p| p.address.clone()).unwrap_or_default(),
         };
         if self.card.as_ref() == Some(&card) {
             return false;

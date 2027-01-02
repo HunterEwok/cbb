@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- The files the app shares: an open remote invitation (Invitations.kt) and the images it received (Images.kt). -->
+<!-- The files the app shares: an open remote invitation (InvitationFile.kt), the images it received (Images.kt) and the files that are open (FileDesk.kt). -->
 <paths>
     <cache-path name="invites" path="invites/" />
     <cache-path name="received" path="received/" />
+    <cache-path name="opened" path="opened/" />
 </paths>

@@ -17,8 +17,8 @@ GitHub checks, see [Releases and their checks](releases.md#checks-on-github). Fo
 | Differential fuzzing | Go and the Rust core produce identical verdicts on mutated inputs | `differential (Go, Rust)` job; nightly `differential, a fresh seed` | Every relevant pull request; nightly |
 | Cross tests | The apps and the core agree through the real library | Phone kit tests through `cbb_core` and `ffi` | Every pull request in CI |
 | Service tests | The real service with the ready-made group | `internal/service`, `member/tests` | Every pull request in CI |
-| System tests | Built binaries on real operating systems: containers, sockets, clipboards, installers, and hook isolation | `mdns with avahi`, `desktop clipboards`, `packaging`, `windows installer`, `OpenWrt`, `test (freebsd)`, `test (linux/mips under qemu)`, `docker image`, `cbb (Rust), the optimized builds and the installers`, `a release build ignores the test hooks` | Every pull request in CI |
-| App and firmware builds and tests | Phone, watch, desktop, and embedded targets build and pass automated tests on simulators, emulators, QEMU, and runners | `phone kit (Linux)`, `iPhone app`, `tray app`, `Android app`, `Android app on an emulator`, `F-Droid build reproduces`, `Aurora app`, `HarmonyOS app (native module)`, `Aurora and HarmonyOS apps' code on the computer`, `phone core`, `the core on the ESP32`, `ZX Spectrum Next`, and the Mac app part of `test and build (macOS), homebrew, Mac app` | Every pull request in CI |
+| System tests | Built binaries on real operating systems: containers, sockets, clipboards, installers, and hook isolation | `mdns with avahi`, `packaging`, `windows installer`, `OpenWrt`, `test (freebsd)`, `test (linux/mips under qemu)`, `docker image`, `cbb (Rust), the optimized builds and the installers`, `a release build ignores the test hooks` | Every pull request in CI |
+| App and firmware builds and tests | Phone, watch, desktop, and embedded targets build and pass automated tests on simulators, emulators, QEMU, and runners | `phone kit (Linux)`, `iPhone app`, `tray app`, `Windows app (screens and logic)`, `Windows app (build and WinUI)`, `Linux app (amd64)`, `Flatpak`, `Android app`, `Android app on an emulator`, `F-Droid build reproduces`, `Aurora app`, `HarmonyOS app (native module)`, `Aurora and HarmonyOS apps' code on the computer`, `phone core`, `the core on the ESP32`, `ZX Spectrum Next`, and the Mac app part of `test and build (macOS), homebrew, Mac app` | Every pull request in CI |
 | Nightly deep checks | Native fuzzers, slow tests, Miri, AddressSanitizer, mutation testing, reproducible builds, branch coverage, and flakiness repeats | `.github/workflows/nightly.yml` | Nightly |
 | Bench scenarios | Physical devices sync real copies over real networks | [The test bench's catalogue](../tools/bench/testbench-catalogue.md) | Before each release |
 
@@ -34,15 +34,15 @@ protection; skipped jobs count as passed because `main` already tested those unc
 
 - **Go**: `go test -race` runs on Linux x86-64 (`ubuntu-latest`), Linux ARM64 (`ubuntu-24.04-arm`),
   Windows (`windows-latest`), and macOS (inside `test and build (macOS), homebrew, Mac app`), with a
-  32-bit x86 run (`GOARCH=386`) on `internal/group`, `internal/clip`, and `internal/helper`, a
+  32-bit x86 run (`GOARCH=386`) on `internal/group` and `internal/helper`, a
   big-endian 32-bit MIPS run under QEMU (`test (linux/mips under qemu)`), and a FreeBSD run
   (`test (freebsd)`). Test Go changes under `-race` on macOS as well as Linux because OS-specific
   race-detector issues can surface on only one platform.
 - **Clock injection**: Go code takes time from the caller (`now time.Time`), so unit tests exercise
   lifetimes and renewals at exact boundaries without sleeping.
-- **System integrations**: TPM tests run against `swtpm` (`member/src/tpm`, `internal/tpmkey`), the `ei` remote-input
-  protocol runs against a test EIS server (`internal/ei/eitest`), and Linux clipboard tests run
-  against `wl-clipboard` under headless Sway and `xclip` under Xvfb.
+- **System integrations**: TPM tests run against `swtpm` (`member/src/tpm`, `internal/tpmkey`), the desktop agent's
+  against `Xvfb`, a headless Sway and a private D-Bus (`member/tests/agent`), and the Mac's and Windows'
+  pasteboard tests against the system's own.
 - **Rust core and firmware**: `cbb_core` is `no_std`. Its unit tests run on the host, and the
   `the core on the ESP32` job cross-compiles `cbb_core` with TLS for ESP32-C6 (RISC-V) and ESP32-S3
   (Xtensa), builds the Arduino Nano ESP32 firmware (`esp32/`), and runs the firmware console, flash
@@ -54,7 +54,7 @@ protection; skipped jobs count as passed because `main` already tested those unc
 and the Kotlin kit aligned on shared encodings and rules:
 
 - **Go-generated vectors** (`go-attest.json`, `go-release.json`, `go-release-envelopes.json`,
-  `go-zxnext.json`, `media-names.json`): Written by Go tests with `-update` and verified by
+  `go-release-vapid.json`, `go-zxnext.json`, `media-names.json`): Written by Go tests with `-update` and verified by
   `cbb_core` (`core/src/vectors.rs`, `core/src/attest.rs`, `core/src/api/signed.rs`), the Swift kit,
   and the Kotlin kit. A Go test fails if a committed vector is out of date and prints the command to
   regenerate it.
@@ -72,6 +72,9 @@ and the Kotlin kit aligned on shared encodings and rules:
 Beside them, `testdata/cbor` covers each rule of the [CBOR profile](protocol.md#conventions),
 `testdata/sheet` the recovery sheet and the object on a YubiKey, `testdata/arrangement` the order of
 the tiles, `testdata/tls` a hash and a keyed hash for TLS, and `testdata/api` the [app API](api.md).
+`testdata/agent` holds what the desktop's clipboard agent answers: how it reads copied files and
+formatted text, puts a text in, names a saved file and types a character, and the clipboard formats,
+bitmaps and keys of Windows and the Mac.
 
 Any change to a form must update [Protocol](protocol.md), the vectors, and every implementation in the
 same pull request.
@@ -88,13 +91,16 @@ permanent vector.
   same. The exchange itself is tested in Rust between the four devices of the ready-made group
   (`core/tests/bus.rs`, `ffi/src/engine/phone/tests.rs`).
 
+- **The shared screens**: `cargo test -p cbb-screens` runs the examples in `screens/examples`, and looks for each secret
+  of theirs in every output but the one that hands it on. `ScreenLogicTests` of the Swift kit drives the same library
+  through its C functions.
+
 ## Service and system tests
 
 - **Go service tests (`internal/service`)**: Start the built `cbb` with `cbb-helper` beside it as the
   host of the ready-made group of `testdata/bus` (`CBB_TEST_GROUP=host`, which only a build with the
   feature `testhooks` reads, puts its records into the state folder) and test the clipboard, secrets, quick actions, remote paste, updates
-  and the control socket through real programs. `internal/connector` tests the desktop's clipboards
-  against the same service. `lan_test.go` starts up to three of the group's devices as services that
+  and the control socket through real programs. `lan_test.go` starts up to three of the group's devices as services that
   connect to each other, and counts their connections.
 - **Rust service tests (`member/tests`)**: Run `cbb service` and exercise the control and admin
   sockets with plain JSON (`member/tests/common/mod.rs`):
@@ -103,6 +109,15 @@ permanent vector.
   - `helper_faults.rs`: Runs a fake `cbb-helper` that crashes, hangs, or writes garbage.
   - `cli_commands.rs`: Exercises CLI commands against a fake service.
   - `next_link.rs`: Exercises `cbb next link` UART framing against a real echo server.
+  - `agent/`: Runs `cbb agent` in a session of its own against a fake service: on X11 under Xvfb, on
+    Wayland under the tests' own compositor and a headless Sway, and with the desktop's portals that
+    the tests play on a private D-Bus. Copies, pastes, secrets, files and lost connections are checked
+    from outside, as other programs of the session see them. Its X11 part also runs on FreeBSD
+    (`test (freebsd)`). On Windows it runs in the session of the one who starts it, and overwrites the
+    clipboard there only with `CBB_TEST_CLIPBOARD=1`. On a Mac it has a pasteboard of its own.
+    The parts that no desktop shows are tested beside the code
+    (`member/src/agent/tests`, `member/src/uinput/tests.rs`). The forms of the clipboard of Windows
+    and the quick actions of a Mac are among them, so every system checks them.
 - **Ports**: A test never looks for a free port and gives it to a program, since a connection of
   another test may take the port first. The program takes port 0 and says which one it got. For a
   program that cannot say it the test holds the port (`internal/porttest`,
@@ -111,6 +126,9 @@ permanent vector.
   container makes no group without `CBB_KEYS_IN_FILE`, and that each stops cleanly and starts again.
 - **A server of one's own (`tools/e2e/server.sh`)**: `get.sh --server` on Linux, macOS, FreeBSD and OpenWrt in the
   installer jobs: an update keeps the link, wrong settings are told, and `uninstall.sh` leaves nothing.
+- **Labels (`tools/e2e/labels.sh`)**: On a kernel with AppArmor or SELinux: who the service answers while it observes,
+  enforces or is off, a program that gives itself the label, a second device, an update, and that the system keeps
+  `cbb` from nothing it needs. CI runs it on Ubuntu, and on Fedora in QEMU (`tools/e2e/labels-vm.sh`).
 - **Installer jobs**: `packaging`, `windows installer`, `OpenWrt`, `test (freebsd)`,
   `cbb (Rust), the optimized builds and the installers`, and the
   macOS installer steps in `test and build (macOS), homebrew, Mac app` install, start, verify,
@@ -376,6 +394,11 @@ without the terminal, and shows the log. The last line is the result. When a cas
 report has the logs of the scenario's devices and what `cbb status` said on each, in `report/devices`: at most 5 MiB
 of a log, from its end. One that shows an invitation, a key or a copied text is not kept, and fails a case of its own.
 
+A case waits for an event, such as a copy that reached the other device, and its time limit only keeps it from
+waiting for ever. Where the speed itself is the question (E12), a small control job runs beside `cbb` in the same
+containers. A measurement in which the computer held the job up is made again, at most three times in all. When none
+counts, the case says `BUSY` and why: it did not fail and did not pass, and the run ends with status 3 when nothing failed.
+
 ```sh
 sh tools/bench/long.sh fleet                       # every scenario in containers
 sh tools/bench/long.sh repeat G7-two-at-once 22    # one scenario 22 times
@@ -395,6 +418,18 @@ Every app is verified across all eight project languages (`zh`, `en`, `es`, `ru`
   no untranslated English, no clipped text, and no horizontal overflow; right-to-left layout in
   Arabic and Hebrew; accessible names for all controls; contrast across all ten palettes in light
   and dark themes; layout at 2x text size; and keyboard Tab focus across the header and Settings.
+- **Windows app (`apps/windows/Tests`)**: Draws each example of the shared screens in English and Russian,
+  compares its buttons with the logic's, and fails on a control without a name for screen readers. The whole
+  window is walked on the engine's made-up groups and on two real services, where it makes a group, adds a
+  second computer and sends a file. The tests draw with Uno Platform on Linux and with WinUI on Windows; a
+  difference between the two shows only in the second job.
+- **Linux app (`apps/linux/tests`, under Xvfb)**: Does the same in GTK, and plays the desktop for what stands
+  around the window: its portals, notifications, tray and password store. The program itself runs there too,
+  is started a second time with a link, and ends.
+- **The app for the terminal (`console/tests`, `member/tests/ui_terminal.rs`)**: Draws the same examples on a
+  terminal of 80×24 signs without colors and Unicode, compares the buttons, and presses the keys. `cbb ui` then runs in
+  a real pseudo-terminal, where it gives the terminal back at its end and ends when the terminal goes away. The
+  examples and the engine of the tests are those of the Linux app (`desk/testkit`).
 - **Android (`LanguagesTest`, `AccessibilityTest` on Robolectric)**: Verifies Start and Settings
   screens in all eight languages with no truncated text or ellipsis, right-to-left layout in Arabic
   and Hebrew, accessible names, at least 48 dp touch targets, and no clipping at font scale 2.
@@ -413,11 +448,13 @@ Every app is verified across all eight project languages (`zh`, `en`, `es`, `ru`
   audit is never weakened for it. On iPhone and iPad, `ReadersUITests`
   also tests Home's legacy-group and member notice cards in English and Arabic using `-showcase
   -showcaseAlerts -showcaseNoDevices` (a group with no device tiles, since the audit counts text
-  running past the screen edge as clipped), confirming that **Hide** hides only dismissible notices. Text and iPhone button
+  running past the screen edge as clipped), confirming that only a dismissable notice has a close button and that it hides no other. Text and iPhone button
   contrast is verified directly on captured screenshots (at least 4.5:1 between darkest and lightest
   pixels) because Xcode's built-in audit reports false contrast failures on high-contrast elements.
   Every UI test launches the debug build with `-noEntry`: nobody is there to pass the entry by
   face, finger or passcode, so the app opens as on a phone with no passcode.
+  The unit tests run inside the app, started with `-noEntry -noIsland`: a Live Activity left by
+  them makes iOS start the app once more, without arguments, just as the first UI test starts it.
   CI exports all `.xcresult` screenshots (`ios-screens-iPhone`, `ios-screens-iPad`, `mac-windows`),
   embeds English, failed-audit, and lost-tap screenshots in failed job logs (`.github/pictures.py`),
   and records failed iPhone test activities (`.github/activities.py`).
@@ -425,6 +462,14 @@ Every app is verified across all eight project languages (`zh`, `en`, `es`, `ru`
   (`apps/ios/CBB/App/Showcase.swift`, local fixture only) to verify the sidebar, detail card beside
   tiles, arrow keys, Escape (sent via `XCUIKeyboardKey.simulatorEscape`, `U+241B`), Settings,
   Command-1, portrait layout, Arabic right-to-left card placement, and largest-text clipping.
+  On both, `-showcaseConnection` with `local`, `off` or `trouble` sets the state of the connection
+  mark, which a test reads in each state, light and dark.
+- **The shared screens (`ExamplesUITests`, iPhone and Mac)**: Launches a debug build with `-screenExamples` and the
+  path of a file in `screens/examples` ([The shared screens](screens.md#the-examples)), goes through its screens in
+  English and Russian and checks each button. On the iPhone and iPad it also goes
+  through the steps at the largest text in Spanish and, in the dark, in Hindi, and no text is cut.
+  Only a step that fails leaves a picture, as in the Mac's `ScreenPicturesTests`. To look the screens
+  over, run `TEST_RUNNER_CBB_PICTURES=1 xcodebuild test ...`: then every step leaves one.
 - **iPhone Home (`PhoneHomeUITests`, skipped on iPad)**: Launches the same `-showcase` group with
   the tiles in every language and opens a device's card in English, attaching each screen
   (`phone-home-<language>`, `phone-card-en`) for the App Store's iPhone screenshots. It also checks
@@ -433,7 +478,8 @@ Every app is verified across all eight project languages (`zh`, `en`, `es`, `ru`
   drawn as a symbol (`RoundSwitch`) names itself by an accessibility label, since the audit also
   counts a text it only holds for VoiceOver.
 - **Apple Watch (`-showcase`)**: The watch app's debug build launched with `-showcase` lists the
-  same made-up group without a paired iPhone, for the App Store's watch screenshots.
+  same made-up group without a paired iPhone, for the App Store's watch screenshots;
+  `-showcaseConnection` works as on the iPhone.
 - **Android store pictures (`StoreScreenshotsTest`, `TvStoreScreenshotsTest`,
   `TabletStoreScreenshotsTest`, only with `CBB_STORE_SCREENSHOTS` set)**: Draws
   Home, a device's details and Settings on a phone, a TV and a tablet with the same made-up group (`AppModel.showcase`, which
@@ -442,8 +488,8 @@ Every app is verified across all eight project languages (`zh`, `en`, `es`, `ru`
 - **iOS CI image**: `iPhone app` runs on GitHub's `xcode-27` image with Xcode 27.2 and the latest
   iOS runtime so clipped-text audits handle Devanagari conjuncts and Chinese punctuation accurately.
 - **Other big screens**: Android `TabletHomeTest` verifies sidebar section state across restarts.
-  HarmonyOS ArkTS (including sidebar, keys, and drops) is compiled and linted by
-  `apps/harmony/check.sh`.
+  HarmonyOS ArkTS is compiled and linted by `apps/harmony/check.sh`, and `walk.test.cjs` tries its
+  sidebar, keys, and drops.
 
 Pixel screenshot comparisons run where rendering is deterministic across machines: the tray app on
 Linux with Noto fonts (`fonts-noto-core`, `fonts-noto-mono`, `fonts-droid-fallback`) and Android
@@ -517,21 +563,25 @@ Below the coverage table, `tools/coverage` enforces two hard gates that fail CI 
 
 | Part | What counts | Measured by |
 |---|---|---|
-| `go` | Statements in `cmd/` and `internal/`, excluding `third_party/` and test-fake packages listed in `testFakes` (`tools/coverage/main.go`) | `go coverage` (cross-package `-coverpkg`, desktop clipboards under Sway and Xvfb, `uinput`, Avahi mDNS, desktop connector), `service tests on the Rust cbb` (`cover-go-service.out`), and per-OS profiles from `test` and macOS `go test` |
-| `go-core` | Statements in `internal/group` and `internal/clip` | Same profiles as `go` |
+| `go` | Statements in `cmd/` and `internal/`, excluding `third_party/` and test-fake packages listed in `testFakes` (`tools/coverage/main.go`) | `go coverage` (cross-package `-coverpkg`, Avahi mDNS), `service tests on the Rust cbb` (`cover-go-service.out`), and per-OS profiles from `test` and macOS `go test` |
+| `go-core` | Statements in `internal/group` | Same profiles as `go` |
 | `go-tray` | Statements in `apps/desktop` | `go test -coverprofile` in `tray app (ubuntu-latest)` (including `TestWindow` in headless Chrome) |
 | `rust-core` | Lines in `core/src`, excluding `third_party/`, `rustTestOnly` and the part on the bus | `cargo llvm-cov nextest` across the two `cbb (Rust)` shards, merged by `cbb (Rust), the coverage` |
 | `rust-bus` | Lines in `core/src/bus.rs` and `core/src/bus/` | Same as `rust-core` |
 | `rust-mailbox` | Lines in `mailbox/src` | Same as `rust-core` |
 | `rust-member` | Lines in `member/src`, excluding `rustTestOnly` (Rust tests alone) | Same as `rust-core` |
-| `rust-service` | Lines in `member/src` from Rust member tests and Go service and connector tests combined | `cargo llvm-cov` in `service tests on the Rust cbb` |
+| `rust-desk` | Lines in `desk/src` that the workspace's tests or the Linux app's run | LCOV of `rust-core`'s and `rust-linux`'s runs together |
+| `rust-console` | Lines in `console/src` | Same as `rust-core` |
+| `rust-linux` | Lines in `apps/linux/src` | `apps/linux/test.sh` (llvm-cov) in `Linux app (amd64)` |
+| `rust-service` | Lines in `member/src` from Rust member tests and Go service tests combined | `cargo llvm-cov` in `service tests on the Rust cbb` |
 | `swift-kit` | Lines (and branches) in `apps/ios/CBBKit/Sources`, excluding the generated app API messages (`Sources/CBBAPI`) | `swift test --enable-code-coverage` in `test and build (macOS), homebrew, Mac app` |
 | `kotlin-kit` | Lines (and branches) in `apps/android/kit`, excluding the generated app API messages (`src/generated`) | JaCoCo in `Android app` |
 | `kotlin-watch` | Lines (and branches) in `apps/android/shared` (`WatchState` and shared design) | `createDebugUnitTestCoverageReport` (JaCoCo) in `Android app` |
 | `js-tray` | Lines in `apps/desktop/frontend` scripts | Browser coverage under `TestWindow` (`CBB_JS_COVERAGE`, LCOV) in `tray app (ubuntu-latest)` |
-| `cpp-aurora` | Lines in headless Aurora C++ sources (`apps/silica/src`: `errors.cpp`, `events.cpp`, `membership.cpp`, `core.cpp`, `platform/keystore_file.cpp`) | `apps/silica/tests/qt/run.sh` (Qt 5 + `gcovr` LCOV) in `Aurora and HarmonyOS apps' code on the computer` |
+| `csharp-windows` | Lines in the Windows app's C# (`apps/windows/Core`, `App/Ui` and `App/Views`, without the generated messages and `App/Shell`, which only runs on Windows) | `apps/windows/test.sh` (Cobertura) in `Windows app (screens and logic)` |
+| `cpp-aurora` | Lines in the Aurora app's C++ (`apps/silica/src`, without the generated messages, `main.cpp`, the key store in OP-TEE and the shells of the systems) | `apps/silica/tests/qt/run.sh` (Qt 5 + `gcovr` LCOV) in `Aurora and HarmonyOS apps' code on the computer` |
 | `ets-harmony` | Lines in HarmonyOS phone model, core, and common ArkTS (`apps/harmony/entry/src/main/ets`) | `apps/harmony/nodetest/run.sh` (compiled TypeScript + Node test runner against host `libcbb_ffi.a`) in `Aurora and HarmonyOS apps' code on the computer` |
-| `ets-harmony-watch` | Lines in HarmonyOS watch ArkTS (`apps/harmony/wearable/src/main/ets`) | `apps/harmony/nodetest/run.sh` with `watch.test.cjs` and `wear.test.cjs` in `Aurora and HarmonyOS apps' code on the computer` |
+| `ets-harmony-watch` | Lines in HarmonyOS watch ArkTS (`apps/harmony/wearable/src/main/ets`) | `apps/harmony/nodetest/run.sh` with `watch.test.cjs`, `wear.test.cjs` and `pages.test.cjs` in `Aurora and HarmonyOS apps' code on the computer` |
 
 Tests too slow for pull requests carry `#[ignore]` with a reason and run nightly in
 `the core's slow tests`: the constant-time comparison of secrets (`core/src/secret.rs`, Welch's t-test
@@ -612,7 +662,7 @@ dropped checks, boundary shifts like `<` to `<=`, or early returns). The nightly
 - `mutants-rust`: Mutates `core/src/strict.rs` across 8 shards.
 - `mutants-service`: Mutates `core/src/seal.rs` (`--lib`) and `member/src/control.rs` across 4
   shards each.
-- `mutants-go`: `gremlins` mutates the Go readers of network and clipboard input (`internal/mdns`, `internal/pasteboard` and the TV remotes' wire code). Each package has a floor for the share of its mutants the tests
+- `mutants-go`: `gremlins` mutates the Go readers of network input (`internal/mdns` and the TV remotes' wire code). Each package has a floor for the share of its mutants the tests
   catch (its efficacy), set just under what they catch today; falling below it fails the job. Raise
   a floor when new tests catch more.
 
@@ -716,10 +766,9 @@ requests CI checks the same way.
 Every failing test is a real defect until its root cause is fixed. Never skip, disable, or retry a
 failing test to make CI pass.
 
-Tests requiring host capabilities (an X server, Wayland compositor, IPv6 loopback, `swtpm`, or
-`uinput`) may skip with an explanation on a developer machine, but fail in CI when the environment
-variable `CI` or the explicit switch (`CBB_TEST_IPV6=1`, `CBB_TEST_UINPUT=1`, `CBB_TEST_WAYLAND=1`,
-`CBB_TEST_X11=1`, `CBB_TEST_AVAHI=1`, `CBB_TPM_REQUIRED=1`) is set.
+Tests requiring host capabilities (an X server, a Wayland compositor, IPv6 loopback, `swtpm`, or `uinput`)
+may skip with an explanation on a developer machine, but fail in CI when the environment variable `CI`
+or the explicit switch (`CBB_TEST_IPV6=1`, `CBB_TEST_UINPUT=1`, `CBB_TEST_X11=1`, `CBB_TEST_AVAHI=1`, `CBB_TPM_REQUIRED=1`) is set.
 
 ## Known failures
 

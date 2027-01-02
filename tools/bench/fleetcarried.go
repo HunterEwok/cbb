@@ -19,6 +19,7 @@ var (
 	opensRE     = regexp.MustCompile(`(?m)^Open CBB on (.*)\.\r?\n`)
 	looksRE     = regexp.MustCompile(`(?m)^(.*) is looking for the new device…\r?\n`)
 	confirmOnRE = regexp.MustCompile(`(?m)^Confirm (.*) on (.*)\.\r?\n`)
+	stateRE     = regexp.MustCompile(`(?m)^.*the copy of the group is \d+\.\d+`)
 	forwardedRE = regexp.MustCompile(`(?m)^Forwarded by (.*)\r?\n`)
 )
 
@@ -34,6 +35,30 @@ const (
 type carriedCode struct {
 	admin, new *talk
 	code       string
+}
+
+// groupStates says which state of the group each of these devices logged last,
+// for a failure about rights: it shows at once whether they agree.
+func groupStates(ctx context.Context, devices ...*Device) string {
+	var said []string
+	for _, d := range devices {
+		logs, err := docker(ctx, "logs", "--timestamps", d.Container)
+		if err != nil {
+			said = append(said, fmt.Sprintf("%s: %v", d.Name, err))
+			continue
+		}
+		said = append(said, d.Name+": "+lastState(logs))
+	}
+	return strings.Join(said, "\n")
+}
+
+// lastState finds the last line of a log that names a state of the group; the
+// words are of core/src/bus/keeping.rs.
+func lastState(logs string) string {
+	if all := stateRE.FindAllString(logs, -1); len(all) > 0 {
+		return all[len(all)-1]
+	}
+	return "its log names no state of the group"
 }
 
 func (c *carriedCode) stop() {
@@ -365,9 +390,13 @@ func carried(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		if err := succeeds(ctx, main, "cbb admin -revoke "+admin.Name, "", "is no admin any more"); err != nil {
 			return err
 		}
-		return eventually(ctx, timeout, func() error {
+		err := eventually(ctx, timeout, func() error {
 			return errorShown(ctx, admin, errorCase{cmd: "cbb pair", want: []string{notAdmin}})
 		})
+		if err != nil {
+			return fmt.Errorf("%w\n%s", err, groupStates(ctx, main, admin))
+		}
+		return nil
 	})
 	r.Case(p+"codes-not-in-logs", func() error {
 		for _, x := range []*Device{main, admin} {

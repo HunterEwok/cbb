@@ -3,43 +3,38 @@
 
 package tools.cbb
 
-import android.util.Log
-import androidx.compose.ui.graphics.Color
-import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.border
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
+import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.withStyle
-import java.text.DateFormat
-import java.util.Date
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -57,25 +52,42 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
-import tools.cbb.kit.Arrangement as Tiles
+import androidx.core.content.edit
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import tools.cbb.kit.Arrangement as Tiles
+import tools.cbb.kit.Screens.AD
+import tools.cbb.kit.Screens.HM
+import tools.cbb.kit.Screens.IN
+import tools.cbb.kit.Screens.NT
+import tools.cbb.kit.can
 
 private const val TAG = "cbb"
 
@@ -91,7 +103,7 @@ enum class DeviceLayout(val key: String, val symbol: String, @StringRes val titl
     }
 }
 
-internal enum class HomePage { MAIN, DEVICE, SETTINGS, ADD, INVITE, COLLECTION }
+internal enum class HomePage { MAIN, DEVICE, SETTINGS, WHY, COLLECTION }
 
 /**
  * The one page (docs/apps.md, Home): the house and the globe beside how
@@ -107,12 +119,13 @@ internal fun HomeScreen(model: AppModel) {
     // The collection whose page is open, which a device's details go back to.
     var collection by rememberSaveable { mutableStateOf<String?>(null) }
     val arrange = remember { ArrangeState() }
-    LaunchedEffect(Unit) {
-        // The live dots: which devices are connected now.
-        while (true) {
-            model.refresh()
-            delay(2_000)
-        }
+    // The live dots come with each revision of the app's state; Home reads it once as it opens.
+    LaunchedEffect(Unit) { model.refresh() }
+    // The code of a new device that a link opened (AppModel.open).
+    LaunchedEffect(model.linked) {
+        val link = model.linked ?: return@LaunchedEffect
+        model.linked = null
+        model.join(link)
     }
     BackgroundSync()
     // The window's width decides, as Material's medium and expanded
@@ -132,10 +145,10 @@ internal fun HomeScreen(model: AppModel) {
                 }
             }
             HomePage.SETTINGS -> SettingsScreen(model) { page = HomePage.MAIN }
-            HomePage.ADD -> AddDeviceScreen(model) { page = HomePage.MAIN }
-            HomePage.INVITE -> {
-                BackHandler { page = HomePage.MAIN }
-                Page(stringResource(R.string.invite_send), back = { page = HomePage.MAIN }) { InviteSection(model) }
+            HomePage.WHY -> {
+                val back = { page = HomePage.MAIN }
+                BackHandler { back() }
+                Page(stringResource(R.string.why_screen), back) { WhySection(model, over = back) }
             }
             HomePage.COLLECTION -> {
                 val id = collection
@@ -172,6 +185,11 @@ internal fun HomeScreen(model: AppModel) {
             }
         }
         ArrangePrompt(model)
+        arrange.pasting?.let { id ->
+            val close = { arrange.pasting = null }
+            val d = model.devices.firstOrNull { it.id == id }
+            if (d != null) PastePage(model, d, close) else LaunchedEffect(id) { close() }
+        }
     }
 }
 
@@ -186,13 +204,15 @@ private fun HomeMain(model: AppModel, open: (HomePage) -> Unit, openCollection: 
             model.settings.layout = it
         }
         Summary(model)
-        Alerts(model)
-        LostPhoneCard(model)
+        Alerts(model, select)
+        HomeFiles(model)
         AutoSendCard(model)
         model.message?.let { NoteText(it, dim = true) }
         FallbackSend(model)
         LastReceived(model)
         Devices(model, search, layout, select, openCollection)
+        LostPhoneCard(model)
+        HomeFooter(model, open)
     }
 }
 
@@ -274,7 +294,7 @@ private fun SearchBar(search: DeviceSearch) {
 }
 
 /**
- * The name, then + on an admin phone (scan a code or, on the main one, send
+ * The name, then + on an admin phone (add a device or, on the main one, send
  * an invitation) and ⋯ (the view, arranging the devices and Settings).
  */
 @Composable
@@ -287,21 +307,8 @@ private fun TopBar(model: AppModel, layout: DeviceLayout, layouts: List<DeviceLa
             fontWeight = FontWeight.Bold,
             modifier = Modifier.weight(1f),
         )
-        if (model.isRoot) {
-            var adding by remember { mutableStateOf(false) }
-            Box {
-                IconText("+", stringResource(R.string.add_device)) { adding = true }
-                DropdownMenu(expanded = adding, onDismissRequest = { adding = false }) {
-                    DropdownMenuItem(text = { Text(stringResource(R.string.add_device)) }, onClick = {
-                        adding = false
-                        open(HomePage.ADD)
-                    })
-                    DropdownMenuItem(text = { Text(stringResource(R.string.invite_send)) }, onClick = {
-                        adding = false
-                        open(HomePage.INVITE)
-                    })
-                }
-            }
+        if (model.isAdmin) {
+            AddButton(model)
             Spacer(Modifier.width(Tokens.spacingSmall))
         }
         var more by remember { mutableStateOf(false) }
@@ -339,163 +346,118 @@ private fun TopBar(model: AppModel, layout: DeviceLayout, layouts: List<DeviceLa
     }
 }
 
-/** How many devices are online, of how many, beside the house and the globe; under them what stands out. */
+/**
+ * "+" of an admin: a new device (AD), or on the main device also an
+ * invitation (IN). Right after the group was made here it stands in the
+ * accent colour (CR6), until its first press.
+ */
+@Composable
+internal fun AddButton(model: AppModel) {
+    var adding by remember { mutableStateOf(false) }
+    val add = { model.join(AppModel.Joins(AD.name)) }
+    val palette = LocalPalette.current
+    val mark = if (model.highlightAdd) Modifier.border(3.dp, palette.accent, CircleShape) else Modifier
+    Box {
+        IconText("+", stringResource(R.string.add_device), mark.testTag("add")) { if (model.isRoot) adding = true else add() }
+        DropdownMenu(expanded = adding, onDismissRequest = { adding = false }) {
+            DropdownMenuItem(text = { Text(stringResource(R.string.add_device)) }, onClick = {
+                adding = false
+                add()
+            })
+            DropdownMenuItem(text = { Text(stringResource(R.string.invite_send)) }, onClick = {
+                adding = false
+                model.join(AppModel.Joins(IN.name))
+            })
+        }
+    }
+}
+
+/**
+ * How many devices are online, of how many, beside the two switches; under
+ * them what holds now: CBB off and until when, an admin's mute, and why the
+ * last press of Home's buttons did not work.
+ */
 @Composable
 internal fun Summary(model: AppModel) {
+    val screen = model.screens[HM.name]
+    val palette = LocalPalette.current
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(
             stringResource(R.string.online_count, model.devices.count { it.online }, model.devices.size),
             style = MaterialTheme.typography.bodyMedium,
-            color = LocalPalette.current.textDim,
+            color = palette.textDim,
             modifier = Modifier.weight(1f),
         )
-        SyncSwitches(model)
+        if (screen != null) {
+            SyncSwitches(screen) {
+                model.message = null
+                model.screens.pressing(it, HM.name)
+            }
+        }
     }
     model.syncOff?.let { off ->
-        Text(
-            off.until?.let { stringResource(R.string.sync_off_until, shortTime(it)) } ?: stringResource(R.string.sync_off),
-            style = MaterialTheme.typography.bodySmall,
-            color = LocalPalette.current.danger,
-        )
+        Text(offTitle(LocalContext.current, off.until ?: 0), style = MaterialTheme.typography.bodySmall, color = palette.danger)
     }
-    // Internet while it connects, or once it fails.
-    model.away?.takeIf { it.on }?.let { away ->
-        if (away.status == ServerLink.Status.CONNECTING) {
-            Text(stringResource(R.string.away_connecting), style = MaterialTheme.typography.bodySmall, color = LocalPalette.current.textDim)
-        }
-        away.error?.let { NoteText(it) }
-    }
-    model.awayNote?.let { NoteText(it) }
-    // An admin's mute of this phone, which an admin ends.
-    model.devices.firstOrNull { it.isSelf }?.muted?.let { m ->
-        Text(
-            m.until?.let { stringResource(R.string.muted_self_until, shortTime(it, date = true)) } ?: stringResource(R.string.muted_self),
-            style = MaterialTheme.typography.bodySmall,
-            color = LocalPalette.current.danger,
-        )
-    }
-}
-
-/** How long the quick switch keeps the group's copies out, or an admin's mute lasts; 0 for until it is lifted. */
-internal enum class PauseTime(val ms: Long, @StringRes val title: Int) {
-    QUARTER(900_000, R.string.pause_quarter),
-    HOUR(3_600_000, R.string.pause_hour),
-    EIGHT(28_800_000, R.string.pause_eight),
-    EVER(0, R.string.pause_ever),
-}
-
-/** A time of day, with the date when asked, in the user's format. */
-internal fun shortTime(ms: Long, date: Boolean = false): String {
-    val f = if (date) DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT) else DateFormat.getTimeInstance(DateFormat.SHORT)
-    return f.format(Date(ms))
-}
-
-/**
- * The two switches (docs/design.md, "Sync on and off"): the house turns
- * sync on this phone off or on with a tap, or off for a time with a long
- * press; the globe turns Internet, sync over the internet, on or off, after
- * saying what it does, and waits while sync is off.
- */
-@Composable
-private fun SyncSwitches(model: AppModel) {
+    screen?.let(model::problem)?.let { Problem(HM.name, it) }
+    // Another device muted this phone; any device ends the mute, this one too.
+    val me = model.devices.firstOrNull { it.isSelf } ?: return
+    val muted = me.muted ?: return
     val scope = rememberCoroutineScope()
-    val off = model.syncOff
-    var times by remember { mutableStateOf(false) }
-    Row(horizontalArrangement = Arrangement.spacedBy(Tokens.spacingSmall)) {
-        Box {
-            SwitchFace(
-                "house",
-                // A closed group syncs nothing, whatever the switch was.
-                on = off == null && !model.groupClosed,
-                enabled = !model.groupClosed,
-                label = if (model.groupClosed) stringResource(R.string.why_group_closed_t) else if (off == null) stringResource(R.string.sync_on) else off.until?.let { stringResource(R.string.sync_off_until, shortTime(it)) } ?: stringResource(R.string.sync_off),
-                clickLabel = stringResource(if (off == null) R.string.sync_turn_off else R.string.sync_turn_on),
-                longClickLabel = stringResource(R.string.pause_for_a_time),
-                onLongClick = { times = true },
-            ) { scope.launch { model.turnSync(off != null) } }
-            DropdownMenu(expanded = times, onDismissRequest = { times = false }) {
-                for (t in PauseTime.entries) {
-                    DropdownMenuItem(text = { Text(stringResource(t.title)) }, onClick = {
-                        times = false
-                        scope.launch { model.turnSync(false, t.ms) }
-                    })
-                }
-            }
-        }
-        val away = model.away
-        if (away != null) {
-            var asking by remember { mutableStateOf(false) }
-            val waits = off != null && !away.on
-            SwitchFace(
-                "globe",
-                on = away.on,
-                enabled = !waits && !model.busy,
-                label = stringResource(if (away.on) R.string.away_is_on else if (waits) R.string.away_waits else R.string.away_is_off),
-                clickLabel = stringResource(if (away.on) R.string.away_turn_off else R.string.away_turn_on),
-            ) { if (away.on) scope.launch { model.setAway(false) } else asking = true }
-            if (asking) {
-                Confirm(
-                    stringResource(R.string.away_ask_title),
-                    stringResource(R.string.away_body),
-                    stringResource(R.string.turn_on),
-                    dismiss = { asking = false },
-                ) {
-                    asking = false
-                    scope.launch { model.setAway(true) }
-                }
-            }
-        }
-    }
-}
-
-/** A switch's round face: filled with the accent while on; a tap switches it, a long press may offer more. */
-@Composable
-private fun SwitchFace(
-    glyph: String,
-    on: Boolean,
-    label: String,
-    clickLabel: String,
-    enabled: Boolean = true,
-    longClickLabel: String? = null,
-    onLongClick: (() -> Unit)? = null,
-    onClick: () -> Unit,
-) {
-    val palette = LocalPalette.current
-    Box(
-        Modifier.size(44.dp).clip(CircleShape).background(if (on) palette.accent else palette.surface)
-            .focusRing(CircleShape)
-            .combinedClickable(
-                enabled = enabled,
-                role = Role.Switch,
-                onClickLabel = clickLabel,
-                onClick = onClick,
-                onLongClickLabel = longClickLabel,
-                onLongClick = onLongClick,
-            )
-            .semantics {
-                contentDescription = label
-                stateDescription = label
-            }
-            .alpha(if (enabled) 1f else 0.5f),
-        contentAlignment = Alignment.Center,
-    ) {
-        SwitchGlyph(glyph, if (on) palette.onAccent else palette.textDim, 24.dp)
+    Text(
+        muted.until?.let { stringResource(R.string.why_muted_until_t, dayAndTime(it)) }
+            ?: stringResource(R.string.why_muted_t),
+        style = MaterialTheme.typography.bodySmall,
+        color = palette.danger,
+    )
+    if ("unmute" in me.may) {
+        QuietButton(stringResource(R.string.unmute), { scope.launch { model.mute(me, false) } }, enabled = screen?.can(HM.mute) == true, fill = false)
     }
 }
 
 /**
- * What the person should know about the group: that it is closed, a change of
- * its root, and the member's notices.
+ * How this phone's exchange stands, always at the bottom of Home. While CBB
+ * is off or something is wrong, a tap opens why, with what to do
+ * (docs/apps.md, "Why it does not sync").
  */
 @Composable
-internal fun Alerts(model: AppModel) {
-    ClosedCard(model)
-    RootChangedCard(model)
-    NoticesCard(model)
+internal fun HomeFooter(model: AppModel, open: (HomePage) -> Unit) {
+    val mark = model.screens[HM.name]?.home?.mark ?: return
+    val explained = mark == cbb.api.v1.HomeScreen.Mark.OFF || mark == cbb.api.v1.HomeScreen.Mark.TROUBLE
+    Row(
+        (if (explained) Modifier.focusRing().clickable(role = Role.Button, onClickLabel = stringResource(R.string.why_screen)) { open(HomePage.WHY) } else Modifier)
+            .testTag(if (explained) "why" else "connection").fillMaxWidth().heightIn(min = 48.dp).semantics(mergeDescendants = true) {},
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Tokens.spacingSmall),
+    ) {
+        ConnectionMark(mark, Modifier.clearAndSetSemantics {})
+        Text(stringResource(markTitle(mark)), style = MaterialTheme.typography.bodySmall, color = LocalPalette.current.textDim, modifier = Modifier.weight(1f))
+        if (explained) Text("›", color = LocalPalette.current.textDim, modifier = Modifier.clearAndSetSemantics {})
+    }
 }
 
 /**
- * "Lost phone?" on the main phone: only the recovery key moves the group to
+ * What the person should know about the group: that it is closed, and the
+ * notices of NT. [select] opens the card of a device.
+ */
+@Composable
+internal fun Alerts(model: AppModel, select: (String) -> Unit) {
+    ClosedCard(model)
+    val screen = model.screens[NT.name] ?: return
+    NoticesCard(
+        screen, model.problem(screen), model.devices.associate { it.id to it.name },
+        go = { way ->
+            when (way) {
+                is NoticesWay.Answer -> model.join(AppModel.Joins(AD.name, request = way.request))
+                NoticesWay.Leave -> model.leaveAtOnce()
+                NoticesWay.Move -> model.openMove()
+                is NoticesWay.Device -> select(way.id)
+            }
+        },
+    ) { button, with -> model.screens.pressing(button, NT.name, with) }
+}
+
+/**
+ * "Lost a phone?" on the main phone: only the recovery key moves the group to
  * another device. Closed once, it stays closed.
  */
 @Composable
@@ -508,13 +470,22 @@ internal fun LostPhoneCard(model: AppModel) {
     val palette = LocalPalette.current
     Column(Modifier.fillMaxWidth().card().padding(Tokens.spacingMedium), verticalArrangement = Arrangement.spacedBy(Tokens.spacingSmall)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.lost_phone_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.lost_phone), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
             IconText("✕", stringResource(R.string.close), small = true) {
                 closed = true
                 prefs.edit().putBoolean("lostPhoneCard", true).apply()
             }
         }
         Text(stringResource(R.string.lost_phone_note), style = MaterialTheme.typography.bodyMedium, color = palette.textDim)
+        // The guide on cbb.tools, in the app's language (NT7).
+        Text(
+            stringResource(R.string.if_device_lost_stolen),
+            color = palette.accent,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.heightIn(min = 48.dp).focusRing().clickable(role = Role.Button) {
+                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(sitePage(context, "docs/guide/lost-device.html"))))
+            }.padding(vertical = Tokens.spacingMedium),
+        )
     }
 }
 
@@ -572,8 +543,8 @@ internal fun DeviceCollection(devices: List<LiveGroup.Device>, layout: DeviceLay
         val columns = maxOf(2, (maxWidth / 160.dp).toInt())
         Column(verticalArrangement = Arrangement.spacedBy(Tokens.spacingMedium)) {
             for (row in devices.chunked(columns)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(Tokens.spacingMedium)) {
-                    for (d in row) DeviceTile(d, Modifier.weight(1f), open = { select(d.id) })
+                Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(Tokens.spacingMedium)) {
+                    for (d in row) DeviceTile(d, Modifier.weight(1f).fillMaxHeight(), open = { select(d.id) })
                     repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
@@ -589,7 +560,8 @@ internal fun DeviceTile(d: LiveGroup.Device, modifier: Modifier, open: (() -> Un
     val corner = model?.mayMute(d) == true
     Box(modifier.chosen(d).pasteDrop(d)) {
         Column(
-            Modifier.fillMaxWidth().glassTile()
+            // As high as its row, which ends where the highest of its tiles does.
+            Modifier.fillMaxWidth().fillMaxHeight().glassTile()
                 .then(if (muted) Modifier.dashedOutline(LocalPalette.current.danger, LocalStyle.current.radiusTile) else Modifier)
                 .focusRing().tap(open, menu).padding(Tokens.spacingMedium).liveState(d),
             verticalArrangement = Arrangement.spacedBy(Tokens.spacingSmall),
@@ -611,9 +583,8 @@ internal fun DeviceTile(d: LiveGroup.Device, modifier: Modifier, open: (() -> Un
 internal val LocalModel = staticCompositionLocalOf<AppModel?> { null }
 
 /**
- * The small button in a tile's corner (docs/apps.md, "Muting from the
- * tile"): on this phone's own tile it turns sync off or on, on another
- * device's an admin mutes it for the group or unmutes it. A tap holds until
+ * The small button in another device's tile corner (docs/apps.md, "Muting
+ * from the tile"): mutes it for the group or unmutes it. A tap holds until
  * undone; a long press picks a time. The tile shows the new state at once.
  */
 @Composable
@@ -623,13 +594,7 @@ private fun MuteCorner(model: AppModel, d: LiveGroup.Device, muted: Boolean, mod
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
     var times by remember { mutableStateOf(false) }
-    val label = when {
-        d.isSelf && model.groupClosed -> stringResource(R.string.why_group_closed_t)
-        d.isSelf && muted -> d.syncOff?.until?.let { stringResource(R.string.sync_off_until, shortTime(it)) } ?: stringResource(R.string.sync_off)
-        d.isSelf -> stringResource(R.string.sync_on)
-        muted -> stringResource(R.string.unmute)
-        else -> stringResource(R.string.mute)
-    }
+    val label = stringResource(if (muted) R.string.unmute else R.string.mute)
     val shape = RoundedCornerShape(style.radiusChip)
     Box(modifier) {
         Box(
@@ -639,7 +604,7 @@ private fun MuteCorner(model: AppModel, d: LiveGroup.Device, muted: Boolean, mod
                     onClickLabel = label,
                     onClick = {
                         haptics.performHapticFeedback(HapticFeedbackType.ToggleOn)
-                        scope.launch { model.muteFromTile(d, !muted) }
+                        scope.launch { model.mute(d, !muted) }
                     },
                     onLongClickLabel = if (muted) null else stringResource(R.string.pause_for_a_time),
                     onLongClick = if (muted) null else ({ times = true }),
@@ -659,14 +624,11 @@ private fun MuteCorner(model: AppModel, d: LiveGroup.Device, muted: Boolean, mod
             }
         }
         DropdownMenu(expanded = times, onDismissRequest = { times = false }) {
-            for (t in PauseTime.entries) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(if (t == PauseTime.EVER && !d.isSelf) R.string.mute_ever else t.title)) },
-                    onClick = {
-                        times = false
-                        scope.launch { model.muteFromTile(d, true, t.ms) }
-                    },
-                )
+            for (t in MuteTime.entries) {
+                DropdownMenuItem(text = { Text(stringResource(t.title)) }, onClick = {
+                    times = false
+                    scope.launch { model.mute(d, true, t.ms()) }
+                })
             }
         }
     }
@@ -695,12 +657,12 @@ internal fun DeviceRow(d: LiveGroup.Device, modifier: Modifier = Modifier, open:
 @Composable
 internal fun DeviceSubtitle(d: LiveGroup.Device) {
     val first = d.system ?: stringResource(d.kind.title)
-    val text = d.standing?.let { "$first · ${stringResource(it)}" } ?: first
+    val text = (listOf(first) + d.marks.map { stringResource(it) }).joinToString(" · ")
     val palette = LocalPalette.current
     val off = d.syncOff?.takeIf { d.isSelf }
     val mark = when {
         d.muted != null -> stringResource(R.string.muted_mark)
-        off != null -> off.until?.let { stringResource(R.string.sync_off_until, shortTime(it)) } ?: stringResource(R.string.sync_off)
+        off != null -> offTitle(LocalContext.current, off.until ?: 0)
         else -> null
     }
     if (mark != null) {
@@ -710,11 +672,11 @@ internal fun DeviceSubtitle(d: LiveGroup.Device) {
                 append("$text · ")
                 withStyle(SpanStyle(color = palette.danger)) { append(mark) }
             },
-            style = MaterialTheme.typography.bodySmall, color = palette.textDim, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            style = MaterialTheme.typography.bodySmall, color = palette.textDim, maxLines = 3, overflow = TextOverflow.Ellipsis,
         )
         return
     }
-    Text(text, style = MaterialTheme.typography.bodySmall, color = palette.textDim, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    Text(text, style = MaterialTheme.typography.bodySmall, color = palette.textDim, maxLines = 3, overflow = TextOverflow.Ellipsis)
 }
 
 /** One element for TalkBack, which says whether it is online. */

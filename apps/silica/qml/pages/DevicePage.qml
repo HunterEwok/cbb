@@ -4,13 +4,18 @@
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 
-// A device's card as a page of its own (DeviceCard).
+// A device's card as a page of its own, for a phone.
 Page {
     id: page
-    property var device
+    property alias deviceId: card.deviceId
 
     DeviceCard {
+        id: card
         anchors.fill: parent
-        device: page.device
+        onClosed: closer.close()
+    }
+    Closer {
+        id: closer
+        page: page
     }
 }

@@ -10,6 +10,28 @@
 #error Regenerate this file with the current version of nanopb generator.
 #endif
 
+/* Enum definitions */
+typedef enum _cbb_api_v1_HostWireOpen_Dials {
+    /* The other end. */
+    cbb_api_v1_HostWireOpen_Dials_DIALS_NO = 0,
+    /* To a device of the group. */
+    cbb_api_v1_HostWireOpen_Dials_DIALS_GROUP = 1,
+    /* To a new device that a person lets in; begin process add_device before. */
+    cbb_api_v1_HostWireOpen_Dials_DIALS_NEW = 2
+} cbb_api_v1_HostWireOpen_Dials;
+
+typedef enum _cbb_api_v1_HostRequestAnswer_Why {
+    /* The answer is whole. */
+    cbb_api_v1_HostRequestAnswer_Why_WHY_DONE = 0,
+    /* No connection came about. */
+    cbb_api_v1_HostRequestAnswer_Why_WHY_UNREACHABLE = 1,
+    /* It broke off. */
+    cbb_api_v1_HostRequestAnswer_Why_WHY_CUT = 2,
+    /* The system takes no such server, whatever the engine says: one with a
+ certificate of its own. */
+    cbb_api_v1_HostRequestAnswer_Why_WHY_SYSTEM = 3
+} cbb_api_v1_HostRequestAnswer_Why;
+
 /* Struct definitions */
 /* host.found: the platform found a device of the group (phones). */
 typedef struct _cbb_api_v1_HostFound {
@@ -61,6 +83,108 @@ typedef struct _cbb_api_v1_HostNear {
     pb_size_t devices_count;
     pb_bytes_array_t **devices;
 } cbb_api_v1_HostNear;
+
+/* host.wire.open: the app reaches a device over its link and carries a
+ connection with it. One end dials and the other does not. REFUSED
+ host/wire while the device takes none. */
+typedef struct _cbb_api_v1_HostWireOpen {
+    char *wire;
+    cbb_api_v1_HostWireOpen_Dials dials;
+} cbb_api_v1_HostWireOpen;
+
+/* host.wire.came: the other end sent these bytes. The app tells the other end
+ that they are taken once this answers. REFUSED host/wire when the connection
+ is over. */
+typedef struct _cbb_api_v1_HostWireCame {
+    char *wire;
+    pb_bytes_array_t *bytes;
+} cbb_api_v1_HostWireCame;
+
+/* host.wire.took: the other end has the bytes of the last host_wire event;
+ only then comes the next one. */
+typedef struct _cbb_api_v1_HostWireTook {
+    char *wire;
+} cbb_api_v1_HostWireTook;
+
+/* host.wire.close: the link is gone, or the other end closed the connection. */
+typedef struct _cbb_api_v1_HostWireClose {
+    char *wire;
+} cbb_api_v1_HostWireClose;
+
+/* Event: what a connection that the app carries has for it. */
+typedef struct _cbb_api_v1_HostWire {
+    char *wire;
+    pb_size_t which_says;
+    union {
+        /* At most 32 KiB for the other end. */
+        pb_bytes_array_t *bytes;
+        /* The connection is over here; the app tells the other end. */
+        bool over;
+    } says;
+} cbb_api_v1_HostWire;
+
+typedef struct _cbb_api_v1_HostRequest_Send {
+    /* With https, and with everything that is in the path. */
+    char *url;
+    char *method;
+    pb_size_t fields_count;
+    struct _cbb_api_v1_HostRequest_Field *fields;
+    pb_bytes_array_t *body;
+} cbb_api_v1_HostRequest_Send;
+
+/* Event: what the engine has for the app to do about a request. */
+typedef struct _cbb_api_v1_HostRequest {
+    uint64_t request;
+    pb_size_t which_does;
+    union {
+        /* Sends it, once. */
+        cbb_api_v1_HostRequest_Send send;
+        /* Nobody waits for its answer any more: the app cancels it. */
+        bool over;
+    } does;
+} cbb_api_v1_HostRequest;
+
+typedef struct _cbb_api_v1_HostRequest_Field {
+    char *name;
+    char *value;
+} cbb_api_v1_HostRequest_Field;
+
+/* host.request.server: the certificates of the server that the app reached for
+ this request, the server's own first, before anything goes there. REFUSED
+ server/another when it is not the right one: the app ends the connection. */
+typedef struct _cbb_api_v1_HostRequestServer {
+    uint64_t request;
+    pb_size_t certificates_count;
+    pb_bytes_array_t **certificates;
+} cbb_api_v1_HostRequestServer;
+
+typedef struct _cbb_api_v1_HostRequestAnswer_Head {
+    uint32_t status;
+    /* The field of this name, or empty. */
+    char *retry_after;
+} cbb_api_v1_HostRequestAnswer_Head;
+
+/* Nothing follows. */
+typedef struct _cbb_api_v1_HostRequestAnswer_End {
+    cbb_api_v1_HostRequestAnswer_Why why;
+    /* What the system says of it. */
+    char *details;
+} cbb_api_v1_HostRequestAnswer_End;
+
+/* host.request.answer: how a request goes on. REFUSED host/request when nobody
+ waits for it any more: the app cancels it. */
+typedef struct _cbb_api_v1_HostRequestAnswer {
+    uint64_t request;
+    pb_size_t which_says;
+    union {
+        /* The system took some of the body. */
+        bool sent;
+        cbb_api_v1_HostRequestAnswer_Head head;
+        /* What came of the answer, in order and as it comes. */
+        pb_bytes_array_t *bytes;
+        cbb_api_v1_HostRequestAnswer_End end;
+    } says;
+} cbb_api_v1_HostRequestAnswer;
 
 /* host.wait: wait until a device connects (background refresh). */
 typedef struct _cbb_api_v1_HostWait {
@@ -169,175 +293,39 @@ typedef struct _cbb_api_v1_HostAttestVerifyResult {
     uint32_t pending;
 } cbb_api_v1_HostAttestVerifyResult;
 
-/* host.push.face: the group's tag for the push service. */
-typedef struct _cbb_api_v1_HostPushFace {
-    char dummy_field;
-} cbb_api_v1_HostPushFace;
-
-typedef struct _cbb_api_v1_HostPushFaceResult {
-    pb_bytes_array_t *face;
-} cbb_api_v1_HostPushFaceResult;
-
-/* host.push.key: a new push key, send key and slot. */
-typedef struct _cbb_api_v1_HostPushKey {
-    char dummy_field;
-} cbb_api_v1_HostPushKey;
-
-typedef struct _cbb_api_v1_HostPushKeyResult {
-    pb_bytes_array_t *key;
-    pb_bytes_array_t *send_key;
-    pb_bytes_array_t *slot;
-} cbb_api_v1_HostPushKeyResult;
-
-/* host.push.limits */
-typedef struct _cbb_api_v1_HostPushLimits {
-    uint32_t env;
-} cbb_api_v1_HostPushLimits;
-
-typedef struct _cbb_api_v1_HostPushLimitsResult {
-    bool known;
-    uint32_t body;
-    uint32_t token;
-    uint32_t kinds;
-} cbb_api_v1_HostPushLimitsResult;
-
-typedef struct _cbb_api_v1_HostPushRegistration_UnifiedPush {
+typedef struct _cbb_api_v1_HostPush_UnifiedPush {
+    /* The endpoint that the distributor gave. */
     char *url;
+    /* The phone's public key and its secret of RFC 8291: 65 and 16 bytes. */
     pb_bytes_array_t *p256dh;
     pb_bytes_array_t *auth;
-} cbb_api_v1_HostPushRegistration_UnifiedPush;
+} cbb_api_v1_HostPush_UnifiedPush;
 
-/* host.push.registration: the frame that registers this phone for push. */
-typedef struct _cbb_api_v1_HostPushRegistration {
-    uint64_t now_ms;
-    uint64_t highest_seq;
-    bool restart;
-    /* 0 turns push off. */
-    uint32_t kinds;
-    uint32_t env;
-    pb_bytes_array_t *key;
-    pb_bytes_array_t *send_key;
-    pb_bytes_array_t *slot;
-    pb_bytes_array_t *face;
-    pb_bytes_array_t *challenge;
-    pb_size_t which_target;
+typedef struct _cbb_api_v1_HostPush_Huawei {
+    /* What Push Kit gave. */
+    char *token;
+    /* The language that the app shows itself in, such as "zh": a notification comes in it. */
+    char *language;
+} cbb_api_v1_HostPush_Huawei;
+
+/* host.push: how the system of this phone wakes the app (docs/wake.md). The app says it
+ at each start, and when the system gives another token or the person turns pushes off
+ or on. The engine keeps the address that the others need: it asks the push service for
+ another one when it gets old or a device leaves the group. In a group that uses the
+ internet the answer comes once the address is there, or says why there is none. */
+typedef struct _cbb_api_v1_HostPush {
+    pb_size_t which_token;
     union {
-        pb_bytes_array_t *token;
-        cbb_api_v1_HostPushRegistration_UnifiedPush unifiedpush;
-    } target;
-} cbb_api_v1_HostPushRegistration;
-
-typedef struct _cbb_api_v1_HostPushRegistrationResult {
-    pb_bytes_array_t *frame;
-    uint64_t seq;
-    uint64_t highest;
-    pb_bytes_array_t *key_hint;
-} cbb_api_v1_HostPushRegistrationResult;
-
-/* host.push.send: send the registration frame to the group (empty clears). */
-typedef struct _cbb_api_v1_HostPushSend {
-    pb_bytes_array_t *frame;
-} cbb_api_v1_HostPushSend;
-
-/* host.push.renewals: renewal requests that arrived since the last call. */
-typedef struct _cbb_api_v1_HostPushRenewals {
-    char dummy_field;
-} cbb_api_v1_HostPushRenewals;
-
-typedef struct _cbb_api_v1_HostPushRenewalsResult {
-    pb_size_t renewals_count;
-    struct _cbb_api_v1_HostPushRenewalsResult_Renewal *renewals;
-} cbb_api_v1_HostPushRenewalsResult;
-
-typedef struct _cbb_api_v1_HostPushRenewalsResult_Renewal {
-    pb_bytes_array_t *slot;
-    bool ahead;
-} cbb_api_v1_HostPushRenewalsResult_Renewal;
-
-/* host.push.open: open a push body in the notification extension. */
-typedef struct _cbb_api_v1_HostPushOpen {
-    pb_size_t keys_count;
-    struct _cbb_api_v1_HostPushOpen_Key *keys;
-    pb_bytes_array_t *body;
-    pb_bytes_array_t *me;
-    pb_size_t origins_count;
-    struct _cbb_api_v1_HostPushOpen_Origin *origins;
-    pb_size_t sealing_count;
-    struct _cbb_api_v1_HostPushOpen_Sealing *sealing;
-    bool too_old;
-    bool halted;
-    bool hints_only;
-    uint64_t now_ms;
-    uint64_t window_ms;
-} cbb_api_v1_HostPushOpen;
-
-typedef struct _cbb_api_v1_HostPushOpen_Key {
-    pb_bytes_array_t *key;
-    uint64_t seq;
-} cbb_api_v1_HostPushOpen_Key;
-
-typedef struct _cbb_api_v1_HostPushOpen_Origin {
-    pb_bytes_array_t *key;
-    uint64_t rights;
-} cbb_api_v1_HostPushOpen_Origin;
-
-typedef struct _cbb_api_v1_HostPushOpen_Sealing {
-    uint64_t epoch;
-    pb_bytes_array_t *secret;
-} cbb_api_v1_HostPushOpen_Sealing;
-
-/* host.push.opening: what opens a copy in a push while the app is closed,
- for the push vault, which the app writes again whenever it changes: this
- phone's sealing secrets of the epochs it holds, the group's devices as
- origins, the window of an ordinary copy and the group's standing. */
-typedef struct _cbb_api_v1_HostPushOpening {
-    char dummy_field;
-} cbb_api_v1_HostPushOpening;
-
-typedef struct _cbb_api_v1_HostPushOpeningResult {
-    pb_size_t sealing_count;
-    struct _cbb_api_v1_HostPushOpen_Sealing *sealing;
-    pb_size_t origins_count;
-    struct _cbb_api_v1_HostPushOpen_Origin *origins;
-    uint64_t window_ms;
-    bool halted;
-    bool too_old;
-} cbb_api_v1_HostPushOpeningResult;
-
-typedef struct _cbb_api_v1_HostPushOpenResult_PushCopy {
-    pb_bytes_array_t *id;
-    pb_bytes_array_t *origin;
-    /* "text", "media", "files" or "other". */
-    char *type;
-    bool secret;
-    uint64_t ttl_ms;
-    char *text;
-} cbb_api_v1_HostPushOpenResult_PushCopy;
-
-typedef struct _cbb_api_v1_HostPushOpenResult_PushWaits {
-    pb_bytes_array_t *id;
-    pb_bytes_array_t *origin;
-} cbb_api_v1_HostPushOpenResult_PushWaits;
-
-typedef struct _cbb_api_v1_HostPushOpenResult_PushEvent {
-    pb_bytes_array_t *id;
-    /* The event as the core numbers it (docs/core-api.md, "Push"): 1 joined,
- 2 removed, 3 waiting, 4 root, 5 own record, 6 stopped. */
-    uint64_t event;
-    pb_bytes_array_t *device;
-    uint64_t time_ms;
-} cbb_api_v1_HostPushOpenResult_PushEvent;
-
-typedef struct _cbb_api_v1_HostPushOpenResult {
-    uint32_t key_index;
-    pb_size_t which_kind;
-    union {
-        cbb_api_v1_HostPushOpenResult_PushCopy copy;
-        cbb_api_v1_HostPushOpenResult_PushWaits waits;
-        cbb_api_v1_HostPushOpenResult_PushEvent event;
-        bool hint;
-    } kind;
-} cbb_api_v1_HostPushOpenResult;
+        /* Apple's, for the app from a store. */
+        pb_bytes_array_t *apple;
+        /* Apple's, for the app that a developer builds. */
+        pb_bytes_array_t *apple_sandbox;
+        /* Firebase Cloud Messaging's. */
+        char *google;
+        cbb_api_v1_HostPush_UnifiedPush unifiedpush;
+        cbb_api_v1_HostPush_Huawei huawei;
+    } token;
+} cbb_api_v1_HostPush;
 
 /* host.bug.outbox (an engine inside the app, which posts nothing itself):
  the bug reports to post now, the person's allowed ones and those whose
@@ -369,12 +357,15 @@ typedef struct _cbb_api_v1_HostBugSent {
 } cbb_api_v1_HostBugSent;
 
 /* host.release.check: verify a fetched release, channel or revocation list
- file against the pinned keys. */
+ file against the pinned keys, or read a key out of keys.json alone. */
 typedef struct _cbb_api_v1_HostReleaseCheck {
     pb_size_t which_what;
     union {
         pb_bytes_array_t *release;
         pb_bytes_array_t *status;
+        /* The address of a push service whose VAPID keys (RFC 8292) the app needs, to
+     register for its pushes at a UnifiedPush distributor. */
+        char *vapid;
     } what;
     pb_bytes_array_t *keys;
     pb_bytes_array_t *channel;
@@ -396,7 +387,8 @@ typedef struct _cbb_api_v1_HostReleaseCheck_Root {
 } cbb_api_v1_HostReleaseCheck_Root;
 
 typedef struct _cbb_api_v1_HostReleaseCheckResult {
-    /* The verified body, as the core decodes it. */
+    /* The verified body, as the core decodes it; for `vapid` the list of the public keys,
+ each as a distributor takes it. The first is the one to register under. */
     pb_bytes_array_t *value;
     pb_bytes_array_t *seen;
 } cbb_api_v1_HostReleaseCheckResult;
@@ -494,6 +486,77 @@ typedef struct _cbb_api_v1_HostReleaseWantedResult {
 extern "C" {
 #endif
 
+/* Helper constants for enums */
+#define _cbb_api_v1_HostWireOpen_Dials_MIN cbb_api_v1_HostWireOpen_Dials_DIALS_NO
+#define _cbb_api_v1_HostWireOpen_Dials_MAX cbb_api_v1_HostWireOpen_Dials_DIALS_NEW
+#define _cbb_api_v1_HostWireOpen_Dials_ARRAYSIZE ((cbb_api_v1_HostWireOpen_Dials)(cbb_api_v1_HostWireOpen_Dials_DIALS_NEW+1))
+
+#define _cbb_api_v1_HostRequestAnswer_Why_MIN cbb_api_v1_HostRequestAnswer_Why_WHY_DONE
+#define _cbb_api_v1_HostRequestAnswer_Why_MAX cbb_api_v1_HostRequestAnswer_Why_WHY_SYSTEM
+#define _cbb_api_v1_HostRequestAnswer_Why_ARRAYSIZE ((cbb_api_v1_HostRequestAnswer_Why)(cbb_api_v1_HostRequestAnswer_Why_WHY_SYSTEM+1))
+
+
+
+
+
+
+
+
+
+#define cbb_api_v1_HostWireOpen_dials_ENUMTYPE cbb_api_v1_HostWireOpen_Dials
+
+
+
+
+
+
+
+
+
+
+
+#define cbb_api_v1_HostRequestAnswer_End_why_ENUMTYPE cbb_api_v1_HostRequestAnswer_Why
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 /* Initializer values for message structs */
 #define cbb_api_v1_HostFound_init_default        {NULL, 0, NULL, NULL}
 #define cbb_api_v1_HostLost_init_default         {NULL}
@@ -503,6 +566,18 @@ extern "C" {
 #define cbb_api_v1_HostResume_init_default       {0}
 #define cbb_api_v1_HostNetwork_init_default      {0}
 #define cbb_api_v1_HostNear_init_default         {0, NULL}
+#define cbb_api_v1_HostWireOpen_init_default     {NULL, _cbb_api_v1_HostWireOpen_Dials_MIN}
+#define cbb_api_v1_HostWireCame_init_default     {NULL, NULL}
+#define cbb_api_v1_HostWireTook_init_default     {NULL}
+#define cbb_api_v1_HostWireClose_init_default    {NULL}
+#define cbb_api_v1_HostWire_init_default         {NULL, 0, {NULL}}
+#define cbb_api_v1_HostRequest_init_default      {0, 0, {cbb_api_v1_HostRequest_Send_init_default}}
+#define cbb_api_v1_HostRequest_Send_init_default {NULL, NULL, 0, NULL, NULL}
+#define cbb_api_v1_HostRequest_Field_init_default {NULL, NULL}
+#define cbb_api_v1_HostRequestServer_init_default {0, 0, NULL}
+#define cbb_api_v1_HostRequestAnswer_init_default {0, 0, {0}}
+#define cbb_api_v1_HostRequestAnswer_Head_init_default {0, NULL}
+#define cbb_api_v1_HostRequestAnswer_End_init_default {_cbb_api_v1_HostRequestAnswer_Why_MIN, NULL}
 #define cbb_api_v1_HostWait_init_default         {0}
 #define cbb_api_v1_HostWaitResult_init_default   {0}
 #define cbb_api_v1_HostNewDeviceKey_init_default {0}
@@ -520,29 +595,9 @@ extern "C" {
 #define cbb_api_v1_HostAttestStatusResult_init_default {0, 0}
 #define cbb_api_v1_HostAttestVerify_init_default {0}
 #define cbb_api_v1_HostAttestVerifyResult_init_default {0, 0}
-#define cbb_api_v1_HostPushFace_init_default     {0}
-#define cbb_api_v1_HostPushFaceResult_init_default {NULL}
-#define cbb_api_v1_HostPushKey_init_default      {0}
-#define cbb_api_v1_HostPushKeyResult_init_default {NULL, NULL, NULL}
-#define cbb_api_v1_HostPushLimits_init_default   {0}
-#define cbb_api_v1_HostPushLimitsResult_init_default {0, 0, 0, 0}
-#define cbb_api_v1_HostPushRegistration_init_default {0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, 0, {NULL}}
-#define cbb_api_v1_HostPushRegistration_UnifiedPush_init_default {NULL, NULL, NULL}
-#define cbb_api_v1_HostPushRegistrationResult_init_default {NULL, 0, 0, NULL}
-#define cbb_api_v1_HostPushSend_init_default     {NULL}
-#define cbb_api_v1_HostPushRenewals_init_default {0}
-#define cbb_api_v1_HostPushRenewalsResult_init_default {0, NULL}
-#define cbb_api_v1_HostPushRenewalsResult_Renewal_init_default {NULL, 0}
-#define cbb_api_v1_HostPushOpen_init_default     {0, NULL, NULL, NULL, 0, NULL, 0, NULL, 0, 0, 0, 0, 0}
-#define cbb_api_v1_HostPushOpen_Key_init_default {NULL, 0}
-#define cbb_api_v1_HostPushOpen_Origin_init_default {NULL, 0}
-#define cbb_api_v1_HostPushOpen_Sealing_init_default {0, NULL}
-#define cbb_api_v1_HostPushOpening_init_default  {0}
-#define cbb_api_v1_HostPushOpeningResult_init_default {0, NULL, 0, NULL, 0, 0, 0}
-#define cbb_api_v1_HostPushOpenResult_init_default {0, 0, {cbb_api_v1_HostPushOpenResult_PushCopy_init_default}}
-#define cbb_api_v1_HostPushOpenResult_PushCopy_init_default {NULL, NULL, NULL, 0, 0, NULL}
-#define cbb_api_v1_HostPushOpenResult_PushWaits_init_default {NULL, NULL}
-#define cbb_api_v1_HostPushOpenResult_PushEvent_init_default {NULL, 0, NULL, 0}
+#define cbb_api_v1_HostPush_init_default         {0, {NULL}}
+#define cbb_api_v1_HostPush_UnifiedPush_init_default {NULL, NULL, NULL}
+#define cbb_api_v1_HostPush_Huawei_init_default  {NULL, NULL}
 #define cbb_api_v1_HostBugOutbox_init_default    {0}
 #define cbb_api_v1_HostBugOutboxResult_init_default {0, NULL}
 #define cbb_api_v1_HostBugOutboxResult_Post_init_default {NULL, NULL, NULL, NULL}
@@ -570,6 +625,18 @@ extern "C" {
 #define cbb_api_v1_HostResume_init_zero          {0}
 #define cbb_api_v1_HostNetwork_init_zero         {0}
 #define cbb_api_v1_HostNear_init_zero            {0, NULL}
+#define cbb_api_v1_HostWireOpen_init_zero        {NULL, _cbb_api_v1_HostWireOpen_Dials_MIN}
+#define cbb_api_v1_HostWireCame_init_zero        {NULL, NULL}
+#define cbb_api_v1_HostWireTook_init_zero        {NULL}
+#define cbb_api_v1_HostWireClose_init_zero       {NULL}
+#define cbb_api_v1_HostWire_init_zero            {NULL, 0, {NULL}}
+#define cbb_api_v1_HostRequest_init_zero         {0, 0, {cbb_api_v1_HostRequest_Send_init_zero}}
+#define cbb_api_v1_HostRequest_Send_init_zero    {NULL, NULL, 0, NULL, NULL}
+#define cbb_api_v1_HostRequest_Field_init_zero   {NULL, NULL}
+#define cbb_api_v1_HostRequestServer_init_zero   {0, 0, NULL}
+#define cbb_api_v1_HostRequestAnswer_init_zero   {0, 0, {0}}
+#define cbb_api_v1_HostRequestAnswer_Head_init_zero {0, NULL}
+#define cbb_api_v1_HostRequestAnswer_End_init_zero {_cbb_api_v1_HostRequestAnswer_Why_MIN, NULL}
 #define cbb_api_v1_HostWait_init_zero            {0}
 #define cbb_api_v1_HostWaitResult_init_zero      {0}
 #define cbb_api_v1_HostNewDeviceKey_init_zero    {0}
@@ -587,29 +654,9 @@ extern "C" {
 #define cbb_api_v1_HostAttestStatusResult_init_zero {0, 0}
 #define cbb_api_v1_HostAttestVerify_init_zero    {0}
 #define cbb_api_v1_HostAttestVerifyResult_init_zero {0, 0}
-#define cbb_api_v1_HostPushFace_init_zero        {0}
-#define cbb_api_v1_HostPushFaceResult_init_zero  {NULL}
-#define cbb_api_v1_HostPushKey_init_zero         {0}
-#define cbb_api_v1_HostPushKeyResult_init_zero   {NULL, NULL, NULL}
-#define cbb_api_v1_HostPushLimits_init_zero      {0}
-#define cbb_api_v1_HostPushLimitsResult_init_zero {0, 0, 0, 0}
-#define cbb_api_v1_HostPushRegistration_init_zero {0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, 0, {NULL}}
-#define cbb_api_v1_HostPushRegistration_UnifiedPush_init_zero {NULL, NULL, NULL}
-#define cbb_api_v1_HostPushRegistrationResult_init_zero {NULL, 0, 0, NULL}
-#define cbb_api_v1_HostPushSend_init_zero        {NULL}
-#define cbb_api_v1_HostPushRenewals_init_zero    {0}
-#define cbb_api_v1_HostPushRenewalsResult_init_zero {0, NULL}
-#define cbb_api_v1_HostPushRenewalsResult_Renewal_init_zero {NULL, 0}
-#define cbb_api_v1_HostPushOpen_init_zero        {0, NULL, NULL, NULL, 0, NULL, 0, NULL, 0, 0, 0, 0, 0}
-#define cbb_api_v1_HostPushOpen_Key_init_zero    {NULL, 0}
-#define cbb_api_v1_HostPushOpen_Origin_init_zero {NULL, 0}
-#define cbb_api_v1_HostPushOpen_Sealing_init_zero {0, NULL}
-#define cbb_api_v1_HostPushOpening_init_zero     {0}
-#define cbb_api_v1_HostPushOpeningResult_init_zero {0, NULL, 0, NULL, 0, 0, 0}
-#define cbb_api_v1_HostPushOpenResult_init_zero  {0, 0, {cbb_api_v1_HostPushOpenResult_PushCopy_init_zero}}
-#define cbb_api_v1_HostPushOpenResult_PushCopy_init_zero {NULL, NULL, NULL, 0, 0, NULL}
-#define cbb_api_v1_HostPushOpenResult_PushWaits_init_zero {NULL, NULL}
-#define cbb_api_v1_HostPushOpenResult_PushEvent_init_zero {NULL, 0, NULL, 0}
+#define cbb_api_v1_HostPush_init_zero            {0, {NULL}}
+#define cbb_api_v1_HostPush_UnifiedPush_init_zero {NULL, NULL, NULL}
+#define cbb_api_v1_HostPush_Huawei_init_zero     {NULL, NULL}
 #define cbb_api_v1_HostBugOutbox_init_zero       {0}
 #define cbb_api_v1_HostBugOutboxResult_init_zero {0, NULL}
 #define cbb_api_v1_HostBugOutboxResult_Post_init_zero {NULL, NULL, NULL, NULL}
@@ -638,6 +685,35 @@ extern "C" {
 #define cbb_api_v1_HostListen_port_tag           1
 #define cbb_api_v1_HostListenResult_port_tag     1
 #define cbb_api_v1_HostNear_devices_tag          1
+#define cbb_api_v1_HostWireOpen_wire_tag         1
+#define cbb_api_v1_HostWireOpen_dials_tag        2
+#define cbb_api_v1_HostWireCame_wire_tag         1
+#define cbb_api_v1_HostWireCame_bytes_tag        2
+#define cbb_api_v1_HostWireTook_wire_tag         1
+#define cbb_api_v1_HostWireClose_wire_tag        1
+#define cbb_api_v1_HostWire_wire_tag             1
+#define cbb_api_v1_HostWire_bytes_tag            2
+#define cbb_api_v1_HostWire_over_tag             3
+#define cbb_api_v1_HostRequest_Send_url_tag      1
+#define cbb_api_v1_HostRequest_Send_method_tag   2
+#define cbb_api_v1_HostRequest_Send_fields_tag   3
+#define cbb_api_v1_HostRequest_Send_body_tag     4
+#define cbb_api_v1_HostRequest_request_tag       1
+#define cbb_api_v1_HostRequest_send_tag          2
+#define cbb_api_v1_HostRequest_over_tag          3
+#define cbb_api_v1_HostRequest_Field_name_tag    1
+#define cbb_api_v1_HostRequest_Field_value_tag   2
+#define cbb_api_v1_HostRequestServer_request_tag 1
+#define cbb_api_v1_HostRequestServer_certificates_tag 2
+#define cbb_api_v1_HostRequestAnswer_Head_status_tag 1
+#define cbb_api_v1_HostRequestAnswer_Head_retry_after_tag 2
+#define cbb_api_v1_HostRequestAnswer_End_why_tag 1
+#define cbb_api_v1_HostRequestAnswer_End_details_tag 2
+#define cbb_api_v1_HostRequestAnswer_request_tag 1
+#define cbb_api_v1_HostRequestAnswer_sent_tag    2
+#define cbb_api_v1_HostRequestAnswer_head_tag    3
+#define cbb_api_v1_HostRequestAnswer_bytes_tag   4
+#define cbb_api_v1_HostRequestAnswer_end_tag     5
 #define cbb_api_v1_HostWait_timeout_ms_tag       1
 #define cbb_api_v1_HostWaitResult_connected_tag  1
 #define cbb_api_v1_HostNewDeviceKeyResult_pkcs8_tag 1
@@ -668,76 +744,16 @@ extern "C" {
 #define cbb_api_v1_HostAttestStatusResult_pending_tag 2
 #define cbb_api_v1_HostAttestVerifyResult_recorded_tag 1
 #define cbb_api_v1_HostAttestVerifyResult_pending_tag 2
-#define cbb_api_v1_HostPushFaceResult_face_tag   1
-#define cbb_api_v1_HostPushKeyResult_key_tag     1
-#define cbb_api_v1_HostPushKeyResult_send_key_tag 2
-#define cbb_api_v1_HostPushKeyResult_slot_tag    3
-#define cbb_api_v1_HostPushLimits_env_tag        1
-#define cbb_api_v1_HostPushLimitsResult_known_tag 1
-#define cbb_api_v1_HostPushLimitsResult_body_tag 2
-#define cbb_api_v1_HostPushLimitsResult_token_tag 3
-#define cbb_api_v1_HostPushLimitsResult_kinds_tag 4
-#define cbb_api_v1_HostPushRegistration_UnifiedPush_url_tag 1
-#define cbb_api_v1_HostPushRegistration_UnifiedPush_p256dh_tag 2
-#define cbb_api_v1_HostPushRegistration_UnifiedPush_auth_tag 3
-#define cbb_api_v1_HostPushRegistration_now_ms_tag 1
-#define cbb_api_v1_HostPushRegistration_highest_seq_tag 2
-#define cbb_api_v1_HostPushRegistration_restart_tag 3
-#define cbb_api_v1_HostPushRegistration_kinds_tag 4
-#define cbb_api_v1_HostPushRegistration_env_tag  5
-#define cbb_api_v1_HostPushRegistration_key_tag  6
-#define cbb_api_v1_HostPushRegistration_send_key_tag 7
-#define cbb_api_v1_HostPushRegistration_slot_tag 8
-#define cbb_api_v1_HostPushRegistration_face_tag 9
-#define cbb_api_v1_HostPushRegistration_challenge_tag 10
-#define cbb_api_v1_HostPushRegistration_token_tag 11
-#define cbb_api_v1_HostPushRegistration_unifiedpush_tag 12
-#define cbb_api_v1_HostPushRegistrationResult_frame_tag 1
-#define cbb_api_v1_HostPushRegistrationResult_seq_tag 2
-#define cbb_api_v1_HostPushRegistrationResult_highest_tag 3
-#define cbb_api_v1_HostPushRegistrationResult_key_hint_tag 4
-#define cbb_api_v1_HostPushSend_frame_tag        1
-#define cbb_api_v1_HostPushRenewalsResult_renewals_tag 1
-#define cbb_api_v1_HostPushRenewalsResult_Renewal_slot_tag 1
-#define cbb_api_v1_HostPushRenewalsResult_Renewal_ahead_tag 2
-#define cbb_api_v1_HostPushOpen_keys_tag         1
-#define cbb_api_v1_HostPushOpen_body_tag         2
-#define cbb_api_v1_HostPushOpen_me_tag           3
-#define cbb_api_v1_HostPushOpen_origins_tag      4
-#define cbb_api_v1_HostPushOpen_sealing_tag      5
-#define cbb_api_v1_HostPushOpen_too_old_tag      6
-#define cbb_api_v1_HostPushOpen_halted_tag       7
-#define cbb_api_v1_HostPushOpen_hints_only_tag   8
-#define cbb_api_v1_HostPushOpen_now_ms_tag       9
-#define cbb_api_v1_HostPushOpen_window_ms_tag    10
-#define cbb_api_v1_HostPushOpen_Key_key_tag      1
-#define cbb_api_v1_HostPushOpen_Key_seq_tag      2
-#define cbb_api_v1_HostPushOpen_Origin_key_tag   1
-#define cbb_api_v1_HostPushOpen_Origin_rights_tag 2
-#define cbb_api_v1_HostPushOpen_Sealing_epoch_tag 1
-#define cbb_api_v1_HostPushOpen_Sealing_secret_tag 2
-#define cbb_api_v1_HostPushOpeningResult_sealing_tag 1
-#define cbb_api_v1_HostPushOpeningResult_origins_tag 2
-#define cbb_api_v1_HostPushOpeningResult_window_ms_tag 3
-#define cbb_api_v1_HostPushOpeningResult_halted_tag 4
-#define cbb_api_v1_HostPushOpeningResult_too_old_tag 5
-#define cbb_api_v1_HostPushOpenResult_PushCopy_id_tag 1
-#define cbb_api_v1_HostPushOpenResult_PushCopy_origin_tag 2
-#define cbb_api_v1_HostPushOpenResult_PushCopy_type_tag 3
-#define cbb_api_v1_HostPushOpenResult_PushCopy_secret_tag 4
-#define cbb_api_v1_HostPushOpenResult_PushCopy_ttl_ms_tag 5
-#define cbb_api_v1_HostPushOpenResult_PushCopy_text_tag 6
-#define cbb_api_v1_HostPushOpenResult_PushWaits_id_tag 1
-#define cbb_api_v1_HostPushOpenResult_PushWaits_origin_tag 2
-#define cbb_api_v1_HostPushOpenResult_PushEvent_id_tag 1
-#define cbb_api_v1_HostPushOpenResult_PushEvent_event_tag 2
-#define cbb_api_v1_HostPushOpenResult_PushEvent_device_tag 3
-#define cbb_api_v1_HostPushOpenResult_PushEvent_time_ms_tag 4
-#define cbb_api_v1_HostPushOpenResult_key_index_tag 1
-#define cbb_api_v1_HostPushOpenResult_copy_tag   2
-#define cbb_api_v1_HostPushOpenResult_waits_tag  3
-#define cbb_api_v1_HostPushOpenResult_event_tag  4
-#define cbb_api_v1_HostPushOpenResult_hint_tag   5
+#define cbb_api_v1_HostPush_UnifiedPush_url_tag  1
+#define cbb_api_v1_HostPush_UnifiedPush_p256dh_tag 2
+#define cbb_api_v1_HostPush_UnifiedPush_auth_tag 3
+#define cbb_api_v1_HostPush_Huawei_token_tag     1
+#define cbb_api_v1_HostPush_Huawei_language_tag  2
+#define cbb_api_v1_HostPush_apple_tag            1
+#define cbb_api_v1_HostPush_apple_sandbox_tag    2
+#define cbb_api_v1_HostPush_google_tag           3
+#define cbb_api_v1_HostPush_unifiedpush_tag      4
+#define cbb_api_v1_HostPush_huawei_tag           5
 #define cbb_api_v1_HostBugOutboxResult_posts_tag 1
 #define cbb_api_v1_HostBugOutboxResult_Post_fingerprint_tag 1
 #define cbb_api_v1_HostBugOutboxResult_Post_version_tag 2
@@ -748,6 +764,7 @@ extern "C" {
 #define cbb_api_v1_HostBugSent_fixed_in_tag      3
 #define cbb_api_v1_HostReleaseCheck_release_tag  1
 #define cbb_api_v1_HostReleaseCheck_status_tag   2
+#define cbb_api_v1_HostReleaseCheck_vapid_tag    10
 #define cbb_api_v1_HostReleaseCheck_keys_tag     4
 #define cbb_api_v1_HostReleaseCheck_channel_tag  5
 #define cbb_api_v1_HostReleaseCheck_name_tag     6
@@ -821,6 +838,87 @@ X(a, STATIC,   SINGULAR, UINT32,   port,              1)
 X(a, POINTER,  REPEATED, BYTES,    devices,           1)
 #define cbb_api_v1_HostNear_CALLBACK NULL
 #define cbb_api_v1_HostNear_DEFAULT NULL
+
+#define cbb_api_v1_HostWireOpen_FIELDLIST(X, a) \
+X(a, POINTER,  SINGULAR, STRING,   wire,              1) \
+X(a, STATIC,   SINGULAR, UENUM,    dials,             2)
+#define cbb_api_v1_HostWireOpen_CALLBACK NULL
+#define cbb_api_v1_HostWireOpen_DEFAULT NULL
+
+#define cbb_api_v1_HostWireCame_FIELDLIST(X, a) \
+X(a, POINTER,  SINGULAR, STRING,   wire,              1) \
+X(a, POINTER,  SINGULAR, BYTES,    bytes,             2)
+#define cbb_api_v1_HostWireCame_CALLBACK NULL
+#define cbb_api_v1_HostWireCame_DEFAULT NULL
+
+#define cbb_api_v1_HostWireTook_FIELDLIST(X, a) \
+X(a, POINTER,  SINGULAR, STRING,   wire,              1)
+#define cbb_api_v1_HostWireTook_CALLBACK NULL
+#define cbb_api_v1_HostWireTook_DEFAULT NULL
+
+#define cbb_api_v1_HostWireClose_FIELDLIST(X, a) \
+X(a, POINTER,  SINGULAR, STRING,   wire,              1)
+#define cbb_api_v1_HostWireClose_CALLBACK NULL
+#define cbb_api_v1_HostWireClose_DEFAULT NULL
+
+#define cbb_api_v1_HostWire_FIELDLIST(X, a) \
+X(a, POINTER,  SINGULAR, STRING,   wire,              1) \
+X(a, POINTER,  ONEOF,    BYTES,    (says,bytes,says.bytes),   2) \
+X(a, STATIC,   ONEOF,    BOOL,     (says,over,says.over),   3)
+#define cbb_api_v1_HostWire_CALLBACK NULL
+#define cbb_api_v1_HostWire_DEFAULT NULL
+
+#define cbb_api_v1_HostRequest_FIELDLIST(X, a) \
+X(a, STATIC,   SINGULAR, UINT64,   request,           1) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (does,send,does.send),   2) \
+X(a, STATIC,   ONEOF,    BOOL,     (does,over,does.over),   3)
+#define cbb_api_v1_HostRequest_CALLBACK NULL
+#define cbb_api_v1_HostRequest_DEFAULT NULL
+#define cbb_api_v1_HostRequest_does_send_MSGTYPE cbb_api_v1_HostRequest_Send
+
+#define cbb_api_v1_HostRequest_Send_FIELDLIST(X, a) \
+X(a, POINTER,  SINGULAR, STRING,   url,               1) \
+X(a, POINTER,  SINGULAR, STRING,   method,            2) \
+X(a, POINTER,  REPEATED, MESSAGE,  fields,            3) \
+X(a, POINTER,  SINGULAR, BYTES,    body,              4)
+#define cbb_api_v1_HostRequest_Send_CALLBACK NULL
+#define cbb_api_v1_HostRequest_Send_DEFAULT NULL
+#define cbb_api_v1_HostRequest_Send_fields_MSGTYPE cbb_api_v1_HostRequest_Field
+
+#define cbb_api_v1_HostRequest_Field_FIELDLIST(X, a) \
+X(a, POINTER,  SINGULAR, STRING,   name,              1) \
+X(a, POINTER,  SINGULAR, STRING,   value,             2)
+#define cbb_api_v1_HostRequest_Field_CALLBACK NULL
+#define cbb_api_v1_HostRequest_Field_DEFAULT NULL
+
+#define cbb_api_v1_HostRequestServer_FIELDLIST(X, a) \
+X(a, STATIC,   SINGULAR, UINT64,   request,           1) \
+X(a, POINTER,  REPEATED, BYTES,    certificates,      2)
+#define cbb_api_v1_HostRequestServer_CALLBACK NULL
+#define cbb_api_v1_HostRequestServer_DEFAULT NULL
+
+#define cbb_api_v1_HostRequestAnswer_FIELDLIST(X, a) \
+X(a, STATIC,   SINGULAR, UINT64,   request,           1) \
+X(a, STATIC,   ONEOF,    BOOL,     (says,sent,says.sent),   2) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (says,head,says.head),   3) \
+X(a, POINTER,  ONEOF,    BYTES,    (says,bytes,says.bytes),   4) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (says,end,says.end),   5)
+#define cbb_api_v1_HostRequestAnswer_CALLBACK NULL
+#define cbb_api_v1_HostRequestAnswer_DEFAULT NULL
+#define cbb_api_v1_HostRequestAnswer_says_head_MSGTYPE cbb_api_v1_HostRequestAnswer_Head
+#define cbb_api_v1_HostRequestAnswer_says_end_MSGTYPE cbb_api_v1_HostRequestAnswer_End
+
+#define cbb_api_v1_HostRequestAnswer_Head_FIELDLIST(X, a) \
+X(a, STATIC,   SINGULAR, UINT32,   status,            1) \
+X(a, POINTER,  SINGULAR, STRING,   retry_after,       2)
+#define cbb_api_v1_HostRequestAnswer_Head_CALLBACK NULL
+#define cbb_api_v1_HostRequestAnswer_Head_DEFAULT NULL
+
+#define cbb_api_v1_HostRequestAnswer_End_FIELDLIST(X, a) \
+X(a, STATIC,   SINGULAR, UENUM,    why,               1) \
+X(a, POINTER,  SINGULAR, STRING,   details,           2)
+#define cbb_api_v1_HostRequestAnswer_End_CALLBACK NULL
+#define cbb_api_v1_HostRequestAnswer_End_DEFAULT NULL
 
 #define cbb_api_v1_HostWait_FIELDLIST(X, a) \
 X(a, STATIC,   SINGULAR, UINT32,   timeout_ms,        1)
@@ -924,181 +1022,29 @@ X(a, STATIC,   SINGULAR, UINT32,   pending,           2)
 #define cbb_api_v1_HostAttestVerifyResult_CALLBACK NULL
 #define cbb_api_v1_HostAttestVerifyResult_DEFAULT NULL
 
-#define cbb_api_v1_HostPushFace_FIELDLIST(X, a) \
+#define cbb_api_v1_HostPush_FIELDLIST(X, a) \
+X(a, POINTER,  ONEOF,    BYTES,    (token,apple,token.apple),   1) \
+X(a, POINTER,  ONEOF,    BYTES,    (token,apple_sandbox,token.apple_sandbox),   2) \
+X(a, POINTER,  ONEOF,    STRING,   (token,google,token.google),   3) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (token,unifiedpush,token.unifiedpush),   4) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (token,huawei,token.huawei),   5)
+#define cbb_api_v1_HostPush_CALLBACK NULL
+#define cbb_api_v1_HostPush_DEFAULT NULL
+#define cbb_api_v1_HostPush_token_unifiedpush_MSGTYPE cbb_api_v1_HostPush_UnifiedPush
+#define cbb_api_v1_HostPush_token_huawei_MSGTYPE cbb_api_v1_HostPush_Huawei
 
-#define cbb_api_v1_HostPushFace_CALLBACK NULL
-#define cbb_api_v1_HostPushFace_DEFAULT NULL
-
-#define cbb_api_v1_HostPushFaceResult_FIELDLIST(X, a) \
-X(a, POINTER,  SINGULAR, BYTES,    face,              1)
-#define cbb_api_v1_HostPushFaceResult_CALLBACK NULL
-#define cbb_api_v1_HostPushFaceResult_DEFAULT NULL
-
-#define cbb_api_v1_HostPushKey_FIELDLIST(X, a) \
-
-#define cbb_api_v1_HostPushKey_CALLBACK NULL
-#define cbb_api_v1_HostPushKey_DEFAULT NULL
-
-#define cbb_api_v1_HostPushKeyResult_FIELDLIST(X, a) \
-X(a, POINTER,  SINGULAR, BYTES,    key,               1) \
-X(a, POINTER,  SINGULAR, BYTES,    send_key,          2) \
-X(a, POINTER,  SINGULAR, BYTES,    slot,              3)
-#define cbb_api_v1_HostPushKeyResult_CALLBACK NULL
-#define cbb_api_v1_HostPushKeyResult_DEFAULT NULL
-
-#define cbb_api_v1_HostPushLimits_FIELDLIST(X, a) \
-X(a, STATIC,   SINGULAR, UINT32,   env,               1)
-#define cbb_api_v1_HostPushLimits_CALLBACK NULL
-#define cbb_api_v1_HostPushLimits_DEFAULT NULL
-
-#define cbb_api_v1_HostPushLimitsResult_FIELDLIST(X, a) \
-X(a, STATIC,   SINGULAR, BOOL,     known,             1) \
-X(a, STATIC,   SINGULAR, UINT32,   body,              2) \
-X(a, STATIC,   SINGULAR, UINT32,   token,             3) \
-X(a, STATIC,   SINGULAR, UINT32,   kinds,             4)
-#define cbb_api_v1_HostPushLimitsResult_CALLBACK NULL
-#define cbb_api_v1_HostPushLimitsResult_DEFAULT NULL
-
-#define cbb_api_v1_HostPushRegistration_FIELDLIST(X, a) \
-X(a, STATIC,   SINGULAR, UINT64,   now_ms,            1) \
-X(a, STATIC,   SINGULAR, UINT64,   highest_seq,       2) \
-X(a, STATIC,   SINGULAR, BOOL,     restart,           3) \
-X(a, STATIC,   SINGULAR, UINT32,   kinds,             4) \
-X(a, STATIC,   SINGULAR, UINT32,   env,               5) \
-X(a, POINTER,  SINGULAR, BYTES,    key,               6) \
-X(a, POINTER,  SINGULAR, BYTES,    send_key,          7) \
-X(a, POINTER,  SINGULAR, BYTES,    slot,              8) \
-X(a, POINTER,  SINGULAR, BYTES,    face,              9) \
-X(a, POINTER,  SINGULAR, BYTES,    challenge,        10) \
-X(a, POINTER,  ONEOF,    BYTES,    (target,token,target.token),  11) \
-X(a, STATIC,   ONEOF,    MESSAGE,  (target,unifiedpush,target.unifiedpush),  12)
-#define cbb_api_v1_HostPushRegistration_CALLBACK NULL
-#define cbb_api_v1_HostPushRegistration_DEFAULT NULL
-#define cbb_api_v1_HostPushRegistration_target_unifiedpush_MSGTYPE cbb_api_v1_HostPushRegistration_UnifiedPush
-
-#define cbb_api_v1_HostPushRegistration_UnifiedPush_FIELDLIST(X, a) \
+#define cbb_api_v1_HostPush_UnifiedPush_FIELDLIST(X, a) \
 X(a, POINTER,  SINGULAR, STRING,   url,               1) \
 X(a, POINTER,  SINGULAR, BYTES,    p256dh,            2) \
 X(a, POINTER,  SINGULAR, BYTES,    auth,              3)
-#define cbb_api_v1_HostPushRegistration_UnifiedPush_CALLBACK NULL
-#define cbb_api_v1_HostPushRegistration_UnifiedPush_DEFAULT NULL
+#define cbb_api_v1_HostPush_UnifiedPush_CALLBACK NULL
+#define cbb_api_v1_HostPush_UnifiedPush_DEFAULT NULL
 
-#define cbb_api_v1_HostPushRegistrationResult_FIELDLIST(X, a) \
-X(a, POINTER,  SINGULAR, BYTES,    frame,             1) \
-X(a, STATIC,   SINGULAR, UINT64,   seq,               2) \
-X(a, STATIC,   SINGULAR, UINT64,   highest,           3) \
-X(a, POINTER,  SINGULAR, BYTES,    key_hint,          4)
-#define cbb_api_v1_HostPushRegistrationResult_CALLBACK NULL
-#define cbb_api_v1_HostPushRegistrationResult_DEFAULT NULL
-
-#define cbb_api_v1_HostPushSend_FIELDLIST(X, a) \
-X(a, POINTER,  SINGULAR, BYTES,    frame,             1)
-#define cbb_api_v1_HostPushSend_CALLBACK NULL
-#define cbb_api_v1_HostPushSend_DEFAULT NULL
-
-#define cbb_api_v1_HostPushRenewals_FIELDLIST(X, a) \
-
-#define cbb_api_v1_HostPushRenewals_CALLBACK NULL
-#define cbb_api_v1_HostPushRenewals_DEFAULT NULL
-
-#define cbb_api_v1_HostPushRenewalsResult_FIELDLIST(X, a) \
-X(a, POINTER,  REPEATED, MESSAGE,  renewals,          1)
-#define cbb_api_v1_HostPushRenewalsResult_CALLBACK NULL
-#define cbb_api_v1_HostPushRenewalsResult_DEFAULT NULL
-#define cbb_api_v1_HostPushRenewalsResult_renewals_MSGTYPE cbb_api_v1_HostPushRenewalsResult_Renewal
-
-#define cbb_api_v1_HostPushRenewalsResult_Renewal_FIELDLIST(X, a) \
-X(a, POINTER,  SINGULAR, BYTES,    slot,              1) \
-X(a, STATIC,   SINGULAR, BOOL,     ahead,             2)
-#define cbb_api_v1_HostPushRenewalsResult_Renewal_CALLBACK NULL
-#define cbb_api_v1_HostPushRenewalsResult_Renewal_DEFAULT NULL
-
-#define cbb_api_v1_HostPushOpen_FIELDLIST(X, a) \
-X(a, POINTER,  REPEATED, MESSAGE,  keys,              1) \
-X(a, POINTER,  SINGULAR, BYTES,    body,              2) \
-X(a, POINTER,  SINGULAR, BYTES,    me,                3) \
-X(a, POINTER,  REPEATED, MESSAGE,  origins,           4) \
-X(a, POINTER,  REPEATED, MESSAGE,  sealing,           5) \
-X(a, STATIC,   SINGULAR, BOOL,     too_old,           6) \
-X(a, STATIC,   SINGULAR, BOOL,     halted,            7) \
-X(a, STATIC,   SINGULAR, BOOL,     hints_only,        8) \
-X(a, STATIC,   SINGULAR, UINT64,   now_ms,            9) \
-X(a, STATIC,   SINGULAR, UINT64,   window_ms,        10)
-#define cbb_api_v1_HostPushOpen_CALLBACK NULL
-#define cbb_api_v1_HostPushOpen_DEFAULT NULL
-#define cbb_api_v1_HostPushOpen_keys_MSGTYPE cbb_api_v1_HostPushOpen_Key
-#define cbb_api_v1_HostPushOpen_origins_MSGTYPE cbb_api_v1_HostPushOpen_Origin
-#define cbb_api_v1_HostPushOpen_sealing_MSGTYPE cbb_api_v1_HostPushOpen_Sealing
-
-#define cbb_api_v1_HostPushOpen_Key_FIELDLIST(X, a) \
-X(a, POINTER,  SINGULAR, BYTES,    key,               1) \
-X(a, STATIC,   SINGULAR, UINT64,   seq,               2)
-#define cbb_api_v1_HostPushOpen_Key_CALLBACK NULL
-#define cbb_api_v1_HostPushOpen_Key_DEFAULT NULL
-
-#define cbb_api_v1_HostPushOpen_Origin_FIELDLIST(X, a) \
-X(a, POINTER,  SINGULAR, BYTES,    key,               1) \
-X(a, STATIC,   SINGULAR, UINT64,   rights,            2)
-#define cbb_api_v1_HostPushOpen_Origin_CALLBACK NULL
-#define cbb_api_v1_HostPushOpen_Origin_DEFAULT NULL
-
-#define cbb_api_v1_HostPushOpen_Sealing_FIELDLIST(X, a) \
-X(a, STATIC,   SINGULAR, UINT64,   epoch,             1) \
-X(a, POINTER,  SINGULAR, BYTES,    secret,            2)
-#define cbb_api_v1_HostPushOpen_Sealing_CALLBACK NULL
-#define cbb_api_v1_HostPushOpen_Sealing_DEFAULT NULL
-
-#define cbb_api_v1_HostPushOpening_FIELDLIST(X, a) \
-
-#define cbb_api_v1_HostPushOpening_CALLBACK NULL
-#define cbb_api_v1_HostPushOpening_DEFAULT NULL
-
-#define cbb_api_v1_HostPushOpeningResult_FIELDLIST(X, a) \
-X(a, POINTER,  REPEATED, MESSAGE,  sealing,           1) \
-X(a, POINTER,  REPEATED, MESSAGE,  origins,           2) \
-X(a, STATIC,   SINGULAR, UINT64,   window_ms,         3) \
-X(a, STATIC,   SINGULAR, BOOL,     halted,            4) \
-X(a, STATIC,   SINGULAR, BOOL,     too_old,           5)
-#define cbb_api_v1_HostPushOpeningResult_CALLBACK NULL
-#define cbb_api_v1_HostPushOpeningResult_DEFAULT NULL
-#define cbb_api_v1_HostPushOpeningResult_sealing_MSGTYPE cbb_api_v1_HostPushOpen_Sealing
-#define cbb_api_v1_HostPushOpeningResult_origins_MSGTYPE cbb_api_v1_HostPushOpen_Origin
-
-#define cbb_api_v1_HostPushOpenResult_FIELDLIST(X, a) \
-X(a, STATIC,   SINGULAR, UINT32,   key_index,         1) \
-X(a, STATIC,   ONEOF,    MESSAGE,  (kind,copy,kind.copy),   2) \
-X(a, STATIC,   ONEOF,    MESSAGE,  (kind,waits,kind.waits),   3) \
-X(a, STATIC,   ONEOF,    MESSAGE,  (kind,event,kind.event),   4) \
-X(a, STATIC,   ONEOF,    BOOL,     (kind,hint,kind.hint),   5)
-#define cbb_api_v1_HostPushOpenResult_CALLBACK NULL
-#define cbb_api_v1_HostPushOpenResult_DEFAULT NULL
-#define cbb_api_v1_HostPushOpenResult_kind_copy_MSGTYPE cbb_api_v1_HostPushOpenResult_PushCopy
-#define cbb_api_v1_HostPushOpenResult_kind_waits_MSGTYPE cbb_api_v1_HostPushOpenResult_PushWaits
-#define cbb_api_v1_HostPushOpenResult_kind_event_MSGTYPE cbb_api_v1_HostPushOpenResult_PushEvent
-
-#define cbb_api_v1_HostPushOpenResult_PushCopy_FIELDLIST(X, a) \
-X(a, POINTER,  SINGULAR, BYTES,    id,                1) \
-X(a, POINTER,  SINGULAR, BYTES,    origin,            2) \
-X(a, POINTER,  SINGULAR, STRING,   type,              3) \
-X(a, STATIC,   SINGULAR, BOOL,     secret,            4) \
-X(a, STATIC,   SINGULAR, UINT64,   ttl_ms,            5) \
-X(a, POINTER,  SINGULAR, STRING,   text,              6)
-#define cbb_api_v1_HostPushOpenResult_PushCopy_CALLBACK NULL
-#define cbb_api_v1_HostPushOpenResult_PushCopy_DEFAULT NULL
-
-#define cbb_api_v1_HostPushOpenResult_PushWaits_FIELDLIST(X, a) \
-X(a, POINTER,  SINGULAR, BYTES,    id,                1) \
-X(a, POINTER,  SINGULAR, BYTES,    origin,            2)
-#define cbb_api_v1_HostPushOpenResult_PushWaits_CALLBACK NULL
-#define cbb_api_v1_HostPushOpenResult_PushWaits_DEFAULT NULL
-
-#define cbb_api_v1_HostPushOpenResult_PushEvent_FIELDLIST(X, a) \
-X(a, POINTER,  SINGULAR, BYTES,    id,                1) \
-X(a, STATIC,   SINGULAR, UINT64,   event,             2) \
-X(a, POINTER,  SINGULAR, BYTES,    device,            3) \
-X(a, STATIC,   SINGULAR, UINT64,   time_ms,           4)
-#define cbb_api_v1_HostPushOpenResult_PushEvent_CALLBACK NULL
-#define cbb_api_v1_HostPushOpenResult_PushEvent_DEFAULT NULL
+#define cbb_api_v1_HostPush_Huawei_FIELDLIST(X, a) \
+X(a, POINTER,  SINGULAR, STRING,   token,             1) \
+X(a, POINTER,  SINGULAR, STRING,   language,          2)
+#define cbb_api_v1_HostPush_Huawei_CALLBACK NULL
+#define cbb_api_v1_HostPush_Huawei_DEFAULT NULL
 
 #define cbb_api_v1_HostBugOutbox_FIELDLIST(X, a) \
 
@@ -1134,7 +1080,8 @@ X(a, POINTER,  SINGULAR, BYTES,    channel,           5) \
 X(a, POINTER,  SINGULAR, STRING,   name,              6) \
 X(a, STATIC,   SINGULAR, UINT64,   now_ms,            7) \
 X(a, POINTER,  SINGULAR, BYTES,    seen,              8) \
-X(a, POINTER,  REPEATED, MESSAGE,  roots,             9)
+X(a, POINTER,  REPEATED, MESSAGE,  roots,             9) \
+X(a, POINTER,  ONEOF,    STRING,   (what,vapid,what.vapid),  10)
 #define cbb_api_v1_HostReleaseCheck_CALLBACK NULL
 #define cbb_api_v1_HostReleaseCheck_DEFAULT NULL
 #define cbb_api_v1_HostReleaseCheck_roots_MSGTYPE cbb_api_v1_HostReleaseCheck_Root
@@ -1229,6 +1176,18 @@ extern const pb_msgdesc_t cbb_api_v1_HostPause_msg;
 extern const pb_msgdesc_t cbb_api_v1_HostResume_msg;
 extern const pb_msgdesc_t cbb_api_v1_HostNetwork_msg;
 extern const pb_msgdesc_t cbb_api_v1_HostNear_msg;
+extern const pb_msgdesc_t cbb_api_v1_HostWireOpen_msg;
+extern const pb_msgdesc_t cbb_api_v1_HostWireCame_msg;
+extern const pb_msgdesc_t cbb_api_v1_HostWireTook_msg;
+extern const pb_msgdesc_t cbb_api_v1_HostWireClose_msg;
+extern const pb_msgdesc_t cbb_api_v1_HostWire_msg;
+extern const pb_msgdesc_t cbb_api_v1_HostRequest_msg;
+extern const pb_msgdesc_t cbb_api_v1_HostRequest_Send_msg;
+extern const pb_msgdesc_t cbb_api_v1_HostRequest_Field_msg;
+extern const pb_msgdesc_t cbb_api_v1_HostRequestServer_msg;
+extern const pb_msgdesc_t cbb_api_v1_HostRequestAnswer_msg;
+extern const pb_msgdesc_t cbb_api_v1_HostRequestAnswer_Head_msg;
+extern const pb_msgdesc_t cbb_api_v1_HostRequestAnswer_End_msg;
 extern const pb_msgdesc_t cbb_api_v1_HostWait_msg;
 extern const pb_msgdesc_t cbb_api_v1_HostWaitResult_msg;
 extern const pb_msgdesc_t cbb_api_v1_HostNewDeviceKey_msg;
@@ -1246,29 +1205,9 @@ extern const pb_msgdesc_t cbb_api_v1_HostAttestStatus_msg;
 extern const pb_msgdesc_t cbb_api_v1_HostAttestStatusResult_msg;
 extern const pb_msgdesc_t cbb_api_v1_HostAttestVerify_msg;
 extern const pb_msgdesc_t cbb_api_v1_HostAttestVerifyResult_msg;
-extern const pb_msgdesc_t cbb_api_v1_HostPushFace_msg;
-extern const pb_msgdesc_t cbb_api_v1_HostPushFaceResult_msg;
-extern const pb_msgdesc_t cbb_api_v1_HostPushKey_msg;
-extern const pb_msgdesc_t cbb_api_v1_HostPushKeyResult_msg;
-extern const pb_msgdesc_t cbb_api_v1_HostPushLimits_msg;
-extern const pb_msgdesc_t cbb_api_v1_HostPushLimitsResult_msg;
-extern const pb_msgdesc_t cbb_api_v1_HostPushRegistration_msg;
-extern const pb_msgdesc_t cbb_api_v1_HostPushRegistration_UnifiedPush_msg;
-extern const pb_msgdesc_t cbb_api_v1_HostPushRegistrationResult_msg;
-extern const pb_msgdesc_t cbb_api_v1_HostPushSend_msg;
-extern const pb_msgdesc_t cbb_api_v1_HostPushRenewals_msg;
-extern const pb_msgdesc_t cbb_api_v1_HostPushRenewalsResult_msg;
-extern const pb_msgdesc_t cbb_api_v1_HostPushRenewalsResult_Renewal_msg;
-extern const pb_msgdesc_t cbb_api_v1_HostPushOpen_msg;
-extern const pb_msgdesc_t cbb_api_v1_HostPushOpen_Key_msg;
-extern const pb_msgdesc_t cbb_api_v1_HostPushOpen_Origin_msg;
-extern const pb_msgdesc_t cbb_api_v1_HostPushOpen_Sealing_msg;
-extern const pb_msgdesc_t cbb_api_v1_HostPushOpening_msg;
-extern const pb_msgdesc_t cbb_api_v1_HostPushOpeningResult_msg;
-extern const pb_msgdesc_t cbb_api_v1_HostPushOpenResult_msg;
-extern const pb_msgdesc_t cbb_api_v1_HostPushOpenResult_PushCopy_msg;
-extern const pb_msgdesc_t cbb_api_v1_HostPushOpenResult_PushWaits_msg;
-extern const pb_msgdesc_t cbb_api_v1_HostPushOpenResult_PushEvent_msg;
+extern const pb_msgdesc_t cbb_api_v1_HostPush_msg;
+extern const pb_msgdesc_t cbb_api_v1_HostPush_UnifiedPush_msg;
+extern const pb_msgdesc_t cbb_api_v1_HostPush_Huawei_msg;
 extern const pb_msgdesc_t cbb_api_v1_HostBugOutbox_msg;
 extern const pb_msgdesc_t cbb_api_v1_HostBugOutboxResult_msg;
 extern const pb_msgdesc_t cbb_api_v1_HostBugOutboxResult_Post_msg;
@@ -1298,6 +1237,18 @@ extern const pb_msgdesc_t cbb_api_v1_HostReleaseWantedResult_msg;
 #define cbb_api_v1_HostResume_fields &cbb_api_v1_HostResume_msg
 #define cbb_api_v1_HostNetwork_fields &cbb_api_v1_HostNetwork_msg
 #define cbb_api_v1_HostNear_fields &cbb_api_v1_HostNear_msg
+#define cbb_api_v1_HostWireOpen_fields &cbb_api_v1_HostWireOpen_msg
+#define cbb_api_v1_HostWireCame_fields &cbb_api_v1_HostWireCame_msg
+#define cbb_api_v1_HostWireTook_fields &cbb_api_v1_HostWireTook_msg
+#define cbb_api_v1_HostWireClose_fields &cbb_api_v1_HostWireClose_msg
+#define cbb_api_v1_HostWire_fields &cbb_api_v1_HostWire_msg
+#define cbb_api_v1_HostRequest_fields &cbb_api_v1_HostRequest_msg
+#define cbb_api_v1_HostRequest_Send_fields &cbb_api_v1_HostRequest_Send_msg
+#define cbb_api_v1_HostRequest_Field_fields &cbb_api_v1_HostRequest_Field_msg
+#define cbb_api_v1_HostRequestServer_fields &cbb_api_v1_HostRequestServer_msg
+#define cbb_api_v1_HostRequestAnswer_fields &cbb_api_v1_HostRequestAnswer_msg
+#define cbb_api_v1_HostRequestAnswer_Head_fields &cbb_api_v1_HostRequestAnswer_Head_msg
+#define cbb_api_v1_HostRequestAnswer_End_fields &cbb_api_v1_HostRequestAnswer_End_msg
 #define cbb_api_v1_HostWait_fields &cbb_api_v1_HostWait_msg
 #define cbb_api_v1_HostWaitResult_fields &cbb_api_v1_HostWaitResult_msg
 #define cbb_api_v1_HostNewDeviceKey_fields &cbb_api_v1_HostNewDeviceKey_msg
@@ -1315,29 +1266,9 @@ extern const pb_msgdesc_t cbb_api_v1_HostReleaseWantedResult_msg;
 #define cbb_api_v1_HostAttestStatusResult_fields &cbb_api_v1_HostAttestStatusResult_msg
 #define cbb_api_v1_HostAttestVerify_fields &cbb_api_v1_HostAttestVerify_msg
 #define cbb_api_v1_HostAttestVerifyResult_fields &cbb_api_v1_HostAttestVerifyResult_msg
-#define cbb_api_v1_HostPushFace_fields &cbb_api_v1_HostPushFace_msg
-#define cbb_api_v1_HostPushFaceResult_fields &cbb_api_v1_HostPushFaceResult_msg
-#define cbb_api_v1_HostPushKey_fields &cbb_api_v1_HostPushKey_msg
-#define cbb_api_v1_HostPushKeyResult_fields &cbb_api_v1_HostPushKeyResult_msg
-#define cbb_api_v1_HostPushLimits_fields &cbb_api_v1_HostPushLimits_msg
-#define cbb_api_v1_HostPushLimitsResult_fields &cbb_api_v1_HostPushLimitsResult_msg
-#define cbb_api_v1_HostPushRegistration_fields &cbb_api_v1_HostPushRegistration_msg
-#define cbb_api_v1_HostPushRegistration_UnifiedPush_fields &cbb_api_v1_HostPushRegistration_UnifiedPush_msg
-#define cbb_api_v1_HostPushRegistrationResult_fields &cbb_api_v1_HostPushRegistrationResult_msg
-#define cbb_api_v1_HostPushSend_fields &cbb_api_v1_HostPushSend_msg
-#define cbb_api_v1_HostPushRenewals_fields &cbb_api_v1_HostPushRenewals_msg
-#define cbb_api_v1_HostPushRenewalsResult_fields &cbb_api_v1_HostPushRenewalsResult_msg
-#define cbb_api_v1_HostPushRenewalsResult_Renewal_fields &cbb_api_v1_HostPushRenewalsResult_Renewal_msg
-#define cbb_api_v1_HostPushOpen_fields &cbb_api_v1_HostPushOpen_msg
-#define cbb_api_v1_HostPushOpen_Key_fields &cbb_api_v1_HostPushOpen_Key_msg
-#define cbb_api_v1_HostPushOpen_Origin_fields &cbb_api_v1_HostPushOpen_Origin_msg
-#define cbb_api_v1_HostPushOpen_Sealing_fields &cbb_api_v1_HostPushOpen_Sealing_msg
-#define cbb_api_v1_HostPushOpening_fields &cbb_api_v1_HostPushOpening_msg
-#define cbb_api_v1_HostPushOpeningResult_fields &cbb_api_v1_HostPushOpeningResult_msg
-#define cbb_api_v1_HostPushOpenResult_fields &cbb_api_v1_HostPushOpenResult_msg
-#define cbb_api_v1_HostPushOpenResult_PushCopy_fields &cbb_api_v1_HostPushOpenResult_PushCopy_msg
-#define cbb_api_v1_HostPushOpenResult_PushWaits_fields &cbb_api_v1_HostPushOpenResult_PushWaits_msg
-#define cbb_api_v1_HostPushOpenResult_PushEvent_fields &cbb_api_v1_HostPushOpenResult_PushEvent_msg
+#define cbb_api_v1_HostPush_fields &cbb_api_v1_HostPush_msg
+#define cbb_api_v1_HostPush_UnifiedPush_fields &cbb_api_v1_HostPush_UnifiedPush_msg
+#define cbb_api_v1_HostPush_Huawei_fields &cbb_api_v1_HostPush_Huawei_msg
 #define cbb_api_v1_HostBugOutbox_fields &cbb_api_v1_HostBugOutbox_msg
 #define cbb_api_v1_HostBugOutboxResult_fields &cbb_api_v1_HostBugOutboxResult_msg
 #define cbb_api_v1_HostBugOutboxResult_Post_fields &cbb_api_v1_HostBugOutboxResult_Post_msg
@@ -1362,6 +1293,18 @@ extern const pb_msgdesc_t cbb_api_v1_HostReleaseWantedResult_msg;
 /* cbb_api_v1_HostFound_size depends on runtime parameters */
 /* cbb_api_v1_HostLost_size depends on runtime parameters */
 /* cbb_api_v1_HostNear_size depends on runtime parameters */
+/* cbb_api_v1_HostWireOpen_size depends on runtime parameters */
+/* cbb_api_v1_HostWireCame_size depends on runtime parameters */
+/* cbb_api_v1_HostWireTook_size depends on runtime parameters */
+/* cbb_api_v1_HostWireClose_size depends on runtime parameters */
+/* cbb_api_v1_HostWire_size depends on runtime parameters */
+/* cbb_api_v1_HostRequest_size depends on runtime parameters */
+/* cbb_api_v1_HostRequest_Send_size depends on runtime parameters */
+/* cbb_api_v1_HostRequest_Field_size depends on runtime parameters */
+/* cbb_api_v1_HostRequestServer_size depends on runtime parameters */
+/* cbb_api_v1_HostRequestAnswer_size depends on runtime parameters */
+/* cbb_api_v1_HostRequestAnswer_Head_size depends on runtime parameters */
+/* cbb_api_v1_HostRequestAnswer_End_size depends on runtime parameters */
 /* cbb_api_v1_HostNewDeviceKeyResult_size depends on runtime parameters */
 /* cbb_api_v1_HostSignDigest_size depends on runtime parameters */
 /* cbb_api_v1_HostSignDigestResult_size depends on runtime parameters */
@@ -1373,23 +1316,9 @@ extern const pb_msgdesc_t cbb_api_v1_HostReleaseWantedResult_msg;
 /* cbb_api_v1_HostCardResult_size depends on runtime parameters */
 /* cbb_api_v1_HostAttestEvidence_size depends on runtime parameters */
 /* cbb_api_v1_HostAttestStatus_size depends on runtime parameters */
-/* cbb_api_v1_HostPushFaceResult_size depends on runtime parameters */
-/* cbb_api_v1_HostPushKeyResult_size depends on runtime parameters */
-/* cbb_api_v1_HostPushRegistration_size depends on runtime parameters */
-/* cbb_api_v1_HostPushRegistration_UnifiedPush_size depends on runtime parameters */
-/* cbb_api_v1_HostPushRegistrationResult_size depends on runtime parameters */
-/* cbb_api_v1_HostPushSend_size depends on runtime parameters */
-/* cbb_api_v1_HostPushRenewalsResult_size depends on runtime parameters */
-/* cbb_api_v1_HostPushRenewalsResult_Renewal_size depends on runtime parameters */
-/* cbb_api_v1_HostPushOpen_size depends on runtime parameters */
-/* cbb_api_v1_HostPushOpen_Key_size depends on runtime parameters */
-/* cbb_api_v1_HostPushOpen_Origin_size depends on runtime parameters */
-/* cbb_api_v1_HostPushOpen_Sealing_size depends on runtime parameters */
-/* cbb_api_v1_HostPushOpeningResult_size depends on runtime parameters */
-/* cbb_api_v1_HostPushOpenResult_size depends on runtime parameters */
-/* cbb_api_v1_HostPushOpenResult_PushCopy_size depends on runtime parameters */
-/* cbb_api_v1_HostPushOpenResult_PushWaits_size depends on runtime parameters */
-/* cbb_api_v1_HostPushOpenResult_PushEvent_size depends on runtime parameters */
+/* cbb_api_v1_HostPush_size depends on runtime parameters */
+/* cbb_api_v1_HostPush_UnifiedPush_size depends on runtime parameters */
+/* cbb_api_v1_HostPush_Huawei_size depends on runtime parameters */
 /* cbb_api_v1_HostBugOutboxResult_size depends on runtime parameters */
 /* cbb_api_v1_HostBugOutboxResult_Post_size depends on runtime parameters */
 /* cbb_api_v1_HostBugSent_size depends on runtime parameters */
@@ -1406,7 +1335,7 @@ extern const pb_msgdesc_t cbb_api_v1_HostReleaseWantedResult_msg;
 /* cbb_api_v1_HostReleaseStore_size depends on runtime parameters */
 /* cbb_api_v1_HostReleaseGet_size depends on runtime parameters */
 /* cbb_api_v1_HostReleaseWantedResult_size depends on runtime parameters */
-#define CBB_API_V1_CBB_API_V1_HOST_PB_H_MAX_SIZE cbb_api_v1_HostPushLimitsResult_size
+#define CBB_API_V1_CBB_API_V1_HOST_PB_H_MAX_SIZE cbb_api_v1_HostAttestStatusResult_size
 #define cbb_api_v1_HostAttestStatusResult_size   12
 #define cbb_api_v1_HostAttestVerifyResult_size   12
 #define cbb_api_v1_HostAttestVerify_size         0
@@ -1416,12 +1345,6 @@ extern const pb_msgdesc_t cbb_api_v1_HostReleaseWantedResult_msg;
 #define cbb_api_v1_HostNetwork_size              0
 #define cbb_api_v1_HostNewDeviceKey_size         0
 #define cbb_api_v1_HostPause_size                0
-#define cbb_api_v1_HostPushFace_size             0
-#define cbb_api_v1_HostPushKey_size              0
-#define cbb_api_v1_HostPushLimitsResult_size     20
-#define cbb_api_v1_HostPushLimits_size           6
-#define cbb_api_v1_HostPushOpening_size          0
-#define cbb_api_v1_HostPushRenewals_size         0
 #define cbb_api_v1_HostReleaseHeld_size          0
 #define cbb_api_v1_HostReleaseWanted_size        0
 #define cbb_api_v1_HostResume_size               0

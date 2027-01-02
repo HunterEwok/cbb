@@ -31,6 +31,9 @@ pub struct Ask {
     pub path: String,
     /// They hold tokens, and are wiped.
     pub headers: Vec<(&'static str, Zeroizing<String>)>,
+    /// Its body is units, and what follows them hides its length. Any other body goes as it
+    /// is, and a field hides its length.
+    pub units: bool,
 }
 
 impl fmt::Debug for Ask {
@@ -41,7 +44,12 @@ impl fmt::Debug for Ask {
 
 impl Ask {
     fn new(method: &'static str, path: String) -> Ask {
-        Ask { method, path: format!("{ROOT}/{path}"), headers: Vec::new() }
+        Ask { method, path: format!("{ROOT}/{path}"), headers: Vec::new(), units: false }
+    }
+
+    /// A request of another service at the server, with its whole path.
+    pub fn post(path: &str) -> Ask {
+        Ask { method: "POST", path: path.into(), headers: Vec::new(), units: false }
     }
 
     fn with(mut self, name: &'static str, value: Zeroizing<String>) -> Ask {
@@ -66,13 +74,14 @@ impl Ask {
     }
 
     /// The fields of the request before a body of so many bytes, their names in
-    /// lower case. One without a body has some that hide its length.
+    /// lower case. One without units has some that hide its length.
     pub fn fields(&self, body: usize) -> Vec<(&'static str, Zeroizing<String>)> {
         let mut all = self.headers.clone();
         if body > 0 {
             all.push(("content-type", Zeroizing::new("application/octet-stream".into())));
             all.push(("content-length", Zeroizing::new(body.to_string())));
-        } else {
+        }
+        if !self.units {
             all.push((pad::FIELD, Zeroizing::new(pad::text())));
         }
         all
@@ -151,7 +160,8 @@ impl Putter {
     /// twice, and the bus drops the second.
     pub fn put(&self, life: u64) -> Ask {
         let path = format!("box/{}/units", hex(&self.name.0));
-        Ask::new("POST", path).token(&self.token).with("cbb-life", Zeroizing::new(life.to_string()))
+        let ask = Ask::new("POST", path).token(&self.token).with("cbb-life", Zeroizing::new(life.to_string()));
+        Ask { units: true, ..ask }
     }
 }
 
@@ -185,6 +195,9 @@ mod tests {
         let kind = ("content-type", "application/octet-stream".into());
         let length = ("content-length", "5".into());
         assert_eq!(plain(&put, 5), [bearer(&put_token_of(&secret())), life, kind, length]);
+        let other = Ask::post("/other");
+        assert!(other.fields(5).iter().any(|(n, _)| *n == pad::FIELD) && !other.units && put.units);
+        assert_eq!(plain(&other, 5), plain(&put, 5)[2..]);
         let behind = Address { path: SecretPath::read("a_Path-9"), ..to };
         assert_eq!(*Ask::about().path_at(&behind), "/a_Path-9/cbb/1/server");
         let erase = owner.erase(0x0a0b);

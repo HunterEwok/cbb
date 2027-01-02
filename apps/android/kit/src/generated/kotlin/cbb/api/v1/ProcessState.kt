@@ -1069,6 +1069,18 @@ public class ProcessState(
       schemaIndex = 0,
     )
     public val name: String = "",
+    /**
+     * Of add_device: the app opens the connection to the new device now
+     * (host.wire.open, DIALS_NEW), and the next one when that ends, until
+     * this process is over.
+     */
+    @field:WireField(
+      tag = 3,
+      adapter = "com.squareup.wire.ProtoAdapter#BOOL",
+      label = WireField.Label.OMIT_IDENTITY,
+      schemaIndex = 1,
+    )
+    public val carried: Boolean = false,
     unknownFields: ByteString = ByteString.EMPTY,
   ) : Message<Connecting, Nothing>(ADAPTER, unknownFields) {
     @Deprecated(
@@ -1082,6 +1094,7 @@ public class ProcessState(
       if (other !is Connecting) return false
       if (unknownFields != other.unknownFields) return false
       if (name != other.name) return false
+      if (carried != other.carried) return false
       return true
     }
 
@@ -1090,6 +1103,7 @@ public class ProcessState(
       if (result == 0) {
         result = unknownFields.hashCode()
         result = result * 37 + name.hashCode()
+        result = result * 37 + carried.hashCode()
         super.hashCode = result
       }
       return result
@@ -1098,10 +1112,15 @@ public class ProcessState(
     override fun toString(): String {
       val result = mutableListOf<String>()
       result += """name=${sanitize(name)}"""
+      result += """carried=$carried"""
       return result.joinToString(prefix = "Connecting{", separator = ", ", postfix = "}")
     }
 
-    public fun copy(name: String = this.name, unknownFields: ByteString = this.unknownFields): Connecting = Connecting(name, unknownFields)
+    public fun copy(
+      name: String = this.name,
+      carried: Boolean = this.carried,
+      unknownFields: ByteString = this.unknownFields,
+    ): Connecting = Connecting(name, carried, unknownFields)
 
     public companion object {
       @JvmField
@@ -1118,6 +1137,9 @@ public class ProcessState(
           if (value.name != "") {
             size += ProtoAdapter.STRING.encodedSizeWithTag(1, value.name)
           }
+          if (value.carried != false) {
+            size += ProtoAdapter.BOOL.encodedSizeWithTag(3, value.carried)
+          }
           return size
         }
 
@@ -1125,11 +1147,17 @@ public class ProcessState(
           if (value.name != "") {
             ProtoAdapter.STRING.encodeWithTag(writer, 1, value.name)
           }
+          if (value.carried != false) {
+            ProtoAdapter.BOOL.encodeWithTag(writer, 3, value.carried)
+          }
           writer.writeBytes(value.unknownFields)
         }
 
         override fun encode(writer: ReverseProtoWriter, `value`: Connecting) {
           writer.writeBytes(value.unknownFields)
+          if (value.carried != false) {
+            ProtoAdapter.BOOL.encodeWithTag(writer, 3, value.carried)
+          }
           if (value.name != "") {
             ProtoAdapter.STRING.encodeWithTag(writer, 1, value.name)
           }
@@ -1137,14 +1165,25 @@ public class ProcessState(
 
         override fun decode(reader: ProtoReader): Connecting {
           var name: String = ""
+          var carried: Boolean = false
           val unknownFields = reader.forEachTag { tag ->
+            if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
+              when (tag) {
+                3 -> {
+                  reader.readUnknownField(tag)
+                  return@forEachTag Unit
+                }
+              }
+            }
             when (tag) {
               1 -> name = ProtoAdapter.STRING.decode(reader)
+              3 -> carried = ProtoAdapter.BOOL.decode(reader)
               else -> reader.readUnknownField(tag)
             }
           }
           return Connecting(
             name = name,
+            carried = carried,
             unknownFields = unknownFields
           )
         }
@@ -1222,6 +1261,17 @@ public class ProcessState(
       schemaIndex = 5,
     )
     public val then_alone: Boolean = false,
+    /**
+     * The person agreed already: they gave the code of this watch itself,
+     * and the key that asks is the one in that code. Never so by a name.
+     */
+    @field:WireField(
+      tag = 8,
+      adapter = "com.squareup.wire.ProtoAdapter#BOOL",
+      label = WireField.Label.OMIT_IDENTITY,
+      schemaIndex = 6,
+    )
+    public val agreed: Boolean = false,
     unknownFields: ByteString = ByteString.EMPTY,
   ) : Message<Confirm, Nothing>(ADAPTER, unknownFields) {
     @Deprecated(
@@ -1240,6 +1290,7 @@ public class ProcessState(
       if (key != other.key) return false
       if (kind != other.kind) return false
       if (then_alone != other.then_alone) return false
+      if (agreed != other.agreed) return false
       return true
     }
 
@@ -1253,6 +1304,7 @@ public class ProcessState(
         result = result * 37 + key.hashCode()
         result = result * 37 + kind.hashCode()
         result = result * 37 + then_alone.hashCode()
+        result = result * 37 + agreed.hashCode()
         super.hashCode = result
       }
       return result
@@ -1266,6 +1318,7 @@ public class ProcessState(
       result += """key=$key"""
       result += """kind=$kind"""
       result += """then_alone=$then_alone"""
+      result += """agreed=$agreed"""
       return result.joinToString(prefix = "Confirm{", separator = ", ", postfix = "}")
     }
 
@@ -1276,8 +1329,9 @@ public class ProcessState(
       key: KeyLevel = this.key,
       kind: DeviceKind = this.kind,
       then_alone: Boolean = this.then_alone,
+      agreed: Boolean = this.agreed,
       unknownFields: ByteString = this.unknownFields,
-    ): Confirm = Confirm(name, fingerprint, accepted_by, key, kind, then_alone, unknownFields)
+    ): Confirm = Confirm(name, fingerprint, accepted_by, key, kind, then_alone, agreed, unknownFields)
 
     public companion object {
       @JvmField
@@ -1309,6 +1363,9 @@ public class ProcessState(
           if (value.then_alone != false) {
             size += ProtoAdapter.BOOL.encodedSizeWithTag(7, value.then_alone)
           }
+          if (value.agreed != false) {
+            size += ProtoAdapter.BOOL.encodedSizeWithTag(8, value.agreed)
+          }
           return size
         }
 
@@ -1331,11 +1388,17 @@ public class ProcessState(
           if (value.then_alone != false) {
             ProtoAdapter.BOOL.encodeWithTag(writer, 7, value.then_alone)
           }
+          if (value.agreed != false) {
+            ProtoAdapter.BOOL.encodeWithTag(writer, 8, value.agreed)
+          }
           writer.writeBytes(value.unknownFields)
         }
 
         override fun encode(writer: ReverseProtoWriter, `value`: Confirm) {
           writer.writeBytes(value.unknownFields)
+          if (value.agreed != false) {
+            ProtoAdapter.BOOL.encodeWithTag(writer, 8, value.agreed)
+          }
           if (value.then_alone != false) {
             ProtoAdapter.BOOL.encodeWithTag(writer, 7, value.then_alone)
           }
@@ -1363,10 +1426,11 @@ public class ProcessState(
           var key: KeyLevel = KeyLevel.KEY_LEVEL_UNSPECIFIED
           var kind: DeviceKind = DeviceKind.DEVICE_KIND_UNSPECIFIED
           var then_alone: Boolean = false
+          var agreed: Boolean = false
           val unknownFields = reader.forEachTag { tag ->
             if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
               when (tag) {
-                5, 6, 7 -> {
+                5, 6, 7, 8 -> {
                   reader.readUnknownField(tag)
                   return@forEachTag Unit
                 }
@@ -1387,6 +1451,7 @@ public class ProcessState(
                 reader.addUnknownField(tag, FieldEncoding.VARINT, e.value.toLong())
               }
               7 -> then_alone = ProtoAdapter.BOOL.decode(reader)
+              8 -> agreed = ProtoAdapter.BOOL.decode(reader)
               else -> reader.readUnknownField(tag)
             }
           }
@@ -1397,6 +1462,7 @@ public class ProcessState(
             key = key,
             kind = kind,
             then_alone = then_alone,
+            agreed = agreed,
             unknownFields = unknownFields
           )
         }
@@ -2406,8 +2472,8 @@ public class ProcessState(
       )
       public val outcome: String = "",
       /**
-       * The main device in this copy of the group. Screens begin with it
-       * left out (leave_out), since most often it is the lost one.
+       * The main device in this copy of the group. It stays unless the person
+       * takes it out, so a screen names it: often it is the lost one.
        */
       @field:WireField(
         tag = 4,
@@ -2416,6 +2482,16 @@ public class ProcessState(
         schemaIndex = 3,
       )
       public val main: Boolean = false,
+      /**
+       * This device, which stays.
+       */
+      @field:WireField(
+        tag = 5,
+        adapter = "com.squareup.wire.ProtoAdapter#BOOL",
+        label = WireField.Label.OMIT_IDENTITY,
+        schemaIndex = 4,
+      )
+      public val me: Boolean = false,
       unknownFields: ByteString = ByteString.EMPTY,
     ) : Message<Row, Nothing>(ADAPTER, unknownFields) {
       @Deprecated(
@@ -2432,6 +2508,7 @@ public class ProcessState(
         if (os != other.os) return false
         if (outcome != other.outcome) return false
         if (main != other.main) return false
+        if (me != other.me) return false
         return true
       }
 
@@ -2443,6 +2520,7 @@ public class ProcessState(
           result = result * 37 + os.hashCode()
           result = result * 37 + outcome.hashCode()
           result = result * 37 + main.hashCode()
+          result = result * 37 + me.hashCode()
           super.hashCode = result
         }
         return result
@@ -2454,6 +2532,7 @@ public class ProcessState(
         result += """os=${sanitize(os)}"""
         result += """outcome=${sanitize(outcome)}"""
         result += """main=$main"""
+        result += """me=$me"""
         return result.joinToString(prefix = "Row{", separator = ", ", postfix = "}")
       }
 
@@ -2462,8 +2541,9 @@ public class ProcessState(
         os: String = this.os,
         outcome: String = this.outcome,
         main: Boolean = this.main,
+        me: Boolean = this.me,
         unknownFields: ByteString = this.unknownFields,
-      ): Row = Row(device, os, outcome, main, unknownFields)
+      ): Row = Row(device, os, outcome, main, me, unknownFields)
 
       public companion object {
         @JvmField
@@ -2489,6 +2569,9 @@ public class ProcessState(
             if (value.main != false) {
               size += ProtoAdapter.BOOL.encodedSizeWithTag(4, value.main)
             }
+            if (value.me != false) {
+              size += ProtoAdapter.BOOL.encodedSizeWithTag(5, value.me)
+            }
             return size
           }
 
@@ -2505,11 +2588,17 @@ public class ProcessState(
             if (value.main != false) {
               ProtoAdapter.BOOL.encodeWithTag(writer, 4, value.main)
             }
+            if (value.me != false) {
+              ProtoAdapter.BOOL.encodeWithTag(writer, 5, value.me)
+            }
             writer.writeBytes(value.unknownFields)
           }
 
           override fun encode(writer: ReverseProtoWriter, `value`: Row) {
             writer.writeBytes(value.unknownFields)
+            if (value.me != false) {
+              ProtoAdapter.BOOL.encodeWithTag(writer, 5, value.me)
+            }
             if (value.main != false) {
               ProtoAdapter.BOOL.encodeWithTag(writer, 4, value.main)
             }
@@ -2529,10 +2618,11 @@ public class ProcessState(
             var os: String = ""
             var outcome: String = ""
             var main: Boolean = false
+            var me: Boolean = false
             val unknownFields = reader.forEachTag { tag ->
               if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
                 when (tag) {
-                  4 -> {
+                  4, 5 -> {
                     reader.readUnknownField(tag)
                     return@forEachTag Unit
                   }
@@ -2543,6 +2633,7 @@ public class ProcessState(
                 2 -> os = ProtoAdapter.STRING.decode(reader)
                 3 -> outcome = ProtoAdapter.STRING.decode(reader)
                 4 -> main = ProtoAdapter.BOOL.decode(reader)
+                5 -> me = ProtoAdapter.BOOL.decode(reader)
                 else -> reader.readUnknownField(tag)
               }
             }
@@ -2551,6 +2642,7 @@ public class ProcessState(
               os = os,
               outcome = outcome,
               main = main,
+              me = me,
               unknownFields = unknownFields
             )
           }

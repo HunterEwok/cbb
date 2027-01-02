@@ -416,7 +416,7 @@ const ZONE_IDENTIFIER: &str = "[ZoneTransfer]\r\nZoneId=3\r\n";
 mod mark_tests {
     use super::*;
 
-    /// The marks are Go's, byte for byte (internal/mediafile).
+    /// The marks that macOS and Windows read, byte for byte.
     #[test]
     fn marks_as_go() {
         assert_eq!(quarantine_value(0x6543_21ab), "0083;654321ab;CBB;");

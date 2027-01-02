@@ -1,85 +1,130 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-// Settings' rows: the language, the error details, the notifications, the
-// advanced settings with the lab and why it does not sync, the root's
-// settings of the group (how long a claim waits, which keys an admin may
-// keep), leaving the group, and what this app and its core are. The page Settings shows them
-// all, the advanced ones behind their switch; a big screen's sidebar opens
-// one part of them beside it (docs/apps.md, "Big screens"), with no switch
-// for the advanced settings: each has its own part.
+// Settings (docs/apps.md, Settings): the language and the notifications first,
+// then the group's server, the switch for the advanced ones, leaving the group
+// and about. The page shows them all, the advanced ones behind their switch; a
+// big screen's sidebar opens one part of them beside it (docs/apps.md, "Big
+// screens"), with no switch: each has its own part.
 
-import { router } from '@kit.ArkUI';
+import { common } from '@kit.AbilityKit';
 import { i18n } from '@kit.LocalizationKit';
-import { versionLine } from '../core/Core';
+import { cbb } from '../api/cbb';
+import { openSite, sitePage, SOURCE } from '../common/Site';
 import { Errors } from '../core/Errors';
-import { osVersion } from '../core/Phone';
+import { WH } from '../core/Screens';
 import { t } from '../core/Text';
 import { app } from '../model/AppModel';
 import { EVENT_KINDS } from '../model/Events';
-import { BusyLine, ErrorText, NORMAL_BUTTON } from './Common';
-import { LeaveButton } from './LeaveButton';
-import { WhySection } from './WhySection';
+import { ServerOpens } from '../model/Flows';
+import { Places, places } from '../model/Places';
+import { NoteLine } from './Common';
+import { GroupSettings, LeaveSection, LinkRow, MoveSection, ServerRow } from './GroupSettings';
+import { SwitchRow } from './PasteForm';
+import { Card, Hint } from './ScreenParts';
+import { WhyForm } from './WhyForm';
 
 // The languages of the apps (docs/apps.md, Languages), '' for the phone's.
 const LANGUAGES: string[] = ['', 'en', 'zh-Hans', 'es', 'ru', 'ar', 'sw', 'he', 'hi'];
-// The lifetimes a copy and a secret may have, in milliseconds, inside the
-// core's bounds: 1 min to 1 h, and 5 s to 1 min.
-const TTL_CHOICES: number[] = [60000, 300000, 900000, 1800000, 3600000];
-const SECRET_TTL_CHOICES: number[] = [5000, 15000, 30000, 60000];
+// So many taps on the version show the switch for the error details, as the
+// build number shows the developer options.
+const TAPS: number = 7;
 
-// The choices with the group's own when it is none of them.
-function withCurrent(choices: number[], current: number): number[] {
-  return choices.indexOf(current) >= 0 ? choices : choices.concat([current]).sort((a: number, b: number) => a - b);
+function languageName(code: string): string {
+  return code.length === 0 ? t('settings_language_phone') : i18n.System.getDisplayLanguage(code, code, true);
 }
 
-function lifetime(ms: number): string {
-  const s = Math.round(ms / 1000);
-  return s >= 60 && s % 60 === 0 ? t('ttl_minutes', s / 60) : t('ttl_seconds', s);
+export function languageMenu(): MenuElement[] {
+  return LANGUAGES.map((code: string) => {
+    const item: MenuElement = {
+      value: languageName(code), action: () => {
+        try {
+          i18n.System.setAppPreferredLanguage(code.length > 0 ? code : 'default');
+          Errors.log(`settings: language ${code.length > 0 ? code : 'of the phone'}`);
+        } catch (e) {
+          app.fail(Errors.unexpected(t('error_language'), e as Object));
+        }
+      }
+    };
+    return item;
+  });
 }
 
+// Why it does not sync (WH), with what to do. over: everything syncs again,
+// and the person pressed a button for it.
+@ComponentV2
+export struct WhySection {
+  @Event over: () => void = () => {};
+  @Local ended: boolean = false;
+  private readonly view: Object = new Object();
+
+  aboutToAppear(): void {
+    app.screens.came({ screen: WH.screen }, this.view);
+  }
+
+  aboutToDisappear(): void {
+    app.screens.went(WH.screen, this.view);
+  }
+
+  screen(): cbb.api.v1.IScreen | undefined {
+    return app.screens.get(WH.screen);
+  }
+
+  go(name: string): void {
+    switch (name) {
+      case WH.server:
+        app.flows.server = new ServerOpens();
+        break;
+      case WH.restore:
+        app.flows.openMove();
+        break;
+      default:
+        app.flows.askToLeave();
+    }
+  }
+
+  async pressed(name: string, given?: cbb.api.v1.IScreenPress): Promise<void> {
+    await app.screens.press(name, WH.screen, given);
+    if (this.screen()?.why?.over === true) {
+      this.over();
+    }
+  }
+
+  build() {
+    // AppGallery updates the app.
+    WhyForm({
+      screen: this.screen(), problem: app.problem(this.screen()), details: app.errorDetails, updates: false,
+      go: (name: string) => {
+        this.go(name);
+      },
+      press: (name: string, given?: cbb.api.v1.IScreenPress) => {
+        this.pressed(name, given);
+      }
+    })
+  }
+}
 
 @ComponentV2
 export struct SettingsBody {
   @Param part: string = '';
   @Local language: string = '';
-  @Local core: string = '';
   @Local notify: boolean[] = [];
-  @Local error: string = '';
-  // Taps on the version: seven show the switch for the error details, as
-  // on the other phones.
   @Local taps: number = 0;
 
   aboutToAppear(): void {
-    try {
-      const preferred = i18n.System.getAppPreferredLanguage();
-      this.language = LANGUAGES.includes(preferred) ? preferred : '';
-    } catch (e) {
-      this.language = '';
-    }
-    this.core = versionLine();
+    const preferred = i18n.System.getAppPreferredLanguage();
+    this.language = LANGUAGES.includes(preferred) ? preferred : '';
     this.notify = EVENT_KINDS.map((k: string) => app.events.isOn(k));
   }
 
-  languageName(code: string): string {
-    if (code.length === 0) {
-      return t('settings_language_phone');
-    }
-    try {
-      return i18n.System.getDisplayLanguage(code, code, true);
-    } catch (e) {
-      return code;
-    }
+  shows(part: string): boolean {
+    return this.part.length === 0 || this.part === part;
   }
 
-  setLanguage(code: string): void {
-    try {
-      i18n.System.setAppPreferredLanguage(code.length > 0 ? code : 'default');
-      this.language = code;
-      Errors.log(`settings: language ${code.length > 0 ? code : 'of the phone'}`);
-    } catch (e) {
-      this.error = Errors.shown(Errors.unexpected(t('error_language'), e as Object));
-    }
+  // An advanced part: on the page while the switch is on, or beside the
+  // sidebar.
+  more(part: string): boolean {
+    return this.part.length === 0 ? app.flows.home && app.advanced : this.part === part;
   }
 
   keyboardState(): string {
@@ -92,180 +137,175 @@ export struct SettingsBody {
     return app.keyboard.state === 'failed' ? t('lab_failed') : t('lab_on');
   }
 
-  confirm(message: string, button: string, yes: () => void): void {
-    this.getUIContext().showAlertDialog({
-      message: message,
-      primaryButton: { value: t('cancel'), action: () => {} },
-      secondaryButton: { value: button, fontColor: $r('app.color.error'), action: yes }
-    });
+  async visit(url: string): Promise<void> {
+    const why = await openSite(this.getUIContext().getHostContext() as common.UIAbilityContext, url);
+    if (why !== undefined) {
+      app.fail(why);
+    }
   }
 
   @Builder
-  section(title: string) {
-    Text(title).fontSize(15).fontWeight(FontWeight.Medium).fontColor($r('app.color.accent')).margin({ top: 8 })
+  heading(title: string) {
+    Text(title).fontSize(17).fontWeight(FontWeight.Medium).fontColor($r('app.color.text')).width('100%')
   }
 
   @Builder
-  switchRow(label: string, note: string, on: boolean, change: (on: boolean) => void) {
-    Row() {
-      Column({ space: 2 }) {
-        Text(label).fontColor($r('app.color.text'))
-        if (note.length > 0) {
-          Text(note).fontSize(12).fontColor($r('app.color.secondary'))
-        }
+  general() {
+    Card({ title: t('appearance') }) {
+      Row() {
+        Text(t('settings_language')).fontSize(16).fontColor($r('app.color.text')).layoutWeight(1)
+        Text(`文A ${languageName(this.language)}`)
+          .id('language')
+          .fontSize(16)
+          .fontColor($r('app.color.accent'))
+          .padding({ top: 12, bottom: 12 })
+          .accessibilityRole(AccessibilityRoleType.BUTTON)
+          .bindMenu(languageMenu())
       }
-      .alignItems(HorizontalAlign.Start)
-      .layoutWeight(1)
-      Toggle({ type: ToggleType.Switch, isOn: on })
-        .selectedColor($r('app.color.accent'))
-        .onChange(change)
+      .width('100%')
     }
+  }
+
+  @Builder
+  notifications() {
+    Card({ title: t('settings_notifications') }) {
+      ForEach(EVENT_KINDS, (kind: string, i: number) => {
+        SwitchRow({
+          title: t(`notify_kind_${kind}`), on: this.notify[i] === true, tag: `notify.${kind}`, change: (on: boolean) => {
+            app.events.setOn(kind, on);
+            const next = this.notify.slice();
+            next[i] = on;
+            this.notify = next;
+          }
+        })
+      }, (kind: string) => kind)
+      SwitchRow({
+        title: t('push_switch'), on: app.push.on, able: !app.push.busy, tag: 'push', change: (on: boolean) => {
+          app.push.set(on, this.getUIContext().getHostContext() as common.UIAbilityContext);
+        }
+      })
+      Hint({ text: t('push_note') })
+      if (app.push.problem.length > 0) {
+        NoteLine({ text: app.push.problem, failed: true })
+      }
+    }
+  }
+
+  // What the last change made here said, a refusal above all.
+  @Builder
+  note() {
+    Row({ space: 8 }) {
+      NoteLine({ text: app.message, failed: app.failed }).layoutWeight(1)
+      Text('✕')
+        .id('note.close')
+        .fontSize(16)
+        .fontColor($r('app.color.secondary'))
+        .padding(8)
+        .accessibilityText(t('close'))
+        .accessibilityRole(AccessibilityRoleType.BUTTON)
+        .onClick(() => {
+          app.say('');
+        })
+    }
+    .alignItems(VerticalAlign.Top)
+    .padding(16)
+    .borderRadius(14)
+    .backgroundColor($r('app.color.surface'))
     .width('100%')
   }
 
   @Builder
-  detail(label: string, value: string) {
-    Row({ space: 8 }) {
-      Text(label).fontSize(13).fontColor($r('app.color.secondary')).width('35%')
-      Text(value).fontSize(13).fontColor($r('app.color.text')).layoutWeight(1).copyOption(CopyOptions.LocalDevice)
+  about() {
+    Card({ title: t('settings_about') }) {
+      Row() {
+        Text(t('settings_version')).fontSize(16).fontColor($r('app.color.text')).layoutWeight(1)
+        Text(AppStorage.get<string>('version') ?? '').fontSize(16).fontFamily('monospace').fontColor($r('app.color.secondary'))
+      }
+      .id('version')
+      .constraintSize({ minHeight: 48 })
+      .width('100%')
+      .onClick(() => {
+        this.taps++;
+      })
+      if (this.taps >= TAPS || app.errorDetails) {
+        SwitchRow({
+          title: t('settings_error_details'), on: app.errorDetails, tag: 'error-details', change: (on: boolean) => {
+            app.setErrorDetails(on);
+          }
+        })
+        Hint({ text: t('settings_error_details_note') })
+      }
+      // Within the app, as the stores ask.
+      this.link(t('privacy_policy'), 'privacy', () => {
+        this.visit(sitePage('privacy.html'));
+      })
+      this.link(t('source'), 'source', () => {
+        this.visit(SOURCE);
+      })
     }
-    .width('100%')
   }
 
-  shows(part: string): boolean {
-    return this.part.length === 0 || this.part === part;
+  @Builder
+  link(title: string, tag: string, open: () => void) {
+    Text(title)
+      .id(tag)
+      .fontSize(16)
+      .fontColor($r('app.color.accent'))
+      .constraintSize({ minHeight: 48 })
+      .width('100%')
+      .accessibilityRole(AccessibilityRoleType.BUTTON)
+      .onClick(open)
   }
 
   build() {
-    Column({ space: 12 }) {
-        if (this.shows('general')) {
-          Row() {
-            Text($r('app.string.settings_language')).fontColor($r('app.color.text')).layoutWeight(1)
-            Select(LANGUAGES.map((c: string) => {
-              const option: SelectOption = { value: this.languageName(c) };
-              return option;
-            }))
-              .selected(Math.max(LANGUAGES.indexOf(this.language), 0))
-              .value(this.languageName(this.language))
-              .onSelect((index: number) => {
-                this.setLanguage(LANGUAGES[index]);
-              })
-          }
-          .width('100%')
-        }
-
-        if (this.shows('notifications')) {
-          this.section(t('settings_notifications'))
-          ForEach(EVENT_KINDS, (kind: string, i: number) => {
-            this.switchRow(t(`notify_kind_${kind}`), '', this.notify[i] === true, (on: boolean) => {
-              app.events.setOn(kind, on);
-              const next = this.notify.slice();
-              next[i] = on;
-              this.notify = next;
-            })
-          }, (kind: string) => kind)
-        }
-
-        if (this.part.length === 0) {
-          this.switchRow(t('advanced_settings'), '', app.advanced, (on: boolean) => {
-            app.setAdvanced(on);
+    Column({ space: 16 }) {
+      if (this.shows('general')) {
+        this.general()
+      }
+      if (app.flows.home && this.shows('notifications')) {
+        this.notifications()
+      }
+      if (app.message.length > 0) {
+        this.note()
+      }
+      if (app.flows.home && this.shows('group')) {
+        ServerRow()
+      }
+      if (app.flows.home && this.part.length === 0) {
+        Card() {
+          SwitchRow({
+            title: t('advanced_settings'), on: app.advanced, tag: 'advanced', change: (on: boolean) => {
+              app.setAdvanced(on);
+            }
           })
         }
-        if (app.membership !== undefined && (this.part === 'why' || (this.part.length === 0 && app.advanced))) {
-          WhySection({ why: app.member.why, details: app.errorDetails })
-        }
-        // The lab: what works but is no promise of 1.0 (docs/apps.md, "The lab").
-        if (this.part === 'lab' || (this.part.length === 0 && app.advanced)) {
-          this.section(t('lab'))
-          Row() {
-            Text($r('app.string.keyboard_switch')).fontColor($r('app.color.text')).layoutWeight(1)
-            Text(this.keyboardState()).fontColor($r('app.color.secondary'))
+      }
+      if (this.more('why')) {
+        this.heading(t('why_screen'))
+        WhySection()
+      }
+      if (this.more('group')) {
+        GroupSettings()
+      }
+      if (this.more('move') && app.flows.home && !app.isRoot()) {
+        MoveSection()
+      }
+      // What works but is no promise of 1.0 (docs/apps.md, "The lab").
+      if (this.more('lab')) {
+        this.heading(t('lab'))
+        LinkRow({
+          title: t('keyboard_switch'), value: this.keyboardState(), tag: 'keyboard', open: () => {
+            places.open(Places.KEYBOARD);
           }
-          .width('100%')
-          .onClick(() => {
-            router.pushUrl({ url: 'pages/Keyboard' });
-          })
-        }
-
-        if (app.membership !== undefined && this.shows('group')) {
-          this.section(t('settings_group'))
-          if (app.isRoot() && app.member.running) {
-            // The root may require of each admin's key the proof of its
-            // maker that it is in hardware.
-            this.switchRow(t('settings_require_attestation'), t('settings_require_attestation_note'),
-              app.member.keyLevel === 'proven', (on: boolean) => {
-                app.setGroupKeyLevel(on ? 'proven' : 'hardware');
-              })
-            Row() {
-              Text($r('app.string.settings_ttl_copies')).fontColor($r('app.color.text')).layoutWeight(1)
-              Select(withCurrent(TTL_CHOICES, app.member.ttlMs).map((ms: number) => ({ value: lifetime(ms) } as SelectOption)))
-                .selected(withCurrent(TTL_CHOICES, app.member.ttlMs).indexOf(app.member.ttlMs))
-                .value(lifetime(app.member.ttlMs))
-                .onSelect((index: number) => {
-                  const ms = withCurrent(TTL_CHOICES, app.member.ttlMs)[index];
-                  if (ms !== app.member.ttlMs) {
-                    app.setGroupTtl(ms, undefined);
-                  }
-                })
-            }
-            .width('100%')
-            Row() {
-              Text($r('app.string.settings_ttl_secrets')).fontColor($r('app.color.text')).layoutWeight(1)
-              Select(withCurrent(SECRET_TTL_CHOICES, app.member.secretTtlMs).map((ms: number) => ({ value: lifetime(ms) } as SelectOption)))
-                .selected(withCurrent(SECRET_TTL_CHOICES, app.member.secretTtlMs).indexOf(app.member.secretTtlMs))
-                .value(lifetime(app.member.secretTtlMs))
-                .onSelect((index: number) => {
-                  const ms = withCurrent(SECRET_TTL_CHOICES, app.member.secretTtlMs)[index];
-                  if (ms !== app.member.secretTtlMs) {
-                    app.setGroupTtl(undefined, ms);
-                  }
-                })
-            }
-            .width('100%')
-            if (this.part.length === 0) {
-              Row() {
-                Text($r('app.string.recovery_title')).fontColor($r('app.color.text')).layoutWeight(1)
-                Text(t('recovery_made')).fontColor($r('app.color.secondary'))
-              }
-              .width('100%')
-              .onClick(() => {
-                router.pushUrl({ url: 'pages/Recovery' });
-              })
-            }
-          }
-          LeaveButton()
-        }
-
-        if (this.shows('about')) {
-          this.section(t('settings_about'))
-          Row({ space: 8 }) {
-            Text(t('settings_version')).fontSize(13).fontColor($r('app.color.secondary')).width('35%')
-            Text(AppStorage.get<string>('version') ?? '').fontSize(13).fontColor($r('app.color.text')).layoutWeight(1)
-          }
-          .width('100%')
-          .onClick(() => {
-            this.taps++;
-          })
-          // Seven taps on the version show the error details switch, as the
-          // build number shows the developer options; it stays while on.
-          if (this.taps >= 7 || app.errorDetails) {
-            this.switchRow(t('settings_error_details'), t('settings_error_details_note'), app.errorDetails, (on: boolean) => {
-              app.setErrorDetails(on);
-            })
-          }
-          this.detail(t('settings_core'), this.core)
-          this.detail(t('settings_system'), osVersion())
-          this.detail(t('settings_key'), t('settings_key_tee'))
-          if (app.membership !== undefined) {
-            this.detail(t('settings_group_tag'), app.membership.groupTag())
-            this.detail(t('settings_device'), app.membership.member.device)
-          }
-        }
-        BusyLine({ busy: app.busy })
-        ErrorText({ text: app.error })
-        ErrorText({ text: this.error })
+        })
+      }
+      if (app.flows.home && this.shows('group')) {
+        LeaveSection()
+      }
+      if (this.shows('about')) {
+        this.about()
+      }
     }
-    .alignItems(HorizontalAlign.Start)
     .width('100%')
   }
 }

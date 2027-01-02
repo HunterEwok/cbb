@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import CBBKit
+import CBBScreens
 import Foundation
 import os
 import UIKit
@@ -10,9 +11,9 @@ private let log = Logger(subsystem: "tools.cbb", category: "watch")
 
 /// The phone's side of the Apple Watch app: it hands the watch the group as
 /// the app sees it, and turns sync over the internet on or off when the watch
-/// asks (docs/apps.md, Apple Watch); on the root phone it asks the watch for
-/// its key and adds the watch to the group (docs/protocol.md,
-/// section 10).
+/// asks (docs/apps.md, Apple Watch); and it carries the connection of the two
+/// engines, over which the watch joins the group and stays in it
+/// (docs/bus.md, "Over the app").
 @MainActor
 final class WatchLink: NSObject {
     static let shared = WatchLink()
@@ -26,9 +27,13 @@ final class WatchLink: NSObject {
     private var windowTask: Task<Void, Never>?
     /// The paired watch's device ID in the group, as its own context says.
     private var watchDevice: String?
-    /// The code the paired watch shows now, as its hello said: its six
+    /// The code the paired watch shows now, as its hello said: its eight
     /// digits typed on Add a device stand for scanning it.
-    private(set) var shownCode: WatchState.JoinCode?
+    private var shownCode: WatchState.JoinCode?
+    /// Keeps a connection open while the watch is in reach.
+    private var carrying: Task<Void, Never>?
+    /// What the connection is for, and the pause before the next one.
+    private var carried: Dials?, pausing: Task<Void, Never>?
 
     /// Starts the session once; a phone without a paired watch has nothing
     /// to send to.
@@ -44,6 +49,7 @@ final class WatchLink: NSObject {
         let state = Self.state(model)
         // A group the engine started again knows no near devices yet.
         if state.group != last?.group { reportNear(model) }
+        carry()
         guard state != last, let session, session.activationState == .activated, session.isWatchAppInstalled else { return }
         do {
             try session.updateApplicationContext(state.data)
@@ -58,10 +64,13 @@ final class WatchLink: NSObject {
         case notReachable
         /// The watch has no passcode, or its wrist detection is off.
         case notProtected
-        case noSecureEnclave
-        /// The watch shows no code with the nonce the person scanned: it
-        /// is another watch than this iPhone's own.
+        /// The watch shows another code than the person read: that is another
+        /// watch than this iPhone's own.
         case notThisWatch
+        /// The watch is in a group already.
+        case hasGroup
+        /// The watch's Join a group is not open.
+        case notJoining
         case refused(String)
     }
 
@@ -71,29 +80,82 @@ final class WatchLink: NSObject {
         return session.isPaired && session.isWatchAppInstalled
     }
 
-    /// Asks the watch, whose app must be open, to make a new key for the
-    /// group.
-    /// With code, the nonce of the code the person scanned on the watch:
-    /// the watch refuses it unless it shows that code.
-    func keyRequest(code: String? = nil) async throws -> WatchState.KeyRequest {
-        var ask: [String: Any] = [WatchState.certifyKey: true]
-        if let code { ask[WatchState.codeKey] = code }
-        // Adding the watch: it is looked for over WatchConnectivity for a
-        // while, so that a moment when it is out of reach fails nothing.
-        let reply = try await send(ask, lookingFor: Self.looking)
-        if let d = reply[WatchState.requestKey] as? Data { return try JSONDecoder().decode(WatchState.KeyRequest.self, from: d) }
+    /// The code of a watch that `text` is, or the one the paired watch shows
+    /// with these eight digits; nil for any other code.
+    func joinCode(named text: String) -> WatchState.JoinCode? {
+        if let code = WatchState.JoinCode(text) { return code }
+        return shownCode.flatMap { $0.isNamed(by: text) ? $0 : nil }
+    }
+
+    /// Asks the watch, whose app must be open, for its code. With `shown`,
+    /// what the person read on a watch, it says so when that is another one's.
+    func joinCode(_ shown: WatchState.JoinCode? = nil) async throws -> WatchState.JoinCode {
+        // It is looked for for a while, so that a moment when it is out of
+        // reach fails nothing.
+        let reply = try await send([WatchState.codeKey: shown?.text ?? ""], lookingFor: Self.looking)
+        if let code = (reply[WatchState.shownKey] as? String).flatMap(WatchState.JoinCode.init) { return code }
+        throw Self.refusal(reply)
+    }
+
+    private static func refusal(_ reply: [String: Any]) -> Failure {
         switch reply[WatchState.refusedKey] as? String {
-        case WatchState.notProtected: throw Failure.notProtected
-        case WatchState.noSecureEnclave: throw Failure.noSecureEnclave
-        case WatchState.notThisWatch: throw Failure.notThisWatch
-        case let why: throw Failure.refused(why ?? "")
+        case WatchState.notProtected: .notProtected
+        case WatchState.notThisWatch: .notThisWatch
+        case WatchState.hasGroupOfItsOwn: .hasGroup
+        case WatchState.notJoining: .notJoining
+        case let why: .refused(why ?? "")
         }
     }
 
-    /// Tells the watch its place in the group once the root added it.
-    func admit(_ a: WatchState.Admission) async throws {
-        let reply = try await send([WatchState.admittedKey: try JSONEncoder().encode(a)], lookingFor: Self.looking)
-        guard reply[WatchState.admittedKey] as? Bool == true else { throw Failure.refused(reply[WatchState.refusedKey] as? String ?? "") }
+    /// Hands the watch an invitation that the person opened on this iPhone,
+    /// which is in the group itself (docs/apps.md, "Apple Watch").
+    func invite(_ text: String) async throws {
+        let reply = try await send([WatchState.invitationKey: text])
+        guard reply[WatchState.doneKey] as? Bool == true else { throw Self.refusal(reply) }
+    }
+
+    /// Whether the paired watch has the app and is in no group yet.
+    var watchOutside: Bool { watchApp && watchDevice == nil }
+
+    private typealias Dials = Cbb_Api_V1_HostWireOpen.Dials
+
+    /// What a connection with the watch is good for at this moment: to let it in, while Add a
+    /// device waits for it, or to one device of the group; nil for none.
+    private var dials: Dials? {
+        guard let session, session.activationState == .activated, session.isReachable else { return nil }
+        let model = AppModel.shared
+        if model.screens.screens[Screens.AD.name]?.joining.carries == true { return .new }
+        return model.devices.contains { $0.id == watchDevice } ? .group : nil
+    }
+
+    /// Opens the connection with the watch, and the next one when it ends,
+    /// while there is a reason for one. Called whenever that may have changed.
+    func carry() {
+        let now = dials
+        if now != carried {
+            // The connection by which the watch came in goes on as one of the group's.
+            if !(carried == .new && now == .group) { AppModel.shared.group.watchWire?.lost() }
+            carried = now
+            pausing?.cancel()
+        }
+        guard now != nil, carrying == nil else { return }
+        carrying = Task {
+            defer { carrying = nil }
+            var failed = 0
+            while let dials = self.dials, let wire = AppModel.shared.group.watchWire {
+                let began = ContinuousClock.now
+                do { try await wire.run(dials) } catch {
+                    log.notice("no connection with the watch: \(String(reflecting: error), privacy: .public)")
+                }
+                // The watch of a person who waits is tried at once; one whose
+                // engine takes none is asked ever less often.
+                failed = dials == .new || began.duration(to: .now) > .seconds(10) ? 0 : failed + 1
+                let wait = Duration.milliseconds(500 << min(failed, 6))
+                let pause = Task { _ = try? await Task.sleep(for: wait) }
+                pausing = pause
+                await pause.value
+            }
+        }
     }
 
     /// How long adding the watch looks for it.
@@ -178,8 +240,7 @@ final class WatchLink: NSObject {
         s.devices = arranged.map { d, c in
             var w = d.isSelf
                 ? WatchState.Device(id: d.id, name: d.name, symbol: d.kind.symbol, online: true, collection: c, phone: true)
-                : WatchState.Device(id: d.id, name: d.name, symbol: d.kind.symbol, online: d.online,
-                                    actions: d.actions, collection: c)
+                : WatchState.Device(id: d.id, name: d.name, symbol: d.kind.symbol, online: d.online, collection: c)
             w.role = d.isRoot ? "root" : d.admin ? "admin" : nil
             w.waits = model.isWaiting(d) ? true : nil
             w.near = nearCan(d, model)
@@ -291,13 +352,13 @@ extension WatchLink {
                     }
                     defer { UIApplication.shared.endBackgroundTask(task) }
                     let joined = await LiveGroup.$watchPassword.withValue(ask.password) {
-                        await model.join(Joining.add()) { j in
+                        await model.addForWatch { j in
                             switch j.step {
                             case .shows:
                                 if once.take() { c.resume(returning: WatchState.Window(qr: j.qr)) }
                             case let .asks(name, kind, key):
                                 self.tell([WatchState.windowAskKey: name, WatchState.windowKindKey: kind.rawValue, WatchState.windowLevelKey: key.rawValue])
-                            case .failed, .over:
+                            case .over:
                                 // The watch gives no code: it asks again.
                                 let why = j.why ?? Engine.Failure(code: "process/closed", kind: .failed, message: "it ended")
                                 if once.take() {
@@ -422,7 +483,10 @@ extension WatchLink: WCSessionDelegate {
     }
 
     nonisolated func sessionReachabilityDidChange(_ session: WCSession) {
-        Task { @MainActor in self.reportNear(AppModel.shared) }
+        Task { @MainActor in
+            self.reportNear(AppModel.shared)
+            self.carry()
+        }
     }
 
     /// The watch's own context: its device ID in the group.
@@ -431,6 +495,7 @@ extension WatchLink: WCSessionDelegate {
         Task { @MainActor in
             self.watchDevice = device
             self.reportNear(AppModel.shared)
+            self.carry()
         }
     }
 
@@ -442,13 +507,6 @@ extension WatchLink: WCSessionDelegate {
             let code = (message[WatchState.shownKey] as? String).flatMap(WatchState.JoinCode.init)
             Task { @MainActor in self.shownCode = code }
         }
-    }
-
-    /// The watch's code whose six digits are typed; nil when the watch
-    /// shows none with those digits.
-    @MainActor func watchCode(digits: String) -> WatchState.JoinCode? {
-        guard let c = shownCode, c.digits == digits else { return nil }
-        return c
     }
 
     /// Something broke on the watch: the iPhone files the report and asks
@@ -485,6 +543,11 @@ extension WatchLink: WCSessionDelegate {
     /// ask for the state as it is now; and the actions it asks for.
     nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any], replyHandler: @escaping ([String: Any]) -> Void) {
         nonisolated(unsafe) let reply = replyHandler
+        nonisolated(unsafe) let m = message
+        if AppWire.Message(message) != nil {
+            Task { @MainActor in _ = WatchWire.takes(m, AppModel.shared.group.watchWire, reply) }
+            return
+        }
         if let d = message[WatchState.nearKey] as? Data {
             Task { @MainActor in reply(await self.near(d)) }
             return
@@ -535,4 +598,9 @@ extension WatchLink: WCSessionDelegate {
             reply(Self.state(model).data)
         }
     }
+}
+
+extension WatchState.JoinCode {
+    /// Whether these are its eight digits, as the core reads what a person types.
+    func isNamed(by typed: String) -> Bool { typedDigits(typed) == digits }
 }

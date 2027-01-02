@@ -63,7 +63,49 @@ func TestTrayOutputs(t *testing.T) {
 			t.Errorf("entry %d is %d pixels, want %d", i, img.Bounds().Dx(), size)
 		}
 	}
+	for _, name := range []string{"tray-white.png", "tray-online-black.png"} {
+		if img, err := png.Decode(bytes.NewReader(out[linuxTray+name])); err != nil || img.Bounds().Dx() != linuxTraySize {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
 	if !bytes.Contains(out[desktopTray+"cbb-symbolic.svg"], []byte(symbolicFill)) {
 		t.Error("the symbolic icon is not in the symbolic colour")
+	}
+}
+
+func TestWindowsOutputs(t *testing.T) {
+	t.Chdir("../..")
+	out, err := windowsOutputs()
+	if err != nil {
+		t.Fatal(err)
+	}
+	ico := out[windowsIcons+"cbb.ico"]
+	le := binary.LittleEndian
+	if len(ico) < 6 || int(le.Uint16(ico[4:])) != len(windowsSizes) {
+		t.Fatal("bad ICO header")
+	}
+	for i, size := range windowsSizes {
+		e := ico[6+16*i:]
+		n, off := le.Uint32(e[8:]), le.Uint32(e[12:])
+		img, err := png.Decode(bytes.NewReader(ico[off : off+n]))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if img.Bounds().Dx() != size || e[0] != byte(size) {
+			t.Errorf("entry %d is %d pixels, want %d", i, img.Bounds().Dx(), size)
+		}
+		// The corners are round, and the middle is full.
+		if _, _, _, a := img.At(0, 0).RGBA(); a > 0x4000 {
+			t.Errorf("%d pixels: the corner is filled", size)
+		}
+		if _, _, _, a := img.At(size/2, size/2).RGBA(); a != 0xffff {
+			t.Errorf("%d pixels: the middle is not", size)
+		}
+	}
+	for name, size := range windowsImages {
+		img, err := png.Decode(bytes.NewReader(out[windowsIcons+name]))
+		if err != nil || img.Bounds().Dx() != size {
+			t.Errorf("%s: %v", name, err)
+		}
 	}
 }

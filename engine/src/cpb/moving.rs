@@ -133,20 +133,21 @@ impl Takes {
 impl Group {
     /// The devices as they are signed.
     fn preview(&self, me: &api::DeviceRef) -> state::Preview {
-        let row = |device: api::DeviceRef, out: bool, main: bool| state::preview::Row {
+        let row = |device: api::DeviceRef, out: bool, main: bool, me: bool| state::preview::Row {
             device: Some(device),
             outcome: if out { "out" } else { "stays" }.into(),
             main,
+            me,
             ..Default::default()
         };
         let listed = self.offer.devices();
         let one = |d: &Listed| {
             let device = api::DeviceRef { id: d.id.0.to_vec(), name: d.name.clone() };
-            row(device, self.without.contains(&d.id), d.host)
+            row(device, self.without.contains(&d.id), d.host, d.me)
         };
         let mut rows: Vec<_> = listed.iter().map(one).collect();
         if !listed.iter().any(|d| d.me) {
-            rows.push(row(me.clone(), false, false));
+            rows.push(row(me.clone(), false, false, true));
         }
         let again = !self.again.is_empty();
         state::Preview {
@@ -444,6 +445,9 @@ impl Inner {
         match Disk::open(&home.dir, &*home.vault) {
             Ok(None) => *lock(&self.group) = None,
             Ok(Some(disk)) => {
+                if !to.inside {
+                    self.place.joined();
+                }
                 self.run(self.place.start(disk));
                 self.place.runs(!to.inside);
             }
@@ -499,6 +503,9 @@ impl Inner {
         if unkept {
             moved.without_recovery().map_err(bus)?;
         }
+        if !inside {
+            moved.with_internet().map_err(bus)?;
+        }
         let keys = keys.map_or_else(|| Lock::new(vault), Ok)?;
         let mut safe = owner.close(keys, &moved.closure)?;
         safe.set_unkept(unkept);
@@ -515,6 +522,7 @@ impl Inner {
         self.way(super::Lan::close);
         self.no_away();
         group.into_iter().for_each(|g| g.stop());
+        self.no_progress();
     }
 }
 

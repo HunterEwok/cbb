@@ -10,6 +10,9 @@ up, how firewall rules work, and how to check the service. For installation comm
 [Installing: OpenWrt](../guide/install.md#openwrt) and
 [Installing: FreeBSD](../guide/install.md#freebsd).
 
+On each of them `cbb ui` opens the app in the terminal, also over SSH ([In a terminal](../guide/apps.md#in-a-terminal)).
+MIPS routers have little room, so `cbb` comes there without it, and the commands do the same.
+
 ## Choose which networks the service answers on
 
 The service advertises over mDNS and accepts connections on the member port only on its configured

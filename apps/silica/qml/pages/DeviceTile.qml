@@ -4,6 +4,9 @@
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import "devices.js" as Devices
+import "logic.js" as Logic
+import "screens.js" as S
+import "text.js" as T
 
 // A device's tile on the main page (docs/apps.md, "Screens", Home): its
 // icon, a live dot, its name, its system and, on a line of its own, its
@@ -15,6 +18,8 @@ BackgroundItem {
     // beside the tiles, and outlines its tile; elsewhere a tap opens its page.
     property var choose: null
     property bool chosen: false
+
+    objectName: "d." + device.id
 
     highlighted: down || chosen
     Rectangle {
@@ -83,7 +88,7 @@ BackgroundItem {
             textFormat: Text.PlainText
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
-            text: Devices.system(tile.device)
+            text: Devices.system(tile.device) || Devices.kind(tile.device)
             font.pixelSize: Theme.fontSizeExtraSmall
             color: Theme.secondaryColor
             truncationMode: TruncationMode.Fade
@@ -92,28 +97,28 @@ BackgroundItem {
             textFormat: Text.PlainText
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
-            text: Devices.mark(tile.device)
+            text: Devices.marks(tile.device).concat(tile.held === "" ? [] : [tile.held]).join(" · ")
             font.pixelSize: Theme.fontSizeExtraSmall
             color: Theme.secondaryColor
             truncationMode: TruncationMode.Fade
         }
     }
 
-    onClicked: tile.choose ? tile.choose(tile.device) : pageStack.push(Qt.resolvedUrl("DevicePage.qml"), { device: tile.device })
+    onClicked: tile.choose ? tile.choose(tile.device) : pageStack.push(Qt.resolvedUrl("DevicePage.qml"), { deviceId: tile.device.id })
 
-    // The mute button in the corner (docs/apps.md, "Muting from the tile"):
-    // on this phone's tile the house, on another device's an admin's mute
-    // for the group. A tap holds until undone, a long press picks a time.
-    // The tile shows the new state at once: pending holds it until the
-    // admin's command is answered.
-    readonly property bool cornered: device.self || (app.admin && app.member.running)
-    property var pending: undefined
-    readonly property bool muted: pending !== undefined ? pending
-                                  : device.self ? app.member.paused : device.muted === true
-
-    Connections {
-        target: app
-        onManaged: if (device === tile.device.device) tile.pending = undefined
+    // The corner that mutes another device for the group or unmutes it (HM11),
+    // while the engine lets this phone do it. A tap mutes until it is undone, a
+    // long press picks a time.
+    readonly property bool muted: device.muted === true
+    readonly property bool cornered: Devices.may(device, "mute") || Devices.may(device, "unmute")
+    // Another device is muted, or CBB is off on this one.
+    readonly property string held: {
+        var home = device.self && app.screens.HM ? app.screens.HM.home : undefined
+        if (home && home.on === false) {
+            var until = Devices.until(home.offUntilMs)
+            return until === "" ? T.t("sync_off_2") : T.t("sync_off_until_2", until)
+        }
+        return muted ? T.t("muted_mark") : ""
     }
 
     // Muted, the tile's line turns dashed in the warning colour.
@@ -145,20 +150,11 @@ BackgroundItem {
         }
     }
 
-    function setMuted(on, minutes) {
-        if (device.self) {
-            if (on) app.member.pause(minutes)
-            else app.member.resume()
-            return
-        }
-        pending = on
-        if (on) app.manage("mute", device.device, "", minutes)
-        else app.manage("unmute", device.device)
-    }
-
     BackgroundItem {
         id: corner
+        objectName: "mute." + tile.device.id
         visible: tile.cornered
+        enabled: Logic.can(app.screens.HM, S.HM.mute)
         anchors.right: parent.right
         anchors.top: parent.top
         width: Theme.itemSizeSmall
@@ -166,8 +162,7 @@ BackgroundItem {
         Accessible.role: Accessible.CheckBox
         Accessible.checkable: true
         Accessible.checked: tile.muted
-        Accessible.name: tile.device.self ? (tile.muted ? qsTr("Turn sync on") : qsTr("Turn sync off"))
-                                          : (tile.muted ? qsTr("Unmute") : qsTr("Mute until unmuted"))
+        Accessible.name: T.t(tile.muted ? "device_unmute" : "device_mute")
         Accessible.description: Devices.name(tile.device)
 
         Rectangle {
@@ -212,27 +207,12 @@ BackgroundItem {
             }
         }
 
-        onClicked: tile.setMuted(!tile.muted, 0)
-        onPressAndHold: if (!tile.muted) times.open(tile)
-    }
-
-    ContextMenu {
-        id: times
-        MenuItem {
-            text: tile.device.self ? qsTr("Off for 15 minutes") : qsTr("Mute for 15 minutes")
-            onClicked: tile.setMuted(true, 15)
-        }
-        MenuItem {
-            text: tile.device.self ? qsTr("Off for an hour") : qsTr("Mute for an hour")
-            onClicked: tile.setMuted(true, 60)
-        }
-        MenuItem {
-            text: tile.device.self ? qsTr("Off for 8 hours") : qsTr("Mute for 8 hours")
-            onClicked: tile.setMuted(true, 8 * 60)
-        }
-        MenuItem {
-            text: tile.device.self ? qsTr("Off until I turn it on") : qsTr("Mute until unmuted")
-            onClicked: tile.setMuted(true, 0)
-        }
+        onClicked: app.mute(tile.device.id, !tile.muted)
+        onPressAndHold: if (!tile.muted) pageStack.push(Qt.resolvedUrl("ChoicePage.qml"), {
+            title: T.t("device_mute"), hint: T.t("device_mute_note"),
+            choices: Devices.muteTimes().map(function(m) {
+                return { name: "mute." + m.ms, text: m.title, pick: function() { app.mute(tile.device.id, true, m.ms) } }
+            })
+        })
     }
 }

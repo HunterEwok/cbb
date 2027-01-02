@@ -14,6 +14,10 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.util.Log
 import androidx.annotation.StringRes
+import androidx.compose.ui.semantics.getOrNull
+import androidx.core.content.edit
+import cbb.api.v1.Files as ArrivedFiles
+import okio.ByteString
 import org.json.JSONObject
 
 /**
@@ -140,33 +144,33 @@ class Notifier(private val context: Context) {
     var onEvent: (() -> Unit)? = null
 
     private fun post(e: GroupEvent) {
-        val text = if (e.name.isEmpty()) context.getString(e.what.text) else context.getString(e.what.text, e.name)
+        val words = Settings.localized(context)
+        val text = if (e.name.isEmpty()) words.getString(e.what.text) else words.getString(e.what.text, e.name)
         recent = (listOf(text) + recent).take(5)
         onEvent?.invoke()
-        if (!on(e.kind)) return
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) {
-            return
-        }
+        if (!on(e.kind) || !allowed()) return
+        show(words, next++, text, e.kind.key)
+    }
+
+    private fun allowed(): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+        context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+
+    /**
+     * Files came from another device while the app was not in front: a press
+     * opens them (docs/scenario.md, FL8). One notification for each, which
+     * [filesWait] takes back.
+     */
+    fun filesArrived(files: ArrivedFiles) {
+        if (!allowed()) return
+        val words = Settings.localized(context)
+        show(words, 0, words.getString(R.string.files, files.origin?.name.orEmpty()), "files", files.id.hex())
+    }
+
+    /** The files that wait here now: the notifications about the others go. */
+    fun filesWait(ids: List<ByteString>) {
         val nm = context.getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel(CHANNEL, context.getString(R.string.channel_events), NotificationManager.IMPORTANCE_DEFAULT))
-        val open = PendingIntent.getActivity(
-            context,
-            0,
-            Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-            PendingIntent.FLAG_IMMUTABLE,
-        )
-        val n = Notification.Builder(context, CHANNEL)
-            .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(context.getString(R.string.cbb_name))
-            .setContentText(text)
-            .setStyle(Notification.BigTextStyle().bigText(text))
-            .setContentIntent(open)
-            .setAutoCancel(true)
-            .setGroup(e.kind.key)
-            .build()
-        runCatching { nm.notify(next++, n) }.onFailure { Log.e(TAG, "notification not posted", it) }
+        val kept = ids.map { FILES + it.hex() }
+        for (n in nm.activeNotifications) if (n.tag?.startsWith(FILES) == true && n.tag !in kept) nm.cancel(n.tag, n.id)
     }
 
     companion object {
@@ -175,7 +179,38 @@ class Notifier(private val context: Context) {
         private const val SEEN = "events.seen"
         const val SERVER_GRACE_MS = 120_000L
 
-        /** Ids above the service's own notification. */
+        /** The tag of a notification about files: this, then their ID in hex. */
+        private const val FILES = "files."
+
+        /** The ID in hex of the files that the notification was about, in the intent that opens the app. */
+        const val EXTRA_FILES = "tools.cbb.extra.FILES"
+
+        /** Ids above those of the service and of a push. */
         private var next = 100
+
+        /** Shows one line, which opens the app, and there the [files] with this ID in hex if it is about some. */
+        internal fun show(context: Context, id: Int, text: String, group: String, files: String? = null) {
+            val nm = context.getSystemService(NotificationManager::class.java)
+            nm.createNotificationChannel(NotificationChannel(CHANNEL, context.getString(R.string.channel_events), NotificationManager.IMPORTANCE_DEFAULT))
+            val open = PendingIntent.getActivity(
+                context,
+                files?.hashCode() ?: 0,
+                Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).apply {
+                    // The system takes two intents for one by their action and data, not by their extras.
+                    if (files != null) setAction("$FILES$files").putExtra(EXTRA_FILES, files)
+                },
+                PendingIntent.FLAG_IMMUTABLE,
+            )
+            val n = Notification.Builder(context, CHANNEL)
+                .setSmallIcon(R.drawable.ic_notification)
+                .setContentTitle(context.getString(R.string.cbb_name))
+                .setContentText(text)
+                .setStyle(Notification.BigTextStyle().bigText(text))
+                .setContentIntent(open)
+                .setAutoCancel(true)
+                .setGroup(group)
+                .build()
+            runCatching { nm.notify(files?.let { FILES + it }, id, n) }.onFailure { Log.e(TAG, "notification not posted", it) }
+        }
     }
 }

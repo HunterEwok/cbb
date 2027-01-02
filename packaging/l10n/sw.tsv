@@ -104,7 +104,7 @@ this archive has no install-rootless.sh, so it cannot install without root	kumbu
 systemd is required	systemd inahitajika
 an account named cbb exists here and is not this service's (its comment is not "cbb service"); it would get the group's keys. Rename or remove it, then run install.sh again.	akaunti iitwayo cbb ipo hapa na si ya huduma hii (maelezo yake si "cbb service"); ingepata funguo za kikundi. Ibadilishe jina au iondoe, kisha endesha install.sh tena.
 a group named cbb exists here with members (%s), and no service account; they would reach the service. Rename or remove the group, then run install.sh again.	kikundi kiitwacho cbb kipo hapa chenye wanachama (%s), na hakuna akaunti ya huduma; wangefikia huduma. Badilisha jina la kikundi au kiondoe, kisha endesha install.sh tena.
-Not installed: the tray app, which needs GTK 4 and WebKitGTK 6.0 (Debian and Ubuntu: %s; Fedora: %s). Install them and run this again to add it.	Haijasakinishwa: programu ya trei, inayohitaji GTK 4 na WebKitGTK 6.0 (Debian na Ubuntu: %s; Fedora: %s). Zisakinishe kisha endesha hii tena ili kuiongeza.
+Not installed: the CBB app, which needs GTK 4.14 and libadwaita 1.5 (Debian and Ubuntu: %s; Fedora: %s). Install them and run this again to add it.	Haijasakinishwa: programu ya CBB, inayohitaji GTK 4.14 na libadwaita 1.5 (Debian na Ubuntu: %s; Fedora: %s). Zisakinishe kisha endesha hii tena ili kuiongeza.
 could not load the uinput module now; it loads at the next boot	imeshindwa kupakia moduli ya uinput sasa; itapakiwa wakati wa kuwasha unaofuata
 100.64.0.0/10 counts as the local network on this device (--home-cgnat on).	100.64.0.0/10 inahesabiwa kama mtandao wa karibu kwenye kifaa hiki (--home-cgnat on).
 This device's TPM keeps the key of its group.	TPM ya kifaa hiki huhifadhi ufunguo wa kikundi chake.
@@ -117,7 +117,6 @@ Next: run sudo -u cbb %s pair here, then choose Add a device on the group's main
 CBB is removed. Its keys stay in %s/cbb for a reinstall; --purge removes them.	CBB imeondolewa. Funguo zake zinabaki katika %s/cbb kwa usakinishaji upya; --purge huziondoa.
 CBB is removed. Its keys stay in /var/lib/cbb for a reinstall; --purge removes them.	CBB imeondolewa. Funguo zake zinabaki katika /var/lib/cbb kwa usakinishaji upya; --purge huziondoa.
 %s does not run on this Mac	%s haiendeshi kwenye Mac hii
-%s was built without cgo, so it cannot link this Mac's clipboard; use a release build, or build it with CGO_ENABLED=1	%s ilijengwa bila cgo, kwa hiyo haiwezi kuunganishwa na ubao wa kunakili wa Mac hii; tumia toleo rasmi, au uijenge kwa CGO_ENABLED=1
 --in-place needs a path of letters, digits and / . _ + -, not %s	--in-place inahitaji njia ya herufi, tarakimu na / . _ + -, si %s
 %s is a link, likely Homebrew's; run this with --in-place %s	%s ni kiungo, huenda cha Homebrew; endesha hii kwa --in-place %s
 100.64.0.0/10 counts as the local network on this Mac (--home-cgnat on).	100.64.0.0/10 inahesabiwa kama mtandao wa karibu kwenye Mac hii (--home-cgnat on).
@@ -225,7 +224,7 @@ CBB is removed. Its keys stay in %s for a reinstall; -Purge removes them.	CBB im
 cbb for MIPS has no sync over the internet yet.	cbb ya MIPS bado haina usawazishaji kupitia intaneti.
 --no-helper is for Linux	--no-helper ni kwa Linux pekee
 cbb runs here with its helper, and this installer does not take the helper away. Remove cbb first; its group stays: %s	hapa cbb inaendeshwa pamoja na msaidizi wake, na kisakinishi hiki hakimwondoi msaidizi. Ondoa cbb kwanza; kikundi chake kitabaki: %s
---uinput needs cbb's helper, which runs the desktop connector	--uinput inahitaji msaidizi wa cbb, unaoendesha kiunganishi cha eneo-kazi
+--uinput needs the desktop agent, which --no-helper leaves out	--uinput inahitaji wakala wa eneo-kazi, ambaye --no-helper humwacha
 the polkit actions that confirm admin actions were not written; the apps ask for the administrator's password instead	vitendo vya polkit vinavyothibitisha vitendo vya msimamizi havikuandikwa; programu zitauliza nenosiri la msimamizi badala yake
 the rights that confirm admin actions were not written; the Mac app asks for the administrator's password instead	haki zinazothibitisha vitendo vya msimamizi hazikuandikwa; programu ya Mac itauliza nenosiri la msimamizi badala yake
 %s has SLH-DSA-SHA2-128s but does not check it as cbb signs it; update openssl (or CBB_VERIFY=skip to install unchecked)	%s ina SLH-DSA-SHA2-128s lakini haiikagui jinsi cbb inavyosaini; sasisha openssl (au CBB_VERIFY=skip kusakinisha bila kukagua)
@@ -262,3 +261,12 @@ The server is removed, with its key: its link does not work any more.	Seva imeon
 The server is removed. Its key and the path of its link stay in %s for a reinstall; --purge removes them.	Seva imeondolewa. Ufunguo wake na njia ya kiungo chake vinabaki katika %s kwa usakinishaji mpya; --purge huviondoa.
 --server goes with no other option	--server haitumiki pamoja na chaguo lingine
 there is no server for MIPS	hakuna seva ya MIPS
+this system's AppArmor does not take CBB's profiles: %s	AppArmor ya mfumo huu haikubali wasifu wa CBB: %s
+AppArmor did not load CBB's profiles: %s	AppArmor haikupakia wasifu wa CBB: %s
+this system's SELinux does not take CBB's module: %s	SELinux ya mfumo huu haikubali moduli ya CBB: %s
+SELinux did not label CBB's program: %s	SELinux haikuweka lebo kwenye programu ya CBB: %s
+The service no longer checks the labels of programs: any program of a user in the cbb group counts as CBB's.	Huduma haikagui tena lebo za programu: programu yoyote ya mtumiaji aliye katika kikundi cha cbb huhesabiwa kuwa ya CBB.
+no labels here: the rights of the service's socket decide	hakuna lebo hapa: ruhusa za soketi ya huduma ndizo zinazoamua
+%s now labels CBB's programs, and the service refuses others the app API, remote pastes and quick actions.	%s sasa inaweka lebo kwenye programu za CBB, na huduma inazinyima nyingine API ya programu, ubandikaji wa mbali na vitendo vya haraka.
+%s now labels CBB's programs, and the service only logs others: journalctl -u cbb	%s sasa inaweka lebo kwenye programu za CBB, na huduma inaziandika nyingine kwenye kumbukumbu tu: journalctl -u cbb
+the labels of CBB's programs were not set up; the rights of the service's socket decide	lebo za programu za CBB hazikuwekwa; ruhusa za soketi ya huduma ndizo zinazoamua

@@ -67,12 +67,24 @@ public class Event(
     schemaIndex = 2,
   )
   public val clip_files_arrived: Files? = null,
+  /**
+   * Files are on their way, go on or ended: at once at the beginning and the
+   * end, and at most twice a second between them.
+   */
+  @field:WireField(
+    tag = 24,
+    adapter = "cbb.api.v1.ClipFilesMoving#ADAPTER",
+    jsonName = "clipFilesMoving",
+    oneofName = "event",
+    schemaIndex = 3,
+  )
+  public val clip_files_moving: ClipFilesMoving? = null,
   @field:WireField(
     tag = 60,
     adapter = "cbb.api.v1.GroupSnapshotResult#ADAPTER",
     jsonName = "groupChanged",
     oneofName = "event",
-    schemaIndex = 3,
+    schemaIndex = 4,
   )
   public val group_changed: GroupSnapshotResult? = null,
   @field:WireField(
@@ -80,7 +92,7 @@ public class Event(
     adapter = "cbb.api.v1.Notice#ADAPTER",
     jsonName = "groupNotice",
     oneofName = "event",
-    schemaIndex = 4,
+    schemaIndex = 5,
   )
   public val group_notice: Notice? = null,
   @field:WireField(
@@ -88,7 +100,7 @@ public class Event(
     adapter = "cbb.api.v1.Event${'$'}RootChanged#ADAPTER",
     jsonName = "groupRootChanged",
     oneofName = "event",
-    schemaIndex = 5,
+    schemaIndex = 6,
   )
   public val group_root_changed: RootChanged? = null,
   /**
@@ -99,7 +111,7 @@ public class Event(
     adapter = "cbb.api.v1.Event${'$'}Halted#ADAPTER",
     jsonName = "groupHalted",
     oneofName = "event",
-    schemaIndex = 6,
+    schemaIndex = 7,
   )
   public val group_halted: Halted? = null,
   /**
@@ -110,14 +122,14 @@ public class Event(
     adapter = "cbb.api.v1.Event${'$'}JoinRequest#ADAPTER",
     jsonName = "groupJoinRequest",
     oneofName = "event",
-    schemaIndex = 7,
+    schemaIndex = 8,
   )
   public val group_join_request: JoinRequest? = null,
   @field:WireField(
     tag = 110,
     adapter = "cbb.api.v1.ProcessState#ADAPTER",
     oneofName = "event",
-    schemaIndex = 8,
+    schemaIndex = 9,
   )
   public val process: ProcessState? = null,
   /**
@@ -128,9 +140,25 @@ public class Event(
     adapter = "cbb.api.v1.AppState#ADAPTER",
     jsonName = "stateChanged",
     oneofName = "event",
-    schemaIndex = 9,
+    schemaIndex = 10,
   )
   public val state_changed: AppState? = null,
+  @field:WireField(
+    tag = 200,
+    adapter = "cbb.api.v1.HostWire#ADAPTER",
+    jsonName = "hostWire",
+    oneofName = "event",
+    schemaIndex = 11,
+  )
+  public val host_wire: HostWire? = null,
+  @field:WireField(
+    tag = 201,
+    adapter = "cbb.api.v1.HostRequest#ADAPTER",
+    jsonName = "hostRequest",
+    oneofName = "event",
+    schemaIndex = 12,
+  )
+  public val host_request: HostRequest? = null,
   /**
    * Debug mode only.
    */
@@ -139,7 +167,7 @@ public class Event(
     adapter = "com.squareup.wire.ProtoAdapter#STRING",
     jsonName = "engineLog",
     oneofName = "event",
-    schemaIndex = 10,
+    schemaIndex = 13,
   )
   public val engine_log: String? = null,
   /**
@@ -150,14 +178,14 @@ public class Event(
     adapter = "cbb.api.v1.Error#ADAPTER",
     jsonName = "engineBug",
     oneofName = "event",
-    schemaIndex = 11,
+    schemaIndex = 14,
   )
   public val engine_bug: Error? = null,
   unknownFields: ByteString = ByteString.EMPTY,
 ) : Message<Event, Nothing>(ADAPTER, unknownFields) {
   init {
-    require(countNonNull(clip_arrived, clip_standing, clip_files_arrived, group_changed, group_notice, group_root_changed, group_halted, group_join_request, process, state_changed, engine_log, engine_bug) <= 1) {
-      "At most one of clip_arrived, clip_standing, clip_files_arrived, group_changed, group_notice, group_root_changed, group_halted, group_join_request, process, state_changed, engine_log, engine_bug may be non-null"
+    require(countNonNull(clip_arrived, clip_standing, clip_files_arrived, clip_files_moving, group_changed, group_notice, group_root_changed, group_halted, group_join_request, process, state_changed, host_wire, host_request, engine_log, engine_bug) <= 1) {
+      "At most one of clip_arrived, clip_standing, clip_files_arrived, clip_files_moving, group_changed, group_notice, group_root_changed, group_halted, group_join_request, process, state_changed, host_wire, host_request, engine_log, engine_bug may be non-null"
     }
   }
 
@@ -174,6 +202,7 @@ public class Event(
     if (clip_arrived != other.clip_arrived) return false
     if (clip_standing != other.clip_standing) return false
     if (clip_files_arrived != other.clip_files_arrived) return false
+    if (clip_files_moving != other.clip_files_moving) return false
     if (group_changed != other.group_changed) return false
     if (group_notice != other.group_notice) return false
     if (group_root_changed != other.group_root_changed) return false
@@ -181,6 +210,8 @@ public class Event(
     if (group_join_request != other.group_join_request) return false
     if (process != other.process) return false
     if (state_changed != other.state_changed) return false
+    if (host_wire != other.host_wire) return false
+    if (host_request != other.host_request) return false
     if (engine_log != other.engine_log) return false
     if (engine_bug != other.engine_bug) return false
     return true
@@ -193,6 +224,7 @@ public class Event(
       result = result * 37 + (clip_arrived?.hashCode() ?: 0)
       result = result * 37 + (clip_standing?.hashCode() ?: 0)
       result = result * 37 + (clip_files_arrived?.hashCode() ?: 0)
+      result = result * 37 + (clip_files_moving?.hashCode() ?: 0)
       result = result * 37 + (group_changed?.hashCode() ?: 0)
       result = result * 37 + (group_notice?.hashCode() ?: 0)
       result = result * 37 + (group_root_changed?.hashCode() ?: 0)
@@ -200,6 +232,8 @@ public class Event(
       result = result * 37 + (group_join_request?.hashCode() ?: 0)
       result = result * 37 + (process?.hashCode() ?: 0)
       result = result * 37 + (state_changed?.hashCode() ?: 0)
+      result = result * 37 + (host_wire?.hashCode() ?: 0)
+      result = result * 37 + (host_request?.hashCode() ?: 0)
       result = result * 37 + (engine_log?.hashCode() ?: 0)
       result = result * 37 + (engine_bug?.hashCode() ?: 0)
       super.hashCode = result
@@ -212,6 +246,7 @@ public class Event(
     if (clip_arrived != null) result += """clip_arrived=$clip_arrived"""
     if (clip_standing != null) result += """clip_standing=$clip_standing"""
     if (clip_files_arrived != null) result += """clip_files_arrived=$clip_files_arrived"""
+    if (clip_files_moving != null) result += """clip_files_moving=$clip_files_moving"""
     if (group_changed != null) result += """group_changed=$group_changed"""
     if (group_notice != null) result += """group_notice=$group_notice"""
     if (group_root_changed != null) result += """group_root_changed=$group_root_changed"""
@@ -219,6 +254,8 @@ public class Event(
     if (group_join_request != null) result += """group_join_request=$group_join_request"""
     if (process != null) result += """process=$process"""
     if (state_changed != null) result += """state_changed=$state_changed"""
+    if (host_wire != null) result += """host_wire=$host_wire"""
+    if (host_request != null) result += """host_request=$host_request"""
     if (engine_log != null) result += """engine_log=${sanitize(engine_log)}"""
     if (engine_bug != null) result += """engine_bug=$engine_bug"""
     return result.joinToString(prefix = "Event{", separator = ", ", postfix = "}")
@@ -228,6 +265,7 @@ public class Event(
     clip_arrived: Copy? = this.clip_arrived,
     clip_standing: Standing? = this.clip_standing,
     clip_files_arrived: Files? = this.clip_files_arrived,
+    clip_files_moving: ClipFilesMoving? = this.clip_files_moving,
     group_changed: GroupSnapshotResult? = this.group_changed,
     group_notice: Notice? = this.group_notice,
     group_root_changed: RootChanged? = this.group_root_changed,
@@ -235,10 +273,12 @@ public class Event(
     group_join_request: JoinRequest? = this.group_join_request,
     process: ProcessState? = this.process,
     state_changed: AppState? = this.state_changed,
+    host_wire: HostWire? = this.host_wire,
+    host_request: HostRequest? = this.host_request,
     engine_log: String? = this.engine_log,
     engine_bug: Error? = this.engine_bug,
     unknownFields: ByteString = this.unknownFields,
-  ): Event = Event(clip_arrived, clip_standing, clip_files_arrived, group_changed, group_notice, group_root_changed, group_halted, group_join_request, process, state_changed, engine_log, engine_bug, unknownFields)
+  ): Event = Event(clip_arrived, clip_standing, clip_files_arrived, clip_files_moving, group_changed, group_notice, group_root_changed, group_halted, group_join_request, process, state_changed, host_wire, host_request, engine_log, engine_bug, unknownFields)
 
   public companion object {
     @JvmField
@@ -255,6 +295,7 @@ public class Event(
         size += Copy.ADAPTER.encodedSizeWithTag(20, value.clip_arrived)
         size += Standing.ADAPTER.encodedSizeWithTag(21, value.clip_standing)
         size += Files.ADAPTER.encodedSizeWithTag(23, value.clip_files_arrived)
+        size += ClipFilesMoving.ADAPTER.encodedSizeWithTag(24, value.clip_files_moving)
         size += GroupSnapshotResult.ADAPTER.encodedSizeWithTag(60, value.group_changed)
         size += Notice.ADAPTER.encodedSizeWithTag(61, value.group_notice)
         size += RootChanged.ADAPTER.encodedSizeWithTag(62, value.group_root_changed)
@@ -262,6 +303,8 @@ public class Event(
         size += JoinRequest.ADAPTER.encodedSizeWithTag(64, value.group_join_request)
         size += ProcessState.ADAPTER.encodedSizeWithTag(110, value.process)
         size += AppState.ADAPTER.encodedSizeWithTag(130, value.state_changed)
+        size += HostWire.ADAPTER.encodedSizeWithTag(200, value.host_wire)
+        size += HostRequest.ADAPTER.encodedSizeWithTag(201, value.host_request)
         size += ProtoAdapter.STRING.encodedSizeWithTag(1, value.engine_log)
         size += Error.ADAPTER.encodedSizeWithTag(2, value.engine_bug)
         return size
@@ -271,6 +314,7 @@ public class Event(
         Copy.ADAPTER.encodeWithTag(writer, 20, value.clip_arrived)
         Standing.ADAPTER.encodeWithTag(writer, 21, value.clip_standing)
         Files.ADAPTER.encodeWithTag(writer, 23, value.clip_files_arrived)
+        ClipFilesMoving.ADAPTER.encodeWithTag(writer, 24, value.clip_files_moving)
         GroupSnapshotResult.ADAPTER.encodeWithTag(writer, 60, value.group_changed)
         Notice.ADAPTER.encodeWithTag(writer, 61, value.group_notice)
         RootChanged.ADAPTER.encodeWithTag(writer, 62, value.group_root_changed)
@@ -278,6 +322,8 @@ public class Event(
         JoinRequest.ADAPTER.encodeWithTag(writer, 64, value.group_join_request)
         ProcessState.ADAPTER.encodeWithTag(writer, 110, value.process)
         AppState.ADAPTER.encodeWithTag(writer, 130, value.state_changed)
+        HostWire.ADAPTER.encodeWithTag(writer, 200, value.host_wire)
+        HostRequest.ADAPTER.encodeWithTag(writer, 201, value.host_request)
         ProtoAdapter.STRING.encodeWithTag(writer, 1, value.engine_log)
         Error.ADAPTER.encodeWithTag(writer, 2, value.engine_bug)
         writer.writeBytes(value.unknownFields)
@@ -287,6 +333,8 @@ public class Event(
         writer.writeBytes(value.unknownFields)
         Error.ADAPTER.encodeWithTag(writer, 2, value.engine_bug)
         ProtoAdapter.STRING.encodeWithTag(writer, 1, value.engine_log)
+        HostRequest.ADAPTER.encodeWithTag(writer, 201, value.host_request)
+        HostWire.ADAPTER.encodeWithTag(writer, 200, value.host_wire)
         AppState.ADAPTER.encodeWithTag(writer, 130, value.state_changed)
         ProcessState.ADAPTER.encodeWithTag(writer, 110, value.process)
         JoinRequest.ADAPTER.encodeWithTag(writer, 64, value.group_join_request)
@@ -294,6 +342,7 @@ public class Event(
         RootChanged.ADAPTER.encodeWithTag(writer, 62, value.group_root_changed)
         Notice.ADAPTER.encodeWithTag(writer, 61, value.group_notice)
         GroupSnapshotResult.ADAPTER.encodeWithTag(writer, 60, value.group_changed)
+        ClipFilesMoving.ADAPTER.encodeWithTag(writer, 24, value.clip_files_moving)
         Files.ADAPTER.encodeWithTag(writer, 23, value.clip_files_arrived)
         Standing.ADAPTER.encodeWithTag(writer, 21, value.clip_standing)
         Copy.ADAPTER.encodeWithTag(writer, 20, value.clip_arrived)
@@ -303,6 +352,7 @@ public class Event(
         var clip_arrived: Copy? = null
         var clip_standing: Standing? = null
         var clip_files_arrived: Files? = null
+        var clip_files_moving: ClipFilesMoving? = null
         var group_changed: GroupSnapshotResult? = null
         var group_notice: Notice? = null
         var group_root_changed: RootChanged? = null
@@ -310,6 +360,8 @@ public class Event(
         var group_join_request: JoinRequest? = null
         var process: ProcessState? = null
         var state_changed: AppState? = null
+        var host_wire: HostWire? = null
+        var host_request: HostRequest? = null
         var engine_log: String? = null
         var engine_bug: Error? = null
         var event_tag: Int = 0
@@ -337,6 +389,14 @@ public class Event(
               }
               clip_files_arrived = decodeMessageOrMerge(Files.ADAPTER, reader, clip_files_arrived)
               event_tag = 23
+            }
+
+            24 -> run {
+              if (event_tag != 24) {
+                clip_files_moving = null
+              }
+              clip_files_moving = decodeMessageOrMerge(ClipFilesMoving.ADAPTER, reader, clip_files_moving)
+              event_tag = 24
             }
 
             60 -> run {
@@ -395,6 +455,22 @@ public class Event(
               event_tag = 130
             }
 
+            200 -> run {
+              if (event_tag != 200) {
+                host_wire = null
+              }
+              host_wire = decodeMessageOrMerge(HostWire.ADAPTER, reader, host_wire)
+              event_tag = 200
+            }
+
+            201 -> run {
+              if (event_tag != 201) {
+                host_request = null
+              }
+              host_request = decodeMessageOrMerge(HostRequest.ADAPTER, reader, host_request)
+              event_tag = 201
+            }
+
             1 -> run {
               engine_log = ProtoAdapter.STRING.decode(reader)
               event_tag = 1
@@ -415,6 +491,7 @@ public class Event(
           clip_arrived = if (event_tag == 20) clip_arrived else null,
           clip_standing = if (event_tag == 21) clip_standing else null,
           clip_files_arrived = if (event_tag == 23) clip_files_arrived else null,
+          clip_files_moving = if (event_tag == 24) clip_files_moving else null,
           group_changed = if (event_tag == 60) group_changed else null,
           group_notice = if (event_tag == 61) group_notice else null,
           group_root_changed = if (event_tag == 62) group_root_changed else null,
@@ -422,6 +499,8 @@ public class Event(
           group_join_request = if (event_tag == 64) group_join_request else null,
           process = if (event_tag == 110) process else null,
           state_changed = if (event_tag == 130) state_changed else null,
+          host_wire = if (event_tag == 200) host_wire else null,
+          host_request = if (event_tag == 201) host_request else null,
           engine_log = if (event_tag == 1) engine_log else null,
           engine_bug = if (event_tag == 2) engine_bug else null,
           unknownFields = unknownFields
@@ -432,6 +511,7 @@ public class Event(
         clip_arrived = value.clip_arrived?.let(Copy.ADAPTER::redact),
         clip_standing = value.clip_standing?.let(Standing.ADAPTER::redact),
         clip_files_arrived = value.clip_files_arrived?.let(Files.ADAPTER::redact),
+        clip_files_moving = value.clip_files_moving?.let(ClipFilesMoving.ADAPTER::redact),
         group_changed = value.group_changed?.let(GroupSnapshotResult.ADAPTER::redact),
         group_notice = value.group_notice?.let(Notice.ADAPTER::redact),
         group_root_changed = value.group_root_changed?.let(RootChanged.ADAPTER::redact),
@@ -439,6 +519,8 @@ public class Event(
         group_join_request = value.group_join_request?.let(JoinRequest.ADAPTER::redact),
         process = value.process?.let(ProcessState.ADAPTER::redact),
         state_changed = value.state_changed?.let(AppState.ADAPTER::redact),
+        host_wire = value.host_wire?.let(HostWire.ADAPTER::redact),
+        host_request = value.host_request?.let(HostRequest.ADAPTER::redact),
         engine_bug = value.engine_bug?.let(Error.ADAPTER::redact),
         unknownFields = ByteString.EMPTY
       )

@@ -55,7 +55,7 @@ final class PasteTarget {
         try ControlClient.send(fd, Control.encode(watch))
         var data = Data()
         guard let (answer, _) = try ControlClient.receive(fd, into: &data) else { return }
-        if let error = answer.error { throw Control.Failure.refused(error, detail: answer.detail) }
+        if let error = answer.error { throw Control.Failure.refused(error, detail: answer.detail ?? answer.details) }
         while let (m, payload) = try ControlClient.receive(fd, into: &data) {
             guard m.op == "inject", let seq = m.seq else { continue }
             var done = Control.Header(op: "injected")
@@ -111,13 +111,13 @@ extension PasteTarget {
         try ControlClient.send(fd, Control.encode(req))
         var data = Data()
         guard let (first, text) = try ControlClient.receive(fd, into: &data) else { throw Control.Failure.broken("the service closed the connection") }
-        if let error = first.error { throw Control.Failure.refused(error, detail: first.detail) }
+        if let error = first.error { throw Control.Failure.refused(error, detail: first.detail ?? first.details) }
         var copy = FetchedCopy(text: String(decoding: text, as: UTF8.self))
         var folder: URL?
         var current: FileHandle?
         defer { try? current?.close() }
         while let (m, payload) = try ControlClient.receive(fd, into: &data) {
-            if let error = m.error { throw Control.Failure.refused(error, detail: m.detail) }
+            if let error = m.error { throw Control.Failure.refused(error, detail: m.detail ?? m.details) }
             if m.done == true { break }
             if let p = m.part {
                 try? current?.close()
@@ -286,10 +286,10 @@ enum Injector {
     }
 
     /// What this Mac's user allows a remote paste beyond putting text in,
-    /// as that user: cbb paste-receive writes it in the user's settings
-    /// (Go's actions.ConsentFile), so that the service's account cannot
+    /// as that user: cbb paste-receive and this app write it in the user's
+    /// settings (Go's actions.ConsentFile), so that the service's account cannot
     /// have the app press Return on its own word.
-    struct PasteConsent: Decodable, Equatable {
+    struct PasteConsent: Codable, Equatable {
         var enter = false
         var noLockCheck = false
 
@@ -325,6 +325,13 @@ enum Injector {
         return try? JSONDecoder().decode(PasteConsent.self, from: data)
     }
 
+    /// Keeps the consent that the user gives in this app, as cbb does.
+    static func allow(_ consent: PasteConsent, at file: URL = consentFile) throws {
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try JSONEncoder().encode(consent).write(to: file, options: .atomic)
+        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path)
+    }
+
     /// Why a remote paste may not go in as the service asks: Return, after
     /// the text or for a typed line break, only when the user allowed it.
     static func consented(enter: Bool, typed: Bool, text: String, consent: PasteConsent?) -> Failure? {
@@ -337,7 +344,7 @@ enum Injector {
     }
 
     /// How long the app with the focus has to read a pasted text before the
-    /// pasteboard gets its items back (internal/connector.RestoreAfter).
+    /// pasteboard gets its items back (RESTORE_AFTER of member/src/agent/put_in.rs).
     static let restoreAfter: TimeInterval = 0.5
     /// A key event carries at most this many UTF-16 units.
     static let unitsPerEvent = 20
@@ -385,15 +392,15 @@ enum Injector {
     }
 
     /// The most a paste that did not go in is typed out instead
-    /// (internal/connector.MaxTypedFallback).
+    /// (MAX_TYPED_FALLBACK of member/src/agent/put_in.rs).
     static let typedFallback = 4 << 10
     /// How long the focused field has to show a paste before it counts as
-    /// one that took none (internal/connector.FieldWait).
+    /// one that took none (FIELD_WAIT of member/src/agent/put_in.rs).
     static let fieldWait: TimeInterval = 0.7
 
     /// Apps whose window shows another computer's screen or a virtual
     /// machine: a paste reaches only that app's own clipboard, typed keys
-    /// reach the field (internal/connector.RemoteApp).
+    /// reach the field (as member/src/agent/remote_apps.rs).
     static let remoteApps: Set<String> = [
         "com.apple.ScreenSharing", "com.microsoft.rdc.macos", "com.microsoft.rdc.osx.beta",
         "com.teamviewer.TeamViewer", "com.philandro.anydesk", "com.carriez.rustdesk", "com.realvnc.vncviewer",

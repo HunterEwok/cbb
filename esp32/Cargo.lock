@@ -343,9 +343,9 @@ dependencies = [
 
 [[package]]
 name = "ciphered-private-bus"
-version = "1.0.0-rc.2"
+version = "1.0.0-rc.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a3e4e60d9b24adcc8e0b6f8cca4282635aef42b9cf3e545fab98d7de5b42d193"
+checksum = "a845809fee037fa8d5129459d39d9e749c08af7925210e13fa2c7bacf85c008f"
 dependencies = [
  "chacha20",
  "chacha20poly1305",
@@ -367,18 +367,18 @@ dependencies = [
 
 [[package]]
 name = "ciphered-private-bus-lowmem"
-version = "1.0.0-rc.2"
+version = "1.0.0-rc.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "46f88a0048cb4fbc9f38e042caae6b2301ac1460c4524caaaebc3757b6c03a6c"
+checksum = "2d1514b03bb65346bf292eb731a6751ad07f7b273ce0770b3993c02435740a87"
 dependencies = [
  "cc",
 ]
 
 [[package]]
 name = "ciphered-private-bus-protocols"
-version = "1.0.0-rc.2"
+version = "1.0.0-rc.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "724f74552149d42a9275b79e96c6efdac892137f3326f19dc78fd42169fbcbd6"
+checksum = "90bf2ba036310bbae8ef3991ed05e032f246a7586053cde57dd8f1a48969eeea"
 dependencies = [
  "ciphered-private-bus",
 ]

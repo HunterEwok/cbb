@@ -13,7 +13,8 @@ your devices send each other, and keeps it up to an hour for a device that sleep
 
 ## 1. Turn it on, on each device
 
-Each device has its own switch, and only its own user turns it on. Nothing else needs to be set up.
+Each device has its own switch, and only its own user turns it on. A device that joins your group has it on already; on the
+device where you made the group, and wherever you turned it off, turn it on. Nothing else needs to be set up.
 
 - **Phones:** Open **CBB** and turn **Internet** (the globe) on from **Home**. A phone syncs over the internet while
   its app may run: on Android also in the background, on the other phones while the app is open.
@@ -111,9 +112,9 @@ the main device invites it. **Internet** has to be on there.
 2. Send the QR code, the text or the file to whoever has the new device, in a way that only they read.
 3. On the new device, open the invitation:
 
-   - **Phone:** choose **Join with an invitation**, then scan its QR code or paste its text. On iPhone and Android you can
-     also open its file.
+   - **Phone:** choose **Join with an invitation**, then scan its QR code, paste its text or open its file.
    - **Mac app and tray app:** choose **Join with an invitation** and paste its text.
+     The Mac app opens its file too.
    - **Terminal:** run `sudo cbb pair -invite cbb.cbbinvite`.
 
    **Result:** The new device shows a fingerprint, six groups of five digits.

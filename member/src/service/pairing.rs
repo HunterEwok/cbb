@@ -36,11 +36,13 @@ pub(super) struct Followed {
     me: Weak<Service>,
     /// Its ID, and how often somebody asked about it.
     process: Mutex<Option<(String, u64)>>,
+    /// The IDs of those whose place it took, one after the other, before its own.
+    line: Mutex<Vec<String>>,
 }
 
 impl Followed {
     pub fn new(me: Weak<Service>) -> Followed {
-        Followed { me, process: Mutex::default() }
+        Followed { me, process: Mutex::default(), line: Mutex::default() }
     }
 
     /// Somebody asked about `process`, which may not be the one followed.
@@ -50,6 +52,12 @@ impl Followed {
         {
             *times += 1;
         }
+    }
+
+    /// The process that took the place of `process`, or this one itself.
+    fn present(&self, process: &str) -> String {
+        let line = self.line.lock().unwrap();
+        line.iter().any(|id| id == process).then(|| line.last().cloned()).flatten().unwrap_or_else(|| process.into())
     }
 
     fn begin(&self, process: &str) -> Result<()> {
@@ -126,7 +134,7 @@ impl Service {
     fn join_by(&self, code: &[u8], replaces: String) -> Result<Message> {
         use process_open::join::{Code, OwnCode};
         let code = match text(code)? {
-            code if code.is_empty() => Code::OwnCode(OwnCode {}),
+            code if code.is_empty() => Code::OwnCode(OwnCode::default()),
             code => Code::Qr(code),
         };
         self.begins(process_open::Kind::Join(process_open::Join { code: Some(code), ..Default::default() }), replaces)
@@ -144,9 +152,16 @@ impl Service {
     }
 
     fn begins(&self, kind: process_open::Kind, replaces: String) -> Result<Message> {
+        // Who watches the one before sees its end now, and waits here for this one.
+        let mut line = self.followed.line.lock().unwrap();
+        if line.last() != Some(&replaces) {
+            *line = vec![replaces.clone()];
+        }
         let R::ProcessOpen(p) = self.ask(Op::ProcessOpen(ProcessOpen { kind: Some(kind), replaces }))? else {
             return Err(other_answer("process.open"));
         };
+        line.push(p.process.clone());
+        drop(line);
         if let Err(e) = self.followed.begin(&p.process) {
             let _ = self.close_process(&p.process);
             return Err(e);
@@ -157,11 +172,16 @@ impl Service {
     /// The process `code`, after what `name` says is done with it: `next` waits
     /// a little for a state newer than `seq`, `yes` and `no` answer the
     /// question that `seq` was, `digits` has the device show other digits, and
-    /// `close` ends it. With `typed` another process takes its place, by the
+    /// `close` ends it. `watch` is `next` for a program that does nothing for the
+    /// person: the process does not go on for its sake, and it hears of the one that took
+    /// the place of this one. With `typed` another process takes its place, by the
     /// code of the other device or, with none, by a new one of this device:
     /// who began this one may do that, so nobody confirms it again.
     pub(super) fn process(&self, h: &Header, typed: &[u8]) -> Result<Message> {
         let process = h.code.clone();
+        if h.name == "watch" {
+            return self.watches(process, h.seq);
+        }
         self.followed.asked(&process);
         let (answer, mut version) = match h.name.as_str() {
             "next" => (None, h.seq),
@@ -185,11 +205,29 @@ impl Service {
             // What the answer changed is there.
             version = 0;
         }
-        let timeout_ms = u32::try_from(NEWS.as_millis()).unwrap_or_default();
-        let next = Op::ProcessNext(api::ProcessNext { process: process.clone(), version, timeout_ms });
-        let R::ProcessState(s) = self.ask(next)? else { return Err(other_answer("process.next")) };
+        let s = self.news(&process, version)?;
         self.followed.asked(&process);
         stands(process, Some(s))
+    }
+
+    fn news(&self, process: &str, version: u64) -> Result<api::ProcessState> {
+        let timeout_ms = u32::try_from(NEWS.as_millis()).unwrap_or_default();
+        let next = Op::ProcessNext(api::ProcessNext { process: process.into(), version, timeout_ms });
+        let R::ProcessState(s) = self.ask(next)? else { return Err(other_answer("process.next")) };
+        Ok(s)
+    }
+
+    fn watches(&self, process: String, version: u64) -> Result<Message> {
+        let mut now = self.followed.present(&process);
+        loop {
+            let news = self.news(&now, version);
+            let over = !matches!(&news, Ok(s) if !matches!(s.state, Some(State::Closed(_))));
+            let next = self.followed.present(&process);
+            if !over || next == now {
+                return stands(process, Some(news?));
+            }
+            now = next;
+        }
     }
 
     fn close_process(&self, process: &str) -> Result<()> {

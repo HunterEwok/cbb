@@ -31,35 +31,26 @@ const WRITE_MS: number = 5000;
 // The USB interface class of a smart card reader (CCID).
 const CLASS_CCID: number = 0x0b;
 
-// What a run with the card answers: the core's answer, or the failure to
-// show when no card came.
+// How the phone's own reader failed, before the engine had the card, by the
+// codes of docs/reference/errors.md: no way to a card, none came, or one that
+// does not read.
+const NO_WAY: string = 'recovery/no_nfc';
+const NO_CARD: string = 'recovery/no_card';
+const UNREAD: string = 'recovery/card';
+
+// What a run with the card answers: what the work answered, or the failure of
+// the phone's own reader, with its code.
 export class CardRun {
   answer: string = '';
   failure?: Failure;
 }
 
-// A failure of the core's PIV in the user's words, its own as the details.
-export function cardFailure(f: Failure): Failure {
-  const d = `${f.message} ${f.details}`;
-  let shown = t('error_yubikey');
-  if (d.includes('PIN is blocked')) {
-    shown = t('error_yubikey_blocked');
-  } else if (d.includes('wrong PIN') || d.includes('PIN has 6 to 8')) {
-    shown = t('error_yubikey_wrong_pin');
-  } else if (d.includes('firmware 5.3')) {
-    shown = t('error_yubikey_old');
-  } else if (d.includes('holds no recovery key')) {
-    shown = t('error_yubikey_no_key');
-  } else if (d.includes('already holds this group\'s recovery key')) {
-    shown = t('error_yubikey_holds_one');
-  } else if (d.includes('retired PIV slot')) {
-    shown = t('error_yubikey_no_free_slot');
-  } else if (d.includes('two recovery keys') || d.includes('several recovery keys')) {
-    shown = t('error_yubikey_two_slots');
-  } else if (d.includes('management key')) {
-    shown = t('error_yubikey_management_key');
+function unexpected(e: Object): Failure {
+  if (e instanceof Failure) {
+    return e;
   }
-  return new Failure(shown, `${f.details} (${f.message})`);
+  const f = Errors.unexpected(t('error_yubikey'), e);
+  return new Failure(f.message, `yubikey: ${f.details}`, UNREAD);
 }
 
 function abilityElement(context: common.UIAbilityContext): bundleManager.ElementName {
@@ -112,7 +103,7 @@ function pluggedCard(): usbManager.USBDevice | undefined {
 // ccid_bulk; the interface is released when work ends.
 async function onUsb(d: usbManager.USBDevice, work: (transport: string) => Promise<string>, run: CardRun): Promise<void> {
   if (!usbManager.hasRight(d.name) && !(await usbManager.requestRight(d.name))) {
-    run.failure = new Failure(t('error_yubikey_usb_denied'), 'yubikey: the USB device was not allowed');
+    run.failure = new Failure(t('error_yubikey_usb_denied'), 'yubikey: the USB device was not allowed', UNREAD);
     return;
   }
   const face = ccidOf(d) as usbManager.USBInterface;
@@ -129,7 +120,7 @@ async function onUsb(d: usbManager.USBDevice, work: (transport: string) => Promi
     }
   }
   if (input === undefined || output === undefined) {
-    run.failure = new Failure(t('error_yubikey'), 'yubikey: the smart card interface has no bulk endpoints');
+    run.failure = new Failure(t('error_yubikey'), 'yubikey: the smart card interface has no bulk endpoints', UNREAD);
     return;
   }
   const bulkIn = input as usbManager.USBEndpoint;
@@ -138,7 +129,7 @@ async function onUsb(d: usbManager.USBDevice, work: (transport: string) => Promi
   try {
     const claimed = usbManager.claimInterface(pipe, face, true);
     if (claimed !== 0) {
-      run.failure = new Failure(t('error_yubikey'), `yubikey: claiming the smart card interface: ${claimed}`);
+      run.failure = new Failure(t('error_yubikey'), `yubikey: claiming the smart card interface: ${claimed}`, UNREAD);
       return;
     }
     cbb.setCard(async (bytes: ArrayBuffer): Promise<ArrayBuffer> => {
@@ -180,29 +171,26 @@ async function onUsb(d: usbManager.USBDevice, work: (transport: string) => Promi
 
 // Waits for a YubiKey, held to the phone in reader mode or plugged into the
 // USB port, whichever comes first, and runs work with it: the engine's card
-// steps that work answers with the transport it is given talk to that card. plugged is
-// called when it is one on USB, so the screen can ask for the touch.
-export async function withCard(context: common.UIAbilityContext, work: (transport: string) => Promise<string>,
-  plugged: () => void = () => {}): Promise<CardRun> {
+// steps that work answers with the transport it is given talk to that card.
+export async function withCard(context: common.UIAbilityContext, work: (transport: string) => Promise<string>): Promise<CardRun> {
   const run = new CardRun();
   const already = pluggedCard();
   if (already !== undefined) {
-    plugged();
     try {
       await onUsb(already, work, run);
     } catch (e) {
-      run.failure = e instanceof Failure ? e : Errors.unexpected('yubikey: usb', e as Object);
+      run.failure = unexpected(e as Object);
     }
     return run;
   }
   const usb = hostsUsb();
   if (!hasNfc() && !usb) {
-    run.failure = new Failure(t('error_no_nfc'), 'yubikey: the phone has neither NFC nor USB host');
+    run.failure = new Failure(t('error_no_nfc'), 'yubikey: the phone has neither NFC nor USB host', NO_WAY);
     return run;
   }
   const nfcOn = hasNfc() && nfcController.getNfcState() === nfcController.NfcState.STATE_ON;
   if (!nfcOn && !usb) {
-    run.failure = new Failure(t('error_nfc_off'), 'yubikey: NFC is off');
+    run.failure = new Failure(t('error_nfc_off'), 'yubikey: NFC is off', NO_WAY);
     return run;
   }
   const element = abilityElement(context);
@@ -214,13 +202,13 @@ export async function withCard(context: common.UIAbilityContext, work: (transpor
   });
   const onTag = (err: BusinessError, info: tag.TagInfo) => {
     if (err) {
-      failed(new Failure(t('error_yubikey'), `yubikey: reader mode: ${err.code} ${err.message}`));
+      failed(new Failure(t('error_yubikey'), `yubikey: reader mode: ${err.code} ${err.message}`, UNREAD));
       return;
     }
     found(info);
   };
   const timer = setTimeout(() => {
-    failed(new Failure(t('error_yubikey_none'), `yubikey: no card in ${HOLD_MS} ms`));
+    failed(new Failure(t('error_yubikey_none'), `yubikey: no card in ${HOLD_MS} ms`, NO_CARD));
   }, HOLD_MS);
   const poll = usb ? setInterval(() => {
     const d = pluggedCard();
@@ -236,7 +224,7 @@ export async function withCard(context: common.UIAbilityContext, work: (transpor
     } catch (e) {
       if (!usb) {
         clearTimeout(timer);
-        run.failure = Errors.unexpected('yubikey: reader mode', e as Object);
+        run.failure = unexpected(e as Object);
         return run;
       }
       Errors.log(`yubikey: reader mode: ${String(e)}`);
@@ -260,8 +248,7 @@ export async function withCard(context: common.UIAbilityContext, work: (transpor
     const got = await held;
     if ((got as usbManager.USBDevice).configs !== undefined) {
       stop();
-      plugged();
-      await onUsb(got as usbManager.USBDevice, work, run);
+        await onUsb(got as usbManager.USBDevice, work, run);
       return run;
     }
     clearTimeout(timer);
@@ -272,7 +259,7 @@ export async function withCard(context: common.UIAbilityContext, work: (transpor
     try {
       iso = tag.getIsoDep(got as tag.TagInfo);
     } catch (e) {
-      run.failure = new Failure(t('error_yubikey'), `yubikey: no IsoDep: ${String(e)}`);
+      run.failure = new Failure(t('error_yubikey'), `yubikey: no IsoDep: ${String(e)}`, UNREAD);
       return run;
     }
     iso.connect();
@@ -291,11 +278,7 @@ export async function withCard(context: common.UIAbilityContext, work: (transpor
       }
     }
   } catch (e) {
-    if (e instanceof Failure) {
-      run.failure = e;
-    } else {
-      run.failure = Errors.unexpected('yubikey', e as Object);
-    }
+    run.failure = unexpected(e as Object);
   } finally {
     stop();
   }

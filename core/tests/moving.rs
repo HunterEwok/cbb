@@ -7,6 +7,8 @@
 #[allow(dead_code, reason = "the tests of bus.rs use the rest of it")]
 mod group;
 
+use std::sync::{Arc, Mutex};
+
 use cbb_core::bus::DeviceId;
 use cbb_core::bus::error::{Error, Kind};
 use cbb_core::bus::group::{Recovery, create};
@@ -15,7 +17,7 @@ use cbb_core::bus::local::Local;
 use cbb_core::bus::mark::{self, KeyPlace};
 use cbb_core::bus::member::Waiting;
 use cbb_core::bus::moving::{Key, Means, Moved, Offer, Refused, look, tag};
-use cbb_core::bus::node::{Diagnostics, Parts, Role, Signer as _};
+use cbb_core::bus::node::{Diagnostics, Parts, Role, Signer};
 use cbb_core::bus::owner::{OwnerKey, SEED, Seed};
 use cbb_core::bus::records::{MemoryRecords, RecordName, Records as _, Stored};
 use cbb_core::bus::settings::Settings;
@@ -191,7 +193,8 @@ fn exchanges(g: &mut Group<'_>, devices: &[usize]) {
 }
 
 const ALL: [usize; 4] = [HOST, ONE, TWO, OUTSIDE];
-const DAY: u64 = 24 * 3_600_000;
+const HOUR: u64 = 3_600_000;
+const DAY: u64 = 24 * HOUR;
 
 #[test]
 fn a_member_takes_the_group_and_the_host_becomes_a_member() {
@@ -264,6 +267,97 @@ fn a_certificate_the_host_did_not_sign_is_made_later() {
     g.settle();
     assert_eq!(g.member(TWO).waiting(), None, "{}", g.log(TWO));
     exchanges(&mut g, &[OUTSIDE, TWO]);
+}
+
+/// The same, and the next session begins before the host makes the certificate again:
+/// the record of that session is not the one of the certificate.
+#[test]
+fn a_certificate_the_host_did_not_sign_outlives_its_session() {
+    let (mut g, key) = group(&ALL);
+    let new = take(&mut g, HOST, OUTSIDE, &key, &[]);
+    let boots = g.member(OUTSIDE).standing().boots;
+    g.pass(HOUR - 30_000);
+    assert_eq!(g.member(OUTSIDE).standing().boots, boots);
+    let (now, one) = (g.now, g.ids[ONE]);
+    *g.element.lock().unwrap() = Says::No;
+    g.member(OUTSIDE).remove(now, Box::new(new.owner), &[one]).unwrap();
+    g.member(OUTSIDE).drive(now).unwrap();
+    *g.element.lock().unwrap() = Says::Yes;
+    g.pass(3 * 60_000);
+    assert!(g.member(OUTSIDE).standing().boots > boots);
+    g.start(TWO).unwrap();
+    g.settle();
+    assert_eq!(g.member(TWO).waiting(), None, "{}", g.log(OUTSIDE));
+    exchanges(&mut g, &[OUTSIDE, TWO]);
+}
+
+/// The same, and the next change brings the certificate before its time: the host makes
+/// no other one.
+#[test]
+fn a_certificate_that_the_next_change_brought_is_not_made_again() {
+    let certificate = |g: &Group<'_>| {
+        let name = RecordName::Bus { kind: RecordKind::GroupStateCertificate.value(), index: 0 };
+        kept(&g.records[OUTSIDE]).into_iter().find(|(n, _)| *n == name).unwrap().1
+    };
+    let (mut g, key) = group(&ALL);
+    let New { owner, .. } = take(&mut g, HOST, OUTSIDE, &key, &[]);
+    g.pass(60_000);
+    let before = certificate(&g);
+    for (device, says) in [(ONE, Says::No), (TWO, Says::Yes)] {
+        let (now, id) = (g.now, g.ids[device]);
+        *g.element.lock().unwrap() = says;
+        let signs = OwnerKey::of(owner.private(), owner.public_key()).unwrap();
+        g.member(OUTSIDE).remove(now, Box::new(signs), &[id]).unwrap();
+        g.settle();
+        assert_eq!(certificate(&g) == before, says == Says::No);
+    }
+    let made = certificate(&g);
+    g.pass(3 * 60_000);
+    assert!(certificate(&g) == made, "{}", g.log(OUTSIDE));
+}
+
+/// An owner key whose person refuses. The device key signs what it was asked for
+/// before at that moment, and the disk does not take the record of it.
+struct Refuses {
+    key: OwnerKey,
+    element: Arc<Mutex<Says>>,
+    records: MemoryRecords,
+}
+
+impl Signer for Refuses {
+    fn public_key(&self) -> &[u8] {
+        self.key.public_key()
+    }
+
+    fn begin(&mut self, request: u32, purpose: &'static str, content: &[u8]) {
+        self.key.begin(request, purpose, content);
+        *self.element.lock().unwrap() = Says::Yes;
+        self.records.slip(0, 28);
+    }
+
+    fn ready(&mut self) -> Option<(u32, Option<Vec<u8>>)> {
+        self.key.ready().map(|(request, _)| (request, None))
+    }
+}
+
+/// A record fails while the person refuses a change, and it is the certificate of
+/// the change before: nobody is told that the refused one goes on by itself.
+#[test]
+fn a_refused_change_is_not_said_to_go_on() {
+    let (mut g, key) = group(&ALL);
+    let New { owner, .. } = take(&mut g, HOST, OUTSIDE, &key, &[]);
+    g.pass(60_000);
+    let (now, one, two) = (g.now, g.ids[ONE], g.ids[TWO]);
+    *g.element.lock().unwrap() = Says::Nothing;
+    let signs = OwnerKey::of(owner.private(), owner.public_key()).unwrap();
+    g.member(OUTSIDE).remove(now, Box::new(signs), &[one]).unwrap();
+    let refuses = Refuses { key: owner, element: g.element.clone(), records: g.records[OUTSIDE].clone() };
+    let e = g.member(OUTSIDE).remove(now, Box::new(refuses), &[two]).unwrap_err();
+    assert!(!g.records[OUTSIDE].slips(), "a record failed");
+    assert_eq!(e.code(), "records/full", "{e:?}");
+    g.pass(2 * 60_000);
+    assert_eq!(g.member(TWO).waiting(), None, "{}", g.log(TWO));
+    exchanges(&mut g, &[HOST, OUTSIDE, TWO]);
 }
 
 /// The host is told to remove a device, starts again, and its key waits for the person
@@ -355,6 +449,34 @@ fn a_lost_host_that_is_taken_out_hears_so_when_it_is_found() {
     g.pass(11 * 60_000);
     assert_eq!(g.member(HOST).waiting(), Some(Waiting::Stopped(StopReason::Removed)), "{}", g.log(HOST));
     together(&mut g, ONE, &[ONE, TWO, OUTSIDE]);
+}
+
+/// The same when its disk is full from some record on of what it hears, for longer than
+/// a session lasts: it goes on, and hears it once the disk takes the rest.
+#[test]
+fn a_lost_host_whose_disk_is_full_hears_that_it_was_taken_out() {
+    for at in 0.. {
+        let (mut g, key) = group(&[HOST, ONE]);
+        g.stop(HOST);
+        take(&mut g, HOST, ONE, &key, &[HOST]);
+        g.pass(60_000);
+        g.start(HOST).unwrap();
+        g.records[HOST].slip(at, 28);
+        for _ in 0..600 {
+            if g.records[HOST].slips() {
+                g.pass(100);
+            }
+        }
+        if g.records[HOST].slips() {
+            assert!(at > 3, "it makes {at} changes of records");
+            return;
+        }
+        g.records[HOST].fail(Some(28));
+        g.pass(2 * HOUR);
+        g.records[HOST].fail(None);
+        g.pass(11 * 60_000);
+        assert_eq!(g.member(HOST).waiting(), Some(Waiting::Stopped(StopReason::Removed)), "{at}: {}", g.log(HOST));
+    }
 }
 
 /// A main device that was off during the move comes back a month later as a

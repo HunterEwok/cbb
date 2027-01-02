@@ -1,46 +1,83 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-// A device's details (docs/apps.md, Devices), the page Device and, on a big
-// screen, the pane beside Home's devices: its sync, and for an admin its
-// changes and commands: paste on it, rename, mute, make an admin (the root),
-// hand the group over (the root), take the group over (an admin, from a lost
-// root), remove. A removal by the root is final, so the page asks first and
-// says so.
+// A device (docs/scenario.md, DC): what it is, the card of what may be done
+// with it, and the rest of what the group knows of it. A page of its own on a
+// phone; on a big screen a pane beside the devices.
 
-import { router } from '@kit.ArkUI';
+import { common } from '@kit.AbilityKit';
+import { picker } from '@kit.CoreFileKit';
+import { photoAccessHelper } from '@kit.MediaLibraryKit';
+import { cbb } from '../api/cbb';
+import { glyph, keys, kind, marks, nameOf, role, system } from '../common/Devices';
+import { hex, unhex } from '../core/Engine';
+import { Errors } from '../core/Errors';
+import { DC } from '../core/Screens';
 import { t } from '../core/Text';
-import { adminAsk, keys, kind, line, mark, nameOf, role, status } from '../common/Devices';
 import { app } from '../model/AppModel';
-import { Device as DeviceInfo } from '../model/Member';
+import { entry } from '../model/Entry';
+import { Device, Member } from '../model/Member';
+import { Places, places } from '../model/Places';
+import { NoteLine, PageTitle } from './Common';
+import { DeviceCard } from './DeviceCard';
+import { Card, Waiting } from './ScreenParts';
 
-import { BusyLine, ErrorText, NORMAL_BUTTON, PageTitle } from './Common';
+// The most files of one choice.
+const MOST: number = 500;
 
-// Members take remote pastes; the phones take none in 0.6.
-export function takesPastes(d: DeviceInfo): boolean {
-  return d.role === 'member';
+async function picked(context: common.Context, what: string): Promise<string[]> {
+  if (what === 'photos') {
+    return (await new photoAccessHelper.PhotoViewPicker().select({
+      MIMEType: photoAccessHelper.PhotoViewMIMETypes.IMAGE_VIDEO_TYPE, maxSelectNumber: MOST
+    })).photoUris;
+  }
+  const options = new picker.DocumentSelectOptions();
+  options.maxSelectNumber = MOST;
+  return new picker.DocumentViewPicker(context).select(options);
 }
 
-// Whether an admin muted the device, as its hello says while it is connected.
-export function isMuted(d: DeviceInfo): boolean {
-  return app.member.mutedPeers.indexOf(d.id) >= 0;
-}
-
-// A device is muted for the whole group, for a time or until it is
-// unmuted (docs/design.md, "Muting a device"), as on the iPhone: one
-// Mute, then how long.
-export function muteMenu(ui: UIContext, device: string): void {
-  const minutes = [15, 60, 8 * 60, 0];
+// Asks what goes to the device (FL10): photos and videos, or files. The
+// system's picker gives a folder only on a computer.
+export function chooseFiles(ui: UIContext, device: string): void {
+  const send = async (what: string): Promise<void> => {
+    try {
+      const uris = await entry.errand(() => picked(ui.getHostContext() as common.Context, what));
+      if (uris.length > 0) {
+        await app.sendFiles(device, uris);
+      }
+    } catch (e) {
+      app.fail(Errors.unexpected(t('error_share_nothing'), e as Object));
+    }
+  };
   ui.showActionSheet({
-    title: t('device_mute'),
-    message: t('device_mute_note'),
+    title: t('send_files'), message: '',
     sheets: [
-      { title: t('device_mute_15'), action: () => { app.manage('mute', device, '', minutes[0]); } },
-      { title: t('device_mute_hour'), action: () => { app.manage('mute', device, '', minutes[1]); } },
-      { title: t('device_mute_8'), action: () => { app.manage('mute', device, '', minutes[2]); } },
-      { title: t('device_mute_until'), action: () => { app.manage('mute', device, '', minutes[3]); } }
+      { title: t('photos_videos'), action: () => { send('photos'); } },
+      { title: t('files_3'), action: () => { send('files'); } }
     ]
   });
+}
+
+// One line of what the group knows of a device.
+@ComponentV2
+struct Known {
+  @Param @Require label: string = '';
+  @Param @Require value: string = '';
+  @Param mono: boolean = false;
+
+  build() {
+    Row({ space: 16 }) {
+      Text(this.label).fontSize(15).fontColor($r('app.color.secondary'))
+      Text(this.value)
+        .fontSize(15)
+        .fontFamily(this.mono ? 'monospace' : 'HarmonyOS Sans')
+        .fontColor($r('app.color.text'))
+        .textAlign(TextAlign.End)
+        .copyOption(CopyOptions.LocalDevice)
+        .layoutWeight(1)
+    }
+    .width('100%')
+  }
 }
 
 @ComponentV2
@@ -48,189 +85,146 @@ export struct DeviceDetail {
   @Param @Require deviceId: string = '';
   // Back from the page, or the pane's close.
   @Event close: () => void = () => {};
-  @Local renaming: boolean = false;
-  @Local name: string = '';
+  @Local member: Member = app.member;
+  @Local more: boolean = true;
+  private readonly view: Object = new Object();
+
+  aboutToAppear(): void {
+    this.opens();
+  }
 
   @Monitor('deviceId')
-  otherDevice(): void {
-    this.renaming = false;
+  opens(): void {
+    if (this.device() !== undefined) {
+      app.screens.came({ screen: DC.screen, device: unhex(this.deviceId) }, this.view);
+    }
   }
 
-  device(): DeviceInfo | undefined {
-    return app.member.devices.find((d: DeviceInfo) => d.id === this.deviceId);
+  aboutToDisappear(): void {
+    app.screens.went(DC.screen, this.view);
   }
 
-  // Whether this phone may act on the device: an admin, not on itself.
-  acts(d: DeviceInfo): boolean {
-    return app.isAdmin() && app.member.running && d.self !== true;
-  }
-
-  confirm(message: string, button: string, yes: () => void): void {
-    this.getUIContext().showAlertDialog({
-      message: message,
-      primaryButton: { value: t('cancel'), action: () => {} },
-      secondaryButton: { value: button, fontColor: $r('app.color.error'), action: yes }
-    });
-  }
-
-  async remove(d: DeviceInfo): Promise<void> {
-    if (await app.manage('remove', d.id)) {
+  // Removed here or by another admin: back to the devices.
+  @Monitor('member.devices')
+  gone(): void {
+    if (this.device() === undefined) {
       this.close();
     }
   }
 
-  @Builder
-  action(label: string, danger: boolean, act: () => void) {
-    Button(label, { type: ButtonType.Capsule, buttonStyle: ButtonStyleMode.NORMAL }).attributeModifier(NORMAL_BUTTON)
-      .width('100%')
-      .fontColor(danger ? $r('app.color.error') : $r('app.color.text'))
-      .enabled(!app.busy)
-      .onClick(act)
+  device(): Device | undefined {
+    return this.member.devices.find((d: Device) => d.id === this.deviceId);
+  }
+
+  // The screen of this device, and not of the one that the pane showed before.
+  screen(): cbb.api.v1.IScreen | undefined {
+    const s = app.screens.get(DC.screen);
+    return hex(s?.device?.device?.id) === this.deviceId ? s : undefined;
+  }
+
+  line(d: Device): string {
+    const version = d.os_version ?? '';
+    const os = version.startsWith(system(d)) ? version : `${system(d)} ${version}`.trim();
+    const cbbVersion = (d.version ?? '').length > 0 ? `CBB ${d.version}` : '';
+    return [os, cbbVersion, keys(d)].filter((s: string) => s.length > 0).join(' · ');
+  }
+
+  // A phone hides its MAC address from its apps.
+  mac(d: Device): string {
+    const mac = d.mac ?? '';
+    return mac.length > 0 ? mac : d.role === 'phone' ? t('hidden_by_system') : '';
   }
 
   @Builder
-  detail(label: string, value: string) {
-    if (value.length > 0) {
-      Row({ space: 8 }) {
-        Text(label).fontSize(13).fontColor($r('app.color.secondary')).width('40%')
-        Text(value).fontSize(13).fontColor($r('app.color.text')).layoutWeight(1).copyOption(CopyOptions.LocalDevice)
+  header(d: Device) {
+    Row({ space: 16 }) {
+      Text(glyph(d)).fontSize(48)
+      Column({ space: 4 }) {
+        Flex({ wrap: FlexWrap.Wrap, alignItems: ItemAlign.Center }) {
+          Circle().width(8).height(8).margin({ right: 6 })
+            .fill(d.online === true || d.self === true ? $r('app.color.online') : $r('app.color.offline'))
+          Text(t(d.online === true || d.self === true ? 'device_status_online' : 'device_status_offline'))
+            .fontSize(15).fontColor($r('app.color.secondary')).margin({ right: 6 })
+          ForEach(marks(d), (m: string) => {
+            Text(m).fontSize(12).fontColor($r('app.color.accent'))
+              .border({ width: 1, color: $r('app.color.accent'), radius: 10 })
+              .padding({ left: 6, right: 6, top: 1, bottom: 1 })
+              .margin({ right: 6, top: 2, bottom: 2 })
+          }, (m: string) => m)
+        }
+        Text(this.line(d)).fontSize(13).fontColor($r('app.color.secondary'))
       }
+      .alignItems(HorizontalAlign.Start)
+      .layoutWeight(1)
+    }
+    .alignItems(VerticalAlign.Top)
+    .width('100%')
+  }
+
+  @Builder
+  known(d: Device) {
+    Text(`${this.more ? '▾' : '▸'} ${t('more')}`)
+      .id('device.more')
+      .fontSize(16)
+      .fontColor($r('app.color.accent'))
+      .padding({ top: 8, bottom: 8 })
       .width('100%')
+      .accessibilityRole(AccessibilityRoleType.BUTTON)
+      .onClick(() => {
+        this.more = !this.more;
+      })
+    if (this.more) {
+      Card() {
+        Known({ label: t('device_type'), value: kind(d) })
+        Known({ label: t('device_in_group'), value: role(d) })
+        if (d.group_copy !== undefined) {
+          Known({ label: t('copy_group'), value: t(d.group_copy ? 'up_date' : 'out_date') })
+        }
+        if (this.mac(d).length > 0) {
+          Known({ label: t('device_mac'), value: this.mac(d), mono: (d.mac ?? '').length > 0 })
+        }
+        Known({ label: t('device_id'), value: d.id, mono: true })
+      }
     }
   }
 
   build() {
     Scroll() {
-      Column({ space: 12 }) {
+      Column({ space: 16 }) {
         if (this.device() !== undefined) {
-          PageTitle({ title: nameOf(this.device() as DeviceInfo), back: () => {
-            this.close();
-          } })
-          Text([mark(this.device() as DeviceInfo), (this.device() as DeviceInfo).self === true ? '' : status(this.device() as DeviceInfo)]
-            .filter((s: string) => s.length > 0).join(' · '))
-            .fontColor($r('app.color.secondary'))
-          Text([line(this.device() as DeviceInfo), keys(this.device() as DeviceInfo)]
-            .filter((s: string) => s.length > 0).join(' · ')).fontColor($r('app.color.accent'))
-
-          // This phone's sync, or for an admin another device's, through a
-          // mode command it signs.
-          if ((this.device() as DeviceInfo).self === true ? app.member.running :
-            this.acts(this.device() as DeviceInfo) && ((this.device() as DeviceInfo).mode ?? '').length > 0) {
-            Row() {
-              Text($r('app.string.main_switch_sync')).fontColor($r('app.color.text')).layoutWeight(1)
-              Toggle({
-                type: ToggleType.Switch,
-                isOn: !app.member.groupClosed() &&
-                  ((this.device() as DeviceInfo).self === true ? !app.member.paused : (this.device() as DeviceInfo).mode === 'shared')
-              })
-                .selectedColor($r('app.color.accent'))
-                .enabled(!app.busy && !app.member.groupClosed())
-                .onChange((on: boolean) => {
-                  const d = this.device() as DeviceInfo;
-                  if (d.self === true) {
-                    if (on) {
-                      app.member.resume();
-                    } else {
-                      app.member.pause(0);
-                    }
-                  } else {
-                    app.manage(on ? 'sync_on' : 'sync_off', d.id);
-                  }
-                })
+          PageTitle({
+            title: nameOf(this.device() as Device), back: () => {
+              this.close();
             }
-            .width('100%')
+          })
+          this.header(this.device() as Device)
+          if (this.screen() !== undefined) {
+            DeviceCard({
+              screen: this.screen() as cbb.api.v1.IScreen, problem: app.problem(this.screen()),
+              paste: () => {
+                places.device(Places.PASTE, this.deviceId);
+              },
+              files: () => {
+                chooseFiles(this.getUIContext(), this.deviceId);
+              },
+              press: (name: string, given?: cbb.api.v1.IScreenPress) => {
+                app.say('');
+                app.screens.pressing(name, DC.screen, given);
+              }
+            })
           }
-
-          if (this.renaming) {
-            TextInput({ text: this.name, placeholder: $r('app.string.device_name') })
-              .maxLength(64)
-              .onChange((v: string) => {
-                this.name = v;
-              })
-            Row({ space: 8 }) {
-              Button(t('cancel'), { type: ButtonType.Capsule, buttonStyle: ButtonStyleMode.NORMAL }).attributeModifier(NORMAL_BUTTON).onClick(() => {
-                this.renaming = false;
-              })
-              Button(t('device_rename'), { type: ButtonType.Capsule }).enabled(this.name.trim().length > 0).onClick(() => {
-                this.renaming = false;
-                app.manage('rename', this.deviceId, this.name.trim());
-              })
-            }
+          if ((app.files?.copying ?? 0) > 0) {
+            Waiting({ text: t('reading_files') })
           }
-
-          if (this.acts(this.device() as DeviceInfo)) {
-            Column({ space: 8 }) {
-              if (((this.device() as DeviceInfo).may ?? []).includes('rename')) {
-                this.action(t('device_rename'), false, () => {
-                  this.name = (this.device() as DeviceInfo).name;
-                  this.renaming = true;
-                })
-              }
-              if (takesPastes(this.device() as DeviceInfo)) {
-                this.action(t('paste_on_it'), false, () => {
-                  router.pushUrl({ url: 'pages/Paste', params: { 'device': this.deviceId } });
-                })
-              }
-              if (((this.device() as DeviceInfo).may ?? []).includes('make_admin')) {
-                this.action(t('device_make_admin'), false, () => {
-                  this.confirm(adminAsk(this.device() as DeviceInfo), t('device_make_admin'), () => {
-                    app.manage('make_admin', this.deviceId);
-                  });
-                })
-              }
-              if (((this.device() as DeviceInfo).may ?? []).includes('take_admin')) {
-                this.action(t('device_take_admin'), true, () => {
-                  this.confirm(t('device_take_admin_confirm'), t('device_take_admin'), () => {
-                    app.manage('take_admin', this.deviceId);
-                  });
-                })
-              }
-              // Unmute for a muted device, Mute for a connected one.
-              if (isMuted(this.device() as DeviceInfo)) {
-                this.action(t('device_unmute'), false, () => {
-                  app.manage('unmute', this.deviceId);
-                })
-              } else if ((this.device() as DeviceInfo).online === true) {
-                this.action(t('device_mute'), false, () => {
-                  muteMenu(this.getUIContext(), this.deviceId);
-                })
-              }
-              if (((this.device() as DeviceInfo).may ?? []).includes('remove')) {
-                this.action(t('device_remove'), true, () => {
-                  const d = this.device() as DeviceInfo;
-                  this.confirm(app.isRoot() ? t('device_remove_confirm_final') : t('device_remove_confirm'),
-                    t('device_remove'), () => {
-                      this.remove(d);
-                    });
-                })
-              }
-            }
-            .width('100%')
-          }
-
-          Divider()
-          this.detail(t('device_type'), kind(this.device() as DeviceInfo))
-          this.detail(t('device_in_group'), role(this.device() as DeviceInfo))
-          this.detail(t('device_os_version'), (this.device() as DeviceInfo).os_version ?? '')
-          this.detail(t('device_mac'), (this.device() as DeviceInfo).mac ?? '')
-          this.detail(t('device_id'), this.deviceId)
-        } else {
-          PageTitle({ title: '', back: () => {
-            this.close();
-          } })
-          Text($r('app.string.device_gone')).fontColor($r('app.color.secondary'))
+          NoteLine({ text: app.message, failed: app.failed })
+          this.known(this.device() as Device)
         }
-        BusyLine({
-          busy: app.busy,
-          label: app.waitingFor === this.deviceId && this.device() !== undefined ?
-            t('waiting_confirm', (this.device() as DeviceInfo).name) : $r('app.string.busy')
-        })
-        ErrorText({ text: app.error })
       }
       .padding(24)
       .alignItems(HorizontalAlign.Start)
       .width('100%')
     }
+    .align(Alignment.Top)
     .width('100%')
     .height('100%')
     .backgroundColor($r('app.color.background'))

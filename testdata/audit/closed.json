@@ -693,11 +693,6 @@
   "id": "cbb-audit-29",
   "tests": [
    {
-    "lang": "go",
-    "file": "internal/clip/media_test.go",
-    "name": "TestNameVectors"
-   },
-   {
     "lang": "rust",
     "file": "core/src/vectors.rs",
     "name": "media_names"
@@ -743,24 +738,24 @@
     "name": "TestCheckAndroidIssuers"
    },
    {
-    "lang": "go",
-    "file": "internal/pasteboard/dib_test.go",
-    "name": "TestDecodeDIBShortHeaderWithMasks"
+    "lang": "rust",
+    "file": "member/src/agent/tests/forms.rs",
+    "name": "refuses_a_bitmap_whose_masks_do_not_fit"
    },
    {
-    "lang": "go",
-    "file": "internal/pasteboard/dib_test.go",
-    "name": "FuzzDecodeDIB"
+    "lang": "rust",
+    "file": "member/src/fuzzing.rs",
+    "name": "the_clipboard_target_holds_on_its_seeds"
    },
    {
-    "lang": "go",
-    "file": "internal/pasteboard/dib_test.go",
-    "name": "TestDecodeImageBudget"
+    "lang": "rust",
+    "file": "member/src/agent/tests/forms.rs",
+    "name": "counts_the_pixels_first"
    },
    {
-    "lang": "go",
-    "file": "internal/pasteboard/dib_test.go",
-    "name": "TestImageDIBV5SubImage"
+    "lang": "rust",
+    "file": "member/src/agent/tests/forms.rs",
+    "name": "writes_images_as_bitmaps"
    },
    {
     "lang": "go",
@@ -783,24 +778,24 @@
     "name": "TestCheckAndroidIssuers"
    },
    {
-    "lang": "go",
-    "file": "internal/pasteboard/dib_test.go",
-    "name": "TestDecodeDIBShortHeaderWithMasks"
+    "lang": "rust",
+    "file": "member/src/agent/tests/forms.rs",
+    "name": "refuses_a_bitmap_whose_masks_do_not_fit"
    },
    {
-    "lang": "go",
-    "file": "internal/pasteboard/dib_test.go",
-    "name": "FuzzDecodeDIB"
+    "lang": "rust",
+    "file": "member/src/fuzzing.rs",
+    "name": "the_clipboard_target_holds_on_its_seeds"
    },
    {
-    "lang": "go",
-    "file": "internal/pasteboard/dib_test.go",
-    "name": "TestDecodeImageBudget"
+    "lang": "rust",
+    "file": "member/src/agent/tests/forms.rs",
+    "name": "counts_the_pixels_first"
    },
    {
-    "lang": "go",
-    "file": "internal/pasteboard/dib_test.go",
-    "name": "TestImageDIBV5SubImage"
+    "lang": "rust",
+    "file": "member/src/agent/tests/forms.rs",
+    "name": "writes_images_as_bitmaps"
    },
    {
     "lang": "go",
@@ -823,24 +818,24 @@
     "name": "TestCheckAndroidIssuers"
    },
    {
-    "lang": "go",
-    "file": "internal/pasteboard/dib_test.go",
-    "name": "TestDecodeDIBShortHeaderWithMasks"
+    "lang": "rust",
+    "file": "member/src/agent/tests/forms.rs",
+    "name": "refuses_a_bitmap_whose_masks_do_not_fit"
    },
    {
-    "lang": "go",
-    "file": "internal/pasteboard/dib_test.go",
-    "name": "FuzzDecodeDIB"
+    "lang": "rust",
+    "file": "member/src/fuzzing.rs",
+    "name": "the_clipboard_target_holds_on_its_seeds"
    },
    {
-    "lang": "go",
-    "file": "internal/pasteboard/dib_test.go",
-    "name": "TestDecodeImageBudget"
+    "lang": "rust",
+    "file": "member/src/agent/tests/forms.rs",
+    "name": "counts_the_pixels_first"
    },
    {
-    "lang": "go",
-    "file": "internal/pasteboard/dib_test.go",
-    "name": "TestImageDIBV5SubImage"
+    "lang": "rust",
+    "file": "member/src/agent/tests/forms.rs",
+    "name": "writes_images_as_bitmaps"
    },
    {
     "lang": "go",
@@ -863,24 +858,24 @@
     "name": "TestCheckAndroidIssuers"
    },
    {
-    "lang": "go",
-    "file": "internal/pasteboard/dib_test.go",
-    "name": "TestDecodeDIBShortHeaderWithMasks"
+    "lang": "rust",
+    "file": "member/src/agent/tests/forms.rs",
+    "name": "refuses_a_bitmap_whose_masks_do_not_fit"
    },
    {
-    "lang": "go",
-    "file": "internal/pasteboard/dib_test.go",
-    "name": "FuzzDecodeDIB"
+    "lang": "rust",
+    "file": "member/src/fuzzing.rs",
+    "name": "the_clipboard_target_holds_on_its_seeds"
    },
    {
-    "lang": "go",
-    "file": "internal/pasteboard/dib_test.go",
-    "name": "TestDecodeImageBudget"
+    "lang": "rust",
+    "file": "member/src/agent/tests/forms.rs",
+    "name": "counts_the_pixels_first"
    },
    {
-    "lang": "go",
-    "file": "internal/pasteboard/dib_test.go",
-    "name": "TestImageDIBV5SubImage"
+    "lang": "rust",
+    "file": "member/src/agent/tests/forms.rs",
+    "name": "writes_images_as_bitmaps"
    },
    {
     "lang": "go",
@@ -903,24 +898,24 @@
     "name": "TestCheckAndroidIssuers"
    },
    {
-    "lang": "go",
-    "file": "internal/pasteboard/dib_test.go",
-    "name": "TestDecodeDIBShortHeaderWithMasks"
+    "lang": "rust",
+    "file": "member/src/agent/tests/forms.rs",
+    "name": "refuses_a_bitmap_whose_masks_do_not_fit"
    },
    {
-    "lang": "go",
-    "file": "internal/pasteboard/dib_test.go",
-    "name": "FuzzDecodeDIB"
+    "lang": "rust",
+    "file": "member/src/fuzzing.rs",
+    "name": "the_clipboard_target_holds_on_its_seeds"
    },
    {
-    "lang": "go",
-    "file": "internal/pasteboard/dib_test.go",
-    "name": "TestDecodeImageBudget"
+    "lang": "rust",
+    "file": "member/src/agent/tests/forms.rs",
+    "name": "counts_the_pixels_first"
    },
    {
-    "lang": "go",
-    "file": "internal/pasteboard/dib_test.go",
-    "name": "TestImageDIBV5SubImage"
+    "lang": "rust",
+    "file": "member/src/agent/tests/forms.rs",
+    "name": "writes_images_as_bitmaps"
    },
    {
     "lang": "go",
@@ -943,24 +938,24 @@
     "name": "TestCheckAndroidIssuers"
    },
    {
-    "lang": "go",
-    "file": "internal/pasteboard/dib_test.go",
-    "name": "TestDecodeDIBShortHeaderWithMasks"
+    "lang": "rust",
+    "file": "member/src/agent/tests/forms.rs",
+    "name": "refuses_a_bitmap_whose_masks_do_not_fit"
    },
    {
-    "lang": "go",
-    "file": "internal/pasteboard/dib_test.go",
-    "name": "FuzzDecodeDIB"
+    "lang": "rust",
+    "file": "member/src/fuzzing.rs",
+    "name": "the_clipboard_target_holds_on_its_seeds"
    },
    {
-    "lang": "go",
-    "file": "internal/pasteboard/dib_test.go",
-    "name": "TestDecodeImageBudget"
+    "lang": "rust",
+    "file": "member/src/agent/tests/forms.rs",
+    "name": "counts_the_pixels_first"
    },
    {
-    "lang": "go",
-    "file": "internal/pasteboard/dib_test.go",
-    "name": "TestImageDIBV5SubImage"
+    "lang": "rust",
+    "file": "member/src/agent/tests/forms.rs",
+    "name": "writes_images_as_bitmaps"
    },
    {
     "lang": "go",
@@ -983,24 +978,24 @@
     "name": "TestCheckAndroidIssuers"
    },
    {
-    "lang": "go",
-    "file": "internal/pasteboard/dib_test.go",
-    "name": "TestDecodeDIBShortHeaderWithMasks"
+    "lang": "rust",
+    "file": "member/src/agent/tests/forms.rs",
+    "name": "refuses_a_bitmap_whose_masks_do_not_fit"
    },
    {
-    "lang": "go",
-    "file": "internal/pasteboard/dib_test.go",
-    "name": "FuzzDecodeDIB"
+    "lang": "rust",
+    "file": "member/src/fuzzing.rs",
+    "name": "the_clipboard_target_holds_on_its_seeds"
    },
    {
-    "lang": "go",
-    "file": "internal/pasteboard/dib_test.go",
-    "name": "TestDecodeImageBudget"
+    "lang": "rust",
+    "file": "member/src/agent/tests/forms.rs",
+    "name": "counts_the_pixels_first"
    },
    {
-    "lang": "go",
-    "file": "internal/pasteboard/dib_test.go",
-    "name": "TestImageDIBV5SubImage"
+    "lang": "rust",
+    "file": "member/src/agent/tests/forms.rs",
+    "name": "writes_images_as_bitmaps"
    },
    {
     "lang": "go",
@@ -1023,24 +1018,24 @@
     "name": "TestCheckAndroidIssuers"
    },
    {
-    "lang": "go",
-    "file": "internal/pasteboard/dib_test.go",
-    "name": "TestDecodeDIBShortHeaderWithMasks"
+    "lang": "rust",
+    "file": "member/src/agent/tests/forms.rs",
+    "name": "refuses_a_bitmap_whose_masks_do_not_fit"
    },
    {
-    "lang": "go",
-    "file": "internal/pasteboard/dib_test.go",
-    "name": "FuzzDecodeDIB"
+    "lang": "rust",
+    "file": "member/src/fuzzing.rs",
+    "name": "the_clipboard_target_holds_on_its_seeds"
    },
    {
-    "lang": "go",
-    "file": "internal/pasteboard/dib_test.go",
-    "name": "TestDecodeImageBudget"
+    "lang": "rust",
+    "file": "member/src/agent/tests/forms.rs",
+    "name": "counts_the_pixels_first"
    },
    {
-    "lang": "go",
-    "file": "internal/pasteboard/dib_test.go",
-    "name": "TestImageDIBV5SubImage"
+    "lang": "rust",
+    "file": "member/src/agent/tests/forms.rs",
+    "name": "writes_images_as_bitmaps"
    },
    {
     "lang": "go",
@@ -1063,24 +1058,24 @@
     "name": "TestCheckAndroidIssuers"
    },
    {
-    "lang": "go",
-    "file": "internal/pasteboard/dib_test.go",
-    "name": "TestDecodeDIBShortHeaderWithMasks"
+    "lang": "rust",
+    "file": "member/src/agent/tests/forms.rs",
+    "name": "refuses_a_bitmap_whose_masks_do_not_fit"
    },
    {
-    "lang": "go",
-    "file": "internal/pasteboard/dib_test.go",
-    "name": "FuzzDecodeDIB"
+    "lang": "rust",
+    "file": "member/src/fuzzing.rs",
+    "name": "the_clipboard_target_holds_on_its_seeds"
    },
    {
-    "lang": "go",
-    "file": "internal/pasteboard/dib_test.go",
-    "name": "TestDecodeImageBudget"
+    "lang": "rust",
+    "file": "member/src/agent/tests/forms.rs",
+    "name": "counts_the_pixels_first"
    },
    {
-    "lang": "go",
-    "file": "internal/pasteboard/dib_test.go",
-    "name": "TestImageDIBV5SubImage"
+    "lang": "rust",
+    "file": "member/src/agent/tests/forms.rs",
+    "name": "writes_images_as_bitmaps"
    },
    {
     "lang": "go",
@@ -1103,24 +1098,24 @@
     "name": "TestCheckAndroidIssuers"
    },
    {
-    "lang": "go",
-    "file": "internal/pasteboard/dib_test.go",
-    "name": "TestDecodeDIBShortHeaderWithMasks"
+    "lang": "rust",
+    "file": "member/src/agent/tests/forms.rs",
+    "name": "refuses_a_bitmap_whose_masks_do_not_fit"
    },
    {
-    "lang": "go",
-    "file": "internal/pasteboard/dib_test.go",
-    "name": "FuzzDecodeDIB"
+    "lang": "rust",
+    "file": "member/src/fuzzing.rs",
+    "name": "the_clipboard_target_holds_on_its_seeds"
    },
    {
-    "lang": "go",
-    "file": "internal/pasteboard/dib_test.go",
-    "name": "TestDecodeImageBudget"
+    "lang": "rust",
+    "file": "member/src/agent/tests/forms.rs",
+    "name": "counts_the_pixels_first"
    },
    {
-    "lang": "go",
-    "file": "internal/pasteboard/dib_test.go",
-    "name": "TestImageDIBV5SubImage"
+    "lang": "rust",
+    "file": "member/src/agent/tests/forms.rs",
+    "name": "writes_images_as_bitmaps"
    },
    {
     "lang": "go",
@@ -1143,24 +1138,24 @@
     "name": "TestCheckAndroidIssuers"
    },
    {
-    "lang": "go",
-    "file": "internal/pasteboard/dib_test.go",
-    "name": "TestDecodeDIBShortHeaderWithMasks"
+    "lang": "rust",
+    "file": "member/src/agent/tests/forms.rs",
+    "name": "refuses_a_bitmap_whose_masks_do_not_fit"
    },
    {
-    "lang": "go",
-    "file": "internal/pasteboard/dib_test.go",
-    "name": "FuzzDecodeDIB"
+    "lang": "rust",
+    "file": "member/src/fuzzing.rs",
+    "name": "the_clipboard_target_holds_on_its_seeds"
    },
    {
-    "lang": "go",
-    "file": "internal/pasteboard/dib_test.go",
-    "name": "TestDecodeImageBudget"
+    "lang": "rust",
+    "file": "member/src/agent/tests/forms.rs",
+    "name": "counts_the_pixels_first"
    },
    {
-    "lang": "go",
-    "file": "internal/pasteboard/dib_test.go",
-    "name": "TestImageDIBV5SubImage"
+    "lang": "rust",
+    "file": "member/src/agent/tests/forms.rs",
+    "name": "writes_images_as_bitmaps"
    },
    {
     "lang": "go",
@@ -1268,19 +1263,19 @@
   "id": "cbb-audit-69",
   "tests": [
    {
-    "lang": "go",
-    "file": "internal/pasteboard/dib_test.go",
-    "name": "TestImageBytesCoverDecoding"
+    "lang": "rust",
+    "file": "member/src/agent/tests/forms.rs",
+    "name": "an_image_takes_no_more_than_it_may"
    },
    {
-    "lang": "go",
-    "file": "internal/pasteboard/dib_test.go",
-    "name": "TestImageDIBV5NRGBA64"
+    "lang": "rust",
+    "file": "member/src/agent/tests/forms.rs",
+    "name": "writes_images_as_bitmaps"
    },
    {
-    "lang": "go",
-    "file": "internal/pasteboard/dib_test.go",
-    "name": "TestDecodeImageBudget"
+    "lang": "rust",
+    "file": "member/src/agent/tests/forms.rs",
+    "name": "counts_the_pixels_first"
    },
    {
     "lang": "rust",
@@ -1318,19 +1313,19 @@
   "id": "cbb-audit-72",
   "tests": [
    {
-    "lang": "go",
-    "file": "internal/pasteboard/dib_test.go",
-    "name": "TestImageBytesCoverDecoding"
+    "lang": "rust",
+    "file": "member/src/agent/tests/forms.rs",
+    "name": "an_image_takes_no_more_than_it_may"
    },
    {
-    "lang": "go",
-    "file": "internal/pasteboard/dib_test.go",
-    "name": "TestImageDIBV5NRGBA64"
+    "lang": "rust",
+    "file": "member/src/agent/tests/forms.rs",
+    "name": "writes_images_as_bitmaps"
    },
    {
-    "lang": "go",
-    "file": "internal/pasteboard/dib_test.go",
-    "name": "TestDecodeImageBudget"
+    "lang": "rust",
+    "file": "member/src/agent/tests/forms.rs",
+    "name": "counts_the_pixels_first"
    },
    {
     "lang": "rust",
@@ -1348,19 +1343,19 @@
   "id": "cbb-audit-73",
   "tests": [
    {
-    "lang": "go",
-    "file": "internal/pasteboard/dib_test.go",
-    "name": "TestImageBytesCoverDecoding"
+    "lang": "rust",
+    "file": "member/src/agent/tests/forms.rs",
+    "name": "an_image_takes_no_more_than_it_may"
    },
    {
-    "lang": "go",
-    "file": "internal/pasteboard/dib_test.go",
-    "name": "TestImageDIBV5NRGBA64"
+    "lang": "rust",
+    "file": "member/src/agent/tests/forms.rs",
+    "name": "writes_images_as_bitmaps"
    },
    {
-    "lang": "go",
-    "file": "internal/pasteboard/dib_test.go",
-    "name": "TestDecodeImageBudget"
+    "lang": "rust",
+    "file": "member/src/agent/tests/forms.rs",
+    "name": "counts_the_pixels_first"
    },
    {
     "lang": "rust",
@@ -1378,19 +1373,19 @@
   "id": "cbb-audit-74",
   "tests": [
    {
-    "lang": "go",
-    "file": "internal/pasteboard/dib_test.go",
-    "name": "TestImageBytesCoverDecoding"
+    "lang": "rust",
+    "file": "member/src/agent/tests/forms.rs",
+    "name": "an_image_takes_no_more_than_it_may"
    },
    {
-    "lang": "go",
-    "file": "internal/pasteboard/dib_test.go",
-    "name": "TestImageDIBV5NRGBA64"
+    "lang": "rust",
+    "file": "member/src/agent/tests/forms.rs",
+    "name": "writes_images_as_bitmaps"
    },
    {
-    "lang": "go",
-    "file": "internal/pasteboard/dib_test.go",
-    "name": "TestDecodeImageBudget"
+    "lang": "rust",
+    "file": "member/src/agent/tests/forms.rs",
+    "name": "counts_the_pixels_first"
    },
    {
     "lang": "rust",
@@ -1413,24 +1408,24 @@
     "name": "TestCheckAndroidIssuers"
    },
    {
-    "lang": "go",
-    "file": "internal/pasteboard/dib_test.go",
-    "name": "TestDecodeDIBShortHeaderWithMasks"
+    "lang": "rust",
+    "file": "member/src/agent/tests/forms.rs",
+    "name": "refuses_a_bitmap_whose_masks_do_not_fit"
    },
    {
-    "lang": "go",
-    "file": "internal/pasteboard/dib_test.go",
-    "name": "FuzzDecodeDIB"
+    "lang": "rust",
+    "file": "member/src/fuzzing.rs",
+    "name": "the_clipboard_target_holds_on_its_seeds"
    },
    {
-    "lang": "go",
-    "file": "internal/pasteboard/dib_test.go",
-    "name": "TestDecodeImageBudget"
+    "lang": "rust",
+    "file": "member/src/agent/tests/forms.rs",
+    "name": "counts_the_pixels_first"
    },
    {
-    "lang": "go",
-    "file": "internal/pasteboard/dib_test.go",
-    "name": "TestImageDIBV5SubImage"
+    "lang": "rust",
+    "file": "member/src/agent/tests/forms.rs",
+    "name": "writes_images_as_bitmaps"
    },
    {
     "lang": "go",
@@ -1554,13 +1549,13 @@
   "tests": [
    {
     "lang": "rust",
-    "file": "member/src/media_cli.rs",
+    "file": "member/src/mediafile.rs",
     "name": "a_copy_writes_only_into_the_folders_it_made"
    },
    {
-    "lang": "go",
-    "file": "internal/mediafile/send_test.go",
-    "name": "TestSaveRefuses"
+    "lang": "rust",
+    "file": "member/tests/agent/media.rs",
+    "name": "falls_back_to_the_text_of_a_copy"
    }
   ]
  },
@@ -1823,9 +1818,9 @@
   "id": "cbb-audit-154",
   "tests": [
    {
-    "lang": "go",
-    "file": "internal/uinput/helper_test.go",
-    "name": "TestHelperBoundsItsInput"
+    "lang": "rust",
+    "file": "member/src/uinput/tests.rs",
+    "name": "the_helper_bounds_its_input"
    }
   ]
  },
@@ -1843,9 +1838,9 @@
   "id": "cbb-audit-156",
   "tests": [
    {
-    "lang": "go",
-    "file": "internal/pasteboard/pasteboard_darwin_test.go",
-    "name": "TestWriteImageBound"
+    "lang": "rust",
+    "file": "member/tests/agent/copies.rs",
+    "name": "refuses_an_image_too_large_to_open"
    },
    {
     "lang": "swift",
@@ -1878,9 +1873,9 @@
   "id": "cbb-audit-160",
   "tests": [
    {
-    "lang": "go",
-    "file": "internal/connector/connector_test.go",
-    "name": "TestInjectNeedsTheUsersConsent"
+    "lang": "rust",
+    "file": "member/tests/agent/paste.rs",
+    "name": "presses_enter_only_with_the_users_consent"
    },
    {
     "lang": "rust",

@@ -48,6 +48,21 @@ impl App {
         let b = read_frame(&mut self.conn, None).unwrap().unwrap();
         api::Event::decode(b.as_slice()).unwrap()
     }
+
+    /// The events of the service, as they come, until it or the test ends.
+    pub(in crate::service) fn events(svc: &Arc<Service>) -> mpsc::Receiver<api::Event> {
+        let mut app = App::new(svc, false);
+        assert!(matches!(app.ok(Op::EventsSubscribe(Default::default())), R::Done(_)));
+        let (tx, rx) = mpsc::channel();
+        std::thread::spawn(move || {
+            while let Ok(Some(b)) = read_frame(&mut app.conn, None) {
+                if tx.send(api::Event::decode(b.as_slice()).unwrap()).is_err() {
+                    break;
+                }
+            }
+        });
+        rx
+    }
 }
 
 #[test]
@@ -139,7 +154,7 @@ fn an_app_runs_on_the_service_socket() {
     // A command to another device goes over the admin socket only.
     let off = api::command_send::Command::PasteOff(Default::default());
     let off = Op::CommandSend(api::CommandSend { device: w.id(TWO), command: Some(off) });
-    assert_eq!(app.error(off).code, "core/refused");
+    assert_eq!(app.error(off).code, "host/authorize");
     // The person's own switch needs no confirmation.
     let R::Standing(s) = app.ok(Op::ClipSync(api::ClipSync { on: false, for_ms: 0 })) else { panic!() };
     assert!(s.sync_off && s.sync_off_until_ms == 0);
@@ -148,7 +163,7 @@ fn an_app_runs_on_the_service_socket() {
 
     // Operations of the phones' apps are unavailable, and bytes that are no
     // request are refused.
-    let e = app.error(Op::HostPushKey(Default::default()));
+    let e = app.error(Op::HostPush(Default::default()));
     assert_eq!(e.kind, api::error::Kind::Unavailable as i32);
     write_frame(&mut app.conn, &[0xff, 0xff]).unwrap();
     let r = api::Response::decode(read_frame(&mut app.conn, None).unwrap().unwrap().as_slice()).unwrap();
@@ -162,7 +177,7 @@ fn a_process_begins_past_the_gate() {
     use api::process_open::{AddDevice, AdmitRequest, CreateGroup, Join, Kind, join};
     let (host, alone) = (World::with("api-open", HOST, &[ONE]), World::alone("api-open-alone"));
     let add = AddDevice { digits: "55667788".into(), ..Default::default() };
-    let own = Join { code: Some(join::Code::OwnCode(join::OwnCode {})), ..Default::default() };
+    let own = Join { code: Some(join::Code::OwnCode(join::OwnCode::default())), ..Default::default() };
     let request = AdmitRequest { request: "r1".into() };
     let kinds = [
         (&host, Kind::AddDevice(add)),
@@ -175,7 +190,7 @@ fn a_process_begins_past_the_gate() {
         let open =
             |replaces: &str| Op::ProcessOpen(api::ProcessOpen { kind: Some(kind.clone()), replaces: replaces.into() });
         let e = app.error(open(""));
-        assert_eq!(e.code, "core/refused", "{kind:?}: {e:?}");
+        assert_eq!(e.code, "host/authorize", "{kind:?}: {e:?}");
         assert_eq!(app.error(open("another")).code, "process/unknown", "{kind:?}");
         // A computer with no network joins nothing, which the engine says.
         match admin.send(open("")).result.unwrap() {
@@ -511,15 +526,13 @@ fn group_and_computer_operations_run_as_their_requests() {
         id: id.into(),
         name: "Backup".into(),
         on: true,
-        by: vec![dev.clone()],
-        any_device: false,
         command: command.into(),
         ..Default::default()
     };
     let (op, h, _) = op_of(Op::ActionsSet(api::ActionsSet { action: Some(action("lock", "")) }));
     assert_eq!(op, "action_set");
     // The header leaves out what is false or empty.
-    assert_eq!(h["actions"], json!([{ "name": "lock", "on": true, "by": [hexdev] }]));
+    assert_eq!(h["actions"], json!([{ "name": "lock", "on": true }]));
     let (_, h, _) = op_of(Op::ActionsSet(api::ActionsSet { action: Some(action("", "/usr/local/bin/backup")) }));
     assert_eq!(
         (h["actions"][0]["name"].as_str(), &h["actions"][0]["command"]),
@@ -596,15 +609,13 @@ fn the_requests_answers_become_the_apis_results() {
             }]
         })
     );
-    let actions = json!({ "status": { "actions": [{ "name": "backup", "on": true, "by": ["01ff"],
-        "any_key": true, "command": ["/bin/tar", "-c"] }, { "name": "lock" }] } });
+    let actions = json!({ "status": { "actions": [{ "name": "backup", "on": true,
+        "command": ["/bin/tar", "-c"] }, { "name": "lock" }] } });
     let R::ActionsList(l) = answer(Op::ActionsSet(Default::default()), actions) else { panic!() };
     let own = api::ActionInfo {
         id: "backup".into(),
         name: "backup".into(),
         on: true,
-        by: vec![vec![1, 0xff]],
-        any_device: true,
         command: "/bin/tar -c".into(),
         ..Default::default()
     };
@@ -645,7 +656,7 @@ fn an_app_reads_and_sets_a_computers_settings() {
     assert!(!away.on && server.project && !server.connected && !server.secret_path, "{server:?}");
     assert_eq!(server.endpoint, "cbb.tools:443");
     let R::ActionsList(acts) = app.ok(Op::ActionsList(Default::default())) else { panic!("no actions") };
-    assert!(acts.actions.iter().all(|a| a.by.is_empty()), "{acts:?}");
+    assert!(!acts.actions.is_empty() && acts.actions.iter().all(|a| a.preset), "{acts:?}");
     let receive = api::ComputerPasteReceive { on: true, console: true, ..Default::default() };
     let R::ComputerPasteReceive(p) = app.ok(Op::ComputerPasteReceive(receive)) else { panic!("no paste") };
     assert_eq!(p.state, Some(receive));
@@ -831,4 +842,17 @@ fn every_client_of_the_service_sees_the_same_revisions_of_the_state() {
     let (s1, s2) = (next_state(&mut one, &there), next_state(&mut two, &there));
     assert_eq!((s1.epoch, s1.revision), (s2.epoch, s2.revision));
     assert_eq!(app.error(Op::IntentCancel(api::IntentCancel { id: "i9".into() })).code, "intent/unknown");
+}
+
+/// A question that the person closed is no failure to an app, and a computer
+/// that cannot ask says so.
+#[test]
+fn what_came_of_the_systems_question_has_its_code() {
+    use api::error::Kind;
+    for (said, code) in [(crate::confirm::CANCELLED, "owner/declined"), (crate::confirm::UNAVAILABLE, "host/authorize")]
+    {
+        let e = service_error(&Error::msg(said), K::Failed);
+        assert_eq!((e.code.as_str(), e.kind()), (code, Kind::Refused));
+    }
+    assert_eq!(service_error(&Error::msg("else"), K::Failed).kind(), Kind::Failed);
 }

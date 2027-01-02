@@ -15,7 +15,7 @@ use alloc::vec::Vec;
 use core::net::SocketAddr;
 
 use cpb::device::Core;
-use cpb::device::names::{RecordKind, Role};
+use cpb::device::names::Role;
 use cpb::status::Status;
 use zeroize::Zeroizing;
 
@@ -323,7 +323,7 @@ impl Member<'_> {
             // What it said of itself at the door.
             let to = self.settings().with_says(device, self.node.said_by(device));
             self.sign(now, owner, late, what, "admit a device", &to, |bus| {
-                let line = bus.draft_add_member(Some(&number), name.as_bytes())?;
+                let line = bus.draft_add_member(Some(&number), name.as_bytes())?.get();
                 bus.draft_set_permissions(line, 0, line, true)?;
                 for other in 0..line {
                     bus.draft_set_permissions(other, line, 1, true)?;
@@ -365,13 +365,14 @@ impl Member<'_> {
         }
     }
 
-    /// Goes on with an earlier change that is signed, before the next one. What
-    /// is left of it is given back: the bus says whether the next one can be
+    /// Goes on with an earlier change that is signed, before the next one, and with
+    /// a closure of the group, after which there is none. What is left of it is given back: the bus says whether the next one can be
     /// signed all the same. When that earlier change is the one that is asked now, as
     /// `there` says, a record that fails behind it is no answer to the person:
     /// the next drive tries it again.
     fn go_on(&mut self, now: u64, there: impl Fn(&Self) -> bool) -> Result<Option<Error>, Error> {
         let mut late = self.node.finish_change(now).err();
+        self.node.check_host()?;
         let settled = self.settle(now);
         match settled.and_then(|()| late.take_if(|_| self.node.cleans_up()).map_or(Ok(late), Err)) {
             Err(e) if there(self) => {
@@ -429,7 +430,6 @@ impl Member<'_> {
 
     /// The change `what`, with the settings of `hash`, ended with `done`.
     fn is_signed(&mut self, now: u64, what: Change, hash: [u8; 32], done: Result<(), Error>) -> Result<(), Error> {
-        let approval = RecordName::Bus { kind: RecordKind::ApprovedChange.value(), index: 0 };
         let done = match done {
             // What failed comes after the change, such as the certificate of
             // the new group state.
@@ -437,7 +437,7 @@ impl Member<'_> {
                 self.problem(e);
                 Ok(())
             }
-            Err(e @ Error::Record { name, .. }) if name != approval => {
+            Err(e @ Error::Record { .. }) if self.node.holds_change() => {
                 self.signed = Some(what);
                 return Err(Error::Unfinished(Box::new(e)));
             }
@@ -481,9 +481,10 @@ impl Member<'_> {
     ///
     /// With a key that is away ([`Signer::is_away`]) it ends with [`Error::Awaits`]
     /// ([`Member::to_sign`]). After [`Error::Unfinished`] the removal is signed and waits for its
-    /// records: this device goes on with it by itself, also after a restart,
-    /// and at once when it is asked again. Any other error means that it was
-    /// not signed now, for example because an earlier change still waits.
+    /// records: this device goes on with it by itself, and at once when it is asked
+    /// again. A restart before the first of them is written leaves the group as it
+    /// was, and after that the device goes on with the removal. Any other error means
+    /// that it was not signed now, for example because an earlier change still waits.
     pub fn remove(&mut self, now: u64, owner: Box<dyn Signer>, devices: &[DeviceId]) -> Result<(), Error> {
         self.node.check_host()?;
         let me = self.node.standing().me;
@@ -528,6 +529,9 @@ impl Member<'_> {
         self.node.close_door(now)?;
         // The bus takes no closure while an earlier change waits for its records.
         let late = self.node.finish_change(now).and_then(|()| self.settle(now)).err();
+        if self.node.standing().role == Role::HostAfterClosure {
+            return Ok(());
+        }
         match self.node.take(now, "close the group", closure) {
             Err(e @ Error::Record { .. }) => Err(Error::Unfinished(Box::new(e))),
             Err(e) => Err(late.unwrap_or(e)),

@@ -184,6 +184,10 @@ func run(args []string, stdout, stderr io.Writer) int {
 	return code
 }
 
+// exitBusy is the exit status of a run in which nothing failed and something
+// was not measured, since the computer was too busy.
+const exitBusy = 3
+
 // finish writes the report where -report asks and gives the exit status.
 func finish(r *Report, reportDir string, stderr io.Writer) int {
 	if reportDir != "" {
@@ -192,8 +196,11 @@ func finish(r *Report, reportDir string, stderr io.Writer) int {
 			return 1
 		}
 	}
-	if r.Failed() > 0 {
+	switch {
+	case r.Failed() > 0:
 		return 1
+	case r.Unmeasured() > 0:
+		return exitBusy
 	}
 	return 0
 }

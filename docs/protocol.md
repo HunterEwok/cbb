@@ -208,7 +208,7 @@ Release 0.6: [its protocol, section 7](https://github.com/HunterEwok/cbb/blob/v0
 
 ## 8. Local control socket
 
-Source: the service, `member/src/control.rs`; the clients, `internal/control` and `internal/connector/connector.go`.
+Source: the service, `member/src/control.rs`; the clients, the agent in `member/src/agent` and, for the tray app, `internal/control`.
 
 ### Socket and permissions
 
@@ -344,8 +344,7 @@ A desktop connector or the Mac's pasteboard agent keeps a `watch` connection ope
 - Service to watcher, for remote paste, only to a watcher whose watch request named an
   `inject` target: `inject` (payload, `seq`, `method`, `enter`, `kind`, `name`, the
   sender's device name, and for a `desktop` watcher `keys`, the grant for the uinput
-  helper; `cbb` without its helper gives no grant, so a desktop connector that types through the
-  uinput helper refuses its pastes). The watcher checks
+  helper). The watcher checks
   that its session is active and not locked, puts the text in, presses Enter when `enter`
   is set, clears the clipboard after a `secret`, shows a notification with the sender, and
   answers `injected` with the same `seq`: no `error` when it did, or `error` (and `detail`),
@@ -594,11 +593,11 @@ only to sign; on a server, an encrypted credential of the service that signs
 - **The project's push service's keys**, P-256, the same with `use` `push` and the service's
   address as `name` (`cbb.tools:8767`): no pin is built in, so a device sends to the
   service only once a `keys.json` it holds lists one (`release-sign -push`).
-- **The project's push service's VAPID keys**, P-256, with `use` `vapid` and the service's
-  address as `name` (`cbb.tools:8767`). The service signs its posts to UnifiedPush
+- **The project's push service's VAPID keys**, P-256, with `use` `vapid` and the address of
+  [`cbb-wake`](wake.md) as `name` (`cbb.tools`). The service signs its posts to UnifiedPush
   distributors with one (RFC 8292), so that an endpoint a phone registered under it takes posts
   from the service only (`release-sign -vapid`).
-  Several may be listed under the name while the key changes, as the pins above; a reader of
+  Several may be listed under the name while the key changes, and a phone registers under the first; a reader of
   0.6.3 or older takes two of one name for halves of one signer and refuses the file, so a
   second one is listed only once those readers are past.
 

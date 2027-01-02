@@ -5,8 +5,8 @@
 
 #include "errors.h"
 
-#include <QJsonArray>
 #include <QJsonDocument>
+#include <QJsonObject>
 #include <QNetworkReply>
 #include <QNetworkRequest>
 #include <QUrl>
@@ -15,13 +15,16 @@ Bugs::Bugs(QObject *parent) : QObject(parent) {}
 
 Bugs::~Bugs() = default;
 
-Engine *Bugs::engine()
+QVariantMap Bugs::ask(const char *op, const QVariantMap &args, const char *what)
 {
+    // The process's engine of no group.
     Failure failure;
     Engine *e = Engine::tools(&failure);
-    if (!e)
-        Errors::log(QStringLiteral("bug: no engine: %1 %2").arg(failure.message, failure.details));
-    return e;
+    const QVariantMap r = e ? e->call(QVariantMap{{QString::fromLatin1(op), args}}, QStringLiteral("bug: ") + QString::fromLatin1(what), &failure) : QVariantMap();
+    if (failure.isNull())
+        return r;
+    Errors::log(QStringLiteral("bug: %1: %2 %3").arg(QString::fromLatin1(what), failure.message, failure.details));
+    return QVariantMap();
 }
 
 QString Bugs::report() const
@@ -29,54 +32,24 @@ QString Bugs::report() const
     return m_report;
 }
 
-QString Bugs::take(const Api::Response &answer)
+QString Bugs::take(const QVariantMap &answer)
 {
-    if (answer->which_result != cbb_api_v1_Response_engine_bug_tag)
-        return QString();
-    const cbb_api_v1_EngineBugResult &b = answer->result.engine_bug;
-    const QString action = Api::text(b.action);
-    if (action == QStringLiteral("ask") && !Api::text(b.report).isEmpty()) {
-        m_report = Api::text(b.report);
-        m_offerAlways = b.offer_always;
-        m_fixedIn = Api::text(b.fixed_in);
+    const QVariantMap b = answer.value(QStringLiteral("engineBug")).toMap();
+    const QString action = b.value(QStringLiteral("action")).toString(), report = b.value(QStringLiteral("report")).toString();
+    if (action == QStringLiteral("ask") && !report.isEmpty()) {
+        m_report = report;
+        m_offerAlways = b.value(QStringLiteral("offerAlways")).toBool();
+        m_fixedIn = b.value(QStringLiteral("fixedIn")).toString();
         emit changed();
     }
-    return Api::text(b.report).isEmpty() ? QString() : action;
+    return report.isEmpty() ? QString() : action;
 }
 
-QString Bugs::file(const QJsonObject &input)
+QString Bugs::file(const QVariantMap &report)
 {
-    Engine *e = engine();
-    if (!e)
-        return QString();
-    Api::Arena a;
-    cbb_api_v1_Request r = Api::request(cbb_api_v1_Request_engine_bug_report_tag);
-    cbb_api_v1_EngineBugReport &b = r.op.engine_bug_report;
-    const auto text = [&](const char *key) { return a.str(input.value(QLatin1String(key)).toString()); };
-    b.kind = text("kind");
-    b.has_error = true;
-    b.error.code = text("name");
-    b.error.message = text("message");
-    b.error.details = text("details");
-    b.app = a.str(QStringLiteral("aurora"));
-    b.model = text("model");
-    b.arch = text("arch");
-    const auto list = [&](const char *key, pb_size_t *count) {
-        const QJsonArray v = input.value(QLatin1String(key)).toArray();
-        *count = pb_size_t(v.size());
-        auto **out = static_cast<char **>(a.array(size_t(v.size()), sizeof(char *)));
-        for (int i = 0; i < v.size(); ++i)
-            out[i] = a.str(v.at(i).toString());
-        return out;
-    };
-    b.names = list("names", &b.names_count);
-    Api::Response answer(cbb_api_v1_Response_fields);
-    Failure failure;
-    if (!e->call(r, answer, &failure)) {
-        Errors::log(QStringLiteral("bug: no report: %1 %2").arg(failure.message, failure.details));
-        return QString();
-    }
-    const QString action = take(answer);
+    QVariantMap r = report;
+    r.insert(QStringLiteral("app"), QStringLiteral("aurora"));
+    const QString action = take(ask("engineBugReport", r, "no report"));
     // Allowed always: the engine queued it.
     if (action == QStringLiteral("send"))
         send();
@@ -85,16 +58,7 @@ QString Bugs::file(const QJsonObject &input)
 
 void Bugs::answer(bool allow, bool always)
 {
-    Engine *e = engine();
-    if (!e)
-        return;
-    cbb_api_v1_Request r = Api::request(cbb_api_v1_Request_engine_bug_answer_tag);
-    r.op.engine_bug_answer.allow = allow;
-    r.op.engine_bug_answer.always = always;
-    Api::Response answer(cbb_api_v1_Response_fields);
-    Failure failure;
-    if (!e->call(r, answer, &failure))
-        Errors::log(QStringLiteral("bug: the answer did not keep: %1 %2").arg(failure.message, failure.details));
+    ask("engineBugAnswer", QVariantMap{{QStringLiteral("allow"), allow}, {QStringLiteral("always"), always}}, "the answer did not keep");
 }
 
 void Bugs::allow(bool always)
@@ -118,46 +82,23 @@ void Bugs::cancel()
 
 void Bugs::send()
 {
-    Engine *e = engine();
-    if (!e)
-        return;
-    cbb_api_v1_Request outbox = Api::request(cbb_api_v1_Request_host_bug_outbox_tag);
-    Api::Response answer(cbb_api_v1_Response_fields);
-    Failure failure;
-    if (!e->call(outbox, answer, &failure)) {
-        Errors::log(QStringLiteral("bug: no outbox: %1 %2").arg(failure.message, failure.details));
-        return;
-    }
-    const cbb_api_v1_HostBugOutboxResult &out = answer->result.host_bug_outbox;
-    for (pb_size_t i = 0; i < out.posts_count; ++i) {
-        const QString fingerprint = Api::text(out.posts[i].fingerprint);
-        QNetworkRequest req(QUrl(Api::text(out.posts[i].url)));
+    const QVariantMap outbox = ask("hostBugOutbox", QVariantMap(), "no outbox").value(QStringLiteral("hostBugOutbox")).toMap();
+    for (const QVariant &p : outbox.value(QStringLiteral("posts")).toList()) {
+        const QVariantMap post = p.toMap();
+        const QString fingerprint = post.value(QStringLiteral("fingerprint")).toString();
+        QNetworkRequest req(QUrl(post.value(QStringLiteral("url")).toString()));
         req.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/json"));
-        QNetworkReply *reply = m_net.post(req, Api::bytes(out.posts[i].body));
+        QNetworkReply *reply = m_net.post(req, QByteArray::fromHex(post.value(QStringLiteral("body")).toString().toLatin1()));
         connect(reply, &QNetworkReply::finished, this, [this, reply, fingerprint]() {
             reply->deleteLater();
             const bool ok = reply->error() == QNetworkReply::NoError && reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() == 200;
             const QString fixed = ok ? QJsonDocument::fromJson(reply->read(4096)).object().value(QStringLiteral("fixed_in")).toString() : QString();
             if (!ok)
                 Errors::log(QStringLiteral("bug: the report did not go, it waits: %1").arg(reply->errorString()));
-            Engine *en = engine();
-            if (!en)
-                return;
-            Api::Arena a;
-            cbb_api_v1_Request r = Api::request(cbb_api_v1_Request_host_bug_sent_tag);
-            r.op.host_bug_sent.fingerprint = a.str(fingerprint);
-            r.op.host_bug_sent.ok = ok;
-            r.op.host_bug_sent.fixed_in = a.str(fixed);
-            Api::Response sent(cbb_api_v1_Response_fields);
-            Failure failure;
-            en->call(r, sent, &failure);
+            ask("hostBugSent", QVariantMap{{QStringLiteral("fingerprint"), fingerprint}, {QStringLiteral("ok"), ok}, {QStringLiteral("fixedIn"), fixed}}, "not marked as sent");
         });
     }
     // One that waits for the person's answer since the last time.
-    if (m_report.isEmpty() && !Errors::showDetails()) {
-        cbb_api_v1_Request bug = Api::request(cbb_api_v1_Request_engine_bug_tag);
-        Api::Response waiting(cbb_api_v1_Response_fields);
-        if (e->call(bug, waiting, &failure))
-            take(waiting);
-    }
+    if (m_report.isEmpty() && !Errors::showDetails())
+        take(ask("engineBug", QVariantMap(), "no report that waits"));
 }

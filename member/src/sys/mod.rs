@@ -287,6 +287,10 @@ pub fn windows_says(name: &str) -> Option<String> {
 /// Makes file the process's standard error, which the children it starts
 /// inherit.
 #[cfg(unix)]
+#[cfg_attr(
+    not(any(target_os = "linux", target_os = "freebsd", target_os = "macos")),
+    allow(dead_code, reason = "a phone's app keeps the log")
+)]
 pub fn set_stderr(file: &std::fs::File) {
     use std::os::fd::AsRawFd;
     // SAFETY: both are open descriptors; dup2 only replaces descriptor 2.

@@ -1855,13 +1855,13 @@ apps/ios/CBBKit/Tests/CBBKitTests/KitValuesTests.swift testTheHomeNetworksAddres
 apps/ios/CBBKit/Tests/CBBKitTests/LocalAddressesTests.swift testHomeAddresses: the core finds the addresses for the code of a device; the app finds none
 apps/ios/CBBTests/AppModelTests.swift testIPv4AddressesFirst: the core finds the addresses for the code of a device; the app finds none
 apps/ios/CBBTests/AppModelTests.swift testJoinByWindowGoesHome: there is no pairing window; testJoinGoesHome joins by a code
-apps/ios/CBBTests/AppModelTests.swift testJoinByWindowRefusesOtherCodes: there is no pairing window; testWhatIsScanned of JoiningTests tests other codes
-apps/ios/CBBTests/AppModelTests.swift testJoinByWindowTakesSixDigits: the digits are eight and are typed on the main device; testWhatACodeIs of JoiningTests tests them
+apps/ios/CBBTests/AppModelTests.swift testJoinByWindowRefusesOtherCodes: there is no pairing window; engine/tests/joining.rs what_is_no_code_begins_nothing tests other codes
+apps/ios/CBBTests/AppModelTests.swift testJoinByWindowTakesSixDigits: the digits are eight and are typed on the main device; core/src/bus/joining/tests.rs the_digits_as_a_person_types_them tests them
 apps/ios/CBBTests/AppModelTests.swift testJoinerName: the code of a new device has no name; the main device asks by the name that came over the bus, testADeviceIsAdded of JoiningTests
 apps/ios/CBBTests/AppModelTests.swift testPendingGroup: a phone that joins has no half of a group; the engine makes the group once the main device let it in
 apps/ios/CBBTests/AppModelTests.swift testSplit: the core finds the addresses for the code of a device; the app finds none
-apps/macos/CBBMacTests/CBBMacTests.swift testPairingWindow: there is no pairing window; JoiningTests of CBBKit tests the joining that the Mac app shows
-apps/macos/CBBMacTests/CBBMacTests.swift testShownCode: the digits are eight; JoiningTests of CBBKit tests how they show
+apps/macos/CBBMacTests/CBBMacTests.swift testPairingWindow: there is no pairing window; the examples ad.json and jn.json of screens/ test the joining that the Mac app shows, and ScreenPicturesTests draws them
+apps/macos/CBBMacTests/CBBMacTests.swift testShownCode: the digits are eight; testDigitsInTwoGroups of AppModelTests tests how they show
 engine/tests/cpb.rs a_device_that_slept_through_too_many_owner_keys_says_that_its_group_stopped: it says what to do now; a_device_that_slept_through_too_many_owner_keys_says_that_it_was_away_too_long
 engine/tests/fake.rs a_device_shows_its_own_code_and_a_phone_that_scans_it_opens_its_window: there is no pairing window; a_device_shows_its_own_code_and_the_main_device_takes_it
 engine/tests/fake.rs a_new_device_joins_and_sees_the_fingerprint_to_compare: no person compares fingerprints on the local network; a_new_device_joins_by_an_invitation_and_sees_the_fingerprint_to_compare
@@ -2042,3 +2042,178 @@ apps/desktop/join_test.go TestReadAppJoin: the file with the state of a joining 
 member/src/group_cli.rs pair_and_invite_ask_the_service_what_their_usage_says: both commands follow the service while they run; member/src/invite_cli/tests.rs a_wrong_use_asks_the_service_nothing and the_main_device_shows_the_fingerprint_and_asks keep what it checked
 apps/android/app/src/test/kotlin/tools/cbb/ChipOwnerKeyTest.kt oneConfirmationServesFor30Seconds: the chip asks for each signature; asksForEachSignature tests it, and OwnerKeysTest.kt oneConfirmationServesFor30SecondsOnAndroid10 the 30 seconds where they stay
 apps/android/app/src/test/kotlin/tools/cbb/ChipOwnerKeyTest.kt asksAgainWhenTold: the chip asks each time, so nobody tells it to ask again; asksForEachSignature tests that and a person who declines
+internal/agent/desktop_unix_test.go TestLockAgent: cbb does this part of the desktop agent itself; member/tests/agent/link.rs a_session_has_one_agent checks it
+internal/agent/desktop_unix_test.go TestRunEnds: cbb does this part of the desktop agent itself; member/tests/agent/link.rs stops_when_asked checks it
+internal/agent/desktop_unix_test.go TestReceivedFilesWithoutACache: cbb does this part of the desktop agent itself; member/tests/agent/media.rs takes_no_files_without_a_cache_folder checks it
+internal/agent/downloads_test.go TestXDGDownloads: cbb does this part of the desktop agent itself; member/tests/agent/media.rs saves_where_the_desktop_keeps_downloads checks it
+internal/desktop/files_test.go TestTransfers: cbb does this part of the desktop agent itself; member/tests/agent/desktops.rs offers_files_to_flatpak_apps checks it
+internal/desktop/files_test.go TestX11Files: cbb does this part of the desktop agent itself; member/tests/agent/media.rs writes_files_of_the_group checks it
+internal/desktop/files_test.go TestWaylandFiles: cbb does this part of the desktop agent itself; member/tests/agent/wayland_session.rs more_than_text_both_ways checks it
+internal/desktop/html_test.go TestX11HTML: cbb does this part of the desktop agent itself; member/tests/agent/media.rs writes_a_formatted_text_of_the_group checks it
+internal/desktop/html_test.go TestWaylandHTML: cbb does this part of the desktop agent itself; member/tests/agent/wayland_session.rs more_than_text_both_ways checks it
+internal/desktop/image_test.go TestX11Images: cbb does this part of the desktop agent itself; member/tests/agent/media.rs writes_an_image_of_the_group checks it
+internal/desktop/image_test.go TestWaylandImages: cbb does this part of the desktop agent itself; member/tests/agent/wayland_session.rs more_than_text_both_ways checks it
+internal/desktop/open_test.go TestOpen: cbb does this part of the desktop agent itself; member/tests/agent/wayland_session.rs goes_through_xwayland_without_data_control checks it
+internal/desktop/paste_test.go TestKeysHelperPaste: cbb does this part of the desktop agent itself; member/tests/agent/desktops.rs pastes_through_the_keys_helper checks it
+internal/desktop/portal_test.go TestPortal: cbb does this part of the desktop agent itself; member/tests/agent/desktops.rs pastes_through_the_portal checks it
+internal/desktop/portal_test.go TestPortalDialog: cbb does this part of the desktop agent itself; member/tests/agent/desktops.rs asks_the_user_once checks it
+internal/desktop/portal_test.go TestPortalVersion: cbb does this part of the desktop agent itself; member/tests/agent/desktops.rs is_no_target_without_ei checks it
+internal/desktop/portal_test.go TestPortalFails: cbb does this part of the desktop agent itself; member/tests/agent/desktops.rs says_why_the_portal_fails checks it
+internal/desktop/portal_test.go TestPortalStateDir: cbb does this part of the desktop agent itself; member/tests/agent/desktops.rs keeps_the_users_yes_in_the_state_folder checks it
+internal/desktop/wayland_test.go TestWayland: cbb does this part of the desktop agent itself; member/tests/agent/sway.rs copies_both_ways checks it
+internal/desktop/wayland_test.go TestWaylandStuckSource: cbb does this part of the desktop agent itself; member/tests/agent/wayland_session.rs outlives_a_program_that_does_not_write checks it
+internal/desktop/wayland_test.go TestWaylandWrites: cbb does this part of the desktop agent itself; member/tests/agent/wayland_session.rs keeps_up_with_many_copies checks it
+internal/desktop/waylandpaste_test.go TestWaylandPaste: cbb does this part of the desktop agent itself; member/tests/agent/sway.rs pastes_into_a_terminal checks it
+internal/desktop/waylandpaste_test.go TestWaylandPasteRefuses: cbb does this part of the desktop agent itself; member/tests/agent/wayland_session.rs refuses_while_the_session_is_locked checks it
+internal/desktop/x11_test.go TestX11: cbb does this part of the desktop agent itself; member/tests/agent/link.rs reports_each_copy checks it
+internal/desktop/x11_test.go TestX11Writes: cbb does this part of the desktop agent itself; member/tests/agent/link.rs drops_an_older_write checks it
+internal/desktop/x11paste_test.go TestX11Paste: cbb does this part of the desktop agent itself; member/tests/agent/paste.rs types_key_by_key checks it
+internal/desktop/x11serve_test.go TestX11ServesRequestors: cbb does this part of the desktop agent itself; member/tests/agent/link.rs answers_other_programs checks it
+internal/ei/ei_test.go TestKeyboard: cbb does this part of the desktop agent itself; member/tests/agent/desktops.rs pastes_through_the_portal checks it
+internal/ei/refused_test.go TestDialRefused: cbb does this part of the desktop agent itself; member/tests/agent/desktops.rs gives_up_a_session_without_a_keyboard checks it
+internal/lockcheck/lockcheck_test.go TestSessionID: cbb does this part of the desktop agent itself; member/tests/agent/paste.rs asks_about_its_own_session checks it
+internal/lockcheck/lockcheck_test.go TestUnknownLockState: cbb does this part of the desktop agent itself; member/tests/agent/paste.rs refuses_while_the_session_is_locked checks it
+internal/uinput/ask_test.go TestAsk: cbb does this part of the desktop agent itself; member/tests/agent/desktops.rs pastes_through_the_keys_helper checks it
+internal/wl/wl_test.go TestRegistryAndRoundtrip: cbb does this part of the desktop agent itself; member/tests/agent/wayland_session.rs text_both_ways checks it
+internal/wl/wl_test.go TestFileDescriptors: cbb does this part of the desktop agent itself; member/tests/agent/wayland_session.rs more_than_text_both_ways checks it
+internal/wl/wl_test.go TestEventsInPieces: cbb does this part of the desktop agent itself; member/tests/agent/wayland_session.rs reads_events_in_pieces checks it
+internal/wl/wl_test.go TestCompositorGone: cbb does this part of the desktop agent itself; member/tests/agent/wayland_session.rs opens_the_session_again checks it
+internal/uinput/helper_test.go TestHelperBoundsItsInput: cbb does this part of the desktop agent itself; member/src/uinput/tests.rs the_helper_bounds_its_input checks it
+internal/lockcheck/lockcheck_test.go TestLockerRuns: cbb does this part of the desktop agent itself; member/src/lockcheck.rs only_a_locker_counts_as_one and member/tests/agent/paste.rs refuses_while_a_screen_locker_runs check it
+cmd/cbb-helper/uinput_linux_test.go TestUinputHelperSaysWhatIsMissing: cbb does this part of the desktop agent itself; member/tests/cli_commands.rs the_keys_helper_says_what_is_missing checks it
+internal/agent/desktop_unix_test.go TestNoDisplay: cbb does this part of the desktop agent itself; member/tests/agent/link.rs ends_without_a_display checks it
+internal/desktop/files_test.go TestFilePaths: cbb does this part of the desktop agent itself; member/src/agent/tests/desktop.rs reads_the_paths_of_copied_files checks it
+internal/desktop/html_test.go TestHTMLText: cbb does this part of the desktop agent itself; member/src/agent/tests/desktop.rs reads_formatted_text_in_any_encoding checks it
+internal/desktop/image_test.go TestX11MarkedCopies: cbb does this part of the desktop agent itself; member/tests/agent/media.rs a_marked_copy_stays_here checks it
+internal/desktop/x11paste_test.go TestRuneKeysym: cbb does this part of the desktop agent itself; member/src/agent/tests/desktop.rs names_the_keys_of_characters checks it
+internal/ei/refused_test.go TestDialNotAUnixSocket: cbb does this part of the desktop agent itself; member/src/agent/tests/ei.rs takes_only_a_unix_socket checks it
+internal/lockcheck/lockcheck_test.go TestProcesses: cbb does this part of the desktop agent itself; member/src/lockcheck.rs lists_the_processes checks it
+internal/uinput/allowed_test.go TestAllowedBySession: cbb does this part of the desktop agent itself; member/src/uinput/tests.rs presses_only_for_the_user_on_the_screen checks it
+internal/uinput/ask_test.go TestAskService: cbb does this part of the desktop agent itself; member/src/uinput/tests.rs asks_the_service checks it
+internal/uinput/helper_test.go TestNoSessionNoService: cbb does this part of the desktop agent itself; member/src/uinput/tests.rs presses_only_for_the_user_on_the_screen and asks_the_service check it
+internal/uinput/uinput_test.go TestHelper: cbb does this part of the desktop agent itself; member/src/uinput/tests.rs presses_what_is_granted checks it
+internal/uinput/uinput_test.go TestKeyboard: cbb does this part of the desktop agent itself; member/src/uinput/tests.rs kernel_keys_come_out checks it
+internal/wl/wl_test.go TestStringEncoding: cbb does this part of the desktop agent itself; member/src/agent/tests/wl.rs writes_and_reads_strings checks it
+internal/wl/wl_test.go TestProtocolError: cbb does this part of the desktop agent itself; member/src/agent/tests/wl.rs ends_with_the_reason checks it
+internal/wl/wl_test.go TestArgsEdges: cbb does this part of the desktop agent itself; member/src/agent/tests/wl.rs refuses_broken_arguments checks it
+internal/wl/wl_test.go TestConnectNeedsARuntimeDir: cbb does this part of the desktop agent itself; member/src/agent/tests/wl.rs finds_the_compositor checks it
+internal/actions/actions_test.go TestOwnDir: cbb does this part of the desktop agent itself; member/tests/agent/paste.rs runs_only_the_users_own_commands checks it
+internal/actions/actions_test.go TestRefusal: a refusal is a value with its reason now, and nothing makes a text of it; member/tests/agent/paste.rs refuses_an_unknown_way checks the words that the sender gets
+internal/actions/command_unix_test.go TestRunCommand: cbb does this part of the desktop agent itself; member/tests/agent/paste.rs runs_only_the_users_own_commands checks it
+internal/actions/own_test.go TestOwnCommandOnlyAsItsUserSet: cbb does this part of the desktop agent itself; member/tests/agent/paste.rs runs_only_the_users_own_commands checks it
+internal/actions/session_darwin_test.go TestMacPending: cbb does this part of the desktop agent itself; member/src/agent/tests/presets.rs a_restart_can_be_cancelled checks it
+internal/actions/session_darwin_test.go TestMacPresets: cbb does this part of the desktop agent itself; member/src/agent/tests/presets.rs runs_the_macs_tools checks it
+internal/actions/session_darwin_test.go TestMacTool: cbb does this part of the desktop agent itself; member/src/agent/tests/presets.rs says_how_a_tool_failed checks it
+internal/actions/session_windows_test.go TestWindowsCancelWithNothingPending: cbb does this part of the desktop agent itself; member/src/agent/tests/windows.rs refuses_an_action_it_has_not checks it
+internal/agent/acl_windows_test.go TestFirst: cbb does this part of the desktop agent itself; member/src/agent/tests/windows.rs a_second_agent_is_told and member/tests/agent/windows.rs a_session_has_one_agent check it
+internal/agent/acl_windows_test.go TestGrantAccess: cbb does this part of the desktop agent itself; member/src/agent/tests/windows.rs adds_an_entry_to_an_access_list checks it
+internal/agent/acl_windows_test.go TestLetServiceQuery: cbb does this part of the desktop agent itself; member/src/agent/tests/windows.rs says_when_the_service_has_no_account checks it
+internal/agent/downloads_test.go TestDownloads: cbb does this part of the desktop agent itself; member/src/agent/tests/desktop.rs finds_the_downloads and member/src/agent/tests/windows.rs knows_the_users_folders check it
+internal/clip/media_test.go TestNameVectors: cbb does this part of the desktop agent itself; core/src/vectors.rs media_names checks it
+internal/clip/media_test.go TestNames: cbb does this part of the desktop agent itself; core/src/vectors.rs media_names checks it
+internal/connector/applyfail_test.go TestApplyBoardRefusesWrites: cbb does this part of the desktop agent itself; member/src/agent/tests/board.rs outlives_a_clipboard_that_fails checks it
+internal/connector/applyfail_test.go TestApplyRefusesAndFallsBack: cbb does this part of the desktop agent itself; member/tests/agent/media.rs falls_back_to_the_text_of_a_copy and says_why_a_copy_does_not_go check it
+internal/connector/applyfail_test.go TestInjectWithoutConsentFile: cbb does this part of the desktop agent itself; member/tests/agent/paste.rs presses_enter_only_with_the_users_consent checks it
+internal/connector/auto_test.go TestPutIn: cbb does this part of the desktop agent itself; member/src/agent/tests/vectors.rs puts_a_text_in checks it
+internal/connector/auto_test.go TestPutInSecretTypedWhenThePasteFails: cbb does this part of the desktop agent itself; member/src/agent/tests/vectors.rs puts_a_text_in checks it
+internal/connector/auto_test.go TestRemoteApp: cbb does this part of the desktop agent itself; member/src/agent/tests/vectors.rs knows_the_windows_of_other_computers checks it
+internal/connector/connector_test.go TestActed: cbb does this part of the desktop agent itself; member/tests/agent/paste.rs runs_only_the_users_own_commands checks it
+internal/connector/connector_test.go TestBoardGone: cbb does this part of the desktop agent itself; member/tests/agent/link.rs opens_the_display_again checks it
+internal/connector/connector_test.go TestConnector: cbb does this part of the desktop agent itself; member/tests/agent/link.rs reports_each_copy and writes_what_the_group_copied check it
+internal/connector/connector_test.go TestCopySaysTheLastWrite: cbb does this part of the desktop agent itself; member/tests/agent/link.rs begins_with_the_services_last_write and member/tests/agent/copies.rs keeps_the_order_of_writes check it
+internal/connector/connector_test.go TestInjectCarriesTheSwitches: cbb does this part of the desktop agent itself; member/tests/agent/paste.rs refuses_while_the_session_is_locked and member/tests/agent/desktops.rs pastes_through_the_keys_helper check it
+internal/connector/connector_test.go TestInjectNeedsTheUsersConsent: cbb does this part of the desktop agent itself; member/tests/agent/paste.rs presses_enter_only_with_the_users_consent and member/tests/agent/windows_paste.rs presses_enter_only_with_the_users_consent check it
+internal/connector/connector_test.go TestReconnect: cbb does this part of the desktop agent itself; member/tests/agent/link.rs links_again_when_the_service_comes_back and member/tests/agent/copies.rs links_again_when_the_service_comes_back check it
+internal/connector/connector_test.go TestRefusedThenWatches: cbb does this part of the desktop agent itself; member/tests/agent/link.rs asks_a_service_that_refuses_again checks it
+internal/connector/connector_test.go TestReport: cbb does this part of the desktop agent itself; member/src/agent/tests/vectors.rs reports_a_copied_text checks it
+internal/connector/connector_test.go TestSecretExpires: cbb does this part of the desktop agent itself; member/tests/agent/link.rs gives_a_secret_up and member/tests/agent/copies.rs gives_a_secret_up check it
+internal/connector/connector_test.go TestTarget: cbb does this part of the desktop agent itself; member/tests/agent/paste.rs pastes_into_the_focused_window and refuses_an_unknown_way check it
+internal/connector/downloads_test.go TestFilesAreSavedWhenTheServiceSaysSo: cbb does this part of the desktop agent itself; member/tests/agent/media.rs saves_the_files_that_wait checks it
+internal/connector/downloads_test.go TestFreeName: cbb does this part of the desktop agent itself; member/src/agent/tests/vectors.rs saves_under_a_free_name checks it
+internal/connector/downloads_test.go TestSaveWaiting: cbb does this part of the desktop agent itself; member/tests/agent/media.rs saves_the_files_that_wait and a_lot_that_fails_stays_at_the_service check it
+internal/connector/downloads_test.go TestSaveWaitingWithoutAFolder: cbb does this part of the desktop agent itself; member/tests/agent/media.rs a_lot_that_fails_stays_at_the_service checks it
+internal/connector/expiry_test.go TestExpiryEdges: cbb does this part of the desktop agent itself; member/tests/agent/link.rs a_secret_without_a_time_goes_after_a_minute and member/src/agent/tests/board.rs gives_a_secret_up_when_it_stops check it
+internal/connector/expiry_test.go TestTargetOfTheBoard: cbb does this part of the desktop agent itself; member/tests/agent/link.rs says_what_the_session_can_do and member/tests/agent/desktops.rs is_no_target_without_ei check it
+internal/connector/image_test.go TestImageForms: cbb does this part of the desktop agent itself; member/src/agent/tests/vectors.rs offers_an_image_in_its_forms checks it
+internal/connector/image_test.go TestImages: cbb does this part of the desktop agent itself; member/tests/agent/media.rs a_copied_image_goes_to_the_service checks it
+internal/connector/image_test.go TestInjectedMedia: cbb does this part of the desktop agent itself; member/tests/agent/paste.rs pastes_images_and_files and member/tests/agent/windows_paste.rs pastes_files check it
+internal/connector/lang_test.go TestMain: it set the language of the tests of this package, which has none left
+internal/connector/media_test.go TestCopies: cbb does this part of the desktop agent itself; member/tests/agent/media.rs writes_files_of_the_group and takes_no_files_without_a_cache_folder check it
+internal/connector/media_test.go TestFetchMediaPrefersPNG: cbb does this part of the desktop agent itself; member/tests/agent/media.rs writes_an_image_of_the_group checks it
+internal/connector/media_test.go TestFetchMediaRefuses: cbb does this part of the desktop agent itself; member/tests/agent/media.rs falls_back_to_the_text_of_a_copy checks it
+internal/connector/media_test.go TestWriteMediaRefuses: cbb does this part of the desktop agent itself; member/tests/agent/media.rs falls_back_to_the_text_of_a_copy checks it
+internal/connector/own_test.go TestActedRunsOnlyTheUsersOwnCommand: cbb does this part of the desktop agent itself; member/tests/agent/paste.rs runs_only_the_users_own_commands checks it
+internal/connector/paste_test.go TestPasteThrough: cbb does this part of the desktop agent itself; member/src/agent/tests/watch.rs a_paste_gives_the_clipboard_back and a_paste_keeps_what_was_copied_meanwhile check it
+internal/connector/sendmedia_test.go TestFetchFiles: cbb does this part of the desktop agent itself; member/tests/agent/media.rs writes_files_of_the_group checks it
+internal/connector/sendmedia_test.go TestSendMedia: cbb does this part of the desktop agent itself; member/tests/agent/media.rs a_copied_image_goes_to_the_service and copied_files_go_as_the_examples_say check it
+internal/connector/sendmedia_test.go TestSendMediaRefuses: cbb does this part of the desktop agent itself; member/tests/agent/media.rs says_why_a_copy_does_not_go checks it
+internal/connector/sendmedia_test.go TestWriteMedia: cbb does this part of the desktop agent itself; member/tests/agent/media.rs writes_an_image_of_the_group and writes_a_formatted_text_of_the_group check it
+internal/helper/agent_test.go TestAgentEndsWithTheChannel: no agent runs in cbb-helper any more, so its channel has no request for one
+internal/mediafile/collect_unix_test.go TestCollectRefusesSpecialFile: cbb does this part of the desktop agent itself; member/src/agent/tests/desktop.rs collects_no_pipe checks it
+internal/mediafile/mediafile_test.go TestCollect: cbb does this part of the desktop agent itself; member/src/agent/tests/desktop.rs collects_a_copy_of_files checks it
+internal/mediafile/mediafile_test.go TestCollectRefuses: cbb does this part of the desktop agent itself; member/src/agent/tests/desktop.rs collects_a_copy_of_files and member/src/mediafile.rs a_copy_keeps_to_the_manifests_limits check it
+internal/mediafile/send_test.go TestSave: cbb does this part of the desktop agent itself; member/src/mediafile.rs a_copy_writes_only_into_the_folders_it_made and member/src/agent/tests/vectors.rs names_a_part_that_is_saved check it
+internal/mediafile/send_test.go TestSaveRefuses: cbb does this part of the desktop agent itself; member/src/mediafile.rs a_copy_writes_only_into_the_folders_it_made and member/tests/agent/media.rs falls_back_to_the_text_of_a_copy check it
+internal/mediafile/send_test.go TestSend: cbb does this part of the desktop agent itself; member/tests/agent/media.rs copied_files_go_as_the_examples_say checks it
+internal/mediafile/send_test.go TestSendFails: cbb does this part of the desktop agent itself; member/tests/agent/media.rs says_why_a_copy_does_not_go checks it
+internal/pasteboard/cfhtml_test.go TestCFHTML: cbb does this part of the desktop agent itself; member/src/agent/tests/forms.rs reads_formatted_text and writes_formatted_text check it
+internal/pasteboard/dib_test.go FuzzDecodeDIB: cbb does this part of the desktop agent itself; member/src/fuzzing.rs the_clipboard_target_holds_on_its_seeds checks it
+internal/pasteboard/dib_test.go TestDIBPNG: cbb does this part of the desktop agent itself; member/src/agent/tests/forms.rs writes_images_as_bitmaps checks it
+internal/pasteboard/dib_test.go TestDIBV5RoundTrip: cbb does this part of the desktop agent itself; member/src/agent/tests/forms.rs writes_images_as_bitmaps checks it
+internal/pasteboard/dib_test.go TestDecodeDIB: cbb does this part of the desktop agent itself; member/src/agent/tests/forms.rs reads_bitmaps checks it
+internal/pasteboard/dib_test.go TestDecodeDIBForms: cbb does this part of the desktop agent itself; member/src/agent/tests/forms.rs reads_bitmaps checks it
+internal/pasteboard/dib_test.go TestDecodeDIBShortHeaderWithMasks: cbb does this part of the desktop agent itself; member/src/agent/tests/forms.rs refuses_a_bitmap_whose_masks_do_not_fit checks it
+internal/pasteboard/dib_test.go TestDecodeImage: cbb does this part of the desktop agent itself; member/src/agent/tests/forms.rs writes_images_as_bitmaps checks it
+internal/pasteboard/dib_test.go TestDecodeImageBudget: cbb does this part of the desktop agent itself; member/src/agent/tests/forms.rs counts_the_pixels_first checks it
+internal/pasteboard/dib_test.go TestDecodeProgressiveJPEGBudget: cbb does this part of the desktop agent itself; member/src/agent/tests/forms.rs a_progressive_jpeg_is_counted_as_it_is_read checks it
+internal/pasteboard/dib_test.go TestImageBytesCoverDecoding: cbb does this part of the desktop agent itself; member/src/agent/tests/forms.rs an_image_takes_no_more_than_it_may checks it
+internal/pasteboard/dib_test.go TestImageDIBV5NRGBA64: cbb does this part of the desktop agent itself; member/src/agent/tests/forms.rs writes_images_as_bitmaps checks it
+internal/pasteboard/dib_test.go TestImageDIBV5SubImage: cbb does this part of the desktop agent itself; member/src/agent/tests/forms.rs writes_images_as_bitmaps checks it
+internal/pasteboard/drop_windows_test.go TestDrop: cbb does this part of the desktop agent itself; member/src/agent/tests/forms.rs reads_and_writes_the_paths_of_files checks it
+internal/pasteboard/files_test.go TestFiles: cbb does this part of the desktop agent itself; member/tests/agent/copies.rs reads_what_programs_copy and writes_what_the_group_copied check it
+internal/pasteboard/files_test.go TestFilesRefused: the board is asked for files only when there are some, and a received name holds no NUL; member/src/agent/tests/vectors.rs names_a_part_that_is_saved checks the names
+internal/pasteboard/html_test.go TestHTML: cbb does this part of the desktop agent itself; member/tests/agent/copies.rs reads_what_programs_copy and writes_what_the_group_copied check it
+internal/pasteboard/image_test.go TestImage: cbb does this part of the desktop agent itself; member/tests/agent/copies.rs reads_what_programs_copy and writes_what_the_group_copied check it
+internal/pasteboard/image_test.go TestImageGIF: cbb does this part of the desktop agent itself; member/tests/agent/copies.rs writes_what_the_group_copied and other_programs_read_the_groups_image check it
+internal/pasteboard/jpeglayout_test.go TestJPEGUsualLayout: cbb does this part of the desktop agent itself; member/src/agent/tests/forms.rs reads_jpegs_of_every_layout checks it
+internal/pasteboard/jpeglayout_test.go TestReadJPEGLayoutMarkers: cbb does this part of the desktop agent itself; member/src/agent/tests/forms.rs refuses_jpegs_with_broken_headers checks it
+internal/pasteboard/pasteboard_darwin_test.go TestEmptyAndClear: cbb does this part of the desktop agent itself; member/tests/agent/copies.rs says_what_the_session_can_do and gives_a_secret_up check it
+internal/pasteboard/pasteboard_darwin_test.go TestSecret: cbb does this part of the desktop agent itself; member/tests/agent/copies.rs reads_what_programs_copy and writes_what_the_group_copied check it
+internal/pasteboard/pasteboard_darwin_test.go TestWriteImageBound: cbb does this part of the desktop agent itself; member/tests/agent/copies.rs refuses_an_image_too_large_to_open checks it
+internal/pasteboard/pasteboard_darwin_test.go TestWriteRead: cbb does this part of the desktop agent itself; member/tests/agent/copies.rs reads_what_programs_copy and writes_what_the_group_copied check it
+internal/pasteboard/pasteboard_other_test.go TestNoPasteboard: every system where the agent runs has its own clipboard, and the code for the others is gone
+internal/pasteboard/pasteboard_windows_test.go TestEmptyAndClear: cbb does this part of the desktop agent itself; member/src/agent/tests/windows.rs a_copy_is_what_another_program_finds checks it
+internal/pasteboard/pasteboard_windows_test.go TestLineEndsAndNUL: cbb does this part of the desktop agent itself; member/src/agent/tests/forms.rs reads_and_writes_text checks it
+internal/pasteboard/pasteboard_windows_test.go TestSecret: cbb does this part of the desktop agent itself; member/src/agent/tests/windows.rs a_copy_is_what_another_program_finds checks it
+internal/pasteboard/pasteboard_windows_test.go TestWriteRead: cbb does this part of the desktop agent itself; member/src/agent/tests/windows.rs a_copy_is_what_another_program_finds checks it
+internal/pasteboard/watch_test.go TestWatch: cbb does this part of the desktop agent itself; member/src/agent/tests/watch.rs tells_what_others_copy_and_not_its_own_writes and clears_only_what_it_wrote check it
+internal/pasteboard/watch_test.go TestWatchHolds: cbb does this part of the desktop agent itself; member/src/agent/tests/watch.rs clears_only_what_it_wrote checks it
+internal/winpaste/keys_test.go TestPasteKeys: cbb does this part of the desktop agent itself; member/src/agent/tests/forms.rs presses_the_keys checks it
+internal/winpaste/keys_test.go TestTypeKeys: cbb does this part of the desktop agent itself; member/src/agent/tests/forms.rs presses_the_keys checks it
+internal/winpaste/winpaste_windows_test.go TestInjectWithoutKeys: cbb does this part of the desktop agent itself; member/tests/agent/windows.rs refuses_what_it_cannot_do checks it
+internal/winpaste/winpaste_windows_test.go TestInputSize: the layout of INPUT is the one of the windows-sys crate, and no longer declared here
+internal/winpaste/winpaste_windows_test.go TestIntegrity: cbb does this part of the desktop agent itself; member/tests/agent/windows_paste.rs pastes_into_the_focused_window checks it
+internal/winpaste/winpaste_windows_test.go TestLastSubAuthority: Windows reads the level of a label itself now (GetSidSubAuthority), and nothing here reads the bytes of a SID
+core/src/bus/node.rs the_oldest_message_is_given_up_when_too_many_wait: the bus itself asks again for a record that was not written, so no message waits in the core; core/tests/troubles.rs a_device_learns_that_it_was_removed_while_its_disk_was_full and a_removal_goes_on_after_any_record_that_was_not_written test the whole
+core/src/bus/node.rs a_message_that_comes_again_waits_once: no message waits in the core for its record any more; the tests of core/tests/troubles.rs with a full disk stay
+core/src/bus/error.rs a_place_says_nothing_of_the_computer_that_built_it: the bus names a place without its folders; a_core_that_cannot_be_made_says_why tests that
+member/src/pushd/apns.rs the_payload_fits_apples_limit_and_shows_nothing_of_the_body: a push has no body any more; a_loud_push_shows_one_phrase_and_a_silent_one_nothing tests the payload
+member/src/pushd/fcm.rs a_message_is_data_only_and_fits_fcms_limit: a push has no body any more; a_message_is_data_only tests the message
+member/src/pushd/unifiedpush.rs the_message_is_parts_of_a_kind_and_a_length: the message is one byte
+member/src/pushd/unifiedpush.rs one_group_never_spends_an_address_for_the_others: the budgets go by who asks; one_asker_never_spends_an_address_for_the_others tests it
+member/src/pushd/unifiedpush.rs one_names_429_closes_neither_the_address_nor_another_groups_host: the budgets go by who asks; one_names_429_closes_neither_the_address_nor_another_askers_host tests it
+member/src/pushd/unifiedpush.rs full_tables_make_room_from_the_group_with_most_entries: the budgets go by who asks; full_tables_make_room_from_the_asker_with_most_entries tests it
+apps/android/kit/src/test/kotlin/tools/cbb/kit/EngineTest.kt pushIsNotWrittenYet: the engine takes the push token now; theEngineTakesThePushToken tests it
+apps/ios/CBBKit/Tests/CBBKitTests/EngineTests.swift testPushIsNotWrittenYet: the engine takes the push token now; testAnEngineOfNoGroupAsksForNoAddress tests it
+apps/android/app/src/test/kotlin/tools/cbb/JoiningTest.kt aDeviceIsAdded: the steps of a joining are the shared logic's (screens/src/joining.rs), with the examples screens/examples/ad.json and jn.json and the walk on the real engine in engine/tests/joining/screens.rs; ExamplesTest draws them on Android
+apps/android/app/src/test/kotlin/tools/cbb/JoiningTest.kt aLateYes: a yes to another device than the person saw is the shared logic's, in screens/examples/ad.json
+apps/android/app/src/test/kotlin/tools/cbb/JoiningTest.kt digitsAndAnotherTry: the digits and another try are the shared logic's, in screens/examples/ad.json and jn.json
+apps/android/app/src/test/kotlin/tools/cbb/JoiningTest.kt whatIsScanned: what a code is the engine says, and the shared logic its answer, in screens/examples/ad.json, jn.json and ji.json
+apps/ios/CBBKit/Tests/CBBKitTests/JoiningTests.swift testDigitsAndAnotherTry: the shared screens follow the joining now; engine/tests/joining/screens.rs digits_go_by_the_screens and a_device_joins_by_its_code_on_the_screens test wrong digits, other ones and another try, screens/examples/jn.json and ad.json the strange networks, a refused start and the no of who leaves, testDigitsInTwoGroups of AppModelTests how the digits show
+apps/ios/CBBKit/Tests/CBBKitTests/JoiningTests.swift testWhatACodeIs: the core reads what the person typed or scanned; core/src/bus/joining/tests.rs the_digits_as_a_person_types_them, links_there_and_back and a_damaged_link_is_no_link test it
+apps/ios/CBBKit/Tests/CBBKitTests/JoiningTests.swift testWhatIsScanned: the engine says which code is of no use; engine/tests/joining.rs what_is_no_code_begins_nothing tests each answer, screens/examples/ad.json the admin's own check
+apps/ios/CBBKit/Tests/CBBKitTests/KitValuesTests.swift testNoticesAndTheListOfAChangeOfRoot: testNotices keeps the notices; the list of a move goes by the ID of each device and has none of its own, and engine/tests/moving/screens.rs walks it
+apps/ios/CBBTests/AppModelTests.swift testMakeAdmin: the card of a device asks the engine itself; screens/examples/dc.json tests the button and who has it, engine/tests/cpb.rs the_host_sets_the_lifetimes_and_the_admins what it does, testTheCardOfADevice how the app says a refusal
+apps/ios/CBBTests/AppModelTests.swift testPauseAndMute: testPause keeps the pause; the card of a device mutes, which screens/examples/dc.json tests with its time and its end, engine/tests/cpb.rs a_mute_shows_on_both_ends_and_the_device_ends_it on the engine
+apps/ios/CBBTests/AppModelTests.swift testRename: the card of a device renames; screens/examples/dc.json tests the name and an empty one, testTheCardOfADevice the app around it
+member/src/actions.rs checks_the_signer_as_the_full_member: where a device keeps its keys decides nothing for an action any more; an_action_runs_while_it_is_on tests what is left, TestActionOnAnotherDevice a reboot and a shutdown from a device with keys in a file

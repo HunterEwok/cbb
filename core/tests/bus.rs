@@ -319,6 +319,75 @@ fn a_copy_goes_once_whatever_is_lost() {
     }
 }
 
+/// A device that is held up has the copy and answers late. The log of the one that
+/// copied says that nobody answered in time, and then that this one did.
+#[test]
+fn the_log_tells_of_an_answer_that_came_late() {
+    let mut g = Group::with(&[HOST, ONE]);
+    let lost = {
+        g.net.lose(2);
+        g.copy(ONE, "lost")
+    };
+    g.pass(2_100);
+    g.net.hold();
+    let late = g.copy(ONE, "late");
+    g.pass(2_100);
+    let silent = |id| format!("did not answer copy {id}");
+    let answered = |id| format!("answered copy {id}, later than this device waits");
+    for id in [lost, late] {
+        assert!(g.log(ONE).contains(&silent(id)) && !g.log(ONE).contains(&answered(id)), "{}", g.log(ONE));
+    }
+    overtakes(&mut g, Vec::new());
+    g.settle();
+    let log = g.log(ONE);
+    assert!(log.contains(&answered(late)) && !log.contains(&answered(lost)), "{log}");
+    assert_eq!(log.matches("later than this device waits").count(), 1, "{log}");
+    assert!(!log.contains("no exchange waits"), "{log}");
+    assert_eq!(g.arrived(HOST), [late]);
+}
+
+/// A device remembers the last 64 copies that it gave up, and no more: it takes an
+/// answer to one of them for late, and one to an older copy for an answer to nothing.
+#[test]
+fn a_device_remembers_only_the_last_copies_that_it_gave_up() {
+    for (others, remembered) in [(63, true), (64, false)] {
+        let mut g = Group::with(&[HOST, ONE]);
+        g.net.hold();
+        let first = g.copy(ONE, "first");
+        let held = g.net.take_held();
+        g.net.release(false);
+        g.pass(2_100);
+        for n in 0..others {
+            g.net.lose(2);
+            g.copy(ONE, &format!("lost {n}"));
+            g.pass(2_100);
+        }
+        assert_eq!(g.log(ONE).matches("did not answer copy").count(), others + 1, "{}", g.log(ONE));
+        held.iter().for_each(|m| g.net.deliver(m));
+        g.settle();
+        let log = g.log(ONE);
+        let late = log.contains(&format!("answered copy {first}, later than this device waits"));
+        assert_eq!((late, log.contains("no exchange waits")), (remembered, !remembered), "{others}: {log}");
+    }
+}
+
+/// More copies than a device may have on their way: one that a newer one replaces
+/// before its turn goes to nobody, and the log says so of each. All the others
+/// arrive.
+#[test]
+fn the_log_tells_of_a_copy_that_a_newer_one_replaced() {
+    let mut g = Group::with(&[HOST, ONE]);
+    g.net.hold();
+    let made: Vec<_> = (0..20).map(|n| g.copy(ONE, &format!("copy {n}"))).collect();
+    overtakes(&mut g, Vec::new());
+    g.pass(5_000);
+    let log = g.log(ONE);
+    let replaced = |id| log.contains(&format!("copy {id} does not go to "));
+    let (never, went): (Vec<_>, Vec<_>) = made.iter().copied().partition(|id| replaced(*id));
+    assert_eq!(g.arrived(HOST), went, "{log}");
+    assert!(!never.is_empty() && went.last() == made.last(), "{never:?}: {log}");
+}
+
 /// A device starts anew while the host still waits for the rest of what it sent
 /// before. The numbers of its transfers begin anew too, so the host gives up those
 /// of the session before without shutting out the ones of this session.
@@ -1047,6 +1116,27 @@ fn a_device_says_which_commands_it_carries_out() {
         g.member(ONE).carries_out(now, carries);
         g.settle();
         assert!(!heard(&mut g));
+    }
+}
+
+/// The others know whether a device takes files: not before it says so, and
+/// not while its exchange is off.
+#[test]
+fn a_device_says_whether_it_takes_files() {
+    let mut g = Group::with(&[HOST, ONE]);
+    g.settle();
+    let says = |g: &mut Group| {
+        let one = g.ids[ONE];
+        g.member(HOST).devices().into_iter().find(|d| d.peer.id == one).unwrap().takes_files
+    };
+    assert_ne!(says(&mut g), Some(true));
+    for (takes, off, shows) in [(true, false, true), (true, true, false), (true, false, true), (false, false, false)] {
+        let now = g.now;
+        g.member(ONE).takes_files(now, takes);
+        g.member(ONE).turn(now, off.then_some(Off { until: None, wall: 0, by: None })).unwrap();
+        g.settle();
+        assert_eq!(says(&mut g), Some(shows), "takes {takes}, off {off}");
+        assert!(had(&mut g, HOST, &Event::Devices), "takes {takes}, off {off}: the app hears of it");
     }
 }
 

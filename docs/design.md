@@ -98,7 +98,8 @@ The system context (C4 level 1): the group is the system; everything around it i
 | iPhone, iPad            | the app                           | one tap or the Action button                                   |
 | Android phone           | the app                           | receives by itself; sends by itself (accessibility service) or with one tap |
 | Small Linux device      | `cbb` without its helper | `cbb copy`/`paste`/`watch`; no desktop clipboard               |
-| Apple Watch, Wear OS watch | the watch app, through its phone | shows the group and its events, switches sync on its phone  |
+| Apple Watch             | the watch app, with the kit and an engine | shows the group and its events, switches sync on its iPhone; shows no copy |
+| Wear OS watch           | the watch app, through its phone  | shows the group and its events, switches sync on its phone     |
 | Android TV, set-top box | the Android app                   | as an Android phone                                            |
 | Arduino Nano ESP32      | the firmware (`esp32/`)  | a USB keyboard on its console only (`console-type` build); takes no remote paste |
 | ZX Spectrum Next        | `.cbb`, through `cbb` on its Pi | sends and receives on demand                               |
@@ -160,18 +161,19 @@ The containers (C4 level 2): the programs of a group and how they talk.
 
 The Rust program `cbb` (`member/`) is the one member on every device, a computer as
 much as a router: the group, sync, records, seals, admitting devices, commands and the
-control socket. What needs Go stays in Go, in `cbb-helper` (`cmd/cbb-helper`,
-`internal/helper`): the checks of an Android phone's key attestation and of a TPM's
-(`attest-android`, `attest-tpm` and the like), the session agent (the desktops' clipboards,
-remote paste into desktop sessions and Windows, quick actions), TVs and the Bluetooth keyboard.
+control socket. It is the session's agent too: the desktop's clipboard,
+remote paste into its programs and the session's quick actions. `cbb-helper` (`cmd/cbb-helper`,
+`internal/helper`), a Go program, does the rest: the checks of an Android phone's key attestation
+and of a TPM's (`attest-android`, `attest-tpm` and the like), TVs and the Bluetooth keyboard. One table, `member/src/ops.rs`, says for each operation and system
+whether `cbb` or the helper does it.
 
 - **Started by `cbb` only.** `cbb` starts `cbb-helper` as its child, from beside its own
   program (a build with the test hooks takes `CBB_HELPER` instead, empty for none), and talks to it only over the child's
   standard input and output, the pipes it inherits; the helper logs to its standard error,
   which goes to `cbb`'s log. No socket or pipe has a name, so no other process can ask the
   helper for anything. Started by hand, on a terminal or with arguments, the helper refuses to run.
-- **Checked before it starts.** The helper gets the clipboard, types into programs and tells `cbb`
-  whether another device's proof is genuine, so `cbb` trusts it no less than itself:
+- **Checked before it starts.** The helper gets the texts that go to a TV or are typed by the Bluetooth
+  keyboard, and tells `cbb` whether another device's proof is genuine, so `cbb` trusts it no less than itself:
   on Unix the program, its links followed, and its folder belong to root, to `cbb`'s user or to the owner of `cbb`'s own program, and neither group nor
   others may write to them (`cbb`'s own folder counts as trusted); on Windows the
   installer's Program Files folder stands for that. The helper gets only the environment
@@ -208,12 +210,15 @@ remote paste into desktop sessions and Windows, quick actions), TVs and the Blue
   `attest-status` check an Android key attestation and a TPM's evidence, which a group that
   requires attestation asks of its admins ([keys](guide/keys.md#require-attestation); `internal/attest`).
 - **The agent.** `cbb agent`, which the user's session starts, links that session's clipboard
-  with the service: it starts its own `cbb-helper`, with the session's whole environment (its
-  display and D-Bus), and asks it `agent` with the service's socket. The helper runs the Go
-  agent (`internal/agent`: Wayland and X11, the Mac's and Windows' pasteboard, Windows' remote
-  paste target, the session's quick actions), a client of the control socket, and answers
-  when it ends; the end of its input ends it, so it ends with the agent (`TestAloneAgent`).
-  On Windows and a Mac the agent logs to its own file.
+  with the service, as a client of the control socket. It is a program of its own, so the clipboard
+  works with CBB's window closed. It is the same on every system (`member/src/agent`), and the
+  session's own part differs: Wayland and X11 with files for Flatpak apps, remote paste and quick
+  actions on Linux and FreeBSD (`desktop`); the clipboard, remote paste and quick actions of Windows
+  (`windows`); the pasteboard and quick actions of a Mac (`mac`), where the app pastes, since macOS
+  lets an app that the person allowed press keys. Wayland and X11 tell of a copy themselves; a Mac's
+  and Windows' clipboards have a counter, which the agent looks at twice a second (`watch.rs`). It
+  opens the display again when its connection ends; one agent runs for each user session. On
+  Windows and a Mac the agent logs to its own file.
 - **The clients' operations.** The service takes what the command line and the desktops'
   agents ask on the control socket: `status`, `devices`, `config` (the largest
   copy, `limits` in its state), `copy` and `paste`, the watchers' `watch`, `clipboard`,
@@ -259,16 +264,51 @@ The command line, the desktop connector and the console helper speak JSON on the
 admin sockets, which the system's file rights guard (docs/protocol.md, section 8). The desktop
 apps speak the app API on the same sockets (docs/api.md, "The engine in the service"), and
 there the service also asks the system which program connected: only CBB's own programs,
-signed by the same Apple team or Windows certificate as the service, or in an unsigned build
-put beside it by the administrator, get answers. A debug build of an unsigned service (`cargo
+signed by the same Apple team as the service, or put beside it by the administrator, get
+answers; on Windows they lie beside it always, and a signed service wants its own certificate on
+them too, since an app loads the libraries of the folder it lies in. A debug build of an unsigned service (`cargo
 build` without `--release`) takes every program of a user in the socket's group, as on Linux, so
 that a developer runs the app from Xcode or Visual Studio with nothing to sign; a release build
 never carries this. A program of a user in the socket's group that
 is not CBB's cannot drive the service through the API, even with the person's confirmation, nor
-take the remote pastes or quick actions a JSON watcher offers to receive. On Linux and the other
-Unix systems nothing ties a program to its connection or keeps another program's code out of
-CBB's, so there the socket's group decides alone: every program of a user in it counts as CBB's
-(threat model, "Residual risks").
+take the remote pastes or quick actions a JSON watcher offers to receive. On Linux the label of
+AppArmor or SELinux does this where the administrator turned it on ("Labels on Linux", below).
+Without labels, and on the other Unix systems, nothing ties a program to its connection or keeps
+another program's code out of CBB's, so there the socket's group decides alone: every program of
+a user in it counts as CBB's (threat model, "Residual risks").
+
+#### Labels on Linux
+
+The kernel's AppArmor or SELinux puts a label on every process, and says the service the label of the
+program that opened a connection (`SO_PEERSEC`). The label stays with the connection, so a
+program that connects and then starts `cbb` in its place does not get it. `packaging/linux` holds a
+profile for each of the two:
+
+- `cbb` runs under a label of its own (`cbb`, `cbb_client_t`) whoever starts it. The profile leaves it the user's
+  rights, since `cbb` copies any file of the user's. It keeps other code out: AppArmor
+  lets it load libraries only from the system's folders, SELinux takes variables such as `LD_PRELOAD` from it, and a program that `cbb` starts, such as the command of a user's own action,
+  leaves the label. One that runs under a tool which forbids new rights (`NoNewPrivs`) cannot leave it
+  under AppArmor, and there `cbb` starts no other program.
+- SELinux also forbids every program to debug one with the label, to take the label on without starting
+  the program file, and to put the file's own type on another file. Only systemd starts the domain that
+  may (`cbb_label_t`), for the administrator.
+- The service runs under a second one (`cbb-service`, `cbb_t`), which limits it beside the sandbox of its
+  unit. The console and virtual keyboard helpers run as root without a profile.
+- The next window on Linux gets a label beside that of `cbb`, and its name goes into `member/src/labels.rs`.
+
+`labels.sh` has three modes and keeps the choice in `/etc/cbb/labels`. `observe`, which the installer starts with, only logs
+the programs that the service would refuse. `enforce` refuses them, and `off` takes the profiles
+away, after it stopped what runs under SELinux's labels: nobody can end a process whose label is gone. The service learns the mode from the system and not from a setting that could differ from it:
+AppArmor's label says it (`cbb-service (enforce)`, with `//&unconfined` in it where the system keeps programs from taking a
+label on by themselves), and SELinux's module has the switch `cbb_check_labels`. In
+`enforce` the service takes the AppArmor label `cbb (enforce)` alone. A profile that only complains has the same name but
+keeps nobody out, and a program that gave itself the name may have a second label beside it.
+
+Nothing is refused for want of a label system. Where the system has neither, where its tools do not take
+the profile, or where the kernel does not say the label, the socket's group decides, and the service logs
+the last. AppArmor says it from Linux 6.17 on, and on Ubuntu before that. SteamOS and rootless installs
+have no labels. What a label does not stop is in the [threat model](threat-model.md), "Residual risks".
+The label replaces no confirmation: a change of the group takes the person's as before.
 
 ### Linux components
 
@@ -361,6 +401,10 @@ installs:
   console or a locked one (`member/src/pastehelper.rs`).
 - The device's user allows consoles first (`cbb paste-receive on -console`).
 
+`cbb ui` is the app for where there is no desktop ([apps](apps.md#the-app-for-the-terminal)). It is no process of its own
+that stays: it runs while a person looks at it, as a client of the service's socket like the apps with a window, and
+has no rights of its own. As root it takes the administrators' socket, as the other commands do.
+
 ### macOS
 
 - **Service**: the same service as on Linux, as a LaunchDaemon under a hidden service account.
@@ -410,8 +454,8 @@ installs:
   `CF_UNICODETEXT`; text ends at the first NUL, and CR LF becomes LF (and back when it
   writes).
 - **Secrets**: an item with `ExcludeClipboardContentFromMonitorProcessing` or
-  `Clipboard Viewer Ignore`, or with `CanIncludeInClipboardHistory` set to 0, is a secret.
-  Received secrets are written with all of these and `CanUploadToCloudClipboard` set to 0, so
+  `Clipboard Viewer Ignore`, or with `CanIncludeInClipboardHistory` or
+  `CanUploadToCloudClipboard` set to 0, is a secret. Received secrets are written with all of these, so
   the clipboard history, the cloud clipboard and other monitors skip them.
 - **mDNS**: the service (the `mdns-sd` crate, `member/src/discovery/own.rs`) shares UDP 5353
   with the DNS Client service through `SO_REUSEADDR`.
@@ -453,23 +497,26 @@ creates the phone is the root of the group (the wire side is section 9 of
   unlock them, and the prompts before the records they sign. One implementation of the
   member protocol, the records, the clipboard rule and the button then serves every phone, and
   the kits' tests drive it through `ffi/`.
+- The logic of the screens goes to one place as well, the crate `screens/` ([The shared screens](screens.md)): what
+  can be pressed, what the screen waits for and why a step failed. The apps draw it with their system's controls. It
+  has MV so far, which the iPhone, iPad and Mac apps use.
 
 ### Watches
 
-A watch is a device of the group, though not yet a member: it holds no member key, and the
-watch app shows what its phone pushes to it (the group, its devices and events, the sync
-switches) and sends the phone the switches for sync and for sync over the internet, which the
-phone applies as its own switches do ([apps.md](apps.md), Apple Watch and Wear OS). A watch
-keeps no admin key: an Apple Watch asks its iPhone for each action, after the
-watch's passcode, and the iPhone does it with its own rights.
+An Apple Watch is a device of the group with a key and an engine of its own. Near its iPhone it shows what the iPhone
+pushes to it (the group, its devices and events, the sync switches), and sends the iPhone the switches, which
+the iPhone applies as its own ([apps.md](apps.md#apple-watch)). It keeps no admin key: it asks its iPhone for each
+action, after the watch's passcode, and the iPhone does it with its own rights. A Wear OS or HarmonyOS watch is no device
+of the group yet and only shows what its phone says.
 
 #### Its own way to the group
 
-watchOS gives an ordinary app no sockets: no TCP or TLS to the members, no Bonjour, no
+watchOS gives an ordinary app no sockets: no TCP or TLS to the other devices, no Bonjour, no
 listening, only `URLSession` and WatchConnectivity to its paired iPhone (Apple's TN3135;
-low-level networking is for audio streaming apps only). So a watch works through its iPhone
-today. A watch as a member, or as the group's root, needs a way to the group over HTTPS, which
-a prototype tries first.
+low-level networking is for audio streaming apps only). So near the iPhone the two apps carry the connection of the
+two engines, with the same TLS and the same proof as over the local network ([On the bus](bus.md#over-the-app)).
+To every other device, and alone also to the iPhone, the watch has only the group's server, over HTTPS: its system
+sends the requests that the engine makes ([The device's side of the server](mailbox-client.md#over-the-app)).
 
 #### Notifications
 
@@ -480,16 +527,16 @@ unreachable while syncing over the internet, a remote paste received or refused.
 #### Delivery
 
 On Android the foreground service receives the events by itself, so the watch hears of them
-at once. On the iPhone the app has no background sync and learns of events only when it
-syncs. To make it prompt, a member (the root or an admin) wakes the phone with a
-push whose content is sealed to the phone's key and opened only on the phone (a Notification
-Service Extension on the iPhone); Apple sees that a push was sent, and when, but nothing in it. The push goes through the project's push service at `cbb.tools` (`member/src/pushd`:
-Apple, Firebase and UnifiedPush), since only the app's developer holds the key for Apple's
-push service. The user agrees to it first, after being told what the platform and `cbb.tools`
-learn (the push token, the sending member's address and the time of each push), with the
-item "Turn on notifications" on the iPhone, which says it before the system's prompt ("Notify me when the app is closed" on Android); without it, iPhone notifications come with the
-next sync or a background refresh. The lock screen shows the full text, and the app points to
-the system setting that hides previews until the phone is unlocked.
+at once. On the iPhone the app learns of them while it is open or refreshes in the background: no event wakes a phone.
+
+A phone whose app is closed is woken only when a device needs it, for files or a switch of it, say
+([Waking a device](bus-exchange.md#waking-a-device)). The push holds nothing of the group: the phone shows one phrase
+of its own and takes what waits once the app is open. It goes through the project's [service](wake.md) at
+`cbb.tools`, since only the app's developer holds the keys for the push services of Apple, Google and Huawei. The user agrees to it first, after
+being told what the platform and `cbb.tools` learn (the push token, the address of the device that asks and the time of
+each push), with the item "Turn on notifications" on the iPhone, which says it before the system's prompt ("Notify me
+when the app is closed" on Android and HarmonyOS). Without it nothing wakes the phone. The lock screen shows the full text of an
+event, and the app points to the system setting that hides previews until the phone is unlocked.
 
 ### The one button
 
@@ -561,13 +608,14 @@ side](mailbox-client.md) is `engine/src/mailbox.rs`.
   console window; `darwin/amd64` and `darwin/arm64` on a Mac. The routers' `linux/mips` and
   `linux/mipsle` come from `packaging/mips.sh`.
 - Go builds `cbb-helper` with `CGO_ENABLED=0`, except on a Mac,
-  where the pasteboard code (`internal/pasteboard`) uses cgo with a small Objective-C file, so
+  where it reaches the Secure Enclave through cgo (`internal/sekey`), so
   CI builds the macOS targets on macOS runners. Every archive but the routers' carries
   `cbb-helper`, built with the same version, since a release `cbb` takes only a helper of its
   own release.
-- The tray app (`apps/desktop`) goes in the Windows archives and, built with cgo on a runner
-  of each architecture for GTK 4 and WebKitGTK, in the `linux/amd64` and `linux/arm64`
-  archives.
+- The Windows app (`apps/windows/build.ps1`) is built on a Windows runner for each architecture and
+  goes in the Windows archives as the folder `app`. The Linux app (`apps/linux/build.sh`), built
+  on a runner of each architecture for GTK 4 and libadwaita, goes in the `linux/amd64` and
+  `linux/arm64` archives.
 - The Raspberry Pi Zero W (ARMv6) runs Raspberry Pi OS. Connect Beyond Borders does not depend
   on distribution specifics. The systemd units use directives from systemd 248 and later and
   are checked with `systemd-analyze verify`.
@@ -871,7 +919,7 @@ The service keeps content on its way sealed in a file, under a key that is only 
 memory, until it is saved ([The exchange between devices](bus-exchange.md#files-and-long-texts)), so a Pi Zero never holds a large
 copy in memory. Nothing is kept as history.
 
-The desktop agent (`cbb-helper agent`) fetches a copy's files over the control socket and
+The desktop agent (`cbb agent`) fetches a copy's files over the control socket and
 saves them in the user's cache (`~/.cache/cbb/received`, `~/Library/Caches` on a Mac,
 `%LocalAppData%` on Windows), a folder for each copy readable only by the user; it empties the
 folder when it starts. A Flatpak app gets written files through the FileTransfer portal;
@@ -1006,7 +1054,7 @@ in the pairing Info, in its hello and in its device record: `linux`, `windows`, 
 |----------|---------------------------------------------|-----------------------------------------------------------------|
 | `member` | a computer, Raspberry Pi, router or board with the service | listens on the member port; what more it does its capabilities say |
 | `phone`  | a phone with the app                        | dials every member, never listens for members                   |
-| `watch`  | a watch, through its phone                  | shows the group; an Apple Watch acts with its iPhone's rights    |
+| `watch`  | a watch                                     | shows the group; an Apple Watch acts with its iPhone's rights    |
 | `leaf`   | a small device with firmware (an ESP32 board, a lock) | takes frames of at most 16 KiB; a guarded leaf is a lock or a door |
 
 A member's **capabilities** (protocol.md, section 4) say what it can do
@@ -1041,9 +1089,11 @@ does not, the screen's own session.
 #### Who may paste where
 
 The devices of a group trust each other: every one is its owner's. So **remote paste is on, with Enter and the text
-consoles, from the moment a computer or small device joins**, and its own user
+consoles, from the moment a computer or small device joins**, also one that keeps its keys in a file, and its own user
 turns it off there (`cbb paste-receive off`, a switch in the apps); another device turns it off
-from afar, never on. CBB cannot join a group yet, and until it can the switch starts off. While it
+from afar, never on. A device joins when it comes into a group from outside, also by taking one over with the
+recovery key. The device on which a group is made keeps the switches as they stand, off in a new install, and so
+does every device over a restart or an update; leaving turns remote paste and the actions off. While it
 is on, every device of the group may paste on it with no further consent. The apps show the button on
 the main device and on admins. Besides the switch, the target's user sets up only the
 permissions the operating system demands once (below); without them the system refuses the
@@ -1051,17 +1101,17 @@ input, and the sender is told so. The ZX Spectrum Next is the one exception: its
 `.cbb install` turns remote paste on there, Enter too, and says so; the Next holds
 no secrets and BASIC's lines need Enter.
 
-- **Enter and root consoles are off by default** even when remote paste is on: the `enter`
-  flag is refused, and so are the Linux text console helper and a tmux session of root,
-  until the device's user turns each on there (`cbb paste-receive on -enter`,
-  `-console`). A line break would run what comes before it in tmux, on a console, in
+- **Enter and root consoles have switches of their own**, on after the join too. Turned on by hand, remote paste
+  comes without them: the `enter` flag is refused, and so are the Linux text console helper and a tmux session
+  of root, until the device's user names them (`cbb paste-receive on -enter`, `-console`). An install without root
+  has no consoles. A line break would run what comes before it in tmux, on a console, in
   typed text and in a desktop's shell or console window that does not take a paste
   bracketed (cmd.exe, sh), which no target can tell, so without the leave for Enter such
-  a text is refused on every target. So a paste can at most put text in front of the
+  a text is refused on every target, and a paste can at most put text in front of the
   user, not run it.
 - **The user's own consent, as that user.** The service's switches alone do not make a
-  session press Enter or skip the lock check: `cbb paste-receive on -enter` and
-  `-no-lock-check` also write them in the settings of the user who runs it
+  session press Enter or skip the lock check: `cbb pair` and the computers' apps, as the device joins, and
+  `cbb paste-receive on -enter` and `-no-lock-check` and the apps' switches also write them in the settings of the user who runs it
   (`paste-consent.json` in the user's cbb settings folder, under `sudo` for the user who
   ran it and for root, whose text console helper reads root's), and the session's agent,
   the tmux and console helpers and the Mac app press Return (after a paste, or for a line
@@ -1083,12 +1133,12 @@ pasted newline before the user sees it. The `enter` flag presses Enter afterward
 the text whichever way it went in.
 
 **The computer chooses.** The phones send every text as a paste, with no switch for
-typing; the desktop targets then choose themselves (`connector.PutIn`, and the same rule in
+typing; the desktop targets then choose themselves (`member/src/agent/put_in.rs`, and the same rule in
 the Mac app's `Injector.inject`), since only the computer sees where the focus is:
 
 1. A window that shows another computer's screen or a virtual machine (Remote Desktop,
    the Windows App, VNC viewers, Screen Sharing, AnyDesk, TeamViewer, RustDesk, Parsec,
-   Hyper-V, VMware, VirtualBox, QEMU, UTM, Parallels; `connector.RemoteApp` by program
+   Hyper-V, VMware, VirtualBox, QEMU, UTM, Parallels; `member/src/agent/remote_apps.rs` by program
    or `WM_CLASS`, the Mac app by bundle ID) is typed into at once: a paste would reach
    only that program's own clipboard, typed keys reach the field on the other side.
 2. Otherwise the text is pasted. Where the system lets a program read the field with the
@@ -1107,13 +1157,13 @@ the Mac app's `Injector.inject`), since only the computer sees where the focus i
 
 | Target | Method | Limits |
 |---|---|---|
-| Linux, X11 | the desktop connector: clipboard and primary, then Shift+Insert through XTEST, and the clipboard's text back after 500 ms unless the user copied meanwhile; typing through XTEST on spare keycodes that get each character's keysym in every column, so Shift and the layout do not change it, and no keysym again afterwards | only in an X11 session: in a Wayland one XWayland's keys reach only X11 programs; XTEST events pass a locker's keyboard grab, so the lock check below decides |
-| Linux, Wayland with `zwp_virtual_keyboard_v1` (sway, Hyprland, labwc) | the desktop connector: the clipboard and primary through data-control, then Shift+Insert, and the clipboard's text back as on X11; typing through the virtual keyboard with a keymap of its own, one key for each character by its Unicode keysym, a new keymap for every 247 different characters | the compositor must offer the protocol |
+| Linux, X11 | the desktop connector: clipboard and primary, then Shift+Insert through XTEST, and what the clipboard held (text, formatted text, an image or files) back after 500 ms unless the user copied meanwhile; typing through XTEST on spare keycodes that get each character's keysym in every column, so Shift and the layout do not change it, and no keysym again afterwards | only in an X11 session: in a Wayland one XWayland's keys reach only X11 programs; XTEST events pass a locker's keyboard grab, so the lock check below decides |
+| Linux, Wayland with `zwp_virtual_keyboard_v1` (sway, Hyprland, labwc) | the desktop connector: the clipboard and primary through data-control, then Shift+Insert once the compositor has them, and what the clipboard held back as on X11; typing through the virtual keyboard with a keymap of its own, one key for each character by its Unicode keysym, a new keymap for every 247 different characters | the compositor must offer the protocol |
 | Linux, Wayland on GNOME and KDE | the RemoteDesktop portal (version 2, `ConnectToEIS`) with the ei protocol (`internal/ei`, a client of libei's wire format that only sends keys): the first paste opens the portal's dialog on the device and is refused meanwhile, so the sender pastes again once the user allowed it; the restore token the portal returns (`~/.local/state/cbb/portal-restore-token`) keeps the consent for later sessions; the keys are Shift+Insert after the clipboard write, and Enter | paste only: the keys follow the user's layout, so typing is refused; a declined dialog refuses until the user signs in again; a lost token asks again on the device |
 | Linux, uinput (GNOME and KDE without the portal's dialog, setups without the portal) | the uinput helper (`cbb paste-helper uinput`, the `cbb-uinput` unit that `install.sh --uinput` adds): root with no capability holds a uinput keyboard with only Shift, Insert and Enter, and listens on `/run/cbb-keys/keys`, mode 0660 in the service's group; the desktop connector writes the clipboard and asks it for Shift+Insert, then Enter. When it is installed the desktop connector uses it before the portal, since the user chose it and it asks nothing on the screen | the device's user turns it on apart from remote paste, since a uinput keyboard can type anywhere; so the helper presses no other keys, and only for a remote paste that the service took under the switches and handed to that desktop session: each `inject` to a `desktop` watcher carries a grant, the connector hands it to the helper, and the helper asks the service on the control socket (`keys`, as root) whether it may press the paste keys, once, and then Enter, once and only when the command asked for it; the grant ends with the session's answer. And only for the user of the graphical session active on seat0 (the caller's credentials against logind), never on a login screen, and refuses while the session is locked or a locker runs; paste only, as with the portal |
 | Linux text console | the console helper (`cbb paste-helper console`, the `cbb-console` unit that `install.sh --console` adds): TIOCSTI on the active virtual console, as root with only `CAP_SYS_ADMIN`, which works also where the distribution turns `dev.tty.legacy_tiocsti` off (Ubuntu, Arch); bytes, so any UTF-8 the console font shows | text consoles only (`KDGETMODE`), with a user logged in on them (logind), never a login prompt; refuses while vlock or physlock runs |
 | Linux, tmux | `cbb paste-helper tmux`, which cbb.conf starts once per tmux server: `load-buffer` and `paste-buffer -p` (bracketed when the program asked for it) into the active pane of the attached client used last, or `send-keys -l` given on standard input, never in the arguments | no root needed; refuses when no client is attached or it is locked; root's tmux counts as a console |
-| Windows | the clipboard agent in the user's session (`internal/winpaste`), a Remote Desktop session included (the service in session 0 cannot inject): the clipboard and Ctrl+V, and the clipboard's text back as on Linux, or `SendInput` with `KEYEVENTF_UNICODE`, one key per UTF-16 unit, so no layout changes it | UIPI drops input into elevated windows without an error, so the agent compares the foreground window's integrity level with its own and refuses with that reason (`uiAccess`, which needs a signed binary, is not used); never on the secure desktop (UAC, the lock screen), which the agent cannot open as the input desktop |
+| Windows | the clipboard agent in the user's session (`member/src/agent/windows`), a Remote Desktop session included (the service in session 0 cannot inject): the clipboard and Ctrl+V, and what the clipboard held back as on Linux, or `SendInput` with `KEYEVENTF_UNICODE`, one key per UTF-16 unit, so no layout changes it | UIPI drops input into elevated windows without an error, so the agent compares the foreground window's integrity level with its own and refuses with that reason (`uiAccess`, which needs a signed binary, is not used); never on the secure desktop (UAC, the lock screen), which the agent cannot open as the input desktop |
 | macOS | the Mac app (`apps/macos`), which holds the Accessibility permission: pasteboard and Cmd+V through `CGEventPost`, or `CGEventKeyboardSetUnicodeString` | the permission is granted to the app once in System Settings, and again after each update of an app signed ad hoc (a development build); the app's settings show when it is missing, and a paste then refuses with that reason; a Mac without the app open (or with Homebrew only) refuses saying it needs the app; Secure Event Input (password fields, Terminal's Secure Keyboard Entry) and the lock screen refuse it |
 | Android, Aurora OS, HarmonyOS | none: a phone answers that it takes no remote paste | sender only |
 | iPhone, iPad | not possible: iOS lets no app put text into another app | sender only |
@@ -1195,8 +1245,8 @@ action is defined on the member that runs it, and the button sends only its name
   the service names only when that very command is there for the action. The service's
   account cannot write the user's settings, so it cannot make the user's session run a
   command of its own. An action that needs root, like reboot, gets exactly that right: the
-  Linux installer writes the polkit rule for the presets, which the service runs only while
-  they are on, `cbb action disable` as root narrows the rule again, and an action of
+  Linux installer writes the polkit rule for the presets, and joining as root does so again after it was narrowed;
+  the service runs them only while they are on, `cbb action disable` as root narrows the rule, and an action of
   the user's own that needs a sudoers line gets it only after a prompt that lists what it
   grants:
   - on Linux the service's unit sets `NoNewPrivileges=yes`, so sudo cannot work for it: the
@@ -1208,20 +1258,18 @@ action is defined on the member that runs it, and the button sends only its name
     agent runs the presets as the signed-in user; for a PC with nobody signed in the service
     gets `SeShutdownPrivilege` and nothing more.
 - **Turned on only on the device.** Every action, preset or own, is on once the device
-  joins; its own user turns one off there and on again (`sudo cbb action enable
-  NAME`), never a command from the network; a request for an action that is off is refused
+  joins, but for those that need a polkit rule in an install without root; its own user turns one off
+  there and on again (`sudo cbb action enable NAME`), never a command from the network; a request for an action that is off is refused
   with that instruction. Any device may turn actions off remotely.
 - The apps ask for a second tap before a reboot and a shutdown.
 
 #### Checks on the member
 
-The member checks that the action exists and is on, and that the kind of the sender is allowed for it:
-the main device, phones, watches, computers; all by default. Reboot and shut down are only for
-devices whose keys are proven to be in hardware. Nothing proves that yet, so until then the device's
-user allows them with `cbb action enable NAME -any-key`. Commands are limited for each sender, so a
-stolen device cannot reboot a member in a loop. The member answers with the outcome only, never the
-output. Any device turns quick actions off on any other, and the member logs every action it ran and who
-asked.
+The member checks that the action exists and is on; whoever may send it commands may run it,
+reboot and shut down too: where a device keeps its keys decides nothing here. Commands are
+limited for each sender, so a stolen device cannot reboot a member in a loop. The member answers with
+the outcome only, never the output. Any device turns quick actions off on any other, and the member
+logs every action it ran and who asked.
 
 #### Where
 
@@ -1319,9 +1367,10 @@ wire format and the keys are in docs/protocol.md, section 16.
   same command in its status (`update_command`), which `cbb status` and the apps show
   instead of an update button. The release workflow publishes the formula and the winget
   manifest from the same sums.
-- **The tray app** checks with the service and shows "Update to X" with a button that runs
-  `cbb update` through UAC or pkexec, like its other admin actions; for a copy a package
-  manager installed it shows that manager's command instead.
+- **The Windows app and the Linux app** check with the service and show "Update to X" with a button that runs
+  `cbb update` through UAC or pkexec, like their other admin actions; for a copy a package
+  manager installed they show that manager's command instead. The Microsoft Store updates its
+  version of the Windows app.
 - **The Mac app** comes in the release's installer package (`packaging/macos/pkg.sh`) and
   through Homebrew; it has no updater of its own. Its "Update to X" runs `cbb update`, and
   for Homebrew's copy it shows brew's command to copy into Terminal instead. Where the
@@ -1368,7 +1417,7 @@ Where each part runs and how it is installed:
 | Linux, FreeBSD | the service as a system service (systemd, rc.d) under its own user; the agent (desktop connector) in each desktop session; optional helpers for uinput, tmux and the text console | `get.sh` and `install.sh`, Docker |
 | OpenWrt, OPNsense | the service under procd or rc.d, limited to the LAN zones | `get.sh`, the package feed, the OPNsense plugin hook |
 | macOS | the service as a LaunchDaemon, the pasteboard agent as a LaunchAgent, the Mac app | `get.sh`, Homebrew |
-| Windows | the service as a Windows service, the agent at sign-in, the tray app | `get.ps1`, `install.ps1`, winget |
+| Windows | the service as a Windows service, the agent at sign-in, the Windows app | `get.ps1`, `install.ps1`, winget; the Microsoft Store for the app alone |
 | Android, iPhone, watches, TVs | the app, with its kit and the Rust core in its process | the APK in each release; TestFlight for the iPhone |
 | Small Linux devices, ESP32 | `cbb` as a system service, without its helper; the firmware | `get.sh --no-helper`; flashing |
 
@@ -1528,7 +1577,7 @@ has lingering). So a rootless device:
 A rootless install of `cbb` without its helper loses little more than its own account, since
 a rootless install is never the root or an admin anyway: its text console target (the console helper needs
 `CAP_SYS_ADMIN`, so `cbb paste-receive on -console` refuses) and the quick actions that need
-a polkit rule (`reboot` and `cancel-shutdown`; `restart` stays). Remote paste into tmux, sync
+a polkit rule (`lock`, `sleep`, `reboot`, `shutdown`). Remote paste into tmux, sync
 over the internet and updates work as in a system install. It is not the advice for a router or
 a board without a screen: OpenWrt has no user services, and a user service starts at boot
 only when an administrator lets the user linger.
@@ -1611,7 +1660,7 @@ service.
 
 ### Passwords
 
-- Automatic sync skips items marked as secret: the macOS and Windows formats above, and on
+- Automatic sync skips items of any kind marked as secret: the macOS and Windows formats above, and on
   Linux the presence of the `x-kde-passwordManagerHint` type, whatever its value.
 - Received hidden texts are written with the same marks Connect Beyond Borders reads: the
   `x-kde-passwordManagerHint` type on Linux and the macOS types above, so clipboard managers

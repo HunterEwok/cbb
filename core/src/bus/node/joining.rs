@@ -358,6 +358,9 @@ impl Node<'_> {
     /// it shows, which the admin `by` brought, or the person here.
     pub(crate) fn take_link(&mut self, now: u64, seconds: u32, link: Link, by: Option<DeviceId>) -> Result<(), Error> {
         link.is_joiner()?;
+        if by.is_some() {
+            link.has_place()?;
+        }
         let Link::Joiner { code, addrs } = link else { return Ok(()) };
         self.close_door(now)?;
         self.room_for_code(now)?;
@@ -435,14 +438,22 @@ impl Node<'_> {
     }
 
     /// Makes room for a code when a request of before still waits for the disk:
-    /// a new session has the bus write it, and it is refused then. A session is
-    /// not given up for a disk that is still full, so the record is tried first.
+    /// the bus writes it now, and it is refused then.
     fn room_for_code(&mut self, now: u64) -> Result<(), Error> {
-        let Some((name, secret, record)) = &self.unsaved else { return Ok(()) };
-        let name = *name;
-        self.parts.records.write(name, *secret, record).map_err(|error| Error::Record { name, error })?;
-        self.renew(now)?;
-        self.pump(now)
+        if self.unsaved {
+            self.does_due(now)?;
+            self.pump(now)?;
+        }
+        if self.unsaved { Err(self.record_error.take().unwrap_or(Error::Broken("join/request"))) } else { Ok(()) }
+    }
+
+    /// The group is closed: the bus closed the code and deleted the request.
+    pub(super) fn nobody_joins(&mut self) {
+        let Some(h) = self.lets_in() else { return };
+        if let Some(r) = h.asks.take() {
+            self.send_away(r.device);
+        }
+        self.over(Step::Over(Over::Ended));
     }
 
     /// Refuses the device whose request has `number`, and says so to it. One
@@ -453,6 +464,13 @@ impl Node<'_> {
             self.say(&format!("{device:?} is let in: the group owner approved it already"));
             return Ok(());
         }
+        self.send_away(device);
+        Ok(())
+    }
+
+    /// Tells the `device` that asked that it is not let in, and ends the
+    /// connection to it.
+    fn send_away(&mut self, device: DeviceId) {
         let refused = Word::Refused.encode();
         match self.far_to(&To::Device(device, None)) {
             Some(at) => self.hand_far(at, &refused),
@@ -460,7 +478,6 @@ impl Node<'_> {
         }
         self.kept.remove(&device);
         self.parts.transport.end(device);
-        Ok(())
     }
 
     /// Refuses the devices that asked before this start: the person whom it

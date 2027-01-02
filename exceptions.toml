@@ -48,15 +48,8 @@ review = 2027-06-01
 [[exception]]
 kind = "dependabot"
 file = ".github/dependabot.yml"
-what = "protobufjs"
-reason = "the HarmonyOS port of protobuf.js does not run protobuf.js 8's code"
-review = 2027-06-01
-
-[[exception]]
-kind = "dependabot"
-file = ".github/dependabot.yml"
-what = "protobufjs-cli"
-reason = "moves with protobufjs"
+what = "ksni"
+reason = "ksni 0.4 builds on zbus 6, which the xdg-dbus-proxy of Ubuntu 24.04 and Debian 12 cuts off: no icon in the Flatpak there"
 review = 2027-06-01
 
 [[exception]]
@@ -177,6 +170,14 @@ reason = "reaches Apple's push sandbox on the internet"
 runs = "by hand before a release that touches pushd"
 review = 2027-06-01
 
+[[exception]]
+kind = "rust-ignore"
+file = "member/src/pushd/pushkit_tests.rs"
+what = "live_push_kit_refuses_the_key_of_no_project"
+reason = "reaches Huawei's push server on the internet"
+runs = "by hand before a release that touches pushd"
+review = 2027-06-01
+
 
 # Go tests that skip
 
@@ -216,164 +217,10 @@ review = 2027-06-01
 
 [[exception]]
 kind = "go-skip"
-file = "internal/actions/actions_test.go"
-what = "TestOwnDir"
-reason = "a machine with no user config folder (some CI sandboxes) has nowhere to put it"
-runs = "CI job test on every runner (ci.yml), which have one"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
 file = "internal/blekeyboard/bluetest/bluetest.go"
 what = "Start"
 reason = "needs a private D-Bus daemon to talk to"
-runs = "CI jobs avahi, gocover and desktop (ci.yml), which install dbus"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/connector/connector_test.go"
-what = "startService"
-reason = "needs the built Rust cbb with cbb-helper beside it"
-runs = "CI jobs service and gocover (ci.yml), asan and unstable (nightly.yml)"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/desktop/files_test.go"
-what = "TestWaylandFiles"
-reason = "needs a Wayland session with a data-control compositor, which a plain runner has not"
-runs = "CI jobs desktop and gocover (ci.yml), in a headless compositor"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/desktop/files_test.go"
-what = "TestX11Files"
-reason = "needs an X server and its tools, which a plain runner has not"
-runs = "CI jobs desktop, gocover, service and freebsd (ci.yml), under Xvfb"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/desktop/html_test.go"
-what = "TestWaylandHTML"
-reason = "needs a Wayland session with a data-control compositor, which a plain runner has not"
-runs = "CI jobs desktop and gocover (ci.yml), in a headless compositor"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/desktop/html_test.go"
-what = "TestX11HTML"
-reason = "needs an X server and its tools, which a plain runner has not"
-runs = "CI jobs desktop, gocover, service and freebsd (ci.yml), under Xvfb"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/desktop/image_test.go"
-what = "TestWaylandImages"
-reason = "needs a Wayland session with a data-control compositor, which a plain runner has not"
-runs = "CI jobs desktop and gocover (ci.yml), in a headless compositor"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/desktop/image_test.go"
-what = "TestX11Images"
-reason = "needs an X server and its tools, which a plain runner has not"
-runs = "CI jobs desktop, gocover, service and freebsd (ci.yml), under Xvfb"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/desktop/open_test.go"
-what = "TestOpen"
-reason = "needs an X server and its tools, which a plain runner has not"
-runs = "CI jobs desktop, gocover, service and freebsd (ci.yml), under Xvfb"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/desktop/portal_test.go"
-what = "startBus"
-reason = "needs a private D-Bus daemon to talk to"
-runs = "CI jobs avahi, gocover and desktop (ci.yml), which install dbus"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/desktop/wayland_test.go"
-what = "TestWayland"
-reason = "needs a Wayland session with a data-control compositor, which a plain runner has not"
-runs = "CI jobs desktop and gocover (ci.yml), in a headless compositor"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/desktop/wayland_test.go"
-what = "TestWaylandStuckSource"
-reason = "needs a Wayland session with a data-control compositor, which a plain runner has not"
-runs = "CI jobs desktop and gocover (ci.yml), in a headless compositor"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/desktop/wayland_test.go"
-what = "TestWaylandWrites"
-reason = "needs a Wayland session with a data-control compositor, which a plain runner has not"
-runs = "CI jobs desktop and gocover (ci.yml), in a headless compositor"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/desktop/waylandpaste_test.go"
-what = "TestWaylandPaste"
-count = 2
-reason = "needs a Wayland session with a data-control compositor, which a plain runner has not; needs the foot terminal in the Wayland session"
-runs = "CI jobs desktop and gocover (ci.yml), in a headless compositor; CI jobs desktop and gocover (ci.yml), which install foot"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/desktop/waylandpaste_test.go"
-what = "TestWaylandPasteRefuses"
-reason = "needs a Wayland session with a compositor with virtual keyboards, which a plain runner has not"
-runs = "CI jobs desktop and gocover (ci.yml), in a headless compositor"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/desktop/x11serve_test.go"
-what = "TestX11ServesRequestors"
-reason = "needs an X server, which a plain runner has not"
-runs = "CI jobs desktop, gocover, service and freebsd (ci.yml), under Xvfb"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/desktop/x11_test.go"
-what = "TestX11"
-reason = "needs an X server and its tools, which a plain runner has not"
-runs = "CI jobs desktop, gocover, service and freebsd (ci.yml), under Xvfb"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/desktop/x11_test.go"
-what = "TestX11Writes"
-reason = "needs an X server and its tools, which a plain runner has not"
-runs = "CI jobs desktop, gocover, service and freebsd (ci.yml), under Xvfb"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/desktop/x11paste_test.go"
-what = "TestX11Paste"
-count = 2
-reason = "needs an X server and its tools, which a plain runner has not; needs xterm under the X server"
-runs = "CI jobs desktop, gocover, service and freebsd (ci.yml), under Xvfb; CI jobs desktop, gocover and freebsd (ci.yml), which install xterm"
+runs = "CI jobs avahi and gocover (ci.yml), which install dbus"
 review = 2027-06-01
 
 [[exception]]
@@ -382,30 +229,6 @@ file = "internal/group/heldkeys_test.go"
 what = "TestNoTPM"
 reason = "tests the path without a TPM, which a machine with one cannot take"
 runs = "CI job test (ci.yml): its runners have no TPM"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/helper/agent_test.go"
-what = "TestAgentEndsWithTheChannel"
-reason = "the agent links the X11/Wayland clipboard only on Linux and FreeBSD"
-runs = "CI job test on Linux and job freebsd (ci.yml)"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/lockcheck/lockcheck_test.go"
-what = "TestLockerRuns"
-reason = "a machine that is locked already cannot show the unlocked case"
-runs = "CI job test on every runner (ci.yml), which are not locked"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/lockcheck/lockcheck_test.go"
-what = "TestProcesses"
-reason = "needs the sleep program to stand for a locker process"
-runs = "CI job test on Linux and macOS (ci.yml)"
 review = 2027-06-01
 
 [[exception]]
@@ -448,22 +271,6 @@ file = "internal/mdns/users_test.go"
 what = "TestOtherUsersChild"
 reason = "a helper process that TestOtherUsers starts, not a test of its own"
 runs = "CI job freebsd (ci.yml), from TestOtherUsers"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/mediafile/send_test.go"
-what = "service"
-reason = "an older Windows has no Unix sockets"
-runs = "CI job test on every runner (ci.yml)"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/pasteboard/pasteboard_windows_test.go"
-what = "private"
-reason = "overwrites the clipboard of the machine it runs on"
-runs = "CI job test on windows-latest (ci.yml)"
 review = 2027-06-01
 
 [[exception]]
@@ -512,14 +319,6 @@ file = "internal/tpmkey/tpmtest/tpmtest.go"
 what = "Start"
 reason = "needs the swtpm software TPM"
 runs = "CI jobs test, service, gocover, asan and rust (ci.yml), which install swtpm"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/uinput/uinput_test.go"
-what = "TestKeyboard"
-reason = "needs /dev/uinput"
-runs = "CI jobs desktop and gocover (ci.yml), which load uinput"
 review = 2027-06-01
 
 [[exception]]
@@ -658,6 +457,21 @@ review = 2027-06-01
 
 [[exception]]
 kind = "rust-allow"
+file = "member/src/pushd/tls12.rs"
+what = "clippy::expect_used"
+count = 2
+reason = "HMAC takes a key of any length, and rustls cuts the cipher's key to the 16 bytes that the suite names"
+review = 2027-12-01
+
+[[exception]]
+kind = "rust-allow"
+file = "screens/src/c.rs"
+what = "unsafe_code"
+reason = "the crate's C functions, which the apps call from Swift; the pointers and lengths that come over that border need unsafe code, and it stays in this file"
+review = 2027-12-01
+
+[[exception]]
+kind = "rust-allow"
 file = "core/src/bus/group.rs"
 what = "clippy::too_many_arguments"
 reason = "each argument of Member::sign is of another kind, and it has one caller for each change"
@@ -689,6 +503,14 @@ kind = "rust-allow"
 file = "core/tests/invite.rs"
 what = "dead_code"
 reason = "the devices of core/tests/home are shared; each test file uses a part of them"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "engine/tests/waking.rs"
+what = "dead_code"
+count = 3
+reason = "the devices of engine/tests/devices and the servers of engine/tests/mailbox are shared; each test file uses a part of them"
 review = 2027-06-01
 
 [[exception]]
@@ -879,6 +701,13 @@ review = 2027-06-01
 
 [[exception]]
 kind = "rust-allow"
+file = "core/tests/waking.rs"
+what = "dead_code"
+reason = "the ready-made group of core/tests/group is shared; each test file uses a part of it"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
 file = "core/tests/troubles.rs"
 what = "dead_code"
 reason = "the ready-made group of core/tests/group is shared; each test file uses a part of it"
@@ -1024,6 +853,13 @@ what = "dead_code"
 reason = "each test file uses its own part of the harness"
 review = 2027-12-01
 
+[[exception]]
+kind = "rust-allow"
+file = "member/tests/common/wire.rs"
+what = "dead_code"
+reason = "the sockets of cbb itself on Windows, of which the agent's tests use a part"
+review = 2027-12-01
+
 
 # Linters turned off in place
 
@@ -1113,6 +949,13 @@ file = "apps/android/app/src/main/kotlin/tools/cbb/Keys.kt"
 what = "Suppress DEPRECATION"
 count = 3
 reason = "the old API is the only one on the oldest Android the app supports; the new one is used where the system has it"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "apps/android/app/src/main/kotlin/tools/cbb/MainActivity.kt"
+what = "Suppress DEPRECATION,OVERRIDE_DEPRECATION"
+reason = "the new API for other apps' answers starts them through the old one, and only there the app sees that the person goes to one and comes back"
 review = 2027-06-01
 
 [[exception]]
@@ -1471,21 +1314,6 @@ review = 2027-06-01
 
 [[exception]]
 kind = "workaround"
-file = "apps/ios/CBB/Views/DeviceDetailView.swift"
-what = "for now"
-reason = "not a workaround: a device out of reach at this moment shows its action grey, with why"
-review = 2027-06-01
-
-[[exception]]
-kind = "workaround"
-file = "apps/macos/CBBMac/Views/DeviceDetail.swift"
-what = "temporarily"
-count = 2
-reason = "not a workaround: a device out of reach for a while shows its actions grey, with why"
-review = 2027-06-01
-
-[[exception]]
-kind = "workaround"
 file = "apps/desktop/desk.go"
 what = "for now"
 reason = "not a workaround: \"what the window should ask for now\" means at this moment"
@@ -1523,81 +1351,6 @@ review = 2027-06-01
 
 [[exception]]
 kind = "lint"
-file = "internal/desktop/files_portal.go"
-what = "nolint:gosec"
-reason = "a file descriptor fits 32 bits"
-review = 2027-06-01
-
-[[exception]]
-kind = "lint"
-file = "internal/desktop/portal_test.go"
-what = "nolint:gosec"
-reason = "a file descriptor fits 32 bits"
-review = 2027-06-01
-
-[[exception]]
-kind = "lint"
-file = "internal/desktop/waylandpaste.go"
-what = "nolint:gosec"
-count = 5
-reason = "key codes below the keymap's size, the keymap far below 4 GiB, a session's milliseconds wrap as the protocol says"
-review = 2027-06-01
-
-[[exception]]
-kind = "lint"
-file = "internal/desktop/x11.go"
-what = "nolint:gosec"
-count = 8
-reason = "atom names and property sizes within the clipboard limit, far below the X protocol's widths"
-review = 2027-06-01
-
-[[exception]]
-kind = "lint"
-file = "internal/desktop/x11serve_test.go"
-what = "nolint:gosec"
-reason = "the test's own short atom names, far below the X protocol's width"
-review = 2027-06-01
-
-[[exception]]
-kind = "lint"
-file = "internal/desktop/x11paste.go"
-what = "nolint:gosec"
-count = 8
-reason = "keysyms of Unicode code points and key codes of the X server's range (8 to 255)"
-review = 2027-06-01
-
-[[exception]]
-kind = "lint"
-file = "internal/ei/ei.go"
-what = "nolint:gosec"
-count = 2
-reason = "a monotonic clock is never negative"
-review = 2027-06-01
-
-[[exception]]
-kind = "lint"
-file = "internal/ei/eitest/eitest.go"
-what = "nolint:gosec"
-reason = "a test string far below 4 GiB"
-review = 2027-06-01
-
-[[exception]]
-kind = "lint"
-file = "internal/lockcheck/lockcheck.go"
-what = "nolint:gosec"
-reason = "a user ID fits 32 bits"
-review = 2027-06-01
-
-[[exception]]
-kind = "lint"
-file = "internal/lockcheck/lockcheck_test.go"
-what = "nolint:gosec"
-count = 2
-reason = "a user ID fits 32 bits"
-review = 2027-06-01
-
-[[exception]]
-kind = "lint"
 file = "internal/mdns/cache.go"
 what = "nolint:gosec"
 reason = "a time to live that the record itself gave as 32 bits"
@@ -1624,22 +1377,6 @@ file = "internal/mdns/zone.go"
 what = "nolint:gosec"
 count = 2
 reason = "DNS labels are at most 63 bytes, checked when the name is made"
-review = 2027-06-01
-
-[[exception]]
-kind = "lint"
-file = "internal/pasteboard/dib.go"
-what = "nolint:gosec"
-count = 6
-reason = "the DIB header's signed sizes, read as the format defines"
-review = 2027-06-01
-
-[[exception]]
-kind = "lint"
-file = "internal/pasteboard/dib_test.go"
-what = "nolint:gosec"
-count = 10
-reason = "test images of a few pixels"
 review = 2027-06-01
 
 [[exception]]
@@ -1739,38 +1476,6 @@ review = 2027-06-01
 
 [[exception]]
 kind = "lint"
-file = "internal/uinput/helper_test.go"
-what = "nolint:gosec"
-count = 2
-reason = "a user ID fits 32 bits"
-review = 2027-06-01
-
-[[exception]]
-kind = "lint"
-file = "internal/uinput/uinput_test.go"
-what = "nolint:gosec"
-count = 2
-reason = "a user ID fits 32 bits"
-review = 2027-06-01
-
-[[exception]]
-kind = "lint"
-file = "internal/wl/wl.go"
-what = "nolint:gosec"
-count = 2
-reason = "Wayland's message word holds a 16-bit size and a 16-bit opcode"
-review = 2027-06-01
-
-[[exception]]
-kind = "lint"
-file = "internal/wl/wl_test.go"
-what = "nolint:gosec"
-count = 2
-reason = "Wayland's message word holds a 16-bit size and a 16-bit opcode"
-review = 2027-06-01
-
-[[exception]]
-kind = "lint"
 file = "tools/bench/fleetlinks.go"
 what = "nolint:gosec"
 reason = "a letter from a to z"
@@ -1856,3 +1561,24 @@ file = "docs/testing.md"
 what = "lines"
 reason = "the test levels in one file; split by level"
 review = 2027-02-01
+
+[[exception]]
+kind = "rust-allow"
+file = "apps/linux/src/lib.rs"
+what = "dead_code"
+reason = "the fakes of apps/linux/tests/window are shared; the tests of the parts use a part of them"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "apps/linux/src/shell/desktop/tests.rs"
+what = "deprecated"
+reason = "the test answers the system's own dialog, which GTK reaches only by its old interface"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "apps/linux/src/shell/paper/tests.rs"
+what = "deprecated"
+reason = "the test answers the system's own dialog, which GTK reaches only by its old interface"
+review = 2027-06-01

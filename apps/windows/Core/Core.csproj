@@ -1,0 +1,20 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Copyright (C) 2026 HunterEwok -->
+<!-- What the app knows and does, apart from any window: the engines, the shared
+     logic of the screens, the texts. It runs on any system, so the tests do too. -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Cbb</RootNamespace>
+    <AssemblyName>Cbb.Core</AssemblyName>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Google.Protobuf" />
+    <EmbeddedResource Include="Texts/*.json" LogicalName="texts.%(Filename)" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Cbb.Tests" />
+  </ItemGroup>
+</Project>

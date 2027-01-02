@@ -1,0 +1,1603 @@
+{
+  "comment": "HM, how the exchange of this device stands. Written as Protobuf's JSON (docs/screens.md, \"Examples\").",
+  "secrets": [],
+  "begins": {},
+  "examples": [
+    {
+      "name": "CBB goes off for an hour and on again",
+      "rows": [
+        "HM5",
+        "HM7",
+        "HM22"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": []
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "kind": "PHONE",
+                    "name": "iPhone",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "kind": "COMPUTER",
+                    "name": "Mac",
+                    "online": true,
+                    "os": "macos"
+                  }
+                ],
+                "group": {
+                  "role": "ROOT",
+                  "root": {
+                    "id": "AQEBAQ==",
+                    "name": "iPhone"
+                  }
+                },
+                "internet": {
+                  "on": true,
+                  "server": {
+                    "connected": true,
+                    "endpoint": "cbb.tools:443",
+                    "project": true
+                  }
+                },
+                "revision": "1",
+                "standing": {}
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "agreed": true,
+              "screen": "HM"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "HM5"
+              },
+              {
+                "can": true,
+                "name": "HM9.off"
+              },
+              {
+                "can": true,
+                "confirm": true,
+                "name": "HM11"
+              }
+            ],
+            "home": {
+              "agreed": true,
+              "internet": true,
+              "mark": "GOOD",
+              "on": true
+            },
+            "name": "HM",
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "HM5",
+              "forMs": "3600000",
+              "screen": "HM",
+              "version": "1"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "clipSync": {
+                "forMs": "3600000"
+              },
+              "id": "1"
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "HM7"
+              },
+              {
+                "name": "HM9.off"
+              },
+              {
+                "can": true,
+                "confirm": true,
+                "name": "HM11"
+              }
+            ],
+            "home": {
+              "agreed": true,
+              "internet": true,
+              "mark": "OFF"
+            },
+            "name": "HM",
+            "version": "2",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "1",
+              "standing": {
+                "syncOff": true,
+                "syncOffUntilMs": "7200000"
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "HM7"
+              },
+              {
+                "name": "HM9.off"
+              },
+              {
+                "can": true,
+                "confirm": true,
+                "name": "HM11"
+              }
+            ],
+            "home": {
+              "agreed": true,
+              "internet": true,
+              "mark": "OFF"
+            },
+            "name": "HM",
+            "version": "3"
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": []
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "kind": "PHONE",
+                    "name": "iPhone",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "kind": "COMPUTER",
+                    "name": "Mac",
+                    "online": true,
+                    "os": "macos"
+                  }
+                ],
+                "group": {
+                  "role": "ROOT",
+                  "root": {
+                    "id": "AQEBAQ==",
+                    "name": "iPhone"
+                  }
+                },
+                "internet": {
+                  "on": true,
+                  "server": {
+                    "connected": true,
+                    "endpoint": "cbb.tools:443",
+                    "project": true
+                  }
+                },
+                "revision": "2",
+                "standing": {
+                  "syncOff": true,
+                  "syncOffUntilMs": "7200000"
+                },
+                "why": [
+                  {
+                    "code": "sync_off",
+                    "level": "STOP",
+                    "untilMs": "7200000"
+                  }
+                ]
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "HM7"
+              },
+              {
+                "name": "HM9.off"
+              },
+              {
+                "can": true,
+                "confirm": true,
+                "name": "HM11"
+              }
+            ],
+            "home": {
+              "agreed": true,
+              "internet": true,
+              "mark": "OFF",
+              "offUntilMs": "7200000"
+            },
+            "name": "HM",
+            "version": "4"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "HM9.off",
+              "screen": "HM",
+              "version": "4"
+            }
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "HM7",
+              "screen": "HM",
+              "version": "4"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "clipSync": {
+                "on": true
+              },
+              "id": "2"
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "HM5"
+              },
+              {
+                "name": "HM9.off"
+              },
+              {
+                "can": true,
+                "confirm": true,
+                "name": "HM11"
+              }
+            ],
+            "home": {
+              "agreed": true,
+              "internet": true,
+              "mark": "GOOD",
+              "on": true
+            },
+            "name": "HM",
+            "version": "5",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": []
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "kind": "PHONE",
+                    "name": "iPhone",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "kind": "COMPUTER",
+                    "name": "Mac",
+                    "online": true,
+                    "os": "macos"
+                  }
+                ],
+                "group": {
+                  "role": "ROOT",
+                  "root": {
+                    "id": "AQEBAQ==",
+                    "name": "iPhone"
+                  }
+                },
+                "internet": {
+                  "on": true,
+                  "server": {
+                    "connected": true,
+                    "endpoint": "cbb.tools:443",
+                    "project": true
+                  }
+                },
+                "revision": "3",
+                "standing": {}
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "2",
+              "standing": {}
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "HM5"
+              },
+              {
+                "can": true,
+                "name": "HM9.off"
+              },
+              {
+                "can": true,
+                "confirm": true,
+                "name": "HM11"
+              }
+            ],
+            "home": {
+              "agreed": true,
+              "internet": true,
+              "mark": "GOOD",
+              "on": true
+            },
+            "name": "HM",
+            "version": "6"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the internet for the first time: no, then yes",
+      "rows": [
+        "HM8",
+        "HM9",
+        "HM22"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": []
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "kind": "PHONE",
+                    "name": "iPhone",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "kind": "COMPUTER",
+                    "name": "Mac",
+                    "online": true,
+                    "os": "macos"
+                  }
+                ],
+                "group": {
+                  "role": "ROOT",
+                  "root": {
+                    "id": "AQEBAQ==",
+                    "name": "iPhone"
+                  }
+                },
+                "internet": {
+                  "on": false,
+                  "server": {
+                    "endpoint": "cbb.tools:443",
+                    "project": true
+                  }
+                },
+                "revision": "1",
+                "standing": {}
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "screen": "HM"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "HM5"
+              },
+              {
+                "can": true,
+                "name": "HM9.on"
+              },
+              {
+                "can": true,
+                "confirm": true,
+                "name": "HM11"
+              }
+            ],
+            "home": {
+              "mark": "LOCAL",
+              "on": true
+            },
+            "name": "HM",
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "HM9.on",
+              "screen": "HM",
+              "version": "1"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "HM5"
+              },
+              {
+                "can": true,
+                "name": "HM9.on"
+              },
+              {
+                "can": true,
+                "name": "HM8.yes"
+              },
+              {
+                "can": true,
+                "name": "HM8.no"
+              },
+              {
+                "can": true,
+                "confirm": true,
+                "name": "HM11"
+              }
+            ],
+            "home": {
+              "asks": true,
+              "mark": "LOCAL",
+              "on": true
+            },
+            "name": "HM",
+            "version": "2"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "HM8.no",
+              "screen": "HM",
+              "version": "2"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "HM5"
+              },
+              {
+                "can": true,
+                "name": "HM9.on"
+              },
+              {
+                "can": true,
+                "confirm": true,
+                "name": "HM11"
+              }
+            ],
+            "home": {
+              "mark": "LOCAL",
+              "on": true
+            },
+            "name": "HM",
+            "version": "3"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "HM9.on",
+              "screen": "HM",
+              "version": "3"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "HM5"
+              },
+              {
+                "can": true,
+                "name": "HM9.on"
+              },
+              {
+                "can": true,
+                "name": "HM8.yes"
+              },
+              {
+                "can": true,
+                "name": "HM8.no"
+              },
+              {
+                "can": true,
+                "confirm": true,
+                "name": "HM11"
+              }
+            ],
+            "home": {
+              "asks": true,
+              "mark": "LOCAL",
+              "on": true
+            },
+            "name": "HM",
+            "version": "4"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "HM8.yes",
+              "screen": "HM",
+              "version": "4"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "awaySet": {
+                "consent": true,
+                "on": true
+              },
+              "id": "1"
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "HM5"
+              },
+              {
+                "name": "HM9.off"
+              },
+              {
+                "can": true,
+                "confirm": true,
+                "name": "HM11"
+              }
+            ],
+            "home": {
+              "agreed": true,
+              "internet": true,
+              "mark": "GOOD",
+              "on": true
+            },
+            "name": "HM",
+            "version": "5",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "away": {
+                "on": true,
+                "server": {
+                  "endpoint": "cbb.tools:443",
+                  "project": true
+                }
+              },
+              "id": "1"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "HM5"
+              },
+              {
+                "can": true,
+                "name": "HM9.off"
+              },
+              {
+                "can": true,
+                "confirm": true,
+                "name": "HM11"
+              }
+            ],
+            "home": {
+              "agreed": true,
+              "internet": true,
+              "mark": "GOOD",
+              "on": true
+            },
+            "name": "HM",
+            "version": "6"
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": []
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "kind": "PHONE",
+                    "name": "iPhone",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "kind": "COMPUTER",
+                    "name": "Mac",
+                    "online": true,
+                    "os": "macos"
+                  }
+                ],
+                "group": {
+                  "role": "ROOT",
+                  "root": {
+                    "id": "AQEBAQ==",
+                    "name": "iPhone"
+                  }
+                },
+                "internet": {
+                  "on": true,
+                  "server": {
+                    "endpoint": "cbb.tools:443",
+                    "project": true
+                  }
+                },
+                "revision": "2",
+                "standing": {}
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": []
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "kind": "PHONE",
+                    "name": "iPhone",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "kind": "COMPUTER",
+                    "name": "Mac",
+                    "online": true,
+                    "os": "macos"
+                  }
+                ],
+                "group": {
+                  "role": "ROOT",
+                  "root": {
+                    "id": "AQEBAQ==",
+                    "name": "iPhone"
+                  }
+                },
+                "internet": {
+                  "on": true,
+                  "server": {
+                    "detail": "no route",
+                    "endpoint": "cbb.tools:443",
+                    "error": "unreachable",
+                    "project": true
+                  }
+                },
+                "revision": "3",
+                "standing": {}
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "HM5"
+              },
+              {
+                "can": true,
+                "name": "HM9.off"
+              },
+              {
+                "can": true,
+                "confirm": true,
+                "name": "HM11"
+              }
+            ],
+            "home": {
+              "agreed": true,
+              "internet": true,
+              "mark": "TROUBLE",
+              "on": true
+            },
+            "name": "HM",
+            "version": "7"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "HM9.off",
+              "screen": "HM",
+              "version": "7"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "awaySet": {},
+              "id": "2"
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "HM5"
+              },
+              {
+                "name": "HM9.on"
+              },
+              {
+                "can": true,
+                "confirm": true,
+                "name": "HM11"
+              }
+            ],
+            "home": {
+              "agreed": true,
+              "mark": "TROUBLE",
+              "on": true
+            },
+            "name": "HM",
+            "version": "8",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "error": {
+                "code": "away/x",
+                "kind": "REFUSED",
+                "message": "It did not work."
+              },
+              "id": "2"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "HM5"
+              },
+              {
+                "can": true,
+                "name": "HM9.off"
+              },
+              {
+                "can": true,
+                "confirm": true,
+                "name": "HM11"
+              }
+            ],
+            "home": {
+              "agreed": true,
+              "internet": true,
+              "mark": "TROUBLE",
+              "on": true
+            },
+            "name": "HM",
+            "problem": {
+              "code": "away/x",
+              "kind": "REFUSED",
+              "message": "It did not work."
+            },
+            "version": "9"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "HM9.off",
+              "screen": "HM",
+              "version": "9"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "awaySet": {},
+              "id": "3"
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "HM5"
+              },
+              {
+                "name": "HM9.on"
+              },
+              {
+                "can": true,
+                "confirm": true,
+                "name": "HM11"
+              }
+            ],
+            "home": {
+              "agreed": true,
+              "mark": "TROUBLE",
+              "on": true
+            },
+            "name": "HM",
+            "version": "10",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "away": {
+                "on": false,
+                "server": {
+                  "endpoint": "cbb.tools:443",
+                  "project": true
+                }
+              },
+              "id": "3"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "HM5"
+              },
+              {
+                "can": true,
+                "name": "HM9.on"
+              },
+              {
+                "can": true,
+                "confirm": true,
+                "name": "HM11"
+              }
+            ],
+            "home": {
+              "agreed": true,
+              "mark": "TROUBLE",
+              "on": true
+            },
+            "name": "HM",
+            "version": "11"
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": []
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "kind": "PHONE",
+                    "name": "iPhone",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "kind": "COMPUTER",
+                    "name": "Mac",
+                    "online": true,
+                    "os": "macos"
+                  }
+                ],
+                "group": {
+                  "role": "ROOT",
+                  "root": {
+                    "id": "AQEBAQ==",
+                    "name": "iPhone"
+                  }
+                },
+                "internet": {
+                  "on": false,
+                  "server": {
+                    "endpoint": "cbb.tools:443",
+                    "project": true
+                  }
+                },
+                "revision": "4",
+                "standing": {}
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "HM5"
+              },
+              {
+                "can": true,
+                "name": "HM9.on"
+              },
+              {
+                "can": true,
+                "confirm": true,
+                "name": "HM11"
+              }
+            ],
+            "home": {
+              "agreed": true,
+              "mark": "LOCAL",
+              "on": true
+            },
+            "name": "HM",
+            "version": "12"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "HM9.on",
+              "screen": "HM",
+              "version": "12"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "awaySet": {
+                "consent": true,
+                "on": true
+              },
+              "id": "4"
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "HM5"
+              },
+              {
+                "name": "HM9.off"
+              },
+              {
+                "can": true,
+                "confirm": true,
+                "name": "HM11"
+              }
+            ],
+            "home": {
+              "agreed": true,
+              "internet": true,
+              "mark": "GOOD",
+              "on": true
+            },
+            "name": "HM",
+            "version": "13",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "a tile is muted; the refusal is a notice",
+      "rows": [
+        "HM11"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": [
+                    {
+                      "actions": [
+                        {
+                          "action": "rename",
+                          "why": "rights"
+                        },
+                        {
+                          "action": "mute",
+                          "allowed": true
+                        },
+                        {
+                          "action": "remove",
+                          "allowed": true
+                        },
+                        {
+                          "action": "paste",
+                          "allowed": true
+                        },
+                        {
+                          "action": "actions",
+                          "allowed": true
+                        },
+                        {
+                          "action": "send_files",
+                          "allowed": true
+                        },
+                        {
+                          "action": "make_admin",
+                          "allowed": true
+                        },
+                        {
+                          "action": "drop_copy",
+                          "allowed": true
+                        }
+                      ],
+                      "device": "AgICAg=="
+                    }
+                  ]
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "kind": "PHONE",
+                    "name": "iPhone",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "kind": "COMPUTER",
+                    "name": "Mac",
+                    "online": true,
+                    "os": "macos"
+                  }
+                ],
+                "group": {
+                  "role": "ROOT",
+                  "root": {
+                    "id": "AQEBAQ==",
+                    "name": "iPhone"
+                  }
+                },
+                "internet": {
+                  "on": true,
+                  "server": {
+                    "connected": true,
+                    "endpoint": "cbb.tools:443",
+                    "project": true
+                  }
+                },
+                "revision": "1",
+                "standing": {}
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "agreed": true,
+              "screen": "HM"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "HM5"
+              },
+              {
+                "can": true,
+                "name": "HM9.off"
+              },
+              {
+                "can": true,
+                "confirm": true,
+                "name": "HM11"
+              }
+            ],
+            "home": {
+              "agreed": true,
+              "internet": true,
+              "mark": "GOOD",
+              "on": true
+            },
+            "name": "HM",
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "HM11",
+              "mute": {
+                "device": "AgICAg==",
+                "forMs": "0",
+                "on": true
+              },
+              "screen": "HM",
+              "version": "1"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "commandSend": {
+                "device": "AgICAg==",
+                "mute": {}
+              },
+              "id": "1"
+            }
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "error": {
+                "code": "command/refused",
+                "kind": "REFUSED",
+                "message": "No."
+              },
+              "id": "1"
+            }
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "HM11",
+              "mute": {
+                "device": "AgICAg=="
+              },
+              "screen": "HM",
+              "version": "1"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "commandSend": {
+                "device": "AgICAg==",
+                "unmute": {}
+              },
+              "id": "2"
+            }
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "error": {
+                "code": "intent/waiting",
+                "kind": "REFUSED",
+                "message": "Another action on this device is waiting."
+              },
+              "id": "2"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "HM5"
+              },
+              {
+                "can": true,
+                "name": "HM9.off"
+              },
+              {
+                "can": true,
+                "confirm": true,
+                "name": "HM11"
+              }
+            ],
+            "home": {
+              "agreed": true,
+              "internet": true,
+              "mark": "GOOD",
+              "on": true
+            },
+            "name": "HM",
+            "problem": {
+              "code": "intent/waiting",
+              "kind": "REFUSED",
+              "message": "Another action on this device is waiting."
+            },
+            "version": "2"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "HM11",
+              "mute": {
+                "device": "AgICAg==",
+                "on": true
+              },
+              "screen": "HM",
+              "version": "2"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "commandSend": {
+                "device": "AgICAg==",
+                "mute": {}
+              },
+              "id": "3"
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "HM5"
+              },
+              {
+                "can": true,
+                "name": "HM9.off"
+              },
+              {
+                "can": true,
+                "confirm": true,
+                "name": "HM11"
+              }
+            ],
+            "home": {
+              "agreed": true,
+              "internet": true,
+              "mark": "GOOD",
+              "on": true
+            },
+            "name": "HM",
+            "version": "3"
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "done": {},
+              "id": "3"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "the group is closed",
+      "rows": [],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": []
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "kind": "PHONE",
+                    "name": "iPhone",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "kind": "COMPUTER",
+                    "name": "Mac",
+                    "online": true,
+                    "os": "macos"
+                  }
+                ],
+                "group": {
+                  "role": "ROOT",
+                  "root": {
+                    "id": "AQEBAQ==",
+                    "name": "iPhone"
+                  }
+                },
+                "internet": {
+                  "on": true,
+                  "server": {
+                    "connected": true,
+                    "endpoint": "cbb.tools:443",
+                    "project": true
+                  }
+                },
+                "revision": "1",
+                "standing": {},
+                "why": [
+                  {
+                    "code": "group_closed",
+                    "level": "STOP"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "agreed": true,
+              "screen": "HM"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "name": "HM5"
+              },
+              {
+                "name": "HM9.off"
+              },
+              {
+                "can": true,
+                "confirm": true,
+                "name": "HM11"
+              }
+            ],
+            "home": {
+              "agreed": true,
+              "internet": true,
+              "mark": "TROUBLE"
+            },
+            "name": "HM",
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "HM5",
+              "screen": "HM",
+              "version": "1"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "the engine goes away while CBB goes off",
+      "rows": [],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": []
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "kind": "PHONE",
+                    "name": "iPhone",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "kind": "COMPUTER",
+                    "name": "Mac",
+                    "online": true,
+                    "os": "macos"
+                  }
+                ],
+                "group": {
+                  "role": "ROOT",
+                  "root": {
+                    "id": "AQEBAQ==",
+                    "name": "iPhone"
+                  }
+                },
+                "internet": {
+                  "on": true,
+                  "server": {
+                    "connected": true,
+                    "endpoint": "cbb.tools:443",
+                    "project": true
+                  }
+                },
+                "revision": "1",
+                "standing": {}
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "agreed": true,
+              "screen": "HM"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "HM5"
+              },
+              {
+                "can": true,
+                "name": "HM9.off"
+              },
+              {
+                "can": true,
+                "confirm": true,
+                "name": "HM11"
+              }
+            ],
+            "home": {
+              "agreed": true,
+              "internet": true,
+              "mark": "GOOD",
+              "on": true
+            },
+            "name": "HM",
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "HM5",
+              "screen": "HM",
+              "version": "1"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "clipSync": {},
+              "id": "1"
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "HM7"
+              },
+              {
+                "name": "HM9.off"
+              },
+              {
+                "can": true,
+                "confirm": true,
+                "name": "HM11"
+              }
+            ],
+            "home": {
+              "agreed": true,
+              "internet": true,
+              "mark": "OFF"
+            },
+            "name": "HM",
+            "version": "2",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "engineGone": {}
+          },
+          "screen": {
+            "buttons": [
+              {
+                "name": "HM5"
+              },
+              {
+                "name": "HM9.off"
+              },
+              {
+                "confirm": true,
+                "name": "HM11"
+              }
+            ],
+            "home": {
+              "agreed": true,
+              "internet": true,
+              "mark": "GOOD",
+              "on": true
+            },
+            "name": "HM",
+            "version": "3",
+            "wait": {
+              "what": "ENGINE"
+            }
+          }
+        },
+        {
+          "in": {
+            "engineBack": {}
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "HM5"
+              },
+              {
+                "can": true,
+                "name": "HM9.off"
+              },
+              {
+                "can": true,
+                "confirm": true,
+                "name": "HM11"
+              }
+            ],
+            "home": {
+              "agreed": true,
+              "internet": true,
+              "mark": "GOOD",
+              "on": true
+            },
+            "name": "HM",
+            "version": "4"
+          }
+        },
+        {
+          "in": {
+            "close": {
+              "screen": "HM"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

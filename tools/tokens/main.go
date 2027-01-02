@@ -3,8 +3,8 @@
 
 // Command tokens turns the apps' design tokens (apps/design/tokens.json)
 // into Swift for the iPhone and Mac apps, Kotlin for the Android app,
-// JavaScript for the tray app and the HarmonyOS app's colour resources (the
-// default theme, light and dark). Each theme has a style (faces, corners,
+// C# for the Windows app, Rust for the Linux app, JavaScript for the tray app and the HarmonyOS app's
+// colour resources (the default theme, light and dark). Each theme has a style (faces, corners,
 // lines, material) and a palette for the dark and the light appearance;
 // every palette must meet WCAG AA contrast for text, 4.5:1, on the
 // background and on a surface, the accent included, which the apps write
@@ -32,6 +32,8 @@ const (
 	swiftFile  = "apps/ios/CBB/Theme/Tokens.swift"
 	kotlinFile = "apps/android/shared/src/main/kotlin/tools/cbb/Tokens.kt"
 	jsFile     = "apps/desktop/frontend/tokens.js"
+	csFile     = "apps/windows/Core/Look/Tokens.cs"
+	rustFile   = "desk/src/look/tokens.rs"
 	// The HarmonyOS app's colours, the light ones by default and the dark
 	// ones in the dark theme.
 	harmonyLight = "apps/harmony/entry/src/main/resources/base/element/color.json"
@@ -121,6 +123,14 @@ func main() {
 	if err != nil {
 		fail(err)
 	}
+	cs, err := generateWindows(data)
+	if err != nil {
+		fail(err)
+	}
+	rust, err := generateRust(data)
+	if err != nil {
+		fail(err)
+	}
 	light, dark, err := generateHarmony(data)
 	if err != nil {
 		fail(err)
@@ -128,7 +138,7 @@ func main() {
 	for _, f := range []struct {
 		path string
 		out  []byte
-	}{{swiftFile, swift}, {kotlinFile, kotlin}, {jsFile, js}, {harmonyLight, light}, {harmonyDark, dark}, {harmonyWatch, dark}} {
+	}{{swiftFile, swift}, {kotlinFile, kotlin}, {jsFile, js}, {csFile, cs}, {rustFile, rust}, {harmonyLight, light}, {harmonyDark, dark}, {harmonyWatch, dark}} {
 		if *check {
 			have, _ := os.ReadFile(f.path)
 			if !bytes.Equal(have, f.out) {
@@ -364,6 +374,86 @@ func generateJS(t Tokens) []byte {
 	}
 	b.WriteString(" };\n")
 	return []byte(b.String())
+}
+
+// generateWindows returns the C# file of the Windows app, the default theme
+// first.
+func generateWindows(data []byte) ([]byte, error) {
+	if _, _, _, err := generate(data); err != nil {
+		return nil, err
+	}
+	var t Tokens
+	if err := json.Unmarshal(data, &t); err != nil {
+		return nil, err
+	}
+	at := slices.IndexFunc(t.Themes, func(th Theme) bool { return th.Name == t.Default })
+	t.Themes = append([]Theme{t.Themes[at]}, slices.Delete(slices.Clone(t.Themes), at, at+1)...)
+	var b strings.Builder
+	b.WriteString(header)
+	b.WriteString("namespace Cbb.Look;\n\n")
+	b.WriteString("public static class Tokens\n{\n")
+	b.WriteString("    /// <summary>The themes offered in Settings, the default first.</summary>\n")
+	b.WriteString("    public static readonly IReadOnlyList<Theme> Themes =\n    [\n")
+	for _, th := range t.Themes {
+		s := th.Style
+		fmt.Fprintf(&b, "        new(%q,\n", th.Name)
+		fmt.Fprintf(&b, "            new(%q, %q, %q,\n", s.Fonts.Display, s.Fonts.Body, s.Fonts.Mono)
+		fmt.Fprintf(&b, "                Button: %s, Card: %s, Tile: %s, Chip: %s, Stroke: %s, Material.%s,\n",
+			num(s.Radius.Button), num(s.Radius.Card), num(s.Radius.Tile), num(s.Radius.Chip), num(s.Stroke),
+			strings.ToUpper(s.Material[:1])+s.Material[1:])
+		fmt.Fprintf(&b, "                Grid: %v, DashedOff: %v, UpperLabels: %v)", s.Grid, s.DashedOff, s.UpperLabels)
+		for _, h := range halves(th) {
+			fmt.Fprintf(&b, ",\n            new(Dark: %v", h.field == "dark")
+			for _, c := range h.p.colours() {
+				fmt.Fprintf(&b, ", 0x%s", strings.ToUpper(c.hex[1:]))
+			}
+			b.WriteString(")")
+		}
+		b.WriteString("),\n")
+	}
+	b.WriteString("    ];\n")
+	b.WriteString("}\n")
+	return []byte(b.String()), nil
+}
+
+// generateRust returns the Rust file of a computer's app on desk/, the default
+// theme first.
+func generateRust(data []byte) ([]byte, error) {
+	if _, _, _, err := generate(data); err != nil {
+		return nil, err
+	}
+	var t Tokens
+	if err := json.Unmarshal(data, &t); err != nil {
+		return nil, err
+	}
+	at := slices.IndexFunc(t.Themes, func(th Theme) bool { return th.Name == t.Default })
+	t.Themes = append([]Theme{t.Themes[at]}, slices.Delete(slices.Clone(t.Themes), at, at+1)...)
+	float := func(f float64) string { return strconv.FormatFloat(f, 'f', 1, 64) }
+	fields := []string{"background", "surface", "grid", "line", "text", "text_dim", "accent", "on_accent", "danger"}
+	var b strings.Builder
+	license, rest, _ := strings.Cut(header, "\n")
+	b.WriteString(license + "\n// Copyright (C) 2026 HunterEwok\n" + rest)
+	b.WriteString("//! The themes of apps/design/tokens.json.\n\nuse super::{Material, Palette, Style, Theme};\n\n")
+	fmt.Fprintf(&b, "/// The themes offered in Settings, the default first.\npub static THEMES: [Theme; %d] = [\n", len(t.Themes))
+	for _, th := range t.Themes {
+		s := th.Style
+		fmt.Fprintf(&b, "    Theme {\n        name: %q,\n        style: Style {\n", th.Name)
+		fmt.Fprintf(&b, "            display: %q,\n            body: %q,\n            mono: %q,\n", s.Fonts.Display, s.Fonts.Body, s.Fonts.Mono)
+		fmt.Fprintf(&b, "            button: %s,\n            card: %s,\n            tile: %s,\n            chip: %s,\n            stroke: %s,\n",
+			float(s.Radius.Button), float(s.Radius.Card), float(s.Radius.Tile), float(s.Radius.Chip), float(s.Stroke))
+		fmt.Fprintf(&b, "            material: Material::%s,\n            grid: %v,\n            dashed_off: %v,\n            upper_labels: %v,\n        },\n",
+			strings.ToUpper(s.Material[:1])+s.Material[1:], s.Grid, s.DashedOff, s.UpperLabels)
+		for _, h := range halves(th) {
+			fmt.Fprintf(&b, "        %s: Palette {\n            dark: %v,\n", h.field, h.field == "dark")
+			for i, c := range h.p.colours() {
+				fmt.Fprintf(&b, "            %s: 0x%s,\n", fields[i], strings.ToUpper(c.hex[1:]))
+			}
+			b.WriteString("        },\n")
+		}
+		b.WriteString("    },\n")
+	}
+	b.WriteString("];\n")
+	return []byte(b.String()), nil
 }
 
 func checkContrast(name string, p Palette) error {

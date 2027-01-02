@@ -78,7 +78,7 @@ Additional capabilities:
 - **Images, files, and formatted text**: Send images, files, and folders to a device, up to its
   size limit, and formatting with a text ([Images, files and formatted text](docs/guide/images-and-files.md)).
 - **Remote paste and quick actions**: Paste from another device into the focused window on a
-  computer, or run user-approved actions such as locking the screen
+  computer, or run actions such as locking the screen; each computer's user turns off what they do not want
   ([Remote paste](docs/guide/remote-paste.md), [Quick actions](docs/guide/quick-actions.md)).
 - **Watches**: Apple Watch, Wear OS, and HarmonyOS watch apps display online devices, recent group
   events, and **Sync** / **Internet** controls through the paired phone ([The apps](docs/guide/apps.md)).
@@ -143,7 +143,7 @@ Connect Beyond Borders is early software not yet tested on every hardware platfo
 |---|---|
 | Linux (x86-64, ARM64, ARMv7, ARMv6) | Service (`cbb`), helper (`cbb-helper`), desktop agent, console helper, tray app |
 | macOS (14 or later) | Service, pasteboard agent, Mac menu bar app |
-| Windows 10 (1809+) and 11 (x86-64, ARM64) | Service, clipboard agent, tray app |
+| Windows 10 (1809+) and 11 (x86-64, ARM64) | Service, clipboard agent, native WinUI app (`apps/windows`) |
 | FreeBSD 15 and OPNsense (x86-64, ARM64) | Service |
 | OpenWrt 25.12+ (ARM64, ARMv7, MIPS, x86-64) | Service (always-on member), and the server on all but MIPS |
 | Android (10+) and Android TV | Native app (full APK and reproducible F-Droid APK) |

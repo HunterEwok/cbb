@@ -74,7 +74,8 @@ bytes. The marks stand in the order of the IDs, and a device of which nothing is
 
 Any device of the group may tell another one to do something (`core/src/bus/command.rs`). The bus proves
 who sent it, so a command has no signature. Remote paste and each quick action go through switches of
-the computer, which only its own user turns on ([Design](design.md#remote-paste)).
+the computer, which are on once it joins, and which only its own user turns on again
+([Design](design.md#remote-paste)).
 
 A command is the request `do`, which the bus gives once, and its answer says how it ended:
 
@@ -145,8 +146,9 @@ connected.
   CBB, is refused with the reason, and nothing changes.
 - **There is one, without a spare.** When a server of the person's own does not answer, every device says so. None
   goes to the project's server by itself.
-- **Each device's own switch.** Sync over the internet is off on a device until its own user turns it on and agrees
-  that it reaches a server on the internet. The host cannot turn it on for another one.
+- **Each device's own switch.** Sync over the internet is on from the moment a device joins, which the apps and `cbb`
+  say before. On the device that makes a group it is off until its user turns it on and agrees
+  that it reaches a server on the internet. Nobody turns it on for another device.
 
 ### When the server changes
 
@@ -200,10 +202,10 @@ change takes out one device or several; on a computer the prompt names up to 8.
   a minute, and over one connection not within 2 seconds. It keeps the last four answers of each device, 64
   in all. A device that was removed so hears it within a minute, whatever was lost, and over a line that is
   bad for longer as soon as a question and its answer come through.
-- **A record that is not written** after the first one: the error `group/unfinished` says so once, and the
+- **A record that is not written** once the change is signed: the error `group/unfinished` says so once, and the
   host goes on by itself, first a minute later, then after twice the time, up to 10 minutes. So it does
-  with a certificate of the new group state that it could not write. A power cut in the middle leaves the
-  group as it was, or the start goes on with the change.
+  with a certificate of the new group state that it could not write. A power cut before the first of these records
+  leaves the group as it was; after it the start goes on with the change.
 - **While an earlier change waits** for its records, or for one of them to be deleted, the host signs no other
   one: the removal is refused with `bus/record`, the device stays in the group, and the person asks again.
   The same holds for a device that is [let in](bus-joining.md#from-the-code-to-the-group).
@@ -258,8 +260,11 @@ nobody is asked for that key.
 - **Who knows it.** The bus does not say which devices heard of the closure, so CBB does not either: the
   person decides when the others have all been on. A device that comes after the host left hears of it
   from nobody and keeps the group until somebody leaves it there.
-- **A record that is not written:** the error `group/unfinished`. The host takes the closure again a
-  minute later, then after twice the time, up to 10 minutes. A start before that finds the group as it was.
+- **A record that is not written:** the error `group/unfinished`. The host writes it again a
+  minute later, then after twice the time, up to 10 minutes, and before the next change of the group, which is then
+  refused with `group/closed`. A start before that finds the group as it was.
+- **A joining that is open** ends with the group: the host says `group/closed` there, and a device that waits for
+  the answer hears that it is not let in.
 - **Records that do not open:** the group cannot be closed, only left on this device.
 
 ## When the key for closing is gone

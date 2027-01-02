@@ -12,7 +12,6 @@ use cbb_api::v1::{self as api, command_send as c};
 use cbb_core::bus::DeviceId;
 use cbb_core::bus::command::{self, End, Order, Outcome, Set, Switch, What};
 use cbb_core::bus::error::Error as BusError;
-use cbb_core::bus::mark::DeviceKind;
 use cbb_core::bus::member::Member;
 use cbb_core::bus::message::{Id, Text};
 use cbb_core::bus::node::RequestHandle;
@@ -157,22 +156,23 @@ impl super::Cpb {
             s.here(order)?;
             return done();
         }
-        let to = self.reached(&send.device, true)?;
-        self.waits(move |m, now, end| match asks {
+        let to = self.reached(&send.device, true, matches!(&asks, Asks::Order(Order::Set(_))))?;
+        self.waits(to, move |m, now, end| match asks {
             Asks::Order(order) => m.command(now, to, order, end).map_err(|e| bus_error(&e)),
             Asks::Copy(id, p) => paste_copy(m, now, to, id, p, end),
         })?;
         done()
     }
 
-    /// The other device with this ID, when something goes to it now, or with
-    /// `waits` into its mailbox.
-    pub(super) fn reached(&self, device: &[u8], waits: bool) -> Result<DeviceId, api::Error> {
+    /// The other device with this ID, when something goes to it now, with `waits` into its
+    /// mailbox, or with `wakes` once it was woken.
+    pub(super) fn reached(&self, device: &[u8], waits: bool, wakes: bool) -> Result<DeviceId, api::Error> {
         let unknown = || error::refused("devices/unknown", "There is no such device in the group.");
         let to = DeviceId::from_reference(device).ok_or_else(unknown)?;
         let (listed, reached) = self.inner.ask(move |m, _, _| {
             let met = m.devices().into_iter().find(|d| d.peer.id == to);
-            (m.lists(to), met.is_some_and(|d| d.near || waits && d.mailbox))
+            let comes = wakes && m.push_address(to).is_some();
+            (m.lists(to), comes || met.is_some_and(|d| d.near || waits && d.mailbox))
         })?;
         match reached {
             true => Ok(to),
@@ -215,9 +215,6 @@ impl Inner {
             device: self.names(m).device(from),
             host: met.is_some_and(|d| d.peer.host),
             relay: met.is_some_and(|d| d.relay),
-            kind: met
-                .and_then(|d| d.about.as_ref())
-                .map_or(api::DeviceKind::Unspecified, |a| show::kind(DeviceKind::of(&a.form))),
         };
         let engine: Weak<Inner> = Arc::downgrade(self);
         let run = move || {

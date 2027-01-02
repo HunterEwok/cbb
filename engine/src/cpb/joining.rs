@@ -15,10 +15,10 @@ use std::sync::{Arc, Mutex};
 
 use cbb_api::v1::process_open::{AddDevice, Invite, Join, join::Code};
 use cbb_api::v1::process_state::{self as state, ShowCode, State};
-use cbb_api::v1::{self as api, event::Event as E, response::Result as R};
+use cbb_api::v1::{self as api, response::Result as R};
 use cbb_core::bus::DeviceId;
 use cbb_core::bus::group::Came;
-use cbb_core::bus::joining::{CODE_S, INVITE_MAX_S, INVITE_S, Invite as Invitation, Over, Step};
+use cbb_core::bus::joining::{CODE_S, INVITE_MAX_S, INVITE_S, Invite as Invitation, Link, Over, Step};
 use cbb_core::bus::mark::Says;
 use cbb_core::bus::member::{Event, Member};
 use cbb_core::bus::node::Signer;
@@ -50,12 +50,21 @@ pub(super) struct LetsIn {
     of_admin: bool,
     /// It comes with an invitation.
     invited: bool,
+    /// The app carries the connection to it, and the person gave the code of this
+    /// very device.
+    watch: Option<DeviceId>,
 }
 
 impl LetsIn {
+    /// Whether the person said yes with the code already. Only to the device that
+    /// has the key which the code names: anybody may take its name.
+    fn agreed(&self, asks: DeviceId) -> bool {
+        self.watch == Some(asks)
+    }
+
     /// The answer to a request that an admin brought.
     pub fn of_admin(device: DeviceId, name: String) -> LetsIn {
-        LetsIn { begun: true, asks: Some((device, name)), admitted: false, of_admin: true, invited: false }
+        LetsIn { begun: true, asks: Some((device, name)), of_admin: true, ..LetsIn::default() }
     }
 }
 
@@ -80,7 +89,7 @@ pub(super) fn question(
 ) -> State {
     let (key, kind) = (show::key(says.key) as i32, show::kind(says.kind) as i32);
     let (name, accepted_by) = (name.into(), by);
-    State::Confirm(state::Confirm { name, key, kind, accepted_by, then_alone, fingerprint })
+    State::Confirm(state::Confirm { name, key, kind, accepted_by, then_alone, fingerprint, agreed: false })
 }
 
 pub(super) fn wrong_digits() -> api::Error {
@@ -188,11 +197,14 @@ impl Cpb {
         if !device_ok(&name) {
             return Err(error::refused("devices/name", "A device cannot have this name."));
         }
-        let mut invited = false;
+        let (mut invited, mut carried) = (false, false);
         let link = match j.code {
             // An invitation is one however it came, also from a camera.
             Some(Code::Qr(line)) if !is_invite(&line) => Some(Zeroizing::new(line)),
-            Some(Code::OwnCode(_)) => None,
+            Some(Code::OwnCode(own)) => {
+                carried = own.carried;
+                None
+            }
             Some(Code::Qr(line) | Code::Invite(line)) => {
                 let line = Zeroizing::new(line);
                 read_invite(&line)?;
@@ -223,7 +235,7 @@ impl Cpb {
         };
         let id = random_id()?;
         s.processes.begin(Process::new(id.clone(), first, Doing::Joins(None)));
-        let begun = s.begin_joining(&id, disk, name, link, invited).and_then(|()| s.open());
+        let begun = s.begin_joining(&id, disk, name, link, (invited, carried)).and_then(|()| s.open());
         if let Err(e) = begun {
             match s.processes.take(|p| p.id == id).map(|p| p.doing) {
                 Some(Doing::Joins(Some(new))) => s.stop_joining(new),
@@ -312,6 +324,11 @@ impl Cpb {
         let seconds = if a.expires_s == 0 { CODE_S } else { a.expires_s.min(CODE_S) };
         let (link, digits) = (Zeroizing::new(a.joiner), Zeroizing::new(a.digits));
         let own = link.is_empty() && digits.is_empty();
+        let watch = Link::watch(&link);
+        if watch.is_some() && !a.carries {
+            let m = "Only the phone that this watch is paired with adds it, when that phone is the main device.";
+            return Err(error::refused("join/watch", m));
+        }
         let (addrs, strange) = if own { (s.reached(&a.addrs)?, s.place.strange()) } else { Default::default() };
         let (me, id) = (s.clone(), random_id()?);
         // Begun on the thread of the group, so before the first step.
@@ -323,12 +340,13 @@ impl Cpb {
                 })
             } else {
                 let came = if link.is_empty() { Came::Digits(&digits) } else { Came::Link(&link) };
-                m.take_code(now, seconds, came).map(|()| State::Connecting(state::Connecting::default()))
+                m.take_code(now, seconds, came)
+                    .map(|()| State::Connecting(state::Connecting { carried: watch.is_some(), ..Default::default() }))
             };
             // It takes the place of a code that an admin brought.
             let state = state.map_err(|e| bus_error(&e))?;
             *lock(&me.request) = None;
-            let p = Process::new(id, state, Doing::LetsIn(LetsIn { begun: true, ..LetsIn::default() }));
+            let p = Process::new(id, state, Doing::LetsIn(LetsIn { begun: true, watch, ..LetsIn::default() }));
             let opened = p.opened();
             me.processes.begin(p);
             opened
@@ -380,13 +398,15 @@ impl Cpb {
                 return Err(e);
             }
             *lock(&me.request) = None;
-            me.processes.with(
+            me.tells(
                 |p| p.id == id,
                 |p| {
+                    let mut carried = false;
                     if let Doing::LetsIn(l) = &mut p.doing {
                         (l.asks, l.admitted) = (None, true);
+                        carried = l.watch.is_some();
                     }
-                    p.go(State::Connecting(state::Connecting { name: told }));
+                    Some(State::Connecting(state::Connecting { name: told, carried }))
                 },
             );
             Ok(brought)
@@ -418,7 +438,7 @@ impl Inner {
         disk: Disk,
         name: String,
         link: Option<Zeroizing<String>>,
-        invited: bool,
+        (invited, carried): (bool, bool),
     ) -> Result<(), api::Error> {
         let begins = disk.begins();
         let mut start = self.place.start(disk)?;
@@ -427,8 +447,9 @@ impl Inner {
         *lock(&self.lan) = Some(lan.clone());
         self.place.runs(true);
         self.exchanges(true);
-        let addrs = if link.is_none() { self.place.reached(&lan) } else { Vec::new() };
-        if link.is_none() && addrs.is_empty() {
+        let shows = link.is_none() && !carried;
+        let addrs = if shows { self.place.reached(&lan) } else { Vec::new() };
+        if shows && addrs.is_empty() {
             return Err(no_network(&[]));
         }
 
@@ -451,7 +472,8 @@ impl Inner {
         let shelf = Shelf::new(start.content.clone());
         let joins = Joins { name, link, addrs };
         let (told, broke) = (Box::new(told), Box::new(broke));
-        let begun = Running::begin(start, Some(joins), self.setup.about.clone(), shelf.clone(), told, broke);
+        let begun =
+            Running::begin(start, Some(joins), self.setup.about.clone(), shelf.clone(), self.looks(), told, broke);
         let (running, shown) = begun?;
         let mut new = Some(New { running: Arc::new(running), begins, shelf, early, invited });
         let modules = shown.as_ref().map(|c| self.place.qr_rows(&c.link)).unwrap_or_default();
@@ -478,14 +500,13 @@ impl Inner {
 
     /// Changes what this new device shows.
     fn shows(&self, id: &str, f: impl FnOnce(&mut ShowCode)) {
-        self.processes.with(
+        self.tells(
             |p| p.id == id,
             |p| {
-                if let State::ShowCode(c) = &p.state {
-                    let mut c = c.clone();
-                    f(&mut c);
-                    p.go(State::ShowCode(c));
-                }
+                let State::ShowCode(c) = &p.state else { return None };
+                let mut c = c.clone();
+                f(&mut c);
+                Some(State::ShowCode(c))
             },
         );
     }
@@ -525,8 +546,7 @@ impl Inner {
                     || State::SentToRoot(state::SentToRoot::default()),
                     |me| State::ShowFingerprint(state::ShowFingerprint { fingerprint: me.fingerprint() }),
                 );
-                self.processes.with(|p| p.id == id, |p| p.go(waits));
-                return;
+                return self.tells(|p| p.id == id, |_| Some(waits));
             }
             Step::In(_) => None,
             Step::Refused => {
@@ -582,7 +602,13 @@ impl Inner {
         });
         // The person closed it meanwhile, or the engine is closed.
         let Some(new) = new.flatten() else { return };
-        if let Err(e) = error.map_or_else(|| new.begins.stand(), Err) {
+        let stands = || {
+            // Before the record says that it is in, so that a loss of power leaves no
+            // device in a group without it.
+            self.place.joined();
+            new.begins.stand()
+        };
+        if let Err(e) = error.map_or_else(stands, Err) {
             self.stop_new(new);
             drop(erasing);
             (self.setup.log)(&cbb_core::said!("this device did not join: {}: {} ({})", e.code, e.message, e.details));
@@ -660,7 +686,10 @@ impl Inner {
         let state = |l: &mut LetsIn, was: &State| match step {
             Step::Asks { device, name, says, by: _ } => {
                 let fingerprint = if l.invited { device.fingerprint() } else { String::new() };
-                let asks = question(&name, says, None, false, fingerprint);
+                let mut asks = question(&name, says, None, false, fingerprint);
+                if let State::Confirm(c) = &mut asks {
+                    c.agreed = l.agreed(device);
+                }
                 l.asks = Some((device, name));
                 Some(asks)
             }
@@ -680,6 +709,7 @@ impl Inner {
                             "The device is in the group, but it did not get all it needs. Remove it, and add it again.";
                         error::failed("join/unfinished", m)
                     }
+                    Over::Ended => error::group_closed(),
                     Over::Closed | Over::Used => {
                         let m = "The invitation is no longer valid: this device does not use its server any more. Make a new one.";
                         error::failed("join/invite_ended", m)
@@ -694,16 +724,13 @@ impl Inner {
             }
             Step::Wrong | Step::Waits | Step::Digits(_) | Step::Refused => None,
         };
-        let ended = self.processes.with(
+        self.tells(
             |p| matches!(&p.doing, Doing::LetsIn(l) if l.begun),
             |p| {
                 let Doing::LetsIn(l) = &mut p.doing else { return None };
-                let next = state(l, &p.state)?;
-                p.go(next);
-                p.ended().then(|| p.shown())
+                state(l, &p.state)
             },
         );
-        ended.flatten().into_iter().for_each(|s| self.emit(E::Process(s)));
     }
 
     /// The group stopped by `e` or is closed, so nobody comes into it.
@@ -712,5 +739,30 @@ impl Inner {
         let adds = |p: &Process| matches!(p.doing, Doing::LetsIn(_) | Doing::Carries);
         let id = self.processes.with(adds, |p| p.id.clone());
         id.into_iter().for_each(|id| self.end(&id, failed(e.clone(), false)));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A question about the device `key` that calls itself `name`.
+    fn asks(l: &mut LetsIn, key: u8, name: &str) -> bool {
+        let device = DeviceId([key; 32]);
+        l.asks = Some((device, name.into()));
+        l.agreed(device)
+    }
+
+    /// The yes that the person gave with the code of their watch is for its key. A
+    /// device that only has its name is asked about, and so is every one that came
+    /// by another code.
+    #[test]
+    fn a_yes_is_for_the_watch_of_the_code_alone() {
+        let mut watch = LetsIn { begun: true, watch: Some(DeviceId([7; 32])), ..LetsIn::default() };
+        assert!(asks(&mut watch, 7, "Apple Watch") && asks(&mut watch, 7, "another name"));
+        assert!(!asks(&mut watch, 8, "Apple Watch"));
+        let mut other = LetsIn { begun: true, ..LetsIn::default() };
+        assert!(!asks(&mut other, 7, "Apple Watch"));
+        assert!(!LetsIn::of_admin(DeviceId([7; 32]), "Apple Watch".into()).agreed(DeviceId([7; 32])));
     }
 }

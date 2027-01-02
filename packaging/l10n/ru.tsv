@@ -104,7 +104,7 @@ this archive has no install-rootless.sh, so it cannot install without root	в э
 systemd is required	нужен systemd
 an account named cbb exists here and is not this service's (its comment is not "cbb service"); it would get the group's keys. Rename or remove it, then run install.sh again.	здесь есть учётная запись cbb, и она не принадлежит службе (её комментарий не «cbb service»); она получила бы ключи группы. Переименуйте или удалите её и запустите install.sh ещё раз.
 a group named cbb exists here with members (%s), and no service account; they would reach the service. Rename or remove the group, then run install.sh again.	здесь есть группа cbb с участниками (%s), но нет учётной записи службы; эти участники получили бы доступ к службе. Переименуйте или удалите группу и запустите install.sh ещё раз.
-Not installed: the tray app, which needs GTK 4 and WebKitGTK 6.0 (Debian and Ubuntu: %s; Fedora: %s). Install them and run this again to add it.	Не установлено: приложение в трее, ему нужны GTK 4 и WebKitGTK 6.0 (Debian и Ubuntu: %s; Fedora: %s). Установите их и запустите это ещё раз, чтобы добавить его.
+Not installed: the CBB app, which needs GTK 4.14 and libadwaita 1.5 (Debian and Ubuntu: %s; Fedora: %s). Install them and run this again to add it.	Не установлено: приложение CBB, ему нужны GTK 4.14 и libadwaita 1.5 (Debian и Ubuntu: %s; Fedora: %s). Установите их и запустите это ещё раз, чтобы добавить его.
 could not load the uinput module now; it loads at the next boot	не удалось загрузить модуль uinput сейчас; он загрузится при следующей загрузке системы
 100.64.0.0/10 counts as the local network on this device (--home-cgnat on).	На этом устройстве 100.64.0.0/10 считается локальной сетью (--home-cgnat on).
 This device's TPM keeps the key of its group.	Ключ к группе этого устройства хранится в его TPM.
@@ -117,7 +117,6 @@ Next: run sudo -u cbb %s pair here, then choose Add a device on the group's main
 CBB is removed. Its keys stay in %s/cbb for a reinstall; --purge removes them.	CBB удалён. Его ключи остаются в %s/cbb для переустановки; --purge удаляет и их.
 CBB is removed. Its keys stay in /var/lib/cbb for a reinstall; --purge removes them.	CBB удалён. Его ключи остаются в /var/lib/cbb для переустановки; --purge удаляет и их.
 %s does not run on this Mac	%s не запускается на этом Mac
-%s was built without cgo, so it cannot link this Mac's clipboard; use a release build, or build it with CGO_ENABLED=1	%s собран без cgo и не может работать с буфером обмена этого Mac; возьмите сборку из выпуска или соберите с CGO_ENABLED=1
 --in-place needs a path of letters, digits and / . _ + -, not %s	--in-place требует путь из букв, цифр и / . _ + -, а не %s
 %s is a link, likely Homebrew's; run this with --in-place %s	%s — ссылка, вероятно от Homebrew; запустите это с --in-place %s
 100.64.0.0/10 counts as the local network on this Mac (--home-cgnat on).	На этом Mac 100.64.0.0/10 считается локальной сетью (--home-cgnat on).
@@ -225,7 +224,7 @@ CBB is removed. Its keys stay in %s for a reinstall; -Purge removes them.	CBB у
 cbb for MIPS has no sync over the internet yet.	у cbb для MIPS пока нет синхронизации через интернет.
 --no-helper is for Linux	--no-helper только для Linux
 cbb runs here with its helper, and this installer does not take the helper away. Remove cbb first; its group stays: %s	здесь cbb работает со своим помощником, и этот установщик его не убирает. Сначала удалите cbb, группа останется: %s
---uinput needs cbb's helper, which runs the desktop connector	--uinput требует помощника cbb, в котором работает коннектор рабочего стола
+--uinput needs the desktop agent, which --no-helper leaves out	--uinput нужен агент рабочего стола, который --no-helper не устанавливает
 the polkit actions that confirm admin actions were not written; the apps ask for the administrator's password instead	действия polkit для подтверждения админ-действий не записаны; приложения будут спрашивать пароль администратора
 the rights that confirm admin actions were not written; the Mac app asks for the administrator's password instead	права для подтверждения админ-действий не записаны; приложение для Mac будет спрашивать пароль администратора
 %s has SLH-DSA-SHA2-128s but does not check it as cbb signs it; update openssl (or CBB_VERIFY=skip to install unchecked)	%s знает SLH-DSA-SHA2-128s, но проверяет её не так, как подписывает cbb; обновите openssl (или CBB_VERIFY=skip, чтобы установить без проверки)
@@ -262,3 +261,12 @@ The server is removed, with its key: its link does not work any more.	Серве
 The server is removed. Its key and the path of its link stay in %s for a reinstall; --purge removes them.	Сервер удалён. Его ключ и путь его ссылки остались в %s для повторной установки; --purge удаляет их.
 --server goes with no other option	--server не сочетается с другими параметрами
 there is no server for MIPS	для MIPS сервера нет
+this system's AppArmor does not take CBB's profiles: %s	AppArmor этой системы не принимает профили CBB: %s
+AppArmor did not load CBB's profiles: %s	AppArmor не загрузил профили CBB: %s
+this system's SELinux does not take CBB's module: %s	SELinux этой системы не принимает модуль CBB: %s
+SELinux did not label CBB's program: %s	SELinux не поставил метку на программу CBB: %s
+The service no longer checks the labels of programs: any program of a user in the cbb group counts as CBB's.	Служба больше не проверяет метки программ: любая программа пользователя из группы cbb считается программой CBB.
+no labels here: the rights of the service's socket decide	меток здесь нет: решают права на сокет службы
+%s now labels CBB's programs, and the service refuses others the app API, remote pastes and quick actions.	Теперь %s метит программы CBB, и другим программам служба отказывает в API приложений, удалённой вставке и быстрых действиях.
+%s now labels CBB's programs, and the service only logs others: journalctl -u cbb	Теперь %s метит программы CBB, а о других программах служба только пишет в журнал: journalctl -u cbb
+the labels of CBB's programs were not set up; the rights of the service's socket decide	метки программ CBB не настроены; решают права на сокет службы

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import CBBKit
+import CBBScreens
 import SwiftUI
 
 /// Two pages, turned with the crown: how the phone's exchange stands, with
@@ -16,7 +17,7 @@ struct WatchHome: View {
             Group {
                 // The watch's own place, not its phone's: a watch in no
                 // group shows how to join, also while its phone is in one.
-                if model.state.hasGroup, model.admission != nil {
+                if model.me != nil {
                     TabView {
                         WatchStatus()
                         List { group }.modifier(WatchThemed())
@@ -284,38 +285,97 @@ struct WatchSettingsView: View {
 }
 
 /// Join a group: the watch, which has no camera, shows its code; the iPhone
-/// it is paired with scans it on its Add a device screen and adds the watch
-/// over WatchConnectivity. The code stays the same until the watch is in a
-/// group or 10 minutes pass.
+/// it is paired with scans it on its Add a device screen and lets the watch
+/// in over the connection that the two apps carry. A code is good for five
+/// minutes, then the next one shows. Into the group of another main device it
+/// comes by an invitation, which the person opens on the iPhone and answers
+/// here.
 struct WatchJoinView: View {
     @EnvironmentObject private var model: WatchModel
     @Environment(\.palette) private var palette
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 8) {
-                if let code = model.joinCode, let rows = WatchCore.qr(code.text) {
-                    QRModules(rows: rows)
-                        .frame(maxWidth: .infinity)
-                        .aspectRatio(1, contentMode: .fit)
-                        .accessibilityLabel(Text("QR code to join the group"))
-                    // Or typed on the iPhone (JN): the watch has no camera.
-                    let digits = code.digits
-                    Text(verbatim: "\(digits.prefix(3)) \(digits.suffix(3))")
-                        .font(.system(.title3, design: .monospaced).weight(.bold))
-                        .accessibilityLabel(Text(verbatim: digits.map(String.init).joined(separator: " ")))
-                }
-                Text("On the iPhone this watch is paired with, open CBB, tap Add a device and scan this code or type the six digits.")
-                    .font(.caption2)
-                    .multilineTextAlignment(.center)
-                    .foregroundStyle(palette.textDim)
-            }
+            if let invitation = model.invitation { WatchInvitation(screen: invitation) } else { code }
         }
         .foregroundStyle(palette.text)
         .background(palette.background.ignoresSafeArea())
         .navigationTitle(Text("Join a group"))
-        .onAppear { model.showJoinCode() }
         .task { await model.helloWhileShowing() }
+        .onDisappear { model.leaveJoinCode() }
+    }
+
+    private var code: some View {
+        VStack(spacing: 8) {
+            if let code = model.joinCode, let rows = WatchCore.qr(code.text) {
+                QRModules(rows: rows)
+                    .frame(maxWidth: .infinity)
+                    .aspectRatio(1, contentMode: .fit)
+                    .accessibilityLabel(Text("QR code to join the group"))
+                // Or typed on the iPhone (JN): the watch has no camera.
+                let digits = code.digits
+                Text(verbatim: "\(digits.prefix(4)) \(digits.suffix(4))")
+                    .font(.system(.title3, design: .monospaced).weight(.bold))
+                    .accessibilityLabel(Text(verbatim: digits.map(String.init).joined(separator: " ")))
+            }
+            Text("On the iPhone this watch is paired with, open CBB, tap Add a device and scan this code or type the eight digits.")
+                .font(.caption2)
+                .multilineTextAlignment(.center)
+                .foregroundStyle(palette.textDim)
+            Text("If the main device is another one, make an invitation on it and open that on this iPhone.")
+                .font(.caption2)
+                .multilineTextAlignment(.center)
+                .foregroundStyle(palette.textDim)
+            if let note = model.joinNote {
+                Text(verbatim: note).font(.caption2).multilineTextAlignment(.center).foregroundStyle(palette.danger)
+            }
+        }
+    }
+}
+
+/// An invitation that the iPhone handed over, as JoiningView shows it there
+/// (docs/scenario.md, JI).
+struct WatchInvitation: View {
+    let screen: SharedScreen
+    @EnvironmentObject private var model: WatchModel
+    @Environment(\.palette) private var palette
+
+    private typealias JI = Screens.JI
+
+    var body: some View {
+        VStack(spacing: 8) {
+            switch screen.joining.step {
+            case .invitation:
+                Text("You are invited to a group").multilineTextAlignment(.center)
+                hint(Text("Join only if you asked for this invitation. Whoever made it accepts this device once they have compared its fingerprint."))
+                hint(Text("The device syncs through the group's server, so sync over the internet is turned on here."))
+                button(JI.join, Text("Join"))
+                button(JI.decline, Text("Decline"))
+            case .fingerprint:
+                Text("Key fingerprint").multilineTextAlignment(.center)
+                Text(verbatim: screen.joining.fingerprint)
+                    .font(.system(.body, design: .monospaced).weight(.bold))
+                    .multilineTextAlignment(.center)
+                hint(Text("Whoever invited you sees the same fingerprint on their device. Read it to them, so that they accept this device. Keep this screen open."))
+            default: EmptyView()
+            }
+            if let note = model.invitationNote {
+                Text(verbatim: note).font(.caption2).multilineTextAlignment(.center).foregroundStyle(palette.danger)
+            }
+            if let what = screen.waits {
+                ProgressView()
+                if what == .server { hint(Text("Connecting to the group's server…")) }
+            }
+            if screen.button(JI.again) != nil { button(JI.again, Text("Try again")) }
+        }
+    }
+
+    private func hint(_ text: Text) -> some View {
+        text.font(.caption2).multilineTextAlignment(.center).foregroundStyle(palette.textDim)
+    }
+
+    private func button(_ name: String, _ label: Text) -> some View {
+        Button { model.press(name) } label: { label }.disabled(!screen.can(name))
     }
 }
 

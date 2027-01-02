@@ -36,7 +36,7 @@ use crate::bus::group_time::{Clock, GroupTime};
 use crate::bus::joining::{self, CODE_S, Link};
 use crate::bus::keeping::Keeping;
 use crate::bus::known::Known;
-use crate::bus::limits::{CLOCK_WAIT_MS, CLOCK_WAITING, COMMAND_MS};
+use crate::bus::limits::{CLOCK_WAIT_MS, CLOCK_WAITING, COMMAND_MS, LAST_WORDS_MS};
 use crate::bus::local::{DAY_MS, Local, Number, Present, Time};
 use crate::bus::locks::{AdminSecret, Locks};
 use crate::bus::mark::{DeviceKind, KeyPlace, Says};
@@ -47,10 +47,11 @@ use crate::bus::message::{
 };
 use crate::bus::node::Signer;
 use crate::bus::node::joining::Shown;
-use crate::bus::node::{ExchangeId, Happened, Node, Parts, Peer, RequestHandle, Standing};
+use crate::bus::node::{ExchangeId, Happened, Internet, Node, Parts, Peer, RequestHandle, Standing};
 use crate::bus::records::{RecordError, RecordName, Stored};
 use crate::bus::settings::Settings;
 use crate::bus::switch::{self, Off, Switches};
+use crate::bus::waking::{Call, Need, Person, Push, Reached, of};
 use crate::gather;
 use crate::mailbox::address::Address;
 use crate::media::{MAX_MEDIA, Manifest};
@@ -61,6 +62,7 @@ mod releases;
 mod send;
 mod state;
 
+pub use files::Going;
 use files::{Getting, Lent, Offered, Thing};
 use send::{Fate, Sending, What};
 use state::Meeting;
@@ -114,6 +116,8 @@ pub struct Met {
     pub muted: Option<Off>,
     /// What it carries out for the others, as it said then.
     pub carries: Carries,
+    /// Whether it takes files that others send to it, as it said then; None until it did.
+    pub takes_files: Option<bool>,
     /// It said that it leaves the group: its keys are erased, and only the
     /// host can take it out of the group.
     pub left: bool,
@@ -194,6 +198,14 @@ pub enum Event {
     /// What concerns the way over the internet is other now: see
     /// [`Member::away`].
     Away,
+    /// A device that is not there is needed: the app asks the push service for this push,
+    /// once, to [`Member::push_address`].
+    Wake {
+        /// Which one.
+        device: DeviceId,
+        /// The push.
+        push: Push,
+    },
     /// The settings of the group are others now: see [`Member::settings`].
     Settings,
     /// The group is over for this device for good: it was removed, or the
@@ -298,6 +310,13 @@ pub struct Member<'m> {
     commands: Commands,
     /// On an admin, the code of a new device on its way to the host.
     carrying: Option<Carrying>,
+    /// Whether a person acts here now.
+    person: Person,
+    /// What the host is needed for while it is not there, by the number of a code that
+    /// waits for it.
+    host_call: Option<(Option<Id>, Call)>,
+    /// When to look at it again.
+    host_next: Option<u64>,
     /// On the host, the codes that admins brought.
     pub(super) brought: Brought,
     pub(super) locks: Locks,
@@ -399,6 +418,7 @@ impl<'m> Member<'m> {
             member.node.records().write(name, true, &away).map_err(|error| Error::Record { name, error })?;
         }
         member.node.mailbox(member.away.card().cloned());
+        member.node.internet(if member.away.on() { Internet::On } else { Internet::Off });
         member.known = of(RecordName::Known).map_or(Ok(Known::default()), Known::restore)?;
         member.know_cards();
         member.keeping = Keeping::restore(&records)?;
@@ -428,21 +448,21 @@ impl<'m> Member<'m> {
             Meet::Show(addrs) => (None, addrs),
             Meet::Link(line) => (Some(Link::read(line)?), Vec::new()),
         };
-        let invited = match &link {
+        let (until, away) = match &link {
             Some(Link::Invite(i)) => {
                 let left = i.left(time.wall.ok_or(Error::Broken("join/clock"))?)?;
-                Some((time.now.saturating_add(left), Away::invited(&i.server, i.changes.into())?))
+                (Some(time.now.saturating_add(left)), Away::invited(&i.server, i.changes.into())?)
             }
-            _ => None,
+            _ => (None, Away::joining()?),
         };
         memory.says(&about);
         let mut node = Node::fresh(memory, parts, &PROTOCOLS)?;
         let shown = node.join(time.now, link, name, about.says(), addrs)?;
         let mut member = Member::around(node, Local::restore(None, None)?, about, times)?;
-        if let Some((until, away)) = invited {
+        if let Some(until) = until {
             member.node.looks_until(until);
-            member.keep_away(away)?;
         }
+        member.keep_away(away)?;
         member.begin(time)?;
         Ok((member, shown))
     }
@@ -471,6 +491,9 @@ impl<'m> Member<'m> {
             keeping: Keeping::default(),
             known: Known::default(),
             carrying: None,
+            person: Person::default(),
+            host_call: None,
+            host_next: None,
             brought: Brought::default(),
             locks: Locks::default(),
             node,
@@ -533,11 +556,12 @@ impl<'m> Member<'m> {
             Met {
                 near: o.is_some_and(|o| o.talks() && (o.proven || o.relay)),
                 relay: o.is_some_and(|o| o.relay),
-                mailbox: o.is_some_and(|o| o.session && !o.left) && self.node.card(peer.id).is_some(),
+                mailbox: o.is_some_and(|o| o.session && !o.left) && self.node.way_to(peer.id).is_some(),
                 about: o.and_then(|o| o.about.clone()),
                 off: o.and_then(|o| o.takes).is_some_and(|t| !t.copies),
                 muted: o.and_then(|o| o.muted),
                 carries: o.and_then(|o| o.takes).map(|t| t.carries).unwrap_or_default(),
+                takes_files: o.and_then(|o| o.takes).map(|t| t.files),
                 left: o.is_some_and(|o| o.left),
                 copy: self.has_copy(peer.id),
                 peer,
@@ -844,8 +868,14 @@ impl<'m> Member<'m> {
     /// The person turns the way over the internet on or off here.
     pub fn internet(&mut self, now: u64, on: bool) -> Result<(), Error> {
         let mut away = self.away.clone();
+        let was = away.on();
         away.turn(on)?;
         self.keep_away(away)?;
+        if on {
+            self.node.internet(Internet::On);
+        } else if was {
+            self.node.internet(Internet::Ends(now.saturating_add(LAST_WORDS_MS)));
+        }
         self.node.mailbox(self.away.card().cloned());
         self.meet_all(now);
         Ok(())
@@ -904,7 +934,8 @@ impl<'m> Member<'m> {
     }
 
     /// Tells `to` to do `order`; `end` hears the outcome, after 30 seconds at
-    /// the latest.
+    /// the latest. A switch of a phone that is woken for it waits for that one first, 5
+    /// minutes at most.
     pub fn command(&mut self, now: u64, to: DeviceId, mut order: Order, end: End) -> Result<(), Error> {
         if let Order::Paste(Paste { what: Pastes::Text(text), .. }) = &mut order
             && let Text::Here(t) = text
@@ -922,7 +953,7 @@ impl<'m> Member<'m> {
     /// for each of them; what it gives hears that the device knows it, or finds
     /// it in its mailbox. The app then ends the member and erases its records.
     pub fn leave(&mut self, now: u64, mut end: impl FnMut(DeviceId) -> End) -> Result<(), Error> {
-        let hears = |d: &DeviceId, o: &Other| o.talks() || (o.session && !o.left && self.node.card(*d).is_some());
+        let hears = |d: &DeviceId, o: &Other| o.talks() || (o.session && !o.left && self.node.way_to(*d).is_some());
         let all: Vec<DeviceId> = self.others.iter().filter(|(d, o)| hears(d, o)).map(|(d, _)| *d).collect();
         self.sendings.clear();
         for d in all {
@@ -1060,6 +1091,76 @@ impl<'m> Member<'m> {
         if let Some((to, asks)) = what {
             self.send(now, to, What::Code(asks));
         }
+    }
+
+    /// Where `device` gets its push messages, as the others know it. None for one that gets
+    /// none, or whose way over the internet is off, as it said last.
+    pub fn push_address(&self, device: DeviceId) -> Option<&[u8]> {
+        if self.said_card(device) == Some(None) || self.lists(device) == Some(false) {
+            return None;
+        }
+        self.node.way_to(device).map(|c| c.push.as_slice()).filter(|p| !p.is_empty())
+    }
+
+    /// What an address for the push messages of this device stands for, with the `token`
+    /// of its system: the devices that the settings name, which hear of it by them, whether
+    /// this device met them or not ([`Reached::renew`]).
+    pub fn push_for(&self, token: &[u8]) -> [u8; 32] {
+        let noted = self.settings.marks.iter().map(|m| m.device);
+        let all = noted.chain(self.settings.cards.iter().map(|(d, _)| *d));
+        of(token, &all.collect())
+    }
+
+    /// The service gave this device an address for its push messages, or it gets none any
+    /// more. The others hear of it.
+    pub fn set_push(&mut self, now: u64, push: Option<Reached>) -> Result<(), Error> {
+        let mut away = self.away.clone();
+        let new = away.reached(push);
+        self.keep_away(away)?;
+        if new {
+            self.node.mailbox(self.away.card().cloned());
+            self.meet_all(now);
+        }
+        self.drive(now).map(drop)
+    }
+
+    /// The person did something at this device: they copied something, or told the app to
+    /// do something.
+    pub fn person_did(&mut self, now: u64) -> Result<(), Error> {
+        self.person.did(now);
+        self.drive(now).map(drop)
+    }
+
+    /// The app of this device is on the screen now, or is not.
+    pub fn on_screen(&mut self, now: u64, on: bool) -> Result<(), Error> {
+        self.person.on_screen(now, on);
+        self.drive(now).map(drop)
+    }
+
+    /// Wakes the host while this device needs it and it is not there: for a code that waits
+    /// for it, or because this device exchanges nothing before the host lets it in.
+    fn call_host(&mut self, now: u64) {
+        self.host_next = None;
+        let code = self.carrying.as_ref().and_then(Carrying::waits);
+        let need = match code {
+            Some((_, alone)) => Need::OwnerKey { asks: !alone },
+            None if self.waiting == Some(Waiting::Host) => Need::Host,
+            None => return self.host_call = None,
+        };
+        let number = code.map(|(number, _)| number);
+        // After a start the bus has not heard the host yet, but this device knows it.
+        let host = self.with_known(self.node.peers()).into_iter().find(|p| p.host).map(|p| p.id);
+        let Some(host) = host.filter(|h| self.push_address(*h).is_some()) else { return };
+        // A code that the person gives is a need of its own. What is left without it the
+        // host was woken for already.
+        let (of, mut call) = match self.host_call.take() {
+            Some((of, call)) if number.is_none() || of == number => (of, call),
+            _ => (number, Call::new(now, need)),
+        };
+        if !self.others.get(&host).is_some_and(|o| o.near) {
+            self.host_next = self.calls(now, host, &mut call);
+        }
+        self.host_call = Some((of, call));
     }
 
     /// Whether something of the code that this admin carries is on its way; None
@@ -1272,6 +1373,8 @@ impl<'m> Member<'m> {
                 moved |= self.files_due(now)?;
                 self.releases_due();
                 self.carry_due(now);
+                self.call_host(now);
+                self.hears_woken(now);
             }
             moved |= self.send_due(now)?;
             if !moved {
@@ -1354,7 +1457,9 @@ impl<'m> Member<'m> {
         let carried = self.carrying.as_ref().zip(self.carries_now()).filter(|_| !quiet);
         let carried = carried.and_then(|(c, asks)| c.deadline(self.the_host(), |d| talks.contains(&d), asks));
         let kept = [self.keeping.due(), self.known.due()].into_iter().flatten().filter(|_| !self.over());
-        let busy = [self.around_due(), self.files_next(), self.look_over].into_iter().flatten().filter(|_| !quiet);
+        let call = self.host_next;
+        let busy =
+            [self.around_due(), self.files_next(), self.look_over, call].into_iter().flatten().filter(|_| !quiet);
         meetings
             .chain(early)
             .chain(ending)
@@ -1612,7 +1717,11 @@ impl<'m> Member<'m> {
                     || self.answered(now, exchange, &answer)
                     || self.given_came(now, exchange, &answer);
             }
-            Happened::Posted(token, how) => self.posted(now, token, how),
+            Happened::Posted(token, how) => {
+                if !self.looked(now, token, &how) {
+                    self.posted(now, token, how);
+                }
+            }
             Happened::Mailbox(at) => self.mailbox(now, at),
             Happened::Shut(secret) => {
                 let mut away = self.away.clone();

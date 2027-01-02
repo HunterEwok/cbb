@@ -33,6 +33,7 @@ import okio.ByteString
 
 public class ClipFilesResult(
   files: List<Files> = emptyList(),
+  moving: List<FilesMoving> = emptyList(),
   unknownFields: ByteString = ByteString.EMPTY,
 ) : Message<ClipFilesResult, Nothing>(ADAPTER, unknownFields) {
   @field:WireField(
@@ -42,6 +43,17 @@ public class ClipFilesResult(
     schemaIndex = 0,
   )
   public val files: List<Files> = immutableCopyOf("files", files)
+
+  /**
+   * Those on their way now, as the last clip_files_moving said.
+   */
+  @field:WireField(
+    tag = 2,
+    adapter = "cbb.api.v1.FilesMoving#ADAPTER",
+    label = WireField.Label.REPEATED,
+    schemaIndex = 1,
+  )
+  public val moving: List<FilesMoving> = immutableCopyOf("moving", moving)
 
   @Deprecated(
     message = "Shouldn't be used in Kotlin",
@@ -54,6 +66,7 @@ public class ClipFilesResult(
     if (other !is ClipFilesResult) return false
     if (unknownFields != other.unknownFields) return false
     if (files != other.files) return false
+    if (moving != other.moving) return false
     return true
   }
 
@@ -62,6 +75,7 @@ public class ClipFilesResult(
     if (result == 0) {
       result = unknownFields.hashCode()
       result = result * 37 + files.hashCode()
+      result = result * 37 + moving.hashCode()
       super.hashCode = result
     }
     return result
@@ -70,10 +84,15 @@ public class ClipFilesResult(
   override fun toString(): String {
     val result = mutableListOf<String>()
     if (files.isNotEmpty()) result += """files=$files"""
+    if (moving.isNotEmpty()) result += """moving=$moving"""
     return result.joinToString(prefix = "ClipFilesResult{", separator = ", ", postfix = "}")
   }
 
-  public fun copy(files: List<Files> = this.files, unknownFields: ByteString = this.unknownFields): ClipFilesResult = ClipFilesResult(files, unknownFields)
+  public fun copy(
+    files: List<Files> = this.files,
+    moving: List<FilesMoving> = this.moving,
+    unknownFields: ByteString = this.unknownFields,
+  ): ClipFilesResult = ClipFilesResult(files, moving, unknownFields)
 
   public companion object {
     @JvmField
@@ -88,35 +107,42 @@ public class ClipFilesResult(
       override fun encodedSize(`value`: ClipFilesResult): Int {
         var size = value.unknownFields.size
         size += Files.ADAPTER.asRepeated().encodedSizeWithTag(1, value.files)
+        size += FilesMoving.ADAPTER.asRepeated().encodedSizeWithTag(2, value.moving)
         return size
       }
 
       override fun encode(writer: ProtoWriter, `value`: ClipFilesResult) {
         Files.ADAPTER.asRepeated().encodeWithTag(writer, 1, value.files)
+        FilesMoving.ADAPTER.asRepeated().encodeWithTag(writer, 2, value.moving)
         writer.writeBytes(value.unknownFields)
       }
 
       override fun encode(writer: ReverseProtoWriter, `value`: ClipFilesResult) {
         writer.writeBytes(value.unknownFields)
+        FilesMoving.ADAPTER.asRepeated().encodeWithTag(writer, 2, value.moving)
         Files.ADAPTER.asRepeated().encodeWithTag(writer, 1, value.files)
       }
 
       override fun decode(reader: ProtoReader): ClipFilesResult {
         val files = mutableListOf<Files>()
+        val moving = mutableListOf<FilesMoving>()
         val unknownFields = reader.forEachTag { tag ->
           when (tag) {
             1 -> files.add(Files.ADAPTER.decode(reader))
+            2 -> moving.add(FilesMoving.ADAPTER.decode(reader))
             else -> reader.readUnknownField(tag)
           }
         }
         return ClipFilesResult(
           files = files,
+          moving = moving,
           unknownFields = unknownFields
         )
       }
 
       override fun redact(`value`: ClipFilesResult): ClipFilesResult = value.copy(
         files = value.files.redactElements(Files.ADAPTER),
+        moving = value.moving.redactElements(FilesMoving.ADAPTER),
         unknownFields = ByteString.EMPTY
       )
     }

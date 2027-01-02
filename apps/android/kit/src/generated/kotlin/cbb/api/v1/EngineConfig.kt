@@ -162,7 +162,8 @@ public class EngineConfig(
 ) : Message<EngineConfig, Nothing>(ADAPTER, unknownFields) {
   /**
    * What the host itself provides: "push", "attest", "recovery.card",
-   * "presence", "media.receive". The engine adds them to its capabilities.
+   * "presence", "media.receive", "requests" (host_request). The engine adds
+   * them to its capabilities.
    */
   @field:WireField(
     tag = 9,

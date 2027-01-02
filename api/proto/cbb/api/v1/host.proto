@@ -52,6 +52,129 @@ message HostNear {
   repeated bytes devices = 1;
 }
 
+// A connection of the group whose bytes the app carries over a link of its
+// own, in place of a socket, where one of the two has none (docs/bus.md,
+// "Over the app"). The app names it; no two open ones have the same name.
+
+// host.wire.open: the app reaches a device over its link and carries a
+// connection with it. One end dials and the other does not. REFUSED
+// host/wire while the device takes none.
+message HostWireOpen {
+  string wire = 1;
+  Dials dials = 2;
+
+  enum Dials {
+    // The other end.
+    DIALS_NO = 0;
+    // To a device of the group.
+    DIALS_GROUP = 1;
+    // To a new device that a person lets in; begin process add_device before.
+    DIALS_NEW = 2;
+  }
+}
+
+// host.wire.came: the other end sent these bytes. The app tells the other end
+// that they are taken once this answers. REFUSED host/wire when the connection
+// is over.
+message HostWireCame {
+  string wire = 1;
+  bytes bytes = 2;
+}
+
+// host.wire.took: the other end has the bytes of the last host_wire event;
+// only then comes the next one.
+message HostWireTook {
+  string wire = 1;
+}
+
+// host.wire.close: the link is gone, or the other end closed the connection.
+message HostWireClose {
+  string wire = 1;
+}
+
+// Event: what a connection that the app carries has for it.
+message HostWire {
+  string wire = 1;
+  oneof says {
+    // At most 32 KiB for the other end.
+    bytes bytes = 2;
+    // The connection is over here; the app tells the other end.
+    bool over = 3;
+  }
+}
+
+// A request to a server of the group that the app sends with the HTTP of its
+// system, where the engine has no sockets (EngineConfig.host "requests";
+// docs/mailbox-client.md, "Over the app").
+
+// Event: what the engine has for the app to do about a request.
+message HostRequest {
+  uint64 request = 1;
+  oneof does {
+    // Sends it, once.
+    Send send = 2;
+    // Nobody waits for its answer any more: the app cancels it.
+    bool over = 3;
+  }
+
+  message Send {
+    // With https, and with everything that is in the path.
+    string url = 1 [(cbb.api.v1.secret) = true];
+    string method = 2;
+    repeated Field fields = 3;
+    bytes body = 4;
+  }
+  message Field {
+    string name = 1;
+    string value = 2 [(cbb.api.v1.secret) = true];
+  }
+}
+
+// host.request.server: the certificates of the server that the app reached for
+// this request, the server's own first, before anything goes there. REFUSED
+// server/another when it is not the right one: the app ends the connection.
+message HostRequestServer {
+  uint64 request = 1;
+  repeated bytes certificates = 2;
+}
+
+// host.request.answer: how a request goes on. REFUSED host/request when nobody
+// waits for it any more: the app cancels it.
+message HostRequestAnswer {
+  uint64 request = 1;
+  oneof says {
+    // The system took some of the body.
+    bool sent = 2;
+    Head head = 3;
+    // What came of the answer, in order and as it comes.
+    bytes bytes = 4;
+    End end = 5;
+  }
+
+  message Head {
+    uint32 status = 1;
+    // The field of this name, or empty.
+    string retry_after = 2;
+  }
+  // Nothing follows.
+  message End {
+    Why why = 1;
+    // What the system says of it.
+    string details = 2;
+  }
+  enum Why {
+    // The answer is whole.
+    WHY_DONE = 0;
+    // No connection came about.
+    WHY_UNREACHABLE = 1;
+    // It broke off.
+    WHY_CUT = 2;
+    // The system takes no such server, whatever the engine says: one with a
+    // certificate of its own.
+    WHY_SYSTEM = 3;
+  }
+}
+
 // host.wait: wait until a device connects (background refresh).
 message HostWait {
   uint32 timeout_ms = 1;
@@ -151,155 +274,37 @@ message HostAttestVerifyResult {
   uint32 pending = 2;
 }
 
-// host.push.face: the group's tag for the push service.
-message HostPushFace {}
-
-message HostPushFaceResult {
-  bytes face = 1;
-}
-
-// host.push.key: a new push key, send key and slot.
-message HostPushKey {}
-
-message HostPushKeyResult {
-  bytes key = 1 [(cbb.api.v1.secret) = true];
-  bytes send_key = 2 [(cbb.api.v1.secret) = true];
-  bytes slot = 3;
-}
-
-// host.push.limits
-message HostPushLimits {
-  uint32 env = 1;
-}
-
-message HostPushLimitsResult {
-  bool known = 1;
-  uint32 body = 2;
-  uint32 token = 3;
-  uint32 kinds = 4;
-}
-
-// host.push.registration: the frame that registers this phone for push.
-message HostPushRegistration {
-  uint64 now_ms = 1;
-  uint64 highest_seq = 2;
-  bool restart = 3;
-  // 0 turns push off.
-  uint32 kinds = 4;
-  uint32 env = 5;
-  bytes key = 6 [(cbb.api.v1.secret) = true];
-  bytes send_key = 7 [(cbb.api.v1.secret) = true];
-  bytes slot = 8;
-  bytes face = 9;
-  bytes challenge = 10;
-  oneof target {
-    bytes token = 11 [(cbb.api.v1.secret) = true];
-    UnifiedPush unifiedpush = 12;
+// host.push: how the system of this phone wakes the app (docs/wake.md). The app says it
+// at each start, and when the system gives another token or the person turns pushes off
+// or on. The engine keeps the address that the others need: it asks the push service for
+// another one when it gets old or a device leaves the group. In a group that uses the
+// internet the answer comes once the address is there, or says why there is none.
+message HostPush {
+  // Without one no push wakes this phone.
+  oneof token {
+    // Apple's, for the app from a store.
+    bytes apple = 1 [(cbb.api.v1.secret) = true];
+    // Apple's, for the app that a developer builds.
+    bytes apple_sandbox = 2 [(cbb.api.v1.secret) = true];
+    // Firebase Cloud Messaging's.
+    string google = 3 [(cbb.api.v1.secret) = true];
+    UnifiedPush unifiedpush = 4;
+    Huawei huawei = 5;
   }
 
   message UnifiedPush {
+    // The endpoint that the distributor gave.
     string url = 1 [(cbb.api.v1.secret) = true];
+    // The phone's public key and its secret of RFC 8291: 65 and 16 bytes.
     bytes p256dh = 2;
     bytes auth = 3 [(cbb.api.v1.secret) = true];
   }
-}
 
-message HostPushRegistrationResult {
-  bytes frame = 1;
-  uint64 seq = 2;
-  uint64 highest = 3;
-  bytes key_hint = 4;
-}
-
-// host.push.send: send the registration frame to the group (empty clears).
-message HostPushSend {
-  bytes frame = 1;
-}
-
-// host.push.renewals: renewal requests that arrived since the last call.
-message HostPushRenewals {}
-
-message HostPushRenewalsResult {
-  repeated Renewal renewals = 1;
-
-  message Renewal {
-    bytes slot = 1;
-    bool ahead = 2;
-  }
-}
-
-// host.push.open: open a push body in the notification extension.
-message HostPushOpen {
-  repeated Key keys = 1;
-  bytes body = 2;
-  bytes me = 3;
-  repeated Origin origins = 4;
-  repeated Sealing sealing = 5;
-  bool too_old = 6;
-  bool halted = 7;
-  bool hints_only = 8;
-  uint64 now_ms = 9;
-  uint64 window_ms = 10;
-
-  message Key {
-    bytes key = 1 [(cbb.api.v1.secret) = true];
-    uint64 seq = 2;
-  }
-  message Origin {
-    bytes key = 1;
-    uint64 rights = 2;
-    reserved 3;
-    reserved "frozen";
-  }
-  message Sealing {
-    uint64 epoch = 1;
-    bytes secret = 2 [(cbb.api.v1.secret) = true];
-  }
-}
-
-// host.push.opening: what opens a copy in a push while the app is closed,
-// for the push vault, which the app writes again whenever it changes: this
-// phone's sealing secrets of the epochs it holds, the group's devices as
-// origins, the window of an ordinary copy and the group's standing.
-message HostPushOpening {}
-
-message HostPushOpeningResult {
-  repeated HostPushOpen.Sealing sealing = 1;
-  repeated HostPushOpen.Origin origins = 2;
-  uint64 window_ms = 3;
-  bool halted = 4;
-  bool too_old = 5;
-}
-
-message HostPushOpenResult {
-  uint32 key_index = 1;
-  oneof kind {
-    PushCopy copy = 2;
-    PushWaits waits = 3;
-    PushEvent event = 4;
-    bool hint = 5;
-  }
-
-  message PushCopy {
-    bytes id = 1;
-    bytes origin = 2;
-    // "text", "media", "files" or "other".
-    string type = 3;
-    bool secret = 4;
-    uint64 ttl_ms = 5;
-    string text = 6 [(cbb.api.v1.secret) = true];
-  }
-  message PushWaits {
-    bytes id = 1;
-    bytes origin = 2;
-  }
-  message PushEvent {
-    bytes id = 1;
-    // The event as the core numbers it (docs/core-api.md, "Push"): 1 joined,
-    // 2 removed, 3 waiting, 4 root, 5 own record, 6 stopped.
-    uint64 event = 2;
-    bytes device = 3;
-    uint64 time_ms = 4;
+  message Huawei {
+    // What Push Kit gave.
+    string token = 1 [(cbb.api.v1.secret) = true];
+    // The language that the app shows itself in, such as "zh": a notification comes in it.
+    string language = 2;
   }
 }
 
@@ -330,13 +335,16 @@ message HostBugSent {
 }
 
 // host.release.check: verify a fetched release, channel or revocation list
-// file against the pinned keys.
+// file against the pinned keys, or read a key out of keys.json alone.
 message HostReleaseCheck {
   reserved 3;
   reserved "entries";
   oneof what {
     bytes release = 1;
     bytes status = 2;
+    // The address of a push service whose VAPID keys (RFC 8292) the app needs, to
+    // register for its pushes at a UnifiedPush distributor.
+    string vapid = 10;
   }
   bytes keys = 4;
   bytes channel = 5;
@@ -357,7 +365,8 @@ message HostReleaseCheck {
 }
 
 message HostReleaseCheckResult {
-  // The verified body, as the core decodes it.
+  // The verified body, as the core decodes it; for `vapid` the list of the public keys,
+  // each as a distributor takes it. The first is the one to register under.
   bytes value = 1;
   bytes seen = 2;
 }

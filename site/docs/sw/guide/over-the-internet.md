@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 7995b82771bf -->
+<!-- source: 393b90041bb9 -->
 # Kupitia intaneti
 
 Kwa yeyote anayetaka vifaa vyake viendelee kusawazisha nje ya mtandao wake wa karibu. Kwenye ukurasa huu, unawasha **Intaneti** kwenye vifaa vyako na unachagua seva ambako vinakutana.
@@ -10,7 +10,7 @@ Kwenye mtandao wa karibu, vifaa vyako huunganishwa moja kwa moja. Kupitia intane
 
 ## 1. Kiwashe kwenye kila kifaa
 
-Kila kifaa kina swichi yake mwenyewe, na mtumiaji wake mwenyewe pekee ndiye anayeiwasha. Hakuna kingine kinachohitaji kuwekwa.
+Kila kifaa kina swichi yake mwenyewe, na mtumiaji wake mwenyewe pekee ndiye anayeiwasha. Kwenye kifaa kinachojiunga na kikundi chako tayari imewashwa; iwashe kwenye kifaa ulikoundia kikundi, na popote ulipoizima. Hakuna kingine kinachohitaji kuwekwa.
 
 - **Simu:** Fungua **CBB** na uwashe **Intaneti** (dunia) kutoka **Mwanzo**. Simu husawazisha kupitia intaneti wakati programu yake inaruhusiwa kuendeshwa: kwenye Android pia chinichini, kwenye simu nyingine programu ikiwa wazi.
 - **Programu ya Mac na programu ya trei:** Washa **Intaneti**.
@@ -92,8 +92,8 @@ Kifaa kipya kwa kawaida hujiunga kwenye mtandao wa karibu wa kifaa kikuu. Kinapo
 2. Tuma msimbo wa QR, maandishi au faili kwa mtu aliye na kifaa kipya, kwa njia ambayo yeye pekee ndiye anayesoma.
 3. Kwenye kifaa kipya, fungua mwaliko:
 
-   - **Simu:** chagua **Jiunge kwa mwaliko**, kisha changanua msimbo wake wa QR au bandika maandishi yake. Kwenye iPhone na Android unaweza pia kufungua faili yake.
-   - **Programu ya Mac na programu ya trei:** chagua **Jiunge kwa mwaliko** na ubandike maandishi yake.
+   - **Simu:** chagua **Jiunge kwa mwaliko**, kisha changanua msimbo wake wa QR, bandika maandishi yake au fungua faili yake.
+   - **Programu ya Mac na programu ya trei:** chagua **Jiunge kwa mwaliko** na ubandike maandishi yake. Programu ya Mac hufungua faili lake pia.
    - **Terminal:** endesha `sudo cbb pair -invite cbb.cbbinvite`.
 
    **Matokeo:** Kifaa kipya huonyesha alama ya ufunguo, makundi sita ya tarakimu tano.

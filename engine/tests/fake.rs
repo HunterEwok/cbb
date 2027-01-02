@@ -7,6 +7,7 @@
 use std::sync::{Arc, Mutex};
 
 use cbb_api::v1::{self as api, event, process_state::State as Ps, request::Op, response::Result as R};
+use cbb_engine::Engine as _;
 use cbb_engine::fake::Fake;
 use cbb_engine::{API, Dispatcher, Events};
 
@@ -262,11 +263,11 @@ fn a_member_may_copy_but_not_manage() {
         })),
         "rights/not_admin"
     );
+    // Any device mutes another one that is online.
     let mute = api::command_send::Command::Mute(api::command_send::Mute { for_ms: 0 });
-    assert_eq!(
-        app.code(Op::CommandSend(api::CommandSend { device: office.id, command: Some(mute) })),
-        "rights/not_admin"
-    );
+    let online = app.devices().into_iter().find(|d| !d.self_ && d.online).unwrap();
+    assert!(online.actions.contains(&"mute".to_owned()) && !office.actions.contains(&"mute".to_owned()));
+    app.ok(Op::CommandSend(api::CommandSend { device: online.id, command: Some(mute) }));
 }
 
 #[test]
@@ -347,6 +348,20 @@ fn the_main_device_removes_several_devices_at_once() {
     let R::MembersRemove(r) = app.ok(remove(vec![office.clone(), mac.clone()])) else { panic!() };
     assert_eq!((r.device.unwrap().id, r.others.len()), (mac.clone(), 1));
     assert_eq!(app.devices().len(), 1);
+}
+
+/// The apps put the tiles as they come, and this device stands first among them.
+#[test]
+fn this_device_is_the_first_tile() {
+    for scenario in ["member", "admin", "root"] {
+        let mut a = App::new(scenario);
+        let me = a.devices().into_iter().find(|d| d.self_).expect("this device").id;
+        let R::DevicesView(view) = a.ok(Op::DevicesView(api::DevicesView {})) else { panic!() };
+        let tiles: Vec<_> = view.tiles.into_iter().map(|t| t.tile).collect();
+        assert_eq!(tiles[0], Some(api::tile::Tile::Device(me.clone())), "{scenario}");
+        assert_eq!(tiles.iter().filter(|t| **t == tiles[0]).count(), 1, "{scenario}: it stands there once");
+        assert_eq!(tiles.len(), a.devices().len(), "{scenario}");
+    }
 }
 
 #[test]
@@ -437,6 +452,47 @@ fn files_wait_until_the_person_has_them() {
     assert_eq!(list(&mut app), []);
     assert_eq!(app.call(took).unwrap_err().code, "clip/gone");
     assert_eq!(app.call(save).unwrap_err().code, "clip/no_media");
+}
+
+/// Files that go to another device move by a tenth; while its answer is held, half of
+/// them are there.
+#[test]
+fn files_on_their_way_are_told() {
+    let events = Arc::new(Mutex::new(Vec::new()));
+    let e = events.clone();
+    let cfg = api::engine_config::Fake { scenario: "member".into(), step_ms: 0 };
+    let fake = Fake::new(&cfg, "Pixel 10", "android", Arc::new(move |ev| e.lock().unwrap().push(ev))).unwrap();
+    let fake = Arc::new(fake);
+    let Ok(R::DevicesList(l)) = fake.call(Op::DevicesList(api::DevicesList { offline: false })) else { panic!() };
+    let to = l.devices.iter().find(|d| d.actions.iter().any(|a| a == "send_files")).unwrap();
+    let parts = vec![api::MediaPart { path: "a".into(), data: vec![1; 1000], ..Default::default() }];
+    let send = Op::ClipSendMedia(api::ClipSendMedia { parts, device: to.id.clone(), ..Default::default() });
+    let moving = || match fake.call(Op::ClipFiles(api::ClipFiles {})) {
+        Ok(R::ClipFiles(f)) => f.moving,
+        r => panic!("{r:?}"),
+    };
+    for (yes, last) in [(true, 900), (false, 500)] {
+        events.lock().unwrap().clear();
+        fake.hold_answers();
+        let (f, op) = (fake.clone(), send.clone());
+        let asked = std::thread::spawn(move || f.call(op));
+        while moving().first().is_none_or(|f| f.done < 500) {
+            std::thread::yield_now();
+        }
+        let half = moving();
+        assert_eq!((half.len(), half[0].done, half[0].total, half[0].incoming), (1, 500, 1000, false));
+        assert_eq!(half[0].device.as_ref().unwrap().id, to.id);
+        fake.answer_now(yes);
+        assert_eq!(asked.join().unwrap().is_ok(), yes);
+        assert_eq!(moving(), []);
+        let done: Vec<_> = std::mem::take(&mut *events.lock().unwrap())
+            .into_iter()
+            .filter_map(|e| if let Some(event::Event::ClipFilesMoving(m)) = e.event { Some(m.moving) } else { None })
+            .map(|m| m.first().map(|f| f.done))
+            .collect();
+        let want = (0..=last / 100).map(|n| Some(n * 100)).chain([None]).collect::<Vec<_>>();
+        assert_eq!(done, want);
+    }
 }
 
 #[test]

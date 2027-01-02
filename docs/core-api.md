@@ -65,8 +65,7 @@ All C functions beside `cbb_call` and the engine's return JSON answers in the fo
 which return the standard code `5` panic envelope.
 
 The Go programs (`cbb-helper` and the end-to-end tests) do not link the Rust core
-and keep no group state of their own. `internal/clip` holds the names and limits of copied
-files, and `internal/group` the device keys in a TPM or a Secure Enclave.
+and keep no group state of their own. `internal/group` holds the device keys in a TPM or a Secure Enclave.
 
 ### QR scanning (`cbb_qr_read`)
 
@@ -82,6 +81,12 @@ scanner, such as Aurora OS). `width` and `height` must be between `1` and `4096`
 `len` bytes of UTF-8 text as `{"ok": {"modules": [...]}}`, a string of `1` (dark) and `0` per row,
 error correction M, without the quiet zone; text that is not UTF-8 is an error. The Apple Watch
 app draws its codes with it, since watchOS has no QR code filter.
+
+### Typed digits (`cbb_digits_read`)
+
+`cbb_digits_read(text, len, answer_len)` (`ffi/src/lib.rs`) answers the digits of a new device that a person typed, in
+ASCII, as `{"ok": {"digits": "..."}}`: the core's own reading of them, without spaces and hyphens and in any
+script that it knows. Text that is none is an error. The iPhone app finds its watch's code by them.
 
 ## The control socket's operations
 
@@ -106,7 +111,7 @@ socket once the person at the screen confirms it.
 | `paste` | none | `{kind}` plus UTF-8 payload of the text in this computer's clipboard. Errors with `the clipboard is empty` if none is available. |
 | `copy_media` | the text beside them as the payload, then the parts and their bytes ([Protocol](protocol.md), section 8) | `{}`. A text with its formatting goes to the group; images and files stay on this computer. Writes them to its clipboard. Refuses more than `max-copy`. |
 | `copied_media` | the same | `{}`. A watcher's report of what somebody copied. Written nowhere. |
-| `send_media` | `device`, `method`? and `enter`? (as in `paste_on`: then the device pastes them too), then the parts and their bytes as in `copy_media` | `{name}` once `device` has them all. |
+| `send_media` | `device`, `method`? and `enter`? (as in `paste_on`: then the device pastes them too), then the parts and their bytes as in `copy_media` | `{name}` once `device` has them all. With `moved` in the request, answers before it say how far they are: `{moved: {done, total}}`, in bytes. The `details` of an engine's error begin with [its code](reference/errors.md). |
 | `files` | none | `{value, name}`: the ID of the files of other devices that wait here the longest, and who sent them; `value` is empty when there are none. A watcher that said `files` gets the same as a message. |
 | `files_took` | `value` (their ID) | `{}`. They are saved: the service forgets them. |
 | `paste_media` | `value`? (the ID of files that wait, in hex) | `{kind: "media"}` with the text as the payload, then each part and its bytes, then `done`. The images or files of this computer's clipboard, or those that another device sent here. |
@@ -118,7 +123,7 @@ socket once the person at the screen confirms it.
 | `paste_on` | `device`, `method`?, `enter`?, `kind`? (`text` or `secret`) + UTF-8 payload | `{name}` once `device` pasted it ([Commands](bus-group.md#commands)). Text is sanitized before it is sent. |
 | `paste_receive` | `name` (`on` or `off`), `enter`?, `console`?, `no_lock_check`?, `device`?, `all`? | `{status}`. `on` saves local remote-paste settings (`no_lock_check` permits pasting when session lock status cannot be queried); `off` disables it here, or on `device` or on `all`. Admin socket only. |
 | `keys` | `name` (`paste` or `enter`), `value` (user ID), `keys` (inject grant token) | `{}` when the grant matches an active `desktop` inject for that user on its first paste or permitted Enter press. Accepted only from root on the control socket (used by the uinput helper). |
-| `action_set` | `actions`: single-element array `[{name, on?, by?, any_key?, command?}]` | `{status}`. Configures a preset or custom quick action locally ([Design](design.md#quick-actions)). Admin socket only. |
+| `action_set` | `actions`: single-element array `[{name, on?, command?}]` | `{status}`. Configures a preset or custom quick action locally ([Design](design.md#quick-actions)). Admin socket only. |
 | `action_remove` | `name` | `{status}`. Removes a custom quick action (presets can only be turned off). Admin socket only. |
 | `action_on` | `name`, `device` | `{name}` once `device` ran the action. |
 | `actions_off` | `device` or `all` | `{status}`. Turns every quick action off here, or on `device` or on `all`. Admin socket only. |
@@ -128,7 +133,7 @@ socket once the person at the screen confirms it.
 | `recovery_key` | `code`, `name` (`saved`, `skip`, `yubikey` with the PIN as the payload, `show`, `close`) | What the person did with the recovery key of the group `code`: `{status}`. `show` answers like `new`; `close` lets go of the group. After `recover` the names are also `key` with the recovery key as the payload, `yubikey` with the slot in `value` when the YubiKey holds several, both again for [the key of a move that is made again](bus-owner.md#when-the-new-host-is-lost-too), `leave` with the devices that do not stay in `leave`, and `yes` with the version of the list in `seq`. The answer then has a `name`: `key` (it waits for the recovery key), `list` with the payload `{version, devices: [{id, name, out?, main?}], made_ms?, from?, older?, again?}`, or `sheet` with the payload of `new`. |
 | `pair` | payload: the digits or the `cbb://joiner?` line of a new device; or empty | Adds a device to the group: `{code}` and the payload as for `process`. Empty shows a code of this device, or the device that an admin forwarded. On an [admin](bus-joining.md#an-admin-carries-the-code) it sends the code to the host, and empty shows the one on its way or asks for one (`code`). |
 | `join` | payload: the `cbb://pair?` line of the host, or an invitation (`cbb://join#`) with `consent`; or empty | Joins a group: `{code}` and the payload as for `process`. Empty shows this device's own code and digits. An invitation needs the person's consent to the internet. |
-| `process` | `code`, `name` (`next`, `yes`, `no`, `digits`, `close`), `seq` (the last version seen) | The person's part in the joining `code`, as `pair` or `join` answered it: `{}` and the payload `{version, state, qr?, digits?, expires_ms?, name?, main?, by?, then_alone?, kind?, store?, error?, reason?, strange?, invite?, fingerprint?}` (`control::Process`). `next` waits up to half a second for a newer version, `yes` and `no` answer about the device `name`, `digits` shows other ones, `close` ends it. The state `closed` says that another program began a joining, and `strange` names the interfaces on networks that are none of the group's, where the code is of no use. `main` names the main device on an admin, whose states are also `code`, `waits`, `looks` and `asks`; `by` names the admin that forwarded the device. With an invitation `fingerprint` is the one that both devices show; `invite` is there only while nobody came with it. A joining nobody asks about for 30 seconds ends. |
+| `process` | `code`, `name` (`next`, `watch`, `yes`, `no`, `digits`, `close`), `seq` (the last version seen) | The person's part in the joining `code`, as `pair` or `join` answered it: `{}` and the payload `{version, state, qr?, digits?, expires_ms?, name?, main?, by?, then_alone?, kind?, store?, error?, reason?, strange?, invite?, fingerprint?}` (`control::Process`). `next` waits up to half a second for a newer version, and `watch` does so for a program that only waits for the end while another one leads the person, `yes` and `no` answer about the device `name`, `digits` shows other ones, `close` ends it. The state `closed` says that another program began a joining, and `strange` names the interfaces on networks that are none of the group's, where the code is of no use. `main` names the main device on an admin, whose states are also `code`, `waits`, `looks` and `asks`; `by` names the admin that forwarded the device. With an invitation `fingerprint` is the one that both devices show; `invite` is there only while nobody came with it. A joining nobody asks about for 30 seconds ends. |
 | `invite` | `expires`? (seconds, default `3600`, maximum `86 400`) | Invites a device [on another network](bus-joining.md#from-another-network): `{code}` and the payload as for `process`, with `invite`, the text of the invitation. The host only. |
 | `leave` | optional `close`, `without_closing` (bool) | `{close?}`, true when the group is closed and this device still in it. Leaves the group. On the host of a group with other devices only with `close`: it ends the group for everybody and stays in it until the next `leave`. When the key for closing is gone for good, only with `without_closing`: the others keep the group. |
 | `recover` | `consent`: the group's keys may lie in a file; `sealed` as at `new` | `{code}`: makes this computer the group's host with the recovery key, which `recovery_key` gives next ([Moving the group](bus-owner.md#moving-the-group)). |
@@ -168,6 +173,7 @@ socket once the person at the screen confirms it.
 | `parse_body` | `kind` (`keys`, `release`, `channel`, `attest-status`, `zxnext`, or `manifest`), `body` (base64) | `{"kind", "value"}`: decoded body fields after strict validation (see [Signed bodies](#signed-bodies)). Unknown `kind` returns code `1` (`request`); invalid body returns code `16` (`signed`). |
 | `release_check` | `keys`, `channel`, `release` (raw fetched file bytes, base64), `name` (channel name, default `""`), `now_ms`, `seen`? (previous state), `roots`? (`[{alg, key, name, use}]`, overrides pinned roots for tests) | `{"value", "seen"}`: verified `release.json` body and updated `Seen` state. Missing file arguments return code `1`; malformed or unverified files return code `16` (`signed`). See [Release files](#release-files). |
 | `release_check_status` | `keys`, `status` (`attest-status.json`), `now_ms`, `seen`?, `roots`? | `{"value", "seen"}`: verified revocation list body and updated `Seen`. |
+| `release_vapid` | `keys`, `name` (the push service's address), `now_ms`, `seen`?, `roots`? | `{"value", "seen"}`: the service's VAPID public keys out of the verified `keys.json`, each an uncompressed point in base64url without padding, and updated `Seen`. |
 | `release_named` | `channel` (raw channel file bytes, base64) | `{"release"}`: version string read from the channel file without verifying signatures, so a client knows which `release.json` to fetch before calling `release_check`. Malformed input returns code `16`. |
 | `new_device_key` | none | `{"pkcs8", "public"}`: new P-256 device key (base64 PKCS #8 DER and 65-byte uncompressed SEC1 point) for devices that store keys in a file. |
 | `sign_digest` | `pkcs8` (base64 PKCS #8), `digest` (base64, 32 bytes) | `{"sig"}`: base64 DER ECDSA P-256 signature over `digest`. Code `1` if the key or digest length is invalid. |
@@ -340,7 +346,7 @@ Go checks the release files with its own parser (`internal/release`), kept ident
 
 ## Release files
 
-`release_check`, `release_check_status`, and `release_named`
+`release_check`, `release_check_status`, `release_vapid`, and `release_named`
 (`core/src/api/signed.rs`) verify signed release artifacts identically to `cbb`
 ([Protocol](protocol.md), section 16):
 
@@ -353,7 +359,7 @@ Go checks the release files with its own parser (`internal/release`), kept ident
 
 Callers pass raw fetched file bytes (base64) so kits never decode release envelopes themselves, and
 persist the returned `seen` object for subsequent checks. Interoperability vectors in
-`testdata/interop/go-release.json` and `go-release-envelopes.json` test all implementations against
+`testdata/interop/go-release.json`, `go-release-vapid.json` and `go-release-envelopes.json` test all implementations against
 the same cases.
 
 ## Rust entries for drivers

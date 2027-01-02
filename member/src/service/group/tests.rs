@@ -456,8 +456,7 @@ fn the_switches_of_this_computer_are_its_users() {
     assert!(!p.on);
 
     let set = |a: control::Action| Header { actions: vec![a], ..op("action_set") };
-    let own =
-        control::Action { name: "backup".into(), on: true, command: vec!["/bin/true".into()], ..Default::default() };
+    let own = control::Action { name: "backup".into(), on: true, command: vec!["/bin/true".into()] };
     let actions = header(&w, set(own)).status.unwrap().actions;
     assert!(actions.iter().any(|a| a.name == "backup" && a.on));
     w.refused(op("action_set"), "one quick action at a time");
@@ -489,8 +488,7 @@ fn a_computer_leaves_its_group() {
     let pastes = remotepaste::Settings { on: true, enter: true, ..Default::default() };
     remotepaste::save(&w.dir, pastes).unwrap();
     let mut set = actions::Settings::default();
-    let backup =
-        actions::Action { name: "backup".into(), on: true, command: vec!["true".into()], ..Default::default() };
+    let backup = actions::Action { name: "backup".into(), on: true, command: vec!["true".into()] };
     set.set(backup.clone());
     actions::save(&w.dir, &set).unwrap();
     header(&w, Header { name: "max-copy".into(), value: "200MB".into(), ..op("config") });
@@ -621,12 +619,12 @@ fn a_computer_in_no_group_says_how_to_be_in_one() {
 
 /// The secret path of the server below.
 #[cfg(not(windows))]
-const SECRET: &str = "0123456789abcdefghjkmnpqrs";
+pub(in crate::service) const SECRET: &str = "0123456789abcdefghjkmnpqrs";
 
 /// A server of the person's own with a secret path, for `w`, with its address
 /// and its link. Windows runs none.
 #[cfg(not(windows))]
-fn own_server(w: &World) -> (cbb_mailbox::server::Server, String, String) {
+pub(in crate::service) fn own_server(w: &World) -> (cbb_mailbox::server::Server, String, String) {
     use cbb_core::mailbox::address::{Address, SecretPath};
     use cbb_mailbox::server as mailbox;
     let dir = w.dir.join("mailboxes");

@@ -36,11 +36,16 @@ go.work.sum
 /apps/ios/Watch/Info.plist
 /apps/ios/CbbCore/
 /apps/macos/*.xcodeproj/
+/apps/macos/CbbScreens/
 /apps/macos/CBBMac/Info.plist
 /interop-out/
 
 # The tray app's program, from go build in its folder
 /apps/desktop/desktop
+
+# The Windows app's build output
+/apps/windows/**/bin/
+/apps/windows/**/obj/
 
 # The Android app's build output
 /apps/android/**/build/
@@ -58,6 +63,7 @@ go.work.sum
 # The Rust workspace and the ESP32 firmware
 /target/
 /esp32/target/
+/apps/linux/target/
 # What cargo-fuzz builds and finds
 /core/fuzz/artifacts/
 /core/fuzz/corpus/

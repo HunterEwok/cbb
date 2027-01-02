@@ -29,8 +29,9 @@ interface Stored {
 // The app's own files of the group, member.json last: a leave cut short
 // still shows the group and can be done again. received holds the group's
 // last images or files (Member.take), share-queue what the Share menu left
-// to send (ShareQueue).
-const APP_FILES: string[] = ['received', 'share-queue', 'member.json'];
+// to send (ShareQueue), the outbox the files that go to one device.
+export const OUTBOX: string = 'outbox';
+const APP_FILES: string[] = ['received', 'share-queue', OUTBOX, 'member.json'];
 
 // What a group of CBB 0.6 or before it kept besides.
 const OLD_FILES: string[] = ['seal.key', 'server-keys.txt'];

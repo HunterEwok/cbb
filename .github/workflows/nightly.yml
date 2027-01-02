@@ -61,7 +61,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { package: ./internal/pasteboard, target: FuzzDecodeDIB }
           - { package: ./internal/tvremote/appletv/wire, target: FuzzUnpack }
           - { package: ./internal/tvremote/appletv/wire, target: FuzzDecodePlist }
     steps:
@@ -184,7 +183,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [control, next_frames, tpm]
+        target: [clipboard, control, next_frames, tpm]
     defaults:
       run:
         working-directory: member/
@@ -332,7 +331,6 @@ jobs:
       matrix:
         include:
           - { package: ./internal/mdns, floor: 60 }
-          - { package: ./internal/pasteboard, floor: 70 }
           - { package: ./internal/tvremote/appletv/wire, floor: 70 }
           - { package: ./internal/tvremote/androidtv, floor: 85 }
           - { package: ./internal/tvremote/roku, floor: 80 }
@@ -641,6 +639,8 @@ jobs:
       - name: the phone kit, its warnings errors
         working-directory: apps/ios/CBBKit
         run: swift build --build-tests -Xswiftc -warnings-as-errors -Xlinker -L"$RUNNER_TEMP/core"
+      - name: the shared logic of the screens, which the Mac app links
+        run: sh ffi/bind.sh mac apps/macos/CbbScreens
       - name: the Mac app, its warnings errors
         working-directory: apps/macos
         run: |

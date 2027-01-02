@@ -4,7 +4,10 @@
 Type=Application
 X-Nemo-Application-Type=silica-qt5
 Icon=tools.cbb.aurora
-Exec=/usr/bin/tools.cbb.aurora
+# %U: the sandbox passes on only the arguments Exec names: a cbb:// link that
+# the person opened, and the store's screenshots (src/main.cpp).
+Exec=/usr/bin/tools.cbb.aurora %U
+MimeType=x-scheme-handler/cbb;
 Name=CBB
 X-Share-Methods=text;secret;files
 

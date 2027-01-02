@@ -73,13 +73,23 @@ class EngineTest {
         assertFalse("group.create" in hello.capabilities, "an engine of no group's key makes no group")
     }
 
-    /** The app hears from the core that push does not work yet (docs/bus.md, "Not built"). */
+    /** An engine without a group takes each kind of token, and none, and asks nobody for an address. */
     @Test
-    fun pushIsNotWrittenYet() {
-        for (t in listOf(Push.Token.Bytes(byteArrayOf(1)), Push.Token.UnifiedPush("https://push.example/1", ByteArray(65), ByteArray(16)))) {
-            val e = assertFailsWith<Engine.Failure> { Push.register(Tools.engine, t, Push.Env.FCM) }
-            assertEquals("engine/not_written", e.code)
+    fun theEngineTakesThePushToken() {
+        for (t in listOf(Push.Token.Google("token"), Push.Token.UnifiedPush("https://push.example/1", ByteArray(65) { 4 }, ByteArray(16)), null)) {
+            Push.tell(Tools.engine, t)
         }
+        val e = assertFailsWith<Engine.Failure> { Push.tell(Tools.engine, Push.Token.UnifiedPush("https://push.example/1", ByteArray(64), ByteArray(16))) }
+        assertEquals("api/args", e.code)
+    }
+
+    /** Only what the service sends for a loud push is one (docs/wake.md). */
+    @Test
+    fun aPushIsLoudOrSilent() {
+        assertTrue(Push.isLoud(mapOf("loud" to "1")))
+        for (data in listOf(mapOf("loud" to "0"), emptyMap())) assertFalse(Push.isLoud(data))
+        assertTrue(Push.isLoud(byteArrayOf(1)))
+        for (m in listOf(byteArrayOf(0), byteArrayOf(), byteArrayOf(1, 1))) assertFalse(Push.isLoud(m))
     }
 
     /** The app calls the engine from many threads at once: each answer is the one asked for. */
@@ -138,6 +148,20 @@ class EngineTest {
                 assertEquals("This is not an invitation of CBB.", f.error.message)
                 assertFalse(e.call(Request(engine_hello = EngineHello())).engine_hello!!.in_group)
             }
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun aPhoneTakesFiles() {
+        val dir = Files.createTempDirectory("cbb-kit-files").toFile()
+        try {
+            val config = EngineConfig(dir = dir.path, name = "Pixel", os = "android", version = "0.7.0", host = Engine.PHONE, no_mdns = true)
+            fun abilities(c: EngineConfig) =
+                Engine.open(c, Quiet()).use { it.call(Request(engine_hello = EngineHello())).engine_hello!!.capabilities }
+            assertTrue("media.receive" in abilities(config))
+            assertFalse("media.receive" in abilities(config.copy(host = emptyList())), "an app that has no screen for files")
         } finally {
             dir.deleteRecursively()
         }

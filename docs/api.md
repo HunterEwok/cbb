@@ -44,6 +44,7 @@ Every engine stands behind the same dispatcher (`cbb-engine`, `engine/src/lib.rs
 | `actions.run` | This device runs quick actions. |
 | `relay.serve` | This device can carry the group's traffic over the internet (never a phone). |
 | `push` | Push notifications. |
+| `requests` | The app sends the requests to the servers ([Over the app](mailbox-client.md#over-the-app)), since this device has no sockets. |
 | `attest` | The device attests its key. |
 | `recovery.card` | A YubiKey holds the recovery secret. |
 | `qr.read` | The engine reads QR codes from camera frames (`host.qr_read`). |
@@ -53,7 +54,7 @@ Every engine stands behind the same dispatcher (`cbb-engine`, `engine/src/lib.rs
 | `group.admins` | The service's core: admins (`admins.*`). |
 
 An engine inside the app adds what the host itself provides (`EngineConfig.host`: `push`,
-`attest`, `recovery.card`, `presence`, `media.receive`).
+`attest`, `recovery.card`, `presence`, `media.receive`, `requests`).
 
 ### The fake engine
 
@@ -85,7 +86,7 @@ answer `engine/unavailable`.
 | Function | What it does |
 |---|---|
 | `cbb_engine_open(config, len, host, answer, answer_len)` | Starts the engine `config` (an encoded `EngineConfig`) asks for, writes an encoded `Response` (`done` or the error) to `answer`, and returns the engine, `NULL` when it did not start. |
-| `cbb_engine_call(e, request, len, answer_len)` | Answers an encoded `Request` with an encoded `Response`. An operation that waits for the network or a person blocks, so the app calls it off its main thread. |
+| `cbb_engine_call(e, request, len, answer_len)` | Answers an encoded `Request` with an encoded `Response`. An operation that waits for the network or a person blocks, so the app calls it off its main thread. It may be a thread with little stack, as those of Swift's tasks are: the engine answers on one of its own, and calls the host's callbacks there. |
 | `cbb_engine_close(e)` | Stops the engine. The pointer stays valid for the rest of the process, so a call on another thread still gets an answer (`engine/closed`). |
 
 Every answer goes back with `cbb_free`. The host (`cbb_host`) gives the engine its callbacks,
@@ -101,9 +102,8 @@ each callable from any thread with its `ctx`, also briefly after `cbb_engine_clo
 - `host.near` names the devices the app reaches now over a link of its own that wakes their
   app, beside the group's connections: on Apple's devices WatchConnectivity, an iPhone's own
   watch while the watch's app is open and a watch's own iPhone while it is in reach. Online
-  means a device this one reaches now, without a push: `devices.list` shows a device online when
-  it is connected through the group or near, and `Device.near` when only the app's link reaches
-  it; a device that only a push would wake is offline. Each call replaces the last list.
+  means a device this one reaches now, through the group or near (`Device.near` when only the app's link reaches
+  it); one that only a push would wake is offline. Each call replaces the last list.
 
 `EngineConfig.fake` starts the fake engine. Otherwise the engine runs [on the bus](bus.md): the app
 is the program around it (`ffi/src/engine/phone.rs`), which has the app's folder, its keys, the
@@ -124,13 +124,15 @@ YubiKey, the camera and the bug reports.
 ### Files on a phone
 
 An app that has a screen for received files says `media.receive` in `EngineConfig.host`. Without that the
-sender hears that this device takes no files (`command/no_files`), so none lie here unseen.
+sender hears that this device takes no files (`command/no_files`), so none lie here unseen. Each device tells
+the others whether it takes files: a screen offers to send some only where `Device.actions` has `send_files`.
 
 - **They wait sealed** in the folder `received` of the app's folder until the person has them, also over a new
   start and after the device left its group ([Files and long texts](bus-exchange.md#files-and-long-texts)). Of a lot
   that did not come whole nothing stays: the next start removes it.
 - **The app hears of a lot** by the event `clip_files_arrived`, and of all that wait by `clip.files`, which it
   asks at its start.
+- **How far files are** ([How far files are](bus-exchange.md#how-far-files-are)): `clip_files_moving` and `clip.files`.
 - **`clip.media`** with the ID of a lot saves its files, open, into a new folder of the app, which the app removes.
   `clip.files_took` removes the lot, once the person has the files or does not want them.
 - **How large** a lot may be is `max_copy` on the local network and `max_copy_away` over the internet, 100 MiB and
@@ -145,8 +147,9 @@ sender hears that this device takes no files (`command/no_files`), so none lie h
 ## The engine on the bus
 
 `engine/src/cpb.rs` translates each operation into calls of the core's module `bus`, on a thread of its
-own. The program around it implements `Place`: it answers what the bus knows nothing of, and says
-what this device can do.
+own. The program around it implements `Place`: it answers what the bus knows nothing of, says
+what this device can do, and hears when the device came into a group (`joined`), where the computers' service
+turns remote paste and the quick actions on.
 
 | Code | When |
 |---|---|
@@ -158,9 +161,10 @@ what this device can do.
 | `group/closed` | A change of a group that is [closed](bus-group.md#closing-the-group). |
 | `engine/not_written` | CBB has not written it yet on the bus: `details` names the operation. |
 | `host/port` | The port for the local network does not open: `details` has the system's error. |
+| `host/wire` | The connection that the app carries is over, or the device takes none now ([Over the app](bus.md#over-the-app)). |
 | `move/…`, `recovery/sheet` | About [moving the group](bus-owner.md#moving-the-group). |
 | `recovery/no_yubikey`, `recovery/card`, `notice/unknown` | `recovery.erase`: the key of the notice is on no YubiKey; the YubiKey refused, `details` says why; there is no such notice. |
-| `group/…`, `process/…`, `owner/declined`, `recovery/card` | About [making a group](bus-owner.md#making-a-group); `group/unsigned` and `owner/declined` also when a device is removed, `owner/declined` also when the group is closed. |
+| `group/…`, `process/…`, `owner/declined`, `host/authorize`, `recovery/card` | About [making a group](bus-owner.md#making-a-group); `group/unsigned` and `owner/declined` also when a device is removed, `owner/declined` also when the group is closed, and when the person closed the system's question of the service. Where the system has no such question, as on Linux without polkit, `host/authorize`. |
 | `group/keys_in_file` | `create_group` without `keys_in_file` on a computer with no hardware for the keys: the client asks the person and opens it again ([The keys of the group owner](bus-owner.md)). |
 | `owner/chip`, `owner/asking`, `owner/nobody`, `owner/other_person` | About the [owner key in the chip](bus-owner.md#making-a-group). |
 | `admins/chip_key` | `group.admins_alone`: the owner key is in the chip, so [admins add no device alone](bus-owner.md#an-owner-key-born-in-the-chip). |
@@ -201,23 +205,21 @@ length, at most 1 MiB + 64 KiB, and that many bytes of an encoded `Request`, ans
 of an encoded `Response`. A connection carries any number of requests, one at a time; after
 `events.subscribe` it carries only `Event` frames, until the app hangs up.
 
-Only CBB's own programs speak the API there (`member/src/clients.rs`). The service asks the
-system which program is at the other end and takes it when it runs as root or as the service's
-user; on a Mac whose service is signed by a developer team, when its code is valid and signed by
-the same team; on Windows whose service is signed, when its program file is validly signed by
-the same certificate; in unsigned Mac and Windows builds, when its program file lies in the
-service's own folder and, on the Mac, that file and every folder above it belong to root and
-nobody else may write them; in a debug build of an unsigned service (`cargo build` without
-`--release`), any program of a user who may reach the socket, as on Linux, so that an app run
-from Xcode or Visual Studio needs no signature (a release build never carries this). The program counts only where the system ties it to the connection
-and keeps other code out of it (the Mac's audit token and hardened runtime, Windows'
-signatures). On Linux and the other Unix systems a program of the user may connect and then
-start CBB's in its place, or start CBB's with a library of its own, so there the socket's own
-rules decide: every program of a user who may reach the socket counts as CBB's
-([threat model](threat-model.md), "Residual risks"). Any other program gets one
-answer, `api/client` with the reason in `details`, and the connection closes. The JSON requests
-keep the socket's own rules, except a `watch` that offers a paste target or quick actions: the
-service hands remote pastes and actions only to a watcher that passes the same check.
+Only CBB's own programs speak the API there (`member/src/clients.rs`). The service asks the system which program is at
+the other end and takes it when it runs as root or as the service's user; on a Mac whose service is signed by a
+developer team, when its code is valid and signed by the same team; on Windows, when its program file lies in the
+service's own folder or in the folder `app` there, which only administrators may write, and, where the service is
+signed, is validly signed by the same certificate; in an unsigned Mac build, when its program file lies in the
+service's own folder, and that file and every folder above it belong to root and nobody else may write them; in a
+debug build of an unsigned service (`cargo build` without `--release`), any program of a user who may reach the
+socket, as on Linux, so that an app run from Xcode or Visual Studio needs no signature. The program counts only where
+the system ties it to the connection and keeps other code out of it (the Mac's audit token and hardened runtime, the
+folder on Windows). On Linux and the other Unix systems a program of the user may connect and then start CBB's in its
+place, or start CBB's with a library of its own, so there the socket's own rules decide: every program of a user who
+may reach the socket counts as CBB's ([threat model](threat-model.md), "Residual risks"). Any other program gets one
+answer, `api/client` with the reason in `details`, and the connection closes. The JSON requests keep the socket's own
+rules, except a `watch` that offers a paste target or quick actions: the service hands remote pastes and actions only
+to a watcher that passes the same check.
 
 Every operation passes the same checks as its JSON request: the control socket takes the admin
 operations only once the person confirmed them with the system's prompt. The app asks how with
@@ -297,20 +299,21 @@ Field numbers of `Request.op` and `Response.result` are grouped by section:
 | 110–119 | processes: pairing, joining, invitations, a new group, a new main device | `process.proto` |
 | 120–129 | the computer's own functions: remote paste, keyboard, TV remotes | `computer.proto` |
 | 130–139 | the app's state: `state.watch`, `state.get`, `intent.cancel` | `state.proto` |
+| — | the shared logic of the screens, between an app and its engine; no request of the API ([The shared screens](screens.md)) | `screen.proto` |
 | 200–299 | host: what the app's platform code does for the engine; screens never call it | `host.proto` |
 
 ### Processes
 
-A process (pairing, joining, an invitation, creating a group, changing the main device) is
-opened with `process.open`, moves through `ProcessState` states sent as the event `process`,
-takes the person's answers with `process.answer`, and ends `done`, `failed` or `closed`. An
-engine without an event stream answers `process.next`. Before the person joins by a remote invitation,
-`process.read_invite` says whether its text is one; any device joins by an invitation. Changing the main
-device shows a preview of who stays; leaving devices out (`leave_out`) shows it again, and
-`confirm` accepts the list with the `version` it showed. The process then shows a new recovery key, and the change
-is written once that is `saved` or skipped ([Moving the group](bus-owner.md#moving-the-group)). An answer to
-a `confirm` state (a device that used an invitation) carries that state's `version` too; one for another version is
-refused with `process/stale`, so a late answer never admits the next device.
+A process (pairing, joining, an invitation, creating a group, changing the main device) is opened with `process.open`,
+moves through `ProcessState` states sent as the event `process`, takes the person's answers with `process.answer`, and
+ends `done`, `failed` or `closed`. An engine without an event stream answers `process.next`. Of a process that shows or
+asks for a recovery key (`create_group`, `change_root`) the event tells only the end: the app asks `process.next` after
+each answer. An event may overtake an answer: the higher `version` is the later state. Before the person joins by a remote
+invitation, `process.read_invite` says whether its text is one; any device joins by an invitation. Changing the main
+device shows a preview of who stays; leaving devices out (`leave_out`) shows it again, and `confirm` accepts the list with
+the `version` it showed. The process then shows a new recovery key, and the change is written once that is `saved` or
+skipped ([Moving the group](bus-owner.md#moving-the-group)). An answer to a `confirm` state carries that state's
+`version` too, and for another one is refused with `process/stale`: a late answer never admits the next device.
 
 [Joining](bus-joining.md) has two processes. On the new device `join` with `own_code` shows its QR code and eight
 digits (`show_code`), and with `qr` it takes the code of the main device. With `invite` and the consent to the internet it
@@ -361,14 +364,13 @@ One keeper (`engine/src/state.rs`) makes the state for every engine: in the app 
 front of the engine (`Stateful`), and the service keeps one for all its clients, so every client
 sees the same revisions. It reads the engine's own answers whenever the engine says something
 changed (a connection began or ended, a hello, a reach came, the link to the server
-changed, the records changed, an operation ran), never on a timer, and sends a revision only when
-the state differs from the last one sent:
+changed, the records changed, an operation ran), never on a timer, and sends a revision only when the state differs from the last one sent:
 
 | Rule | |
 |---|---|
 | Revisions | `revision` grows by one with each change; changes closer than 100 ms make one revision. With nothing changing, no revision comes. |
 | Epoch | `epoch` is a new random number when the engine starts and when the main device changes (MV6, MV8): pending actions end, one notice `root_changed` names the new main device and the old one (NT1), and a client draws the whole state anew. |
-| Online | A device shows offline once every way to it has been gone for 5 seconds, online at once; `last_seen_ms` is 0 while it is online. |
+| Online | A device shows offline once every way to it has been gone for 5 seconds, online at once; `last_seen_ms` is 0 while it is online, and what it offers online (`Device.actions`) stays until then. |
 | Internet | A change of the connection shows once it lasts a second; turning it on or off shows at once. |
 
 ### Actions that wait
@@ -379,9 +381,8 @@ commands `paste`, `action`, `mute` and `unmute`. The app calls its operation as 
 runs, `pending` holds it with its `stage`, `can` refuses every other action on the device with
 `waiting`, and the engine refuses one with `intent/waiting` (DC15). It leaves `pending` in the revision where its outcome shows in the state.
 Refused, it ends with the notice `action_refused` (`device`, `action`, `code`); without an answer
-for 30 seconds, with `action_no_answer` (DC14). These notices close with `group.dismiss`; an app
-that showed the refusal on the open card closes the notice itself (NT8). Mute and unmute show at
-once and go back when refused.
+for 30 seconds, or 5 and a half minutes for a phone that a push has to wake, with `action_no_answer` (DC14). These notices close with `group.dismiss`; an app
+that showed the refusal on the open card closes the notice itself (NT8). Mute and unmute show at once and go back when refused.
 
 `intent.cancel` cancels a pending action whose `can_cancel` is true (DC20): its stage becomes
 `cancelling`, the device shows as it was, and the keeper sends the reverse (the opposite action,
@@ -399,6 +400,9 @@ app notify, a paired watch), which `capabilities` adds to what the device's own 
 `host.entered {until_ms}` tells the engine that the person entered the app on a phone by face,
 finger or passcode; until then the same check counts as human confirmation, and the state shows it
 as `entered_until_ms` to every client.
+`host.push {token}` says at each start of a phone's app how its system [wakes it](bus-exchange.md#waking-a-device), or without a
+token that nobody may. The call waits for the service, so never on the main thread; its error says why nobody can wake the phone,
+and the engine tries again by itself. Without a group, or with the internet off, the token stays in the engine.
 
 ## Errors and logs
 
@@ -445,8 +449,7 @@ event, and the app files it with `engine.bug_report`. The app then posts what
 `host.bug.outbox` hands out (the URL and the sealed body of each report allowed or waiting to go
 again) and tells how each went with `host.bug.sent` (whether it went, and the version the server
 named as fixing it); a report that did not go waits for the next outbox, as when the network is
-back. A phone app keeps its reports in an engine of its own that holds no group key, so they
-survive leaving a group.
+back. A phone app keeps its reports in an engine of its own that holds no group key, so they survive leaving a group.
 
 ## Secrets
 
@@ -483,15 +486,14 @@ CBB_API_WRITE=1 cargo test -p cbb-api   # write src/v1.rs and the vectors
 cargo test -p cbb-api                   # check them
 ```
 
-The apps' messages are generated from the same schema and committed too, and CI writes each again
-and fails when a file differs:
+The apps' messages are generated from the same schema and committed too; CI writes each again and fails when a file differs:
 
 | App | Written by | Where | CI job |
 |---|---|---|---|
 | Android | `./gradlew -p kit generateMainProtos` in `apps/android` | `apps/android/kit/src/generated` | `android` |
+| Windows | `apps/windows/api/gen.sh` | `apps/windows/Core/Api` | `windowsviews` |
 | iPhone, iPad, Watch, Mac | `apps/ios/CBBKit/api/gen.sh` | `apps/ios/CBBKit/Sources/CBBAPI` | `kit` |
 | Aurora OS | `apps/silica/api/gen.sh` | `apps/silica/src/api` | `phonelogic` |
-| HarmonyOS | `apps/harmony/api/gen.sh` | `apps/harmony/entry/src/main/ets/api` | `phonelogic` |
+| HarmonyOS | `apps/harmony/api/gen.sh` | `apps/harmony/entry/src/main/ets/api`, and the part of protobuf.js that they run on in `ets/third_party/protobufjs` | `phonelogic` |
 
-A changed vector is a changed contract: a field's number or type changed, which breaks the apps
-that use it.
+A changed vector is a changed contract: a field's number or type changed, which breaks the apps that use it.

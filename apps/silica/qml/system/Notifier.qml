@@ -3,40 +3,62 @@
 
 import QtQuick 2.6
 import Nemo.Notifications 1.0
+import "../pages/text.js" as T
 
 // Shows the group's events (src/events.h) as the system's notifications.
 // Loaded apart, so that a system without the module still runs the app.
 Item {
-    Notification {
-        id: note
-        appName: "CBB"
-        summary: "CBB"
-        previewSummary: "CBB"
-        urgency: Notification.Normal
+    id: notifier
+    objectName: "notifier"
+    // The person pressed one: the app comes to the front.
+    signal pressed()
+
+    // Those of files, by the files' ID.
+    property var files: ({})
+
+    function show(note, text) {
+        note.body = text
+        note.previewBody = text
+        note.publish()
     }
 
-    // The images or files of a copy from another device are saved.
-    Connections {
-        target: app.member
-        onSaved: {
-            // One image or video goes to Pictures/CBB or Videos/CBB, the
-            // gallery's album; other files to a folder in Downloads/CBB.
-            note.body = /\/CBB$/.test(folder)
-                ? qsTr("%1 from the group is in the gallery").arg(app.member.last)
-                : qsTr("Saved %1 from the group in Downloads").arg(count === 1 ? qsTr("a file") : qsTr("%1 files").arg(count))
-            note.previewBody = note.body
-            note.replacesId = 0
-            note.publish()
+    Component {
+        id: one
+        Notification {
+            // The files that it tells of, or nothing.
+            property string lot
+            appName: T.t("app_name")
+            summary: T.t("app_name")
+            previewSummary: T.t("app_name")
+            urgency: Notification.Normal
+            onClicked: {
+                notifier.pressed()
+                if (lot !== "")
+                    app.files.press(lot)
+            }
         }
     }
+    property var event: one.createObject(notifier)
 
     Connections {
         target: app.events
         onPosted: {
-            note.body = text
-            note.previewBody = text
-            note.replacesId = 0
-            note.publish()
+            notifier.event.replacesId = 0
+            notifier.show(notifier.event, text)
+        }
+        onFilesPosted: {
+            var all = notifier.files
+            if (!all[id])
+                all[id] = one.createObject(notifier, { lot: id })
+            notifier.show(all[id], text)
+        }
+        onFilesGone: {
+            var all = notifier.files
+            if (!all[id])
+                return
+            all[id].close()
+            all[id].destroy()
+            delete all[id]
         }
     }
 }

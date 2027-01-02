@@ -231,6 +231,8 @@ join() {
 	echo y >&3
 	exec 3>&-
 	wait "$pair" && wait "$joining" || return 1
+	# The soak is about the local network: no member asks the project's server.
+	cli "$new" global off >/dev/null || return 1
 	rm -f "$dir/pair.in" "$dir/pair.out" "$dir/join.out" "$dir/code"
 }
 

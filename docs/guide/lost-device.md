@@ -53,7 +53,7 @@ again.
 If the new main device is lost too, before CBB named a device with the new copy of the group, you
 need both recovery keys: the one you moved the group with, and the one that this move gave you. Take
 a device that was off or elsewhere during that move, or a new one; `cbb recovery` asks for the
-second key. Devices that the lost main device added have to be added again.
+second key, and the iPhone, iPad and Mac apps take it under the list of devices (**Add an earlier key**). Devices that the lost main device added have to be added again.
 
 To see which phones and computers have the newest copy of the group, which a move needs, run `cbb group-copy` on a main
 device that is a computer.
@@ -65,15 +65,18 @@ leave` or **Leave the group** in the app), create a new group, and pair your dev
 ### Move the group to a phone in the group
 
 1. On another phone that is already in your group, open **CBB** and go to **Settings > Move the
-   group to this phone**.
+   group to this device**.
 2. Provide the recovery key:
    - **Recovery sheet:** Scan the QR code on the sheet or type its text.
    - **YubiKey:** Hold the YubiKey to the phone (NFC) or plug it into the USB-C port (on Aurora
      OS, USB-C only), enter its PIN, and touch the YubiKey when prompted.
 3. Review the list of devices in the group and untick the lost main device (and any other device
-   you want to exclude).
-4. Tap **Make this phone the main device** and confirm with your face, fingerprint, passcode, or
-   (on Aurora OS) your admin PIN.
+   you want to exclude). Tap **Continue**.
+4. Keep the group's new recovery key: **Write on a sheet** or **Write to YubiKey**. Then confirm with your
+   face, fingerprint or passcode.
+
+On a Mac the steps are the same: **Settings > Move the group to this device**. On a phone, tablet or Mac in no
+group, choose **Restore a group** on the start screen.
 
 **Result:** This phone becomes the group's main device immediately with a new main key. Every
 ticked device stays in the group and follows the new main device as soon as it connects; every

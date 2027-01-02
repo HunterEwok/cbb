@@ -45,16 +45,22 @@ cpb = ["json", "cbb-core/web", "dep:getrandom", "dep:rustls", "dep:rustls-platfo
 # faults: the tests of a power cut stop the writing of a file at any step
 # (src/whole.rs); never in a release.
 faults = []
+# testkit: no test asks the project's own server, which every new group uses
+# (src/mailbox/wire.rs); never in a release.
+testkit = []
 # json: reading the answers of the core's JSON entry point (src/json.rs).
 json = ["dep:serde_json"]
 
 [dev-dependencies]
+cbb-engine = { path = ".", features = ["testkit"] }
 # The test group of four devices (core/tests/group), which the tests of the
 # engine on the bus run.
 cpb = { workspace = true }
 ml-dsa = { workspace = true }
 # A CA for the server that the tests of the mailboxes talk to.
 cbb-core = { path = "../core", features = ["std", "testkit"] }
+# The screens, which tests run over the engine on the bus.
+cbb-screens = { path = "../screens" }
 
 # Windows runs no server.
 [target.'cfg(not(windows))'.dev-dependencies]
@@ -99,4 +105,8 @@ required-features = ["cpb"]
 
 [[test]]
 name = "others_off"
+required-features = ["cpb"]
+
+[[test]]
+name = "waking"
 required-features = ["cpb"]

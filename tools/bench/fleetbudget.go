@@ -135,54 +135,40 @@ func budgetOf(ctx context.Context, r *Report, g *benchGroup, main, d *Device, b 
 		return nil
 	})
 
-	const file = "/tmp/cbbbench-seen"
-	var took []time.Duration
+	round := 0
+	var p95 time.Duration
 	if r.Do(p+"copies", func() error {
-		if err := watchClipboard(ctx, d, file); err != nil {
-			return err
-		}
-		defer func() { _, _ = Run(context.WithoutCancel(ctx), d, "pkill -f cbbbench-seen || true", "") }()
-		sent := map[string]int64{}
-		for i := range 20 {
-			text := fmt.Sprintf("cbb-bench %s e12 %s %d", g.run, b.class, i)
-			t, err := nowNS(ctx, main)
+		var err error
+		p95, err = measured(func() (time.Duration, string, error) {
+			round++
+			trips, held, end, err := tripsTo(ctx, main, d, fmt.Sprintf("cbb-bench %s e12 %s %d", g.run, b.class, round))
 			if err != nil {
-				return err
+				return 0, "", err
 			}
-			if err := Copy(ctx, main, text); err != nil {
-				return err
-			}
-			sent[text] = t
-			time.Sleep(time.Second)
-		}
-		time.Sleep(5 * time.Second)
-		seen, err := seenAt(ctx, d, file)
-		if err != nil {
-			return err
-		}
-		for text, t := range sent {
-			at, ok := seen[text]
-			if !ok {
-				return fmt.Errorf("%q never reached the %s", text, b.class)
-			}
-			took = append(took, time.Duration(at-t))
-		}
-		return nil
+			return tripTimes(trips, held, end, time.Duration(b.p95)*time.Millisecond)
+		}, func(s string) { r.Note(p+"copies", s) })
+		return err
 	}) == nil {
-		b.within(r, p, "p95", "ms", float64(percentile(took, 95).Milliseconds()), b.p95)
+		b.within(r, p, "p95", "ms", float64(p95.Milliseconds()), b.p95)
 	}
 
+	const many = 200
+	before, hz, _ := cpuTicks(ctx, d, pid)
 	if r.Do(p+"many-copies", func() error {
-		for i := range 200 {
+		for i := range many {
 			if err := Copy(ctx, main, fmt.Sprintf("cbb-bench %s e12 many %d", g.run, i)); err != nil {
 				return err
 			}
 			time.Sleep(50 * time.Millisecond)
 		}
-		last := fmt.Sprintf("cbb-bench %s e12 many 199", g.run)
+		last := fmt.Sprintf("cbb-bench %s e12 many %d", g.run, many-1)
 		return arrives(ctx, d, last, timeout)
 	}) == nil {
 		time.Sleep(10 * time.Second)
+		// No limit yet: the number is written down to see what it is over many runs.
+		if after, _, err := cpuTicks(ctx, d, pid); err == nil && hz > 0 {
+			r.Note(p+"many-copies", fmt.Sprintf("a copy takes %.2f ms of the processor", float64(after-before)/float64(hz)*1000/many))
+		}
 		now, rss, _, err := serviceUse(ctx, d)
 		if err == nil && now != pid {
 			err = fmt.Errorf("the %s's service restarted (pid %s, then %s)", b.class, pid, now)
@@ -204,4 +190,53 @@ func budgetOf(ctx context.Context, r *Report, g *benchGroup, main, d *Device, b 
 	} else {
 		r.Note(p+"peak", "the kernel keeps no peak for the container's cgroup")
 	}
+}
+
+// tripsTo makes 20 copies on from, a second apart, whose texts begin with text,
+// and returns the trip of each to d, when the computer held the two up, and when
+// it looked last.
+func tripsTo(ctx context.Context, from, d *Device, text string) (trips []trip, held []span, end int64, err error) {
+	const file = "/tmp/cbbbench-seen"
+	if _, err := Run(ctx, d, "rm -f "+file, ""); err != nil {
+		return nil, nil, 0, err
+	}
+	if err := watchClipboard(ctx, d, file); err != nil {
+		return nil, nil, 0, err
+	}
+	defer func() { _, _ = Run(context.WithoutCancel(ctx), d, "pkill -f cbbbench-seen || true", "") }()
+	beats, err := beat(ctx, from, d)
+	if err != nil {
+		return nil, nil, 0, err
+	}
+	texts, made := make([]string, 20), make([]int64, 20)
+	for i := range texts {
+		texts[i] = fmt.Sprintf("%s %d", text, i)
+		// The time is taken where the copy is made, right before it: how long
+		// Docker takes to start a command is not the copy's.
+		out, err := Run(ctx, from, "date +%s%N; exec "+cbbCmd(from)+" copy", texts[i])
+		if err == nil {
+			made[i], err = strconv.ParseInt(firstLine(out), 10, 64)
+		}
+		if err != nil {
+			_, _ = beats()
+			return nil, nil, 0, err
+		}
+		time.Sleep(time.Second)
+	}
+	time.Sleep(5 * time.Second)
+	if end, err = nowNS(ctx, d); err != nil {
+		_, _ = beats()
+		return nil, nil, 0, err
+	}
+	if held, err = beats(); err != nil {
+		return nil, nil, 0, err
+	}
+	seen, err := seenAt(ctx, d, file)
+	if err != nil {
+		return nil, nil, 0, err
+	}
+	for i, t := range texts {
+		trips = append(trips, trip{made[i], seen[t]})
+	}
+	return trips, held, end, nil
 }

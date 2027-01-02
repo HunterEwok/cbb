@@ -11,9 +11,11 @@
 //! once. A change of the group ends what is on its way, so the bus seals it for
 //! the new group and it goes then. Where neither way is open the thing is
 //! forgotten: nothing waits for a device to come, and nothing goes to one again
-//! that begins a session later.
+//! that begins a session later. Only what is for one phone alone wakes it and waits
+//! for it ([`crate::bus::waking`]), and goes once then.
 
 use alloc::format;
+use alloc::string::String;
 use alloc::vec::Vec;
 
 use super::{Event, Member};
@@ -23,12 +25,14 @@ use crate::bus::clip::{Goes, goes};
 use crate::bus::command::{End, Order, Outcome, Paste, What as Pastes};
 use crate::bus::error::Error;
 use crate::bus::limits::{
-    ANSWER_MS, COMMAND_MS, INSIDE, LEAVE_MS, LONG_MS, LONG_STEP, MESSAGE, OUTCOME_MS, TAKES_MS, room, room_again,
+    ANSWER_MS, COMMAND_MS, INSIDE, LEAVE_MS, LONG_MS, LONG_STEP, MESSAGE, OUTCOME_MS, TAKES_MS, WAKE_MS, room,
+    room_again,
 };
 use crate::bus::local::Number;
 use crate::bus::mail::Posted;
-use crate::bus::message::{Arrived, Copy, Do, Id, List, Made, Object, Offer, Request, Text};
+use crate::bus::message::{Arrived, Copy, Do, Id, List, Made, Object, Offer, Purpose, Request, Text};
 use crate::bus::node::{Answer, ExchangeId, Way};
+use crate::bus::waking::{Call, Need, Step};
 use crate::mailbox::tiers::UNIT_LIFE;
 
 /// How long the answer of a server is waited for.
@@ -68,7 +72,7 @@ pub(super) struct Sending {
     /// When the person or the device wanted it.
     born: u64,
     /// When to look at it again, and when to give up.
-    next: u64,
+    pub next: u64,
     until: u64,
     /// How long it waited for the bus last.
     paused: u64,
@@ -92,6 +96,8 @@ pub(super) struct Sending {
     rest: Vec<Object>,
     /// Who hears the outcome of a command.
     end: Option<End>,
+    /// Its device was not there and is woken, and whether the thing waits for it still.
+    pub call: Option<(Call, bool)>,
 }
 
 impl Sending {
@@ -125,6 +131,16 @@ pub(super) enum Fate {
     },
     /// Files, and the only way is over a server with a limit.
     NoFiles,
+}
+
+/// Whether the phone it is for is woken for it: for files and for a switch. A paste and a
+/// quick action are for a computer that somebody looks at, and a copy is for everybody.
+fn wakes(what: &What) -> bool {
+    match what {
+        What::Offer(o) => o.purpose == Purpose::Files,
+        What::Do(order) => matches!(order, Order::Set(_)),
+        _ => false,
+    }
 }
 
 /// The contents that a request names, which the device asks for.
@@ -169,6 +185,7 @@ impl Member<'_> {
             went: false,
             rest: Vec::new(),
             end: None,
+            call: None,
         });
     }
 
@@ -238,12 +255,17 @@ impl Member<'_> {
     }
 
     fn step(&mut self, now: u64, s: &mut Sending) -> Result<Option<Fate>, Error> {
+        let there = s.token.is_some() || s.lies;
+        let left = self.others.get(&s.to).is_some_and(|o| o.left);
+        let waits = s.exchange.is_none() && !there && !s.went && !left && wakes(&s.what);
+        if waits && self.waits_for_woken(now, s) {
+            return Ok(None);
+        }
         let Some(o) = self.others.get(&s.to).filter(|o| !o.left) else { return Ok(Some(Fate::Gone)) };
-        let (session, hears, straight, passed) = (o.session, o.hears, o.near, o.relay);
+        let (session, hears, straight, passed) = (o.session, o.hears, o.near, o.relay && self.node.uses_internet());
         // A copy needs the word of the device whether it takes one.
         let ready = o.takes.is_some() || !matches!(s.what, What::Copy(_));
-        let there = s.token.is_some() || s.lies;
-        let life = if there { None } else { self.life(now, s).filter(|_| self.node.card(s.to).is_some()) };
+        let life = if there { None } else { self.life(now, s).filter(|_| self.node.way_to(s.to).is_some()) };
         if let Some(x) = s.exchange.filter(|_| !there) {
             if straight && hears && !self.is_current(s) {
                 return self.send_anew(now, s, x);
@@ -268,7 +290,7 @@ impl Member<'_> {
         }
         if s.until <= now {
             if let Some(x) = s.exchange.take() {
-                self.node.stop(now, x);
+                self.node.give_up(now, x, name(&s.what));
             }
             return Ok(Some(Fate::Silent { went: s.went }));
         }
@@ -295,6 +317,84 @@ impl Member<'_> {
             Some(life) => self.ask(now, s, Some(life)),
             None => self.ask(now, s, None),
         }
+    }
+
+    /// Whether `s` waits for a phone that is not there and can be woken. It is looked at
+    /// again when the phone came, or is to be asked for or woken now.
+    fn waits_for_woken(&mut self, now: u64, s: &mut Sending) -> bool {
+        // One that this device did not meet since its start is not there either.
+        let o = self.others.get(&s.to);
+        let near = o.is_some_and(|o| o.near);
+        let comes = o.is_some_and(|o| o.talks() && o.hears) && self.waiting.is_none();
+        let there = |c: &Call| near || c.is_connected();
+        if comes && s.call.as_ref().map_or(near, |(c, _)| there(c)) {
+            if let Some((_, waits @ true)) = &mut s.call {
+                // It goes now, as if the person had sent it at this moment.
+                *waits = false;
+                let wait = if matches!(s.what, What::Do(_)) { COMMAND_MS } else { TAKES_MS };
+                (s.born, s.until) = (now, now.saturating_add(wait));
+            }
+            return false;
+        }
+        if self.push_address(s.to).is_none() {
+            return false;
+        }
+        let (call, waits) = s.call.get_or_insert_with(|| (Call::new(now, Need::Person), true));
+        *waits = true;
+        s.until = call.since().saturating_add(WAKE_MS);
+        if s.until <= now {
+            return false;
+        }
+        let next = if near { None } else { self.calls(now, s.to, call) };
+        s.next = next.map_or(s.until, |at| at.min(s.until));
+        true
+    }
+
+    /// What waits for a phone goes on when that one is heard: in another network no
+    /// straight way says that it came. It ends when that one is in the group no more.
+    pub(super) fn hears_woken(&mut self, now: u64) {
+        let waits = self.sendings.iter().filter(|s| matches!(s.call, Some((_, true)))).map(|s| s.to);
+        let gone: Vec<DeviceId> = waits.filter(|d| self.lists(*d) == Some(false)).collect();
+        for s in &mut self.sendings {
+            let Some((call, true)) = &mut s.call else { continue };
+            let heard = || self.node.peer(s.to).and_then(|p| p.heard);
+            if gone.contains(&s.to) || heard().is_some_and(|at| call.heard(at)) {
+                s.next = now;
+            }
+        }
+    }
+
+    /// Does what `call` has to do for `to`, which has no straight way here: asks its
+    /// server whether it is there, or wakes it. Returns when to look again.
+    pub(super) fn calls(&mut self, now: u64, to: DeviceId, call: &mut Call) -> Option<u64> {
+        loop {
+            match call.step(now, self.node.is_open(), self.person.acts(now)) {
+                Step::Wait(until) => return until,
+                Step::Look => {
+                    let token = self.node.looks_for(to);
+                    call.asks(now, token);
+                }
+                Step::Push(push) => {
+                    call.went(now, push);
+                    self.node.log(&format!("{to:?} is not there: a {push:?} push goes to it"));
+                    self.push(Event::Wake { device: to, push });
+                }
+            }
+        }
+    }
+
+    /// A server answered whether a device is there. True when somebody asked.
+    pub(super) fn looked(&mut self, now: u64, token: u64, how: &Posted) -> bool {
+        if self.host_call.as_mut().is_some_and(|(_, c)| c.said(token, how)) {
+            return true;
+        }
+        for s in &mut self.sendings {
+            if s.call.as_mut().is_some_and(|(c, _)| c.said(token, how)) {
+                s.next = now;
+                return true;
+            }
+        }
+        false
     }
 
     /// Whether the devices take what the bus sealed for `s`: they do in one
@@ -345,7 +445,7 @@ impl Member<'_> {
 
     /// Whether the mailbox of its device takes the request as it went out.
     fn fits(&self, s: &Sending) -> bool {
-        s.rest.is_empty() && self.node.card(s.to).is_some_and(|c| s.length <= room(c.packets))
+        s.rest.is_empty() && self.node.way_to(s.to).is_some_and(|c| s.length <= room(c.packets))
     }
 
     /// The messages that went out go into the mailbox too, for `life` seconds. In
@@ -383,7 +483,7 @@ impl Member<'_> {
 
     /// Gives the mailbox what the bus sealed for `x`.
     fn post(&mut self, now: u64, s: &mut Sending, x: ExchangeId, life: u64) -> Option<Fate> {
-        let limit = self.node.card(s.to).map_or(0, |c| room(c.packets));
+        let limit = self.node.way_to(s.to).map_or(0, |c| room(c.packets));
         s.token = self.node.post(s.to, &core::mem::take(&mut s.sealed), life);
         if !matches!(s.what, What::Do(_)) {
             // Nobody needs its answer: the server says that the thing is there.
@@ -432,6 +532,10 @@ impl Member<'_> {
             return Ok(self.post(now, s, x, life));
         }
         s.went = true;
+        if let What::Offer(o) = &s.what {
+            let id = o.id;
+            self.offer_goes(now, s.to, id);
+        }
         if let (What::Code(Asks::Code(number)), Some(c)) = (&s.what, &mut self.carrying) {
             c.went(now, s.to, *number);
         }
@@ -492,7 +596,7 @@ impl Member<'_> {
     /// the bus has them, to a device that can ask for the rest.
     fn most(&self, to: DeviceId, lies: bool) -> Option<usize> {
         let straight = self.others.get(&to).is_some_and(|o| o.near);
-        let packets = self.node.card(to).map(|c| c.packets)?;
+        let packets = self.node.way_to(to).map(|c| c.packets)?;
         let whole = packets >= u64::from(MESSAGE);
         ((lies || !straight) && (lies || !whole)).then(|| room(packets))
     }
@@ -565,6 +669,10 @@ impl Member<'_> {
             }
             Fate::Silent { went: true } => self.node.log(&format!("{to:?} did not answer {}", name(&what))),
             Fate::Silent { went: false } => self.node.log(&format!("no way to {to:?} for {}", name(&what))),
+            // Only the newest copy goes: of one that waited for its turn nobody hears.
+            Fate::Gone if matches!(what, What::Copy(id) if self.clip.held().is_some_and(|h| h.id != id)) => {
+                self.node.log(&format!("{} does not go to {to:?}: a newer one took its place", name(&what)));
+            }
             _ => {}
         }
         match what {
@@ -617,11 +725,11 @@ impl Member<'_> {
 }
 
 /// What the log calls it.
-fn name(what: &What) -> &'static str {
+fn name(what: &What) -> String {
     match what {
         What::Clock => "a question for its clock",
         What::Secret(_) => "the local secret",
-        What::Copy(_) => "a copy",
+        What::Copy(id) => return format!("copy {id}"),
         What::Offer(o) if matches!(o.list, List::Object(_)) => "many files",
         What::Offer(_) => "files",
         What::Arrived(..) => "the word that its files arrived",
@@ -631,4 +739,5 @@ fn name(what: &What) -> &'static str {
         What::Version => "a question what it is",
         What::Leave => "the word that this device leaves",
     }
+    .into()
 }

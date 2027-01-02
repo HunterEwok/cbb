@@ -182,7 +182,7 @@ func (terms Terms) CheckTerms(src Source) []string {
 }
 
 // variant is a directive, so that texts that differ only in their
-// platform's directives (%@, %s, %1$s, %1) compare as one.
+// platform's directives (%@, %s, %1$s) compare as one.
 var variant = regexp.MustCompile(`%(?:[0-9]+\$)?(?:l{0,2}[a-z@]|[0-9]+)`)
 
 // CheckSame reports the strings whose English is the same, but for the

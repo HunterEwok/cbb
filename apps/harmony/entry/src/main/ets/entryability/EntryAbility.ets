@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-// The app's ability: it sets up the settings, the errors' mode, the prompt
-// for the person and the model, opens Start or Home, and keeps the member
-// running in the background as a continuous task of the kind "multi-device connection", with the system's
-// notification; where the system refuses that, a little longer, so that a
-// copy on its way arrives. The widget, the app's shortcuts and its intents
-// open it with an action (Glance.quick).
+// The app's ability: it sets up the settings, the errors' mode and the
+// model, opens the app's page, and keeps the member running in the background
+// as a continuous task of the kind "multi-device connection", with the
+// system's notification; where the system refuses that, a little longer, so
+// that a copy on its way arrives. The widget, the app's shortcuts and its
+// intents open it with an action (Glance.quick), a cbb:// link with its
+// address, and a notification of files that wait with their name.
 
 import { AbilityConstant, bundleManager, UIAbility, Want, wantAgent } from '@kit.AbilityKit';
 import { backgroundTaskManager } from '@kit.BackgroundTasksKit';
@@ -15,11 +16,11 @@ import { notificationManager } from '@kit.NotificationKit';
 import { window } from '@kit.ArkUI';
 import { Errors } from '../core/Errors';
 import { versionLine } from '../core/Core';
-import { setPrompt } from '../core/Keys';
 import { osVersion } from '../core/Phone';
 import { setResources, t } from '../core/Text';
 import { fromWidget } from '../common/Widgets';
 import { app } from '../model/AppModel';
+import { FILES_PARAMETER } from '../model/Events';
 import { watch } from '../model/Watch';
 import { glance } from '../model/Glance';
 
@@ -39,15 +40,31 @@ export default class EntryAbility extends UIAbility {
       Errors.log(`app: no version: ${String(e)}`);
     }
     Errors.log(`app: started, CBB ${AppStorage.get<string>('version') ?? ''}, ${versionLine()}, ${osVersion()}`);
-    setPrompt(t('auth_title'));
-    app.init(this.context.filesDir, prefs);
+    app.init(this.context, prefs);
+    app.events.opens(this.context);
     app.keyboard.init(prefs, this.context);
     watch.start(this.context);
     glance.start(this.context);
-    this.takeAction(want);
+    this.takes(want);
   }
 
   onNewWant(want: Want, launchParam: AbilityConstant.LaunchParam): void {
+    this.takes(want);
+  }
+
+  // What the app was opened with: a link, which the flows check (Flows.open),
+  // files that wait, or a quick action.
+  private takes(want: Want): void {
+    const link = want.uri;
+    if (link !== undefined && link.startsWith('cbb:')) {
+      app.linked(link);
+      return;
+    }
+    const files = want.parameters?.[FILES_PARAMETER];
+    if (typeof files === 'string' && files.length > 0) {
+      app.files?.press(files);
+      return;
+    }
     this.takeAction(want);
   }
 
@@ -71,10 +88,9 @@ export default class EntryAbility extends UIAbility {
   }
 
   onWindowStageCreate(windowStage: window.WindowStage): void {
-    const page = app.membership === undefined ? 'pages/Start' : 'pages/Main';
-    windowStage.loadContent(page, (err) => {
+    windowStage.loadContent('pages/Main', (err) => {
       if (err.code) {
-        Errors.log(`app: ${page} did not load: ${err.code} ${err.message}`);
+        Errors.log(`app: the page did not load: ${err.code} ${err.message}`);
       }
     });
     // The group's events and the received files are notifications.
@@ -94,15 +110,14 @@ export default class EntryAbility extends UIAbility {
         Errors.log(`app: the continuous task did not stop: ${e.message}`);
       });
     }
-    app.startMember();
-    app.member.setForeground(true);
+    app.front();
   }
 
   // HarmonyOS suspends an app soon after it leaves the screen: the member
   // goes on as a continuous task while it runs, and otherwise asks for the
   // short delay the system grants and stops when it ends.
   onBackground(): void {
-    app.member.setForeground(false);
+    app.hidden();
     if (app.membership !== undefined && app.member.running) {
       this.keepRunning().then((kept: boolean) => {
         if (!kept) {

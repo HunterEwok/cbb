@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.core.content.ContextCompat
+import androidx.core.content.edit
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.RoborazziOptions
@@ -61,7 +62,7 @@ class TvStoreScreenshotsTest(private val locale: String) {
         /** The phone's made-up group with this TV in it, an ordinary member. */
         val group = listOf(
             LiveGroup.Device(
-                "me", "living-room-tv", online = true, os = "android", isSelf = true,
+                "08", "living-room-tv", online = true, os = "android", isSelf = true,
                 device = Member.DeviceInfo(form = "tv", osVersion = "14"), mode = "receive",
             ),
         ) + StoreScreenshotsTest.group.map { it.copy(isSelf = false) }
@@ -89,7 +90,7 @@ class TvStoreScreenshotsTest(private val locale: String) {
         val model = AppModel(context)
         assertTrue("the model does not see a TV", model.isTv)
         // A TV joins as an ordinary member.
-        model.showcase(group, root = false)
+        model.showcase(group, root = false, also = listOf(StoreScreenshotsTest.membersCard))
         compose.setContent { Root(model) }
         compose.waitForIdle()
         for ((n, before) in shots) {

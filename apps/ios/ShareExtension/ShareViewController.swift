@@ -11,8 +11,8 @@ private let log = Logger(subsystem: "tools.cbb", category: "share")
 /// Share and the text selection menu's Share: hands the text or the link to the
 /// app, which sends it to the group as its Home button sends the clipboard, the
 /// next time it runs (docs/apps.md, "Share"). It waits for the user's choice:
-/// Send, or Send as a secret. Images and files go to one device, which is
-/// chosen in the app: the sheet says so.
+/// Send, or Send as a secret. Images and files wait for the app too, which
+/// asks for the one device that gets them.
 final class ShareViewController: UIViewController {
     private let model = ShareModel()
 
@@ -34,16 +34,16 @@ final class ShareViewController: UIViewController {
 
 @MainActor
 final class ShareModel: ObservableObject {
-    enum State: Equatable { case reading, choosing(String), sent, failed(String) }
+    enum State: Equatable { case reading, choosing(String), sent, waits, failed(String) }
     @Published var state = State.reading
     /// Closes the sheet.
     var close: () -> Void = {}
 
     /// Reads what was shared: a text waits for the user's choice. Images and
-    /// files go to one device, which the app asks for and Share does not.
+    /// files are copied for the app, which asks for their device.
     func read(_ items: [NSExtensionItem]) async {
         if Self.hasMedia(items) {
-            state = .failed(String(localized: "Images and files go to one device: open the device in CBB and send them there."))
+            await keep(items)
         } else if let text = await Self.text(of: items), !text.isEmpty {
             state = .choosing(text)
         } else {
@@ -65,15 +65,37 @@ final class ShareModel: ObservableObject {
             try? await Task.sleep(for: .seconds(3))
             close()
         } catch {
-            let summary: String
-            switch error {
-            case OneShot.Failure.noGroup: summary = String(localized: "This phone is in no group yet: open CBB to make one or join one.")
-            default: summary = String(localized: "Sending failed.")
-            }
-            let detail = String(reflecting: error)
-            log.error("\(summary, privacy: .public) \(detail, privacy: .public)")
-            state = .failed(Shared.showsErrorDetails ? summary + "\n\n" + detail : summary)
+            fail(error)
         }
+    }
+
+    /// Copies what was shared into the outbox, where the app finds it.
+    private func keep(_ items: [NSExtensionItem]) async {
+        do {
+            guard Shared.hasGroup else { throw OneShot.Failure.noGroup }
+            let draft = try Outbox.shared.draft()
+            try await HandedFiles.add(items.flatMap { $0.attachments ?? [] }, to: draft)
+            _ = try draft.finish()
+            state = .waits
+        } catch {
+            fail(error)
+        }
+    }
+
+    private func fail(_ error: Error) {
+        let summary: String
+        switch error {
+        case OneShot.Failure.noGroup: summary = String(localized: "This device is in no group yet: open CBB to make one or join one.")
+        case FileTree.Failure.nothing: summary = String(localized: "There are no files to send.")
+        case FileTree.Failure.tooLarge: summary = String(localized: "The files are larger than 1 GB together.")
+        case FileTree.Failure.tooMany: summary = String(localized: "These are more than 10,000 files. Send fewer at once.")
+        case FileTree.Failure.longPath: summary = String(localized: "The names of the files and folders are too long.")
+        case FileTree.Failure.unread: summary = String(localized: "The files could not be read. Try again.")
+        default: summary = String(localized: "Sending failed.")
+        }
+        let detail = String(reflecting: error)
+        log.error("\(summary, privacy: .public) \(detail, privacy: .public)")
+        state = .failed(Shared.showsErrorDetails ? summary + "\n\n" + detail : summary)
     }
 
     /// Whether images or files are shared, and not only a text or a link.
@@ -124,6 +146,9 @@ struct ShareView: View {
             case .sent:
                 Image(systemName: "checkmark.circle").font(.largeTitle)
                 Text("CBB sends it to your devices the next time you open it.").multilineTextAlignment(.center)
+            case .waits:
+                Image(systemName: "checkmark.circle").font(.largeTitle)
+                Text("Open CBB and choose the device that gets the files. They wait there for a day.").multilineTextAlignment(.center)
             case .failed(let message):
                 Image(systemName: "exclamationmark.triangle").font(.largeTitle)
                 Text(verbatim: message).multilineTextAlignment(.center)

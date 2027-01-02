@@ -7,6 +7,8 @@
 #[allow(dead_code, reason = "the tests of bus.rs use the rest of it")]
 mod group;
 
+use std::collections::BTreeSet;
+
 use cbb_core::bus::error::Error;
 use cbb_core::bus::member::{Event, Waiting};
 use cbb_core::bus::records::{RecordError, RecordName, Records};
@@ -629,9 +631,8 @@ fn a_device_learns_that_the_group_is_over_when_the_record_of_it_fails_once() {
 }
 
 /// The disk of a device is full while the group changes and while the device
-/// is removed. The bus writes the change anew with every message of another
-/// device, which did not hear of the removal yet; the message that said the
-/// removal is taken again all the same.
+/// is removed. Every message of another device, which did not hear of the removal
+/// yet, gives the change anew; the removal stays to be written all the same.
 #[test]
 fn a_device_learns_that_it_was_removed_while_its_disk_was_full() {
     let mut g = managed(&[ONE, TWO, OUTSIDE]);
@@ -652,7 +653,6 @@ fn a_device_learns_that_it_was_removed_while_its_disk_was_full() {
         g.start(OUTSIDE).unwrap();
     }
     assert_ne!(g.member(ONE).waiting(), Some(Waiting::Stopped(StopReason::Removed)));
-    assert!(!g.log(ONE).contains("is given up"), "{}", g.log(ONE));
     g.records[ONE].fail(None);
     g.pass(MINUTE);
     assert_eq!(g.member(ONE).waiting(), Some(Waiting::Stopped(StopReason::Removed)), "{}", g.log(ONE));
@@ -702,6 +702,47 @@ fn a_group_closes_while_a_change_waits_for_its_records() {
         assert_eq!(g.member(TWO).waiting(), Some(Waiting::Stopped(StopReason::GroupClosed)), "write {write}");
     }
     assert!(waited > 0);
+}
+
+/// The disk stays full while a change waits for its records: the person who closes
+/// the group hears of the disk, and not that the bus takes no closure now.
+#[test]
+fn a_group_that_cannot_close_says_what_the_change_before_waits_for() {
+    let mut g = managed(&[ONE, TWO]);
+    let closure = g.closure_in(EPOCH + 1);
+    // The group copy and the change are on the disk, the new group state is not: the bus
+    // takes no closure before it is.
+    unfinished(&mut g, ONE, 3);
+    g.records[HOST].fail(Some(28));
+    assert_eq!(g.close(&closure).unwrap_err().code(), "records/full");
+    g.records[HOST].fail(None);
+    g.close(&closure).unwrap();
+    g.pass(MINUTE);
+    assert_eq!(g.member(TWO).waiting(), Some(Waiting::Stopped(StopReason::GroupClosed)), "{}", g.log(TWO));
+}
+
+/// The host tries a full disk more and more seldom. Once the disk took a record, the
+/// next one that fails is tried again within a minute.
+#[test]
+fn a_disk_that_works_again_is_tried_soon() {
+    let mut g = managed(&[ONE, TWO]);
+    unfinished(&mut g, ONE, 1);
+    g.records[HOST].fail(Some(28));
+    g.pass(2 * HOUR);
+    assert!(g.listed(ONE));
+    g.records[HOST].fail(None);
+    g.pass(11 * MINUTE);
+    assert!(!g.listed(ONE), "{}", g.log(HOST));
+    unfinished(&mut g, TWO, 1);
+    g.pass(MINUTE + 1_000);
+    assert!(!g.listed(TWO), "{}", g.log(HOST));
+}
+
+/// Removes `device` while one record of the change fails, after `written` more of them:
+/// the change waits for it.
+fn unfinished(g: &mut Group, device: usize, written: usize) {
+    g.records[HOST].slip(written, 28);
+    assert_eq!(g.remove(device).unwrap_err().code(), "group/unfinished");
 }
 
 /// A removed device that did not hear of it is connected again: what is copied
@@ -783,6 +824,20 @@ fn the_host_closes_the_group() {
     g.start(TWO).unwrap();
     g.pass(MINUTE);
     assert_eq!((g.member(HOST).waiting(), g.member(TWO).waiting()), (closed, closed), "{}", g.log(TWO));
+}
+
+/// A group closes while nobody else is there: the app hears at once that its devices
+/// are to be looked at again.
+#[test]
+fn an_app_hears_that_its_group_closed() {
+    let mut g = managed(&[]);
+    let closure = g.closure_in(EPOCH + 1);
+    g.events[HOST].clear();
+    g.close(&closure).unwrap();
+    g.settle();
+    for event in [Event::Standing, Event::Devices] {
+        assert!(g.events[HOST].contains(&event), "{:?}", g.events[HOST]);
+    }
 }
 
 /// The power goes at the record of the closure: the group is closed or as it
@@ -1076,6 +1131,41 @@ fn a_removal_after_one_that_was_not_all_written_is_told_as_it_is() {
     }
 }
 
+/// The name of a device goes in a packet of its own, and comes again only with the
+/// next session. All packets of one length between two devices that meet are lost,
+/// each length in turn and that of the names among them: the two exchange in any case,
+/// also while the one that is not the host, which has the names itself, knows none.
+#[test]
+fn devices_exchange_without_the_name_of_each_other() {
+    let (mut lengths, mut tried, mut unnamed) = (BTreeSet::from([0]), BTreeSet::new(), 0);
+    while let Some(lost) = lengths.difference(&tried).next().copied() {
+        tried.insert(lost);
+        let mut g = Group::with(&[HOST]);
+        g.net.hold();
+        g.start(ONE).unwrap();
+        for _ in 0..30 {
+            g.pass(100);
+            for m in g.net.take_held() {
+                let packet = MessageKind::of_message(&m.bytes) == Some(MessageKind::Packet);
+                lengths.extend(packet.then_some(m.bytes.len()));
+                if !packet || m.bytes.len() != lost {
+                    g.net.deliver(&m);
+                }
+            }
+        }
+        g.net.release(false);
+        reaches(&mut g, HOST, ONE);
+        reaches(&mut g, ONE, HOST);
+        let name = |g: &mut Group, at: usize| g.member(at).devices()[0].peer.name.clone();
+        unnamed += usize::from(name(&mut g, ONE).is_empty());
+        assert!(!g.log(ONE).contains("means nothing here"), "{}", g.log(ONE));
+        g.start(ONE).unwrap();
+        g.pass(MINUTE);
+        assert!(!name(&mut g, ONE).is_empty(), "length {lost}: {}", g.log(ONE));
+    }
+    assert!(unnamed > 0, "no name was lost");
+}
+
 /// The power of the host goes at each of its records: after its next start
 /// the device is in the group as before, or out of it for all.
 #[test]
@@ -1249,12 +1339,12 @@ fn a_removed_device_learns_it_from_either_of_its_announcements() {
     }
 }
 
-/// The word of the bus that brings the line of a device to another one is lost,
-/// and that one asks and asks meanwhile. The answers do not take its place among
-/// what goes again.
+/// Two devices meet for the first time. All packets of one are lost, and the other one
+/// asks and asks meanwhile. Among them is the name of the sender, which the bus says once
+/// in a session. The answers do not take its place among what goes again.
 #[test]
 fn answers_do_not_push_out_what_the_bus_says_once() {
-    let mut g = Group::with(&[HOST, ONE, TWO]);
+    let mut g = Group::with(&[HOST, TWO]);
     g.net.hold();
     g.start(ONE).unwrap();
     let mut answers = 0;
@@ -1281,5 +1371,25 @@ fn answers_do_not_push_out_what_the_bus_says_once() {
     assert!(answers > 50, "{answers} packets");
     g.net.release(false);
     g.pass(2 * MINUTE);
+    let one = g.ids[ONE];
+    let named = g.member(TWO).devices().iter().any(|d| d.peer.id == one && !d.peer.name.is_empty());
+    assert!(named, "the name was not said again: {}", g.log(TWO));
     reaches(&mut g, ONE, TWO);
+}
+
+/// Each device starts from the records that version 1.0.0-rc.2 of the bus left after some
+/// sessions, goes on in its group and exchanges with the others.
+#[test]
+fn devices_go_on_from_the_records_of_an_earlier_bus() {
+    let kept = group::Made::read(include_bytes!("../../testdata/bus/group-of-four-rc2.bin"));
+    let mut g = Group::of(kept);
+    for d in 0..4 {
+        g.start(d).unwrap_or_else(|e| panic!("device {d}: {e}: {}", e.details()));
+    }
+    g.pass(MINUTE);
+    for d in 0..4 {
+        let boots = g.member(d).standing().boots;
+        assert_eq!((g.member(d).waiting(), boots), (None, 2), "device {d}: {}", g.log(d));
+        reaches(&mut g, d, (d + 1) % 4);
+    }
 }

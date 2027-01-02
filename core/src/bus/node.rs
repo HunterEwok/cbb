@@ -34,7 +34,9 @@ use cpb::device::peers::PeerLink;
 use cpb::device::session::SIGNING_KEY_DEVICE;
 use cpb::device::transmit::Destination;
 use cpb::status::Status;
-use cpb_application_protocols::{ApplicationProtocols, Handled, Outcome, ProtocolDefinition, ProtocolEvent, Refusal};
+use cpb_application_protocols::{
+    ApplicationProtocols, Handled, LogCause, Outcome, ProtocolDefinition, ProtocolEvent, Refusal,
+};
 pub use cpb_application_protocols::{ErrorCode, ExchangeId, RequestHandle};
 use zeroize::Zeroizing;
 
@@ -43,7 +45,7 @@ use crate::bus::error::{Error, cause};
 use crate::bus::group_copy::Edition;
 use crate::bus::joining::Step;
 use crate::bus::mail::{Mail, Posted};
-use crate::bus::memory::{Hosted, KEPT_EPOCHS, Memory, Plan, Room, SUITE, whole};
+use crate::bus::memory::{Hosted, KEPT_EPOCHS, Memory, Plan, Room, SUITE, value, whole};
 use crate::bus::message::DESCRIPTION;
 use crate::bus::moving::refused;
 use crate::bus::recognition::Shared;
@@ -59,16 +61,16 @@ mod notice;
 mod unfinished;
 mod ways;
 
+pub use ways::Internet;
+
 /// Random bytes given to the bus at a time; it needs 48 for its first seed and
 /// for a key of the group owner.
 const ENTROPY: usize = 64;
 /// A session begins again after this long, and after twice the time when the
 /// try before came to nothing. The first one for the sake of an answer waits
-/// for nothing: the key may sign for some seconds only. A message whose record
-/// was not written is taken again after it too.
+/// for nothing: the key may sign for some seconds only. What else the bus could
+/// not finish goes on after it too.
 const BEGIN_AGAIN_MS: u64 = 60_000;
-/// How many such messages wait at most.
-const MAX_AGAIN: usize = 8;
 /// The longest such time of a device without a session.
 const UNBEGUN_MS: u64 = 10 * 60_000;
 /// The longest for the sake of an answer: a new session ends the pipes of the
@@ -84,6 +86,8 @@ const MAX_KEPT: usize = KEPT_EPOCHS as usize + 4;
 /// each answer brings all of it: the last one is enough. The one before it
 /// stays too, since the requests may come in another order.
 const MAX_LONG: usize = 2;
+/// How many things whose answer may still come this device remembers for the log.
+const GIVEN_UP: usize = 64;
 /// A longer packet carries a signature of the owner key or a device key and
 /// what it signs; the bus makes few of them.
 const LONG: usize = 4627;
@@ -384,32 +388,16 @@ fn add_entropy(core: &mut Core<'_>) -> Result<(), Error> {
     core.add_entropy(entropy()?.as_slice()).map_err(|s| Error::bus("give random bytes", s, None))
 }
 
-/// The messages the core gets once more, each with the time for it.
-#[derive(Default)]
-struct Again(VecDeque<(u64, Address, Vec<u8>)>);
-
-impl Again {
-    /// Keeps one more. One that waits already waits once, from where it came last:
-    /// a host gives the same answer each time that this device asks. When too many
-    /// wait, the oldest is given up: its kind is returned.
-    fn keep(&mut self, at: u64, from: Address, message: Vec<u8>) -> Option<u8> {
-        self.0.retain(|(_, _, m)| *m != message);
-        let oldest = if self.0.len() < MAX_AGAIN { None } else { self.0.pop_front() };
-        self.0.push_back((at, from, message));
-        oldest.map(|(_, _, m)| m.get(2).copied().unwrap_or_default())
-    }
-}
-
 /// What the bus leaves unfinished.
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
 struct Left {
-    /// A record was not written. The bus writes it again with the next thing
-    /// that is due, which may be a day away.
+    /// A record was not written, or a session could not end for want of room.
+    /// The bus goes on with the next thing that is due, which may be a day away.
     records: bool,
     /// One of them is to be deleted.
     deletion: bool,
-    /// The last certificate of the host's group state was not made: its record
-    /// was not written, or the device key did not sign it.
+    /// The device key did not sign the last certificate of the host's group
+    /// state. The bus makes no other one before it is asked to.
     certificate: bool,
 }
 
@@ -422,6 +410,9 @@ pub struct Node<'m> {
     /// The transfers that did not all come yet, and the places there are.
     unfinished: unfinished::Unfinished,
     places: usize,
+    /// What this device stopped waiting for an answer to, in the words of the log:
+    /// the answer may still come.
+    given_up: VecDeque<(ExchangeId, String)>,
     /// The messages of the request that is given to the bus now.
     caught: Option<Caught>,
     happened: VecDeque<Happened>,
@@ -458,15 +449,6 @@ pub struct Node<'m> {
     /// The request for the signature of the last certificate of the group
     /// state.
     certifying: Option<u32>,
-    /// The records that failed to be written. The bus tries some of them anew
-    /// with everything it does.
-    failed: Vec<RecordName>,
-    /// Whether one more failed since the last message was taken: that one
-    /// needs it.
-    unwritten: bool,
-    /// The messages whose records could not be written, and when the core
-    /// gets each once more: its sender may say it once in a session only.
-    again: Again,
     /// The announcements that came before the group state they are of.
     early: early::Early,
     kept: BTreeMap<DeviceId, Kept>,
@@ -497,10 +479,9 @@ pub struct Node<'m> {
     /// The device that used a code and its name, until the bus says which code
     /// that was.
     came: Option<(joining::Request, String)>,
-    /// The request of a new device that the disk did not take: its record, and
-    /// whether that is secret. The bus writes it again when a session begins
-    /// (format 8.5) and has no room for another code until then.
-    unsaved: Option<(RecordName, bool, Zeroizing<Vec<u8>>)>,
+    /// The disk did not take the request of a new device. The bus has no room for
+    /// another code until it does.
+    unsaved: bool,
     /// Where the message the bus took last came from, and whether it was a
     /// packet, which nobody but its device can have sent now.
     taken: Option<(Address, bool)>,
@@ -580,6 +561,7 @@ impl<'m> Node<'m> {
             ways: ways::Ways::default(),
             unfinished: unfinished::Unfinished::default(),
             places,
+            given_up: VecDeque::new(),
             caught: None,
             happened: VecDeque::new(),
             data: VecDeque::new(),
@@ -597,9 +579,6 @@ impl<'m> Node<'m> {
             finish: None,
             finish_wait: 0,
             certifying: None,
-            failed: Vec::new(),
-            unwritten: false,
-            again: Again::default(),
             early: early::Early::default(),
             kept: BTreeMap::new(),
             notice: notice::Notice::default(),
@@ -614,7 +593,7 @@ impl<'m> Node<'m> {
             joining: None,
             far: None,
             came: None,
-            unsaved: None,
+            unsaved: false,
             taken: None,
         })
     }
@@ -709,6 +688,13 @@ impl<'m> Node<'m> {
         self.record_error.take().map_or(Ok(()), Err)
     }
 
+    /// Whether the change that the group owner was asked for last is begun and waits
+    /// for its records. One that the bus did not begin, or undid, leaves its draft open,
+    /// and only in an open draft can a device be looked for. This changes nothing.
+    pub(crate) fn holds_change(&self) -> bool {
+        self.core.draft_find_member(&[]) == Err(Status::WrongState)
+    }
+
     /// Gives the bus the copy of a group that this device is to host, with
     /// `key`, the public recovery key.
     pub(crate) fn take_copy(&mut self, now: u64, copy: &[u8], key: &[u8]) -> Result<(), Error> {
@@ -790,8 +776,8 @@ impl<'m> Node<'m> {
             ready: s.ready,
             suspended: s.suspended,
             behind: s.waits_for_owner_key_updates,
-            group: (s.epoch, s.group_state_number),
-            boots: s.boot_count,
+            group: (s.epoch, value(s.group_state_number)),
+            boots: value(s.boot_count),
         }
     }
 
@@ -823,7 +809,7 @@ impl<'m> Node<'m> {
             host: p.link.is_host,
             // The bus says 0 of one whose key is copied.
             heard: Some(p.last_received).filter(|at| *at > 0),
-            boots: p.boot_count,
+            boots: value(p.boot_count),
             // The host revokes a key only when it is copied.
             copied: p.marks.key_copied || p.marks.key_revoked,
         })
@@ -839,7 +825,7 @@ impl<'m> Node<'m> {
     /// The whole group in the state in force, on its host.
     pub fn hosted(&self) -> Option<&Hosted> {
         let s = self.core.state();
-        let current = |h: &&Hosted| h.state == (s.epoch, s.group_state_number);
+        let current = |h: &&Hosted| h.state == (s.epoch, value(s.group_state_number));
         self.hosted.as_ref().filter(|_| s.role == Role::Host).filter(current)
     }
 
@@ -853,7 +839,7 @@ impl<'m> Node<'m> {
     /// force. The bus tells it from the first session on, and nothing asks before.
     fn learn_group(&mut self) -> Result<(), Error> {
         let s = self.core.state();
-        let known = |h: &Hosted| h.state == (s.epoch, s.group_state_number);
+        let known = |h: &Hosted| h.state == (s.epoch, value(s.group_state_number));
         if s.role == Role::Host && !self.hosted.as_ref().is_some_and(known) {
             self.hosted = Some(self.check("read the group", whole(&self.core, GroupStateSource::Hosted))?);
         }
@@ -977,7 +963,7 @@ impl<'m> Node<'m> {
             To::Device(..) if is(MessageKind::Packet) && self.fed => {}
             To::Device(d, _) => self.kept.entry(d).or_default().later(message),
             To::Reply(a) => {
-                self.notice.within(self.core.state().boot_count);
+                self.notice.within(value(self.core.state().boot_count));
                 self.notice.keep(a, message);
             }
             // Anything else is on its own.
@@ -1049,6 +1035,16 @@ impl<'m> Node<'m> {
     pub fn stop(&mut self, now: u64, exchange: ExchangeId) {
         // One that ended by itself is as good.
         let _ = self.protocols.stop_waiting(&mut self.core, now, exchange);
+    }
+
+    /// No answer to `exchange` came in time. Should it still come, the log says so of
+    /// `what`.
+    pub fn give_up(&mut self, now: u64, exchange: ExchangeId, what: String) {
+        self.stop(now, exchange);
+        if self.given_up.len() >= GIVEN_UP {
+            self.given_up.pop_front();
+        }
+        self.given_up.push_back((exchange, what));
     }
 
     /// Answers a request with `body`. The next [`Node::drive`] sends it.
@@ -1145,34 +1141,34 @@ impl<'m> Node<'m> {
                     return Err(e);
                 }
             }
-            self.receive_again(now, from, message)?;
+            self.pump(now)?;
         }
         if self.happened.is_empty() {
             self.forget_guests();
         }
-        if self.core.poll_deadline().ok().flatten().is_some_and(|d| d <= now) {
-            let r = self.core.handle_timeout(now);
-            self.check("do what is due", r)?;
-        }
+        // What is left to give out is due as well: only after it is the rest told apart.
         self.pump(now)?;
+        if self.deadline()?.is_some_and(|d| d <= now) {
+            self.does_due(now)?;
+            self.pump(now)?;
+        }
         let answer = self.make_up(now)?;
         if self.finish.is_none() && self.left != Left::default() {
             self.finish_wait = self.finish_wait.saturating_mul(2).clamp(BEGIN_AGAIN_MS, UNBEGUN_MS);
             self.finish = Some(now.saturating_add(self.finish_wait));
         }
-        let bus = self.core.poll_deadline();
-        let bus = self.check("ask for the next deadline", bus)?;
-        let again = self.again.0.front().map(|(at, ..)| *at);
+        // Only what the bus had no room for is due still: it is done with what is left.
+        let bus = self.deadline()?.filter(|d| *d > now);
         let due = bus.into_iter().chain(self.ways.due()).chain(self.begin_again).chain(answer);
         let early = self.has_early().then_some(now);
-        Ok(due.chain(early).chain(again).chain(self.finish).chain(self.joining_due()).min())
+        Ok(due.chain(early).chain(self.finish).chain(self.joining_due()).min())
     }
 
     fn receive(&mut self, now: u64, from: &Address, message: &[u8]) -> Result<(), Status> {
-        (self.unwritten, self.sends_back) = (false, None);
+        self.sends_back = None;
         let length = u64::try_from(message.len()).unwrap_or(u64::MAX);
         self.core.receive(now, from, length, 0, message)?;
-        self.notice.within(self.core.state().boot_count);
+        self.notice.within(value(self.core.state().boot_count));
         self.notice.took(now, *from, message);
         Ok(())
     }
@@ -1195,24 +1191,13 @@ impl<'m> Node<'m> {
         }
     }
 
-    /// Does what follows from a message, and keeps it when its record could
-    /// not be written.
-    fn receive_again(&mut self, now: u64, from: Address, message: Vec<u8>) -> Result<(), Error> {
-        self.pump(now)?;
-        if self.unwritten
-            && let Some(kind) = self.again.keep(now.saturating_add(BEGIN_AGAIN_MS), from, message)
-        {
-            self.say(&format!("a message of the kind {kind} is given up: too many wait for their records"));
-        }
-        Ok(())
-    }
-
     /// Takes a message that a person gives, and not the network. When its
-    /// record could not be written, the error says so, and it is taken again.
+    /// record could not be written, the error says so, and the bus asks for that
+    /// record again.
     pub(crate) fn take(&mut self, now: u64, doing: &'static str, message: &[u8]) -> Result<(), Error> {
         let taken = self.receive(now, &Address::EMPTY, message);
         self.check(doing, taken)?;
-        self.receive_again(now, Address::EMPTY, message.to_vec())?;
+        self.pump(now)?;
         self.record_error.take().map_or(Ok(()), Err)
     }
 
@@ -1222,10 +1207,7 @@ impl<'m> Node<'m> {
         self.finish = None;
         let left = core::mem::take(&mut self.left);
         if left.records {
-            match self.core.handle_timeout(now) {
-                Err(Status::Stopped) => {}
-                r => self.check("write the records that failed", r)?,
-            }
+            self.does_due(now)?;
         }
         if left.certificate {
             match self.core.certify_group_state(now) {
@@ -1239,23 +1221,33 @@ impl<'m> Node<'m> {
         Ok(())
     }
 
-    /// The next message for the core: one whose record could not be written,
-    /// when its time has come, or what the transport has.
-    fn next_message(&mut self, now: u64) -> Option<(Address, Vec<u8>)> {
-        match self.again.0.pop_front_if(|(at, ..)| *at <= now) {
-            Some((_, from, message)) => {
-                // Whatever fails now, it is still needed.
-                self.failed.clear();
-                Some((from, message))
+    /// When the bus has something to do next, or to give out.
+    fn deadline(&self) -> Result<Option<u64>, Error> {
+        self.check("ask for the next deadline", self.core.poll_deadline())
+    }
+
+    /// Has the bus do what is due, and ask again for the records that failed.
+    fn does_due(&mut self, now: u64) -> Result<(), Error> {
+        match self.core.handle_timeout(now) {
+            Err(Status::Stopped) => Ok(()),
+            // The session goes on until the next one has room to begin.
+            Err(Status::Capacity) => {
+                self.left.records = true;
+                Ok(())
             }
-            None => match self.next_early().or_else(|| self.next_inside(now)) {
-                None => match self.next_far() {
-                    None if self.ways.first(now) => None,
-                    None => self.parts.transport.receive(),
-                    came => came,
-                },
+            done => self.check("do what is due", done),
+        }
+    }
+
+    /// The next message for the core.
+    fn next_message(&mut self, now: u64) -> Option<(Address, Vec<u8>)> {
+        match self.next_early().or_else(|| self.next_inside(now)) {
+            None => match self.next_far() {
+                None if self.ways.first(now) => None,
+                None => self.parts.transport.receive(),
                 came => came,
             },
+            came => came,
         }
     }
 
@@ -1266,7 +1258,14 @@ impl<'m> Node<'m> {
             return Ok(());
         }
         add_entropy(&mut self.core)?;
-        self.begin(now)
+        match self.begin(now) {
+            // The session there is goes on meanwhile, if there is one.
+            Err(Error::Bus { status: Status::Capacity, .. }) => {
+                self.begin_again = Some(now.saturating_add(BEGIN_AGAIN_MS));
+                Ok(())
+            }
+            begun => begun,
+        }
     }
 
     /// Sees to a session that did not begin, and to an answer the device key
@@ -1374,7 +1373,12 @@ impl<'m> Node<'m> {
             self.notice.announced();
         }
         while let Some(l) = self.protocols.poll_log() {
-            self.say(&format!("bus: {l}"));
+            let late = l.exchange.filter(|_| l.cause == LogCause::NoSuchExchange);
+            let at = late.and_then(|x| self.given_up.iter().position(|(given_up, _)| *given_up == x));
+            match at.and_then(|at| self.given_up.remove(at)).zip(DeviceId::from_reference(l.device.as_bytes())) {
+                Some(((_, what), from)) => self.say(&format!("{from:?} answered {what}, later than this device waits")),
+                None => self.say(&format!("bus: {l}")),
+            }
         }
         while let Ok(Some(l)) = self.core.poll_log() {
             // A step of the bus is told in debug mode only.
@@ -1419,18 +1423,14 @@ impl<'m> Node<'m> {
             self.copied |= done.is_ok() && operation == StoreOperation::Write && name == RecordName::GroupCopy;
             if done.is_ok() {
                 self.finish_wait = 0;
-                self.failed.retain(|f| *f != name);
-            }
-            if certifies && operation == StoreOperation::Write {
-                self.left.certificate = done.is_err();
+                self.left.certificate &= !(certifies && operation == StoreOperation::Write);
             } else if !begins {
-                self.left.records |= done.is_err();
-                self.left.deletion |= done.is_err() && operation == StoreOperation::Delete;
+                self.left.records = true;
+                self.left.deletion |= operation == StoreOperation::Delete;
             }
             if asks {
-                let failed = done.is_err() && operation == StoreOperation::Write;
-                self.unsaved = failed.then(|| (name, secret, core::mem::take(&mut whole)));
-                if failed {
+                self.unsaved = done.is_err() && operation == StoreOperation::Write;
+                if self.unsaved {
                     self.request_unsaved();
                 }
             }
@@ -1441,10 +1441,6 @@ impl<'m> Node<'m> {
                     self.say(&format!("{error}"));
                     self.record_error.get_or_insert(error);
                     self.unbegun |= begins;
-                    if !begins && !self.failed.contains(&name) {
-                        self.unwritten = true;
-                        self.failed.push(name);
-                    }
                     self.core.confirm_store(id, Status::StorageFailed.value(), e.code)
                 }
             };
@@ -1546,10 +1542,15 @@ impl<'m> Node<'m> {
             }
             // What it is in the group now is in the standing, also after the
             // next start.
-            BusEvent::GroupStateAccepted { .. }
-            | BusEvent::EpochChanged { .. }
-            | BusEvent::HostLost
-            | BusEvent::GroupClosed => self.happened.push_back(Happened::Group),
+            BusEvent::GroupStateAccepted { .. } | BusEvent::EpochChanged { .. } | BusEvent::HostLost => {
+                self.happened.push_back(Happened::Group)
+            }
+            BusEvent::GroupClosed => {
+                self.nobody_joins();
+                self.happened.push_back(Happened::Group);
+            }
+            // The app keeps the name that the person gave this device, and the group has none.
+            BusEvent::GroupDisplayNames { .. } => {}
             BusEvent::SuspensionChanged { device, suspended } => {
                 if id(&device) == self.standing().me {
                     self.happened.push_back(Happened::Suspended(suspended));
@@ -1571,7 +1572,8 @@ impl<'m> Node<'m> {
             BusEvent::ShortCodeAttemptFailed { .. } => {}
             BusEvent::KeyRevocationChanged { device, revoked } => self.key_copied(&device, revoked),
             BusEvent::CopiedKeyEvidence { device } => self.key_copied(&device, true),
-            BusEvent::ConflictingGroupState { epoch, group_state_number: state, .. } => {
+            BusEvent::ConflictingGroupState { epoch, group_state_number, .. } => {
+                let state = group_state_number.get();
                 self.say(&format!(
                     "bus: the owner key signed two group states {epoch}.{state}: it is stolen, or its owner made a \
                      mistake; this device keeps the one it had"
@@ -1783,32 +1785,5 @@ mod tests {
         assert_eq!(kept.rest.len(), other.len() + 2);
         (0..MAX_KEPT).for_each(|n| kept.later(&packet(LONG, n)));
         assert_eq!(kept.rest.len(), MAX_KEPT);
-    }
-
-    /// One more message than may wait: the oldest goes, and it is said which.
-    #[test]
-    fn the_oldest_message_is_given_up_when_too_many_wait() {
-        let from = Address::new(&[1]).unwrap();
-        let message = |n: usize| vec![0, 0, u8::try_from(n).unwrap()];
-        let mut again = Again::default();
-        for n in 0..MAX_AGAIN {
-            assert_eq!(again.keep(0, from, message(n)), None);
-        }
-        assert_eq!(again.keep(0, from, message(MAX_AGAIN)), Some(0));
-        let kept: Vec<Vec<u8>> = again.0.into_iter().map(|(_, _, m)| m).collect();
-        assert_eq!(kept, (1..=MAX_AGAIN).map(message).collect::<Vec<_>>());
-    }
-
-    /// While the disk is full a device asks again and again, and gets the same answer.
-    /// It waits once, and pushes nothing else out.
-    #[test]
-    fn a_message_that_comes_again_waits_once() {
-        let (from, later) = (Address::new(&[1]).unwrap(), Address::new(&[2]).unwrap());
-        let mut again = Again::default();
-        assert_eq!(again.keep(0, from, vec![0, 0, 1]), None);
-        for at in 1..100 {
-            assert_eq!(again.keep(at, later, vec![0, 0, 2]), None);
-        }
-        assert_eq!(again.0, [(0, from, vec![0, 0, 1]), (99, later, vec![0, 0, 2])]);
     }
 }
