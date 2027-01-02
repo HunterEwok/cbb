@@ -38,7 +38,7 @@ use tray::Tray;
 use window::Window;
 
 /// The name of the app for the system: of its entry in the menu, its icon and its notifications.
-pub const ID: &str = "tools.cbb.App";
+pub const ID: &str = "tools.cbb.CBB";
 
 /// With the sign-in: no window opens.
 pub const QUIET: &str = "--quiet";
