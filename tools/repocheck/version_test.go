@@ -137,3 +137,27 @@ func TestHarmonyVersion(t *testing.T) {
 		t.Errorf("without a release: %q", got)
 	}
 }
+
+func TestLinuxAbout(t *testing.T) {
+	const changelog = "# Changelog\n\n## [Unreleased]\n\n## [0.12.3] - 2026-12-01\n\n## [0.5.0] - 2026-10-26\n"
+	tests := []struct {
+		name, about, changelog, want string
+	}{
+		{name: "the last release", about: `<release version="0.12.3" date="2026-12-01"/><release version="0.5.0" date="2026-10-26"/>`, changelog: changelog},
+		{name: "an older release", about: `<release version="0.5.0" date="2026-10-26"/>`, changelog: changelog, want: `want "<release version=\"0.12.3\"`},
+		{name: "another day", about: `<release version="0.12.3" date="2026-12-02"/>`, changelog: changelog, want: "2026-12-02"},
+		{name: "no release in it", about: "<component/>", changelog: changelog, want: `the first release is ""`},
+		{name: "no release yet", about: "<component/>", changelog: "## [Unreleased]\n", want: "no released version"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := strings.Join(checkLinuxAbout(map[string][]byte{linuxAbout: []byte(tt.about), "CHANGELOG.md": []byte(tt.changelog)}), "\n")
+			if (tt.want == "") != (got == "") || !strings.Contains(got, tt.want) {
+				t.Fatalf("got %q, want %q", got, tt.want)
+			}
+		})
+	}
+	if got := checkLinuxAbout(map[string][]byte{"CHANGELOG.md": []byte(changelog)}); got != nil {
+		t.Errorf("without the description: %q", got)
+	}
+}

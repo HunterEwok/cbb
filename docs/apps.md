@@ -962,10 +962,10 @@ One project gives two apps, and both speak to one interface, `IEngine`:
 | Files that came | The service saves them | The app saves them in `CBB` in **Downloads** |
 | Updated by | `cbb update` | The store |
 
-The engine says what it can do (`capabilities`), and a view hides the rest; no view asks which of the
-two it runs in. With the engine inside there is no server of the group on this computer, no paste or
-quick action from other devices, no TV remote and no command line. Windows lets connections in to it on
-private and domain networks only.
+The engine says what it can do (`capabilities`), and a view hides the rest, as **Create a group** and
+**Restore a group** in a sandbox; no view asks which of the two it runs in. With the engine inside there is no
+server of the group on this computer, no paste or quick action from other devices, no TV remote and no command
+line.
 
 - **Opening:** the installer starts it at sign-in with `--quiet`, as the icon alone. Started again, or by a
   `cbb://` link, it opens the window of the one that runs. Closing the window leaves the icon; **Quit**
@@ -1004,22 +1004,22 @@ One project gives two apps, and both speak to one interface, `Engine`:
 | | With the service | In a sandbox |
 |---|---|---|
 | The engine | In the service, over its socket | In the app (`build.sh --inside`) |
-| Installed by | `install.sh`, beside `cbb` | A Flatpak of one's own; no release has one |
+| Installed by | `install.sh`, beside `cbb` | [The project's own Flatpak](flatpak.md); no release has one |
 | Works | From the start of the computer | While the app is open, also as the icon alone |
 | A change of the group is confirmed by | polkit, as the service asks ([the app API](api.md)) | Nothing: the app cannot make a group or be its main device |
 | The keys | In the TPM where there is one | In a file, under a key that the desktop's password store keeps; without such a store the file is not encrypted, and the card of this device says so |
 | The clipboard under Wayland | The desktop agent's, at all times | While the app's window has the keyboard |
 | Updated by | `cbb update` | What installed it |
 
-The engine says what it can do (`capabilities`), and a view hides the rest; no view asks which of the two it
-runs in. With the engine inside there is no server of the group on this computer, no paste or quick action
+The engine says what it can do (`capabilities`), and a view hides the rest, as **Create a group** and **Restore a
+group** in a sandbox; no view asks which of the two it runs in. With the engine inside there is no server of the group on this computer, no paste or quick action
 from other devices, no TV remote and no command line.
 
 - **The icon** (`shell/tray.rs`) is a StatusNotifierItem, which KDE, Xfce, Cinnamon and others show, and GNOME
   with its AppIndicator extension, as Ubuntu has it. Where nothing shows it, closing the window ends the
   app, and the service goes on.
 - **Opening:** `cbb-tray.desktop` starts it at sign-in with `--quiet`, as the icon alone. Started again, or by a
-  `cbb://` link, it opens the window of the one that runs; `tools.cbb.App.desktop` names it for those
+  `cbb://` link, it opens the window of the one that runs; `tools.cbb.CBB.desktop` names it for those
   links. **Open at sign-in** writes an entry of the same name with `Hidden=true` for the person.
 - **The camera** reads QR codes through GStreamer, which the app loads only then. Without it a code goes in
   as digits or text.
@@ -1028,9 +1028,8 @@ from other devices, no TV remote and no command line.
 - **Errors:** a debug build shows the error's code and text under the message, and seven clicks on the
   version in **Settings** do so in a release build; until **Show error details** is set there, `CBB_DEBUG=1` and `=0` decide. Each error
   that was shown is in `~/.local/state/cbb/app.log`. The app's settings are in `~/.config/cbb/app.json`.
-- **A sandbox** has to let in the network, the tray (`org.kde.StatusNotifierWatcher`), pcscd's socket for a
-  YubiKey, the downloads folder and logind, which tells when the computer sleeps. The camera, the key of the
-  key file and opening at sign-in go through the desktop's portals.
+- **A sandbox** has to let in the network, the tray, the downloads folder and logind. [The Flatpak](flatpak.md#what-the-sandbox-lets-in)
+  says why each.
 
 `sh apps/linux/test.sh` runs the tests and `sh apps/linux/build.sh OUT` builds the app
 ([testing](testing.md)); CI does both in `Linux app (amd64)` and `Linux app (arm64)`. The release puts the app

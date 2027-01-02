@@ -54,7 +54,8 @@ All notable changes to cbb are documented in this file. The format follows
 - A new app for Linux, in GTK 4 and libadwaita, in place of the tray app there ([docs/apps.md](docs/apps.md), "The Linux
   app"): the screens, steps and words of the Mac app, the icon in the tray, notifications, the camera for QR codes,
   and the system's own question for what changes the group. It needs GTK 4.14 and libadwaita 1.5, and no WebKit. The
-  menu opens `cbb:` links with it. Built with the engine inside it runs in a sandbox without the service. Where no keyring
+  menu opens `cbb:` links with it. Built with the engine inside it runs in a sandbox without the service, and the project builds a
+  Flatpak of it ([docs/flatpak.md](docs/flatpak.md)). Where no keyring
   holds the key there, the card of this device says that the keys lie in an unencrypted file.
 - An app for the terminal, `cbb ui` ([docs/apps.md](docs/apps.md), "The app for the terminal"), for FreeBSD, OPNsense,
   OpenWrt, servers, small devices and SSH: the screens, steps and words of the other apps in text, by keys instead of a

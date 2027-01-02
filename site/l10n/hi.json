@@ -18,6 +18,8 @@
   "Android 10 or later. Download the APK from the latest release on the phone and open it.": "Android 10 या नया। फ़ोन पर नवीनतम रिलीज़ से APK डाउनलोड करें और उसे खोलें।",
   "Any Linux with systemd (x86-64, ARM64, ARMv7, ARMv6) and any Mac. In a terminal:": "systemd वाला कोई भी Linux (x86-64, ARM64, ARMv7, ARMv6) और कोई भी Mac। टर्मिनल में:",
   "App specification": "ऐप का विनिर्देश",
+  "The Flatpak of the Linux app": "Linux ऐप का Flatpak",
+  "How the project's own Flatpak is built and checked, what it may reach on the computer and why, and what it cannot do.": "प्रोजेक्ट का अपना Flatpak कैसे बनता और जाँचा जाता है, वह कंप्यूटर पर किन चीज़ों तक पहुँच सकता है और क्यों, और वह क्या नहीं कर सकता।",
   "Apple Universal Clipboard": "Apple का यूनिवर्सल क्लिपबोर्ड",
   "Approvers: %s, who approves each signing request by hand.": "स्वीकृतकर्ता: %s, जो हर हस्ताक्षर अनुरोध को हाथ से स्वीकृत करते हैं।",
   "Are my passwords synced?": "क्या मेरे पासवर्ड सिंक होते हैं?",

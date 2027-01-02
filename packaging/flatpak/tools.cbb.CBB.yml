@@ -1,0 +1,39 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 HunterEwok
+
+# The project's own Flatpak of the Linux app, with the engine in it
+# (docs/flatpak.md). packaging/flatpak/build.sh puts the sources beside this
+# file and builds it. It is not meant for Flathub, whose rules ask for a
+# manifest that a person wrote.
+id: tools.cbb.CBB
+runtime: org.gnome.Platform
+runtime-version: '51'
+sdk: org.gnome.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.rust-stable
+command: cbb-desktop
+# The reason of each is in docs/flatpak.md, "What the sandbox lets in".
+finish-args:
+  - --share=network
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --share=ipc
+  - --device=dri
+  - --filesystem=xdg-download
+  - --talk-name=org.kde.StatusNotifierWatcher
+  - --system-talk-name=org.freedesktop.login1
+build-options:
+  append-path: /usr/lib/sdk/rust-stable/bin
+  # The program is built stripped.
+  no-debuginfo: true
+modules:
+  - name: cbb
+    buildsystem: simple
+    build-commands:
+      - CBB_VERSION=$(cat version) sh packaging/flatpak/install.sh
+    sources:
+      - type: archive
+        path: source.tar
+        strip-components: 0
+      - type: file
+        path: version

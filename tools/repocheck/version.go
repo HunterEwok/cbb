@@ -105,6 +105,34 @@ func checkHarmonyVersion(files map[string][]byte) []string {
 	return problems
 }
 
+// linuxAbout is the Linux app's description for the stores (AppStream), which
+// names its releases, the newest first.
+const linuxAbout = "packaging/linux/tools.cbb.CBB.metainfo.xml"
+
+var (
+	aboutRelease    = regexp.MustCompile(`<release version="([^"]*)" date="([^"]*)"`)
+	releasedHeading = regexp.MustCompile(`(?m)^## \[(\d+\.\d+\.\d+)\] - (\S+)`)
+)
+
+// checkLinuxAbout checks that the newest release in the Linux app's
+// description is the last one in CHANGELOG.md, with its day: a build in a
+// sandbox takes its version from there.
+func checkLinuxAbout(files map[string][]byte) []string {
+	data, ok := files[linuxAbout]
+	if !ok {
+		return nil
+	}
+	last := releasedHeading.FindSubmatch(files["CHANGELOG.md"])
+	if last == nil {
+		return []string{"CHANGELOG.md: no released version for " + linuxAbout + " to follow"}
+	}
+	want := fmt.Sprintf(`<release version="%s" date="%s"`, last[1], last[2])
+	if got := aboutRelease.Find(data); string(got) != want {
+		return []string{fmt.Sprintf("%s: the first release is %q, want %q, the last one in CHANGELOG.md", linuxAbout, got, want)}
+	}
+	return nil
+}
+
 // checkAndroidVersion checks that the Android apps' version is the last
 // release in CHANGELOG.md and that its versionCode is X*10000 + Y*100 + Z,
 // so that the pull request that moves the changes under a new version also

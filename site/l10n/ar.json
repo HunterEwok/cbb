@@ -19,6 +19,8 @@
   "Android 10 or later. Download the APK from the latest release on the phone and open it.": "Android 10 أو أحدث. نزّل ملف APK من أحدث إصدار على الهاتف وافتحه.",
   "Any Linux with systemd (x86-64, ARM64, ARMv7, ARMv6) and any Mac. In a terminal:": "أي Linux فيه systemd (x86-64 وARM64 وARMv7 وARMv6) وأي Mac. في الطرفية:",
   "App specification": "مواصفات التطبيقات",
+  "The Flatpak of the Linux app": "حزمة Flatpak لتطبيق Linux",
+  "How the project's own Flatpak is built and checked, what it may reach on the computer and why, and what it cannot do.": "كيف تُبنى حزمة Flatpak الخاصة بالمشروع وتُفحص، وما الذي يمكنها الوصول إليه على الكمبيوتر ولماذا، وما الذي لا يمكنها فعله.",
   "Apple Universal Clipboard": "الحافظة العامة من Apple",
   "Approvers: %s, who approves each signing request by hand.": "المعتمِدون: %s، الذي يعتمد كل طلب توقيع يدويًا.",
   "Are my passwords synced?": "هل تُزامَن كلمات المرور؟",

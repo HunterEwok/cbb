@@ -87,6 +87,7 @@ implementers, and security reviewers.
 | [Platform parity](parity.md) | Capability matrix by device class (computers, phones, small devices) and real-hardware testing status. |
 | [The app scenario](scenario.md) | What a person sees and does on every screen of every app and the console, as numbered rows the API and the scenario tests follow. |
 | [What every screen has in common](scenario-common.md) | The scenario's states on every screen, the actions that wait for another device, and the kinds of devices. |
+| [The Flatpak of the Linux app](flatpak.md) | How the project's own Flatpak is built and checked, what it may reach on the computer and why, and what it cannot do. |
 | [App specification](apps.md) | Behavior and user interface specification for the phone and desktop apps. |
 | [What is planned](planned.md) | What the project intends to build next, by kind of device. |
 | [Contributing](../CONTRIBUTING.md) | Repository conventions, build commands, and test suites for every component. |

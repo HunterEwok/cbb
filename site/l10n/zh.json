@@ -19,6 +19,8 @@
   "Android 10 or later. Download the APK from the latest release on the phone and open it.": "Android 10 或更高版本。在手机上从最新版本下载 APK 并打开。",
   "Any Linux with systemd (x86-64, ARM64, ARMv7, ARMv6) and any Mac. In a terminal:": "任何带 systemd 的 Linux（x86-64、ARM64、ARMv7、ARMv6）和任何 Mac。在终端中运行：",
   "App specification": "应用规格说明",
+  "The Flatpak of the Linux app": "Linux 应用的 Flatpak",
+  "How the project's own Flatpak is built and checked, what it may reach on the computer and why, and what it cannot do.": "项目自有的 Flatpak 如何构建和检查，它可以访问电脑上的哪些内容及原因，以及它不能做什么。",
   "Apple Universal Clipboard": "Apple 通用剪贴板",
   "Approvers: %s, who approves each signing request by hand.": "批准者：%s，每个签名请求都由其手动批准。",
   "Are my passwords synced?": "我的密码会被同步吗？",
