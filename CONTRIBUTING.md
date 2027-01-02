@@ -447,8 +447,8 @@ cargo build -p cbb-ffi -p cbb-member && CBB_NATIVE=target/debug sh apps/windows/
 pwsh apps/windows/build.ps1 -Test    # Windows: the tests on WinUI
 pwsh apps/windows/build.ps1          # the app for the installer, in dist/windows-app; -Store: the store's package
 apps/windows/api/gen.sh              # the API's messages again, after a change to the schema
-# The tray app for Linux, a Go module of its own (sudo apt-get install libgtk-4-dev libwebkitgtk-6.0-dev):
-cd apps/desktop && go vet ./... && go test ./... && go build -o cbb-desktop .
+# The Linux app (docs/apps.md; sudo apt-get install libgtk-4-dev libadwaita-1-dev; for the tests also xvfb and GStreamer's plugins):
+cargo build -p cbb-member && sh apps/linux/test.sh && sh apps/linux/build.sh dist/linux-app
 ```
 
 The Mac app (macOS with Xcode):

@@ -62,6 +62,7 @@ The logic has these screens, which the iPhone, iPad, Mac, Android, HarmonyOS and
 | Android | in the core's library (`ffi/`) | `LiveGroup` |
 | HarmonyOS | in the core's library (`ffi/`) | `Member` |
 | Aurora OS, Sailfish OS | in the core's library (`ffi/`) | `Member` |
+| Linux | in the app, as a Rust crate | `App` (`desk/src/model`), over the service's socket or from the core in the app |
 | Windows | in the app's library `cbb_ffi.dll` (`ffi/`) | `AppModel`, over the service's socket or from the core in the app |
 | Mac | `libcbb_screens.a` alone (`ffi/bind.sh mac`), without the core | `MacModel`, over the control socket |
 
@@ -73,7 +74,7 @@ The C functions are in `screens/include/cbb_screens.h`: `cbb_screens_take` gets 
 `ScreenLogic` (`CBBKit/Sources/CBBScreens`) calls them and `ScreenStore` (`apps/ios/CBB/Screens`) hands the screens to
 the views. In Kotlin they are `ScreenLogic` (`apps/android/kit`) and `ScreenStore` (`apps/android/app`),
 in ArkTS `core/ScreenLogic.ets` and `model/ScreenStore.ets`, in C++ one class, `Screens` (`apps/silica/src/screens.h`), whose
-screens QML reads as `app.screens.MV`, in C# `ScreenLogic` (`apps/windows/Core`), whose screens `AppModel.Screen` gives to the views.
+screens QML reads as `app.screens.MV`, in C# `ScreenLogic` (`apps/windows/Core`), whose screens `AppModel.Screen` gives to the views, in the Linux app `App` (`desk/src/model`).
 
 ### A defect of the logic
 

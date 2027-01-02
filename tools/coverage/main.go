@@ -123,6 +123,14 @@ var llvmParts = map[string]func(file string) bool{
 		return strings.Contains(f, "/mailbox/src/") && !strings.Contains(f, "/tests/")
 	},
 	"rust-member": inMember,
+	// What the Linux app and the console show and do, without the toolkit.
+	"rust-desk": func(f string) bool {
+		return strings.Contains(f, "/desk/src/") && !forTests(f)
+	},
+	// The Linux app itself.
+	"rust-linux": func(f string) bool {
+		return strings.Contains(f, "/apps/linux/src/") && !forTests(f)
+	},
 	// rust-service is member/src again, measured with Go's tests of the
 	// service run against the instrumented cbb as well (the service job).
 	"rust-service": inMember,
@@ -131,6 +139,11 @@ var llvmParts = map[string]func(file string) bool{
 	"swift-kit": func(f string) bool {
 		return strings.Contains(f, "/CBBKit/Sources/") && !strings.Contains(f, "/CBBKit/Sources/CBBAPI/")
 	},
+}
+
+// forTests tells a file of the tests of desk or of the Linux app.
+func forTests(f string) bool {
+	return strings.Contains(f, "/tests/") || strings.HasSuffix(f, "/tests.rs") || strings.HasSuffix(f, "/testing.rs")
 }
 
 // onBus tells the core's part on the Ciphered Private Bus.

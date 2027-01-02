@@ -69,7 +69,7 @@ updates:
         patterns: ["*"]
 
   - package-ecosystem: "cargo"
-    directories: ["/", "/esp32"]
+    directories: ["/", "/esp32", "/apps/linux"]
     schedule:
       interval: "weekly"
       day: "monday"

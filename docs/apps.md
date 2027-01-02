@@ -3,7 +3,7 @@
 
 For developers building and maintaining the Connect Beyond Borders apps (iPhone and iPad, Android,
 Android TV, Aurora OS and Sailfish OS, HarmonyOS, Apple Watch, Wear OS, HarmonyOS watches, macOS,
-and the Linux and Windows tray app). For end-user instructions, see [The apps](guide/apps.md). For
+and the Linux and Windows apps). For end-user instructions, see [The apps](guide/apps.md). For
 system architecture and the core ABI, see [Design](design.md) and
 [The core's entry point](core-api.md). For real-device test coverage, see
 [Platform parity](parity.md#on-real-devices). For planned work, see [What is planned](planned.md).
@@ -983,55 +983,63 @@ private and domain networks only.
 `sh apps/windows/test.sh` runs the tests on Linux, `build.ps1 -Test` on Windows
 ([testing](testing.md)). CI does both, in `Windows app (screens and logic)` and `Windows app (build and WinUI)`.
 
+## The Linux app
+
+The Linux app (`apps/linux`, binary `cbb-desktop`) is the Mac app's counterpart: a window and an icon in
+the tray, in Rust with GTK 4 and libadwaita, for systems with GTK 4.14 and libadwaita 1.5 (Ubuntu 24.04,
+Debian 13, Fedora 40) and later ones. Its screens, their order and words are those of the Mac app, and the
+shared logic decides what each shows ([screens](screens.md)).
+
+| Folder | What is there |
+|---|---|
+| `desk` | The engine's other end, the shared logic, the app's state, its words (`apps/l10n`), colors and files, without a toolkit |
+| `apps/linux/src/ui`, `src/views` | The views, in GTK |
+| `apps/linux/src/shell` | What the desktop has: the window, the icon, notifications, the camera, printing, opening at sign-in, the update |
+| `apps/linux/src/inside` | The engine in the app, its clipboard and its YubiKey (the feature `inside`) |
+| `apps/linux/tests` | The tests of the window, on engines of the tests and on a real service |
+
+One project gives two apps, and both speak to one interface, `Engine`:
+
+| | With the service | In a sandbox |
+|---|---|---|
+| The engine | In the service, over its socket | In the app (`build.sh --inside`) |
+| Installed by | `install.sh`, beside `cbb` | A Flatpak of one's own; no release has one |
+| Works | From the start of the computer | While the app is open, also as the icon alone |
+| A change of the group is confirmed by | polkit, as the service asks ([the app API](api.md)) | Nothing: the app cannot make a group or be its main device |
+| The keys | In the TPM where there is one | In a file, under a key that the desktop's password store keeps |
+| The clipboard under Wayland | The desktop agent's, at all times | While the app's window has the keyboard |
+| Updated by | `cbb update` | What installed it |
+
+The engine says what it can do (`capabilities`), and a view hides the rest; no view asks which of the two it
+runs in. With the engine inside there is no server of the group on this computer, no paste or quick action
+from other devices, no TV remote and no command line.
+
+- **The icon** (`shell/tray.rs`) is a StatusNotifierItem, which KDE, Xfce, Cinnamon and others show, and GNOME
+  with its AppIndicator extension, as Ubuntu has it. Where nothing shows it, closing the window ends the
+  app, and the service goes on.
+- **Opening:** `cbb-tray.desktop` starts it at sign-in with `--quiet`, as the icon alone. Started again, or by a
+  `cbb://` link, it opens the window of the one that runs; `tools.cbb.App.desktop` names it for those
+  links. **Open at sign-in** writes an entry of the same name with `Hidden=true` for the person.
+- **The camera** reads QR codes through GStreamer, which the app loads only then. Without it a code goes in
+  as digits or text.
+- **An update** replaces the program on the disk. The app goes on as the new one at once when the person
+  pressed **Update**, else when nobody uses its window.
+- **Errors:** a debug build shows the error's code and text under the message, and seven clicks on the
+  version in **Settings** do so in a release build; `CBB_DEBUG=1` and `=0` decide before both. Each error
+  that was shown is in `~/.local/state/cbb/app.log`. The app's settings are in `~/.config/cbb/app.json`.
+- **A sandbox** has to let in the network, the tray (`org.kde.StatusNotifierWatcher`), pcscd's socket for a
+  YubiKey, the downloads folder and logind, which tells when the computer sleeps. The camera, the key of the
+  key file and opening at sign-in go through the desktop's portals.
+
+`sh apps/linux/test.sh` runs the tests and `sh apps/linux/build.sh OUT` builds the app
+([testing](testing.md)); CI does both in `Linux app (amd64)` and `Linux app (arm64)`. The release puts the app
+into the `linux/amd64` and `linux/arm64` archives, and `install.sh` installs it where GTK and libadwaita
+have what it calls, else it names the packages.
+
 ## The tray app
 
-The tray app (`apps/desktop`, binary `cbb-desktop`) is the Linux counterpart to the Mac
-app: a standalone Go module built with [Wails 3](https://v3.wails.io) (pinned to a Wails 3 nightly
-in `apps/desktop/go.mod`) on GTK 4 and WebKitGTK 6.0. It talks to the
-local service over the control socket via `internal/control`, while the background service and
-clipboard agent keep syncing independently.
-
-- **Window (`frontend/`):** Plain HTML, CSS, and JavaScript with no build step. Displays the group
-  header with **Sync** (direct control socket `OpSync`; click toggles, hold or right-click picks
-  pause durations) and **Internet** (`cbb global`; **server unreachable** beside it, with the server's address and the
-  reason in its tooltip, while the group's server does not answer), update banner, alerts card, group notices with
-  **Dismiss**, crash bug-report dialog, and devices as tiles, list, or orbit beside a device detail
-  card. Opens automatically on startup when not in a group (`Start` screen: **Create a group**,
-  **Join a group**, **Join with an invitation**, **Recovery key**); closing the window hides it to
-  the tray, and launching `cbb-desktop` again reopens the window. Search and filters appear with
-  more than 12 other devices.
-- **Device card and tiles (`frontend/app.js`):** Shows name, online dot, badges (**This computer**,
-  **main device**, **admin**), OS, CBB version and where its keys are, **Sync** switch, **Mute** /
-  **Unmute** (direct control socket for this computer; `cbb mute -on` / `cbb unmute -on` for other
-  devices), and **More**. Every tile has the corner mute/sync button
-  (`muteCorner`) and is draggable at all times (`draggable="true"`); holding 600 ms without moving
-  or right-clicking opens `#tile-menu`.
-- **Tray item (`desk.go`, `trayicon*.go`):** Shows online device count, **Sync** (with pause
-  submenu), **Internet**, **Open CBB**, **Settings**, available update, and **Quit**. Uses the
-  three-state single-color glyph generated by `tools/icon`: white or black 48 px `.png` files
-  (selected once at startup from the desktop portal's `org.freedesktop.appearance` `color-scheme`).
-- **Settings (`frontend/app.js`, `desk.go`):** Stored in `<UserConfigDir>/cbb/desktop.json`.
-  Includes appearance icons, language selector (English plus `frontend/l10n/`), **12 themes**
-  (`frontend/tokens.js`), **Open at sign-in** (`cbb-tray.desktop` with `Hidden=true` in the user's
-  autostart directory), **Advanced
-  settings** (Why it does not sync, **Move the
-  group to this computer** via `cbb recovery -leave … -yubikey`, and on the main device **Copy lifetime**,
-  **Secret lifetime** [`cbb ttl`], **Require attestation** [`cbb keys`] and **Add without asking** [`cbb admin -alone`]),
-  and **About** (7 clicks reveal **Show error details**, matching `CBB_DEBUG=1`/`0` or non-release builds).
-- **Privilege confirmation (`admin.go`, `admin_linux.go`):** Runs `cbb` as the
-  regular user first (`userConfirms = true`) so the service confirms through polkit. Falls back to `pkexec` without a shell only for commands that require root (`update`, `pair -app`) or when
-  `cbb` exits `77` (`needsAdminExit`). A dismissed prompt changes nothing silently.
-- **Joining and invitations (`pairing.go`, `invite.go`, `join.go`):** **Add a device** (`+`) and **Join a group**
-  run `cbb pair -app FILE`, which writes the code of the joining into the pre-created file; the window then goes on
-  with it over the service's socket (`process`, [the core's entry point](core-api.md)): the main device takes the eight
-  digits or shows a QR code and asks about the device by its name, and a computer in no group shows its QR
-  code and digits. **Send an invitation** runs `cbb invite -for 1h -app FILE`, and
-  **Join with an invitation** runs `cbb pair -invite - -yes -app FILE` with the text on standard input. Both write the ID of the
-  process into the file, and the window goes on with it over the socket too.
-
-CI vets, tests, and builds `cbb-desktop` in the `tray app` jobs. Linux amd64 and arm64 releases bundle `cbb-desktop`; `install.sh` checks
-GTK 4 and WebKitGTK 6.0 via `ldd`, installing desktop and autostart entries when present or printing
-the required packages otherwise.
+`apps/desktop` (Go, [Wails 3](https://v3.wails.io)) is the window that the Windows and the Linux app replace.
+No release carries it.
 
 ## Android: the clipboard without taps
 
@@ -1539,6 +1547,7 @@ metadata and icon live in `apps/android/app/fastlane/metadata/android` (`en-US` 
   - Qt translation files (`apps/silica/translations/cbb-<language>.ts`).
   - HarmonyOS resources (`apps/harmony/{entry,wearable}/src/main/resources/*/element/string.json`).
   - Tray app JSON (`apps/desktop/frontend/l10n/<language>.json`).
+  - Linux app JSON (`desk/texts/<language>.json`).
 - `apps/l10n/en.json` defines each string ID, its `"in"` targets, optional `"en"` override, and
   `"translate": false` for untranslated names. `tools/repocheck` verifies that generated files match
   the source, no translations are missing, and format directives (`%@`, `%s`, `%1$s`, `%1`) match
@@ -1608,18 +1617,19 @@ actions follow platform sheets (plug in over USB-C, hold to the phone for NFC, t
   account-free ArkTS checking (`check.sh`) and Node.js logic tests (`nodetest/`).
 - `apps/macos/` — macOS menu bar and desktop app (SwiftUI), generated from `project.yml` via
   XcodeGen.
-- `apps/desktop/` — Linux and Windows tray app (Go, Wails 3, plain HTML/CSS/JS frontend), a
-  standalone Go module.
+- `apps/linux/` — Linux app (Rust, GTK 4 and libadwaita), a workspace of its own, over `desk/`.
+- `apps/desktop/` — the window that the Windows and Linux apps replace (Go, Wails 3), a standalone Go module.
 - `apps/design/` — Shared design tokens (`tokens.json`) and master icons (`icon/light.png`,
   `icon/dark.png`, `icon/aurora.svg`, `icon/tray/*.svg`):
   - `go run ./tools/tokens` generates `apps/ios/CBB/Theme/Tokens.swift` (shared with macOS),
     `apps/android/shared/src/main/kotlin/tools/cbb/Tokens.kt`, `apps/desktop/frontend/tokens.js`,
+    `desk/src/look/tokens.rs`,
     and HarmonyOS default-theme color resources
     (`apps/harmony/entry/src/main/resources/{base,dark}/element/color.json` and
     `apps/harmony/wearable/src/main/resources/base/element/color.json`).
   - `go run ./tools/icon` generates launcher icons for iOS (light and dark), Apple Watch, macOS,
-    Android adaptive foreground, and HarmonyOS (app, phone, watch); menu bar template SVGs for macOS
-    and symbolic SVGs, white/black PNGs, and white/black ICOs in `apps/desktop/trayicon/`; and the
+    Android adaptive foreground, HarmonyOS (app, phone, watch), Windows and Linux; menu bar template SVGs for macOS
+    and symbolic SVGs, white/black PNGs, and white/black ICOs in `apps/desktop/trayicon/`, `apps/linux/tray/` and the Windows app; and the
     ZX Spectrum Next logo.
 - **YubiKey recovery integration (`host.card`; [protocol.md](protocol.md), section 9, "The
   recovery key on a YubiKey"):** The Rust core speaks PIV (`seal` and `open` via `RecoveryCard` or

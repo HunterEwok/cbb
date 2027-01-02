@@ -162,10 +162,10 @@ jobs:
       fail-fast: true
       matrix:
         include:
-          # The tray app needs cgo with GTK 4 and WebKitGTK, so it is built on a
-          # runner of its own architecture, for amd64 and arm64.
-          - { goos: linux, goarch: amd64, name: amd64, runner: ubuntu-latest, cgo: "0", ext: tar.gz, tray: true }
-          - { goos: linux, goarch: arm64, name: arm64, runner: ubuntu-24.04-arm, cgo: "0", ext: tar.gz, tray: true }
+          # The Linux app needs GTK 4 and libadwaita, so it is built on a runner
+          # of its own architecture, for amd64 and arm64.
+          - { goos: linux, goarch: amd64, name: amd64, runner: ubuntu-latest, cgo: "0", ext: tar.gz, app: true }
+          - { goos: linux, goarch: arm64, name: arm64, runner: ubuntu-24.04-arm, cgo: "0", ext: tar.gz, app: true }
           - { goos: linux, goarch: arm, goarm: "7", name: armv7, runner: ubuntu-latest, cgo: "0", ext: tar.gz }
           - { goos: linux, goarch: arm, goarm: "6", name: armv6, runner: ubuntu-latest, cgo: "0", ext: tar.gz }
           # OpenWrt routers without an FPU take softfloat.
@@ -235,16 +235,13 @@ jobs:
           # without it, as cbb runs there alone
           # (.github/release-programs.sh). CI builds it by the same script.
           sh .github/release-go.sh "$RUNNER_TEMP" "$TAG"
-      - name: the tray app for Linux
-        if: matrix.tray
-        env:
-          CGO_ENABLED: "1"
+      - name: the Linux app, with its crates' notices
+        if: matrix.app
         run: |
           printf 'Acquire::Retries "5";\nAcquire::http::Timeout "30";\nAcquire::https::Timeout "30";\n' | sudo tee /etc/apt/apt.conf.d/80-retries >/dev/null
           sudo apt-get update -q
-          sudo apt-get install -y -q --no-install-recommends libgtk-4-dev libwebkitgtk-6.0-dev
-          cd apps/desktop
-          go build -trimpath -ldflags "-s -w" -o "$RUNNER_TEMP/cbb-desktop" .
+          sudo apt-get install -y -q --no-install-recommends libgtk-4-dev libadwaita-1-dev
+          CBB_VERSION="${TAG#v}" sh apps/linux/build.sh "$RUNNER_TEMP"
       - name: the Windows app, built on Windows
         if: matrix.goos == 'windows'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -941,7 +938,7 @@ jobs:
           cache: false # a release builds from scratch
       - name: the software bills of materials (tools/sbom)
         # The Go programs' modules from the programs themselves; the crates of
-        # cbb (the Rust program) and of the phones'
+        # cbb (the Rust program), of the Linux app and of the phones'
         # Rust core on their targets; the Swift kit's packages. The Android
         # apps' came with their APKs.
         run: |
@@ -951,6 +948,8 @@ jobs:
           go run ./tools/sbom cargo -o dist/sbom-member.cdx.json -version "$TAG" -manifest Cargo.toml \
             -package cbb-member \
             -target x86_64-unknown-linux-musl,aarch64-unknown-linux-musl,armv7-unknown-linux-musleabihf,arm-unknown-linux-musleabihf,mips-unknown-linux-musl,mipsel-unknown-linux-musl,x86_64-unknown-freebsd,aarch64-unknown-freebsd,x86_64-apple-darwin,aarch64-apple-darwin,x86_64-pc-windows-gnu,aarch64-pc-windows-gnullvm
+          go run ./tools/sbom cargo -o dist/sbom-linux-app.cdx.json -version "$TAG" -manifest apps/linux/Cargo.toml \
+            -package cbb-desktop -target x86_64-unknown-linux-gnu,aarch64-unknown-linux-gnu
           go run ./tools/sbom cargo -o dist/sbom-server.cdx.json -version "$TAG" -manifest Cargo.toml \
             -package cbb-mailbox \
             -target x86_64-unknown-linux-musl,aarch64-unknown-linux-musl,armv7-unknown-linux-musleabihf,arm-unknown-linux-musleabihf,x86_64-unknown-freebsd,aarch64-unknown-freebsd,x86_64-apple-darwin,aarch64-apple-darwin

@@ -248,6 +248,14 @@ func TestTestOnlyFiles(t *testing.T) {
 	if llvmParts["rust-core"]("/w/core/src/vectors.rs") {
 		t.Error("a test-only file counts")
 	}
+	for part, files := range map[string][3]string{
+		"rust-desk":  {"/w/desk/src/model/mod.rs", "/w/desk/src/model/tests.rs", "/w/desk/src/testing.rs"},
+		"rust-linux": {"/w/apps/linux/src/shell/tray.rs", "/w/apps/linux/src/shell/tray/tests.rs", "/w/desk/src/qr.rs"},
+	} {
+		if in := llvmParts[part]; !in(files[0]) || in(files[1]) || in(files[2]) {
+			t.Errorf("%s counts the wrong files of %v", part, files)
+		}
+	}
 	if !llvmParts["rust-member"]("/w/member/src/lib.rs") {
 		t.Error("lib.rs does not count")
 	}

@@ -571,8 +571,8 @@ side](mailbox-client.md) is `engine/src/mailbox.rs`.
   `cbb-helper`, built with the same version, since a release `cbb` takes only a helper of its
   own release.
 - The Windows app (`apps/windows/build.ps1`) is built on a Windows runner for each architecture and
-  goes in the Windows archives as the folder `app`. The tray app for Linux (`apps/desktop`), built
-  with cgo on a runner of each architecture for GTK 4 and WebKitGTK, goes in the `linux/amd64` and
+  goes in the Windows archives as the folder `app`. The Linux app (`apps/linux/build.sh`), built
+  on a runner of each architecture for GTK 4 and libadwaita, goes in the `linux/amd64` and
   `linux/arm64` archives.
 - The Raspberry Pi Zero W (ARMv6) runs Raspberry Pi OS. Connect Beyond Borders does not depend
   on distribution specifics. The systemd units use directives from systemd 248 and later and
@@ -1325,7 +1325,7 @@ wire format and the keys are in docs/protocol.md, section 16.
   same command in its status (`update_command`), which `cbb status` and the apps show
   instead of an update button. The release workflow publishes the formula and the winget
   manifest from the same sums.
-- **The Windows app and the tray app** check with the service and show "Update to X" with a button that runs
+- **The Windows app and the Linux app** check with the service and show "Update to X" with a button that runs
   `cbb update` through UAC or pkexec, like their other admin actions; for a copy a package
   manager installed they show that manager's command instead. The Microsoft Store updates its
   version of the Windows app.

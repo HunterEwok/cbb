@@ -51,6 +51,10 @@ All notable changes to cbb are documented in this file. The format follows
   app"): the screens, steps and words of the Mac app, the icon in the notification area, and Windows Hello for what changes
   the group. A second version of it for the Microsoft Store carries the engine inside and needs no service and no
   administrator; it syncs while it is open.
+- A new app for Linux, in GTK 4 and libadwaita, in place of the tray app there ([docs/apps.md](docs/apps.md), "The Linux
+  app"): the screens, steps and words of the Mac app, the icon in the tray, notifications, the camera for QR codes,
+  and the system's own question for what changes the group. It needs GTK 4.14 and libadwaita 1.5, and no WebKit. The
+  menu opens `cbb:` links with it. Built with the engine inside it runs in a sandbox without the service.
 - Android and HarmonyOS ask for the fingerprint, the face or the screen lock each time the app comes to the front on a phone or a
   tablet, as the iPhone does ([docs/apps.md](docs/apps.md), "Entering the app"). The tile, the widget and sharing a text work without it.
 - The iPhone, iPad, Mac, Android, HarmonyOS and Aurora OS show and change the server of the group ([docs/scenario.md](docs/scenario.md), SV): on the main

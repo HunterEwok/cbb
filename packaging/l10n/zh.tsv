@@ -104,7 +104,7 @@ this archive has no install-rootless.sh, so it cannot install without root	此�
 systemd is required	需要 systemd
 an account named cbb exists here and is not this service's (its comment is not "cbb service"); it would get the group's keys. Rename or remove it, then run install.sh again.	这里已有名为 cbb 的账户，且不属于本服务（其注释不是“cbb service”）；它会获得群组的密钥。请重命名或删除它，然后再次运行 install.sh。
 a group named cbb exists here with members (%s), and no service account; they would reach the service. Rename or remove the group, then run install.sh again.	这里已有名为 cbb 的用户组，其中有成员（%s），但没有服务账户；这些成员将能访问服务。请重命名或删除该用户组，然后再次运行 install.sh。
-Not installed: the tray app, which needs GTK 4 and WebKitGTK 6.0 (Debian and Ubuntu: %s; Fedora: %s). Install them and run this again to add it.	未安装：托盘应用，它需要 GTK 4 和 WebKitGTK 6.0（Debian 和 Ubuntu：%s；Fedora：%s）。安装它们后再次运行即可添加。
+Not installed: the CBB app, which needs GTK 4.14 and libadwaita 1.5 (Debian and Ubuntu: %s; Fedora: %s). Install them and run this again to add it.	未安装：CBB 应用，它需要 GTK 4.14 和 libadwaita 1.5（Debian 和 Ubuntu：%s；Fedora：%s）。安装它们后再次运行即可添加。
 could not load the uinput module now; it loads at the next boot	现在无法加载 uinput 模块；它会在下次启动时加载
 100.64.0.0/10 counts as the local network on this device (--home-cgnat on).	在此设备上，100.64.0.0/10 算作本地网络（--home-cgnat on）。
 This device's TPM keeps the key of its group.	此设备的 TPM 保存其群组的密钥。

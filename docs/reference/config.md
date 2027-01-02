@@ -73,11 +73,13 @@ These variables do not affect standard installations. See
 | `CBB_API_WRITE` | `cbb-api` tests (`api/tests/schema.rs`, `api/tests/vectors.rs`) | Any value writes the generated Rust types (`api/src/v1.rs`) and the contract vectors (`testdata/api/vectors.json`) from the schema instead of checking them ([the app API](../api.md)). |
 | `CBB_ARCH` | Rust `cbb` build (`packaging/build.sh`) | Release archive architecture name (`amd64`, `arm64`, `armv7`, `armv6`, `mips`, `mipsle`) used by `cbb update`. |
 | `CBB_BENCH_SEED` | Bench random walk (G40) | Seed for replaying a bench random walk. |
+| `CBB_BIN` | Linux app tests | The `cbb` that they start as the service, in place of `target/debug/cbb`. |
 | `CBB_BUNDLE_ID` | `apps/ios/device.sh` | Bundle identifier for local iOS device builds (`dev.<team>.cbb` by default). |
 | `CBB_SCREEN_PICTURES` | Android unit tests | Folder for the pictures of each screen and page that `ExamplesTest` and `PagesTest` draw; none are made when unset. |
 | `CBB_DANGEROUS_SHEET` | Tray window tests, Android unit tests | Output directory for multilingual confirmation-screen sheets (`TestWindow/dangerous screens`, `DangerousScreensTest`); skipped when unset. |
 | `CBB_DERIVED` | `apps/ios/device.sh` | DerivedData directory for local iOS device builds (`/tmp/cbb-device.noindex` by default). |
 | `CBB_DEVICE` | `apps/ios/device.sh` | Target iPhone identifier when multiple devices are connected. |
+| `CBB_EXAMPLES` | Linux app tests | Names of `screens/examples`, separated by spaces: only these are drawn. |
 | `CBB_FAKE_HELPER` | `cbb` unit tests | Causes the test binary to act as a fake `cbb-helper` for IPC tests. |
 | `CBB_FAKE_HELPER_MODE` | `cbb` fault tests (`member/tests/helper_faults.rs`) | Selects fake helper behavior (`crash`, `silent`, `garbage`, `hang`, `die-on-call`, or `serve`). |
 | `CBB_FAKE_OWNER_KEY`, `CBB_FAKE_OWNER_KEY_FOLDER` | `cbb` unit tests | What the test binary does as a stand-in for `cbb-owner-key`, and the folder where it writes the requests down. |
@@ -91,7 +93,7 @@ These variables do not affect standard installations. See
 | `CBB_NFC` | `apps/ios/device.sh` | `1` signs local iOS builds with `Nfc.entitlements` for YubiKey NFC support. |
 | `CBB_OS_RELEASE` | Linux `install.sh` | Alternate `/etc/os-release` path for testing (for example simulating `ID=steamos`). |
 | `CBB_PF_CONF` | FreeBSD firewall script | Alternate `pf.conf` path instead of `/etc/pf.conf` for testing. |
-| `CBB_PICTURES` | `ExamplesUITests`, `ScreenPicturesTests` (iPhone, iPad, Mac) | `1` leaves a picture of every step of the shared screens, not only of one that fails. Give it to `xcodebuild` as `TEST_RUNNER_CBB_PICTURES`. |
+| `CBB_PICTURES` | `ExamplesUITests`, `ScreenPicturesTests` (iPhone, iPad, Mac), Linux app tests | `1` leaves a picture of every step of the shared screens, not only of one that fails; the Linux app takes a folder for them. Give it to `xcodebuild` as `TEST_RUNNER_CBB_PICTURES`. |
 | `CBB_PI` | ZX Spectrum Next `drvtest` install tests | Alternate Pi binary path in place of `build/PIBRIDGE`. |
 | `CBB_PUSH_LIVE_AT` | Live test of Huawei's Push Kit | `IP:PORT` of a tunnel to Huawei's server, for a network that reaches it only so. |
 | `CBB_PUSH_LIVE_ROOTS` | Live tests of the push platforms | CA certificate bundle for checking Apple's sandbox APNs server and Huawei's. |

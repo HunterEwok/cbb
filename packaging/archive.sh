@@ -14,7 +14,7 @@
 # Windows the binary is cbb.exe, with the windowless cbbw.exe beside it for
 # the agent and, when it was built (apps/windows/build.ps1), the app in the
 # folder app, with its own THIRD_PARTY_NOTICES (Linux's archive carries
-# cbb-desktop beside cbb), and the archive is cbb-windows-<NAME>.zip, which
+# cbb-desktop, from apps/linux/build.sh, beside cbb), and the archive is cbb-windows-<NAME>.zip, which
 # Windows opens without other tools. The release workflow and CI both use
 # it, so a wrong path fails on every pull request, not only at a release.
 # cbb-helper (cbb-helper.exe), when it was built beside the binary, goes
@@ -24,7 +24,8 @@
 # (packaging/macos/owner-key.sh). Each
 # Go program packed adds its modules' notices.
 # The binary is the Rust cbb. With RUST_NOTICES naming a file, the notices
-# of the Rust cbb's crates (packaging/notices.sh TARGET) come first.
+# of the Rust cbb's crates (packaging/notices.sh TARGET) come first; those of
+# the Linux app's crates are in cbb-desktop-notices beside the app.
 set -eu
 
 if [ $# -ne 4 ]; then
@@ -52,13 +53,17 @@ modules() {
 }
 
 # notices writes the license files of every module that the programs for
-# this OS are built from (the tray app's too, when it is packed).
+# this OS are built from, and the Linux app's crates when it is packed.
 notices() {
 	echo "CBB is free software under the GNU Affero General Public License v3.0"
 	echo "only (LICENSE). It is built with the code below, under its own licenses."
 	if [ -n "${RUST_NOTICES:-}" ]; then
 		printf '\n================================================================\n'
 		cat "$RUST_NOTICES"
+	fi
+	if [ -n "$desktop" ]; then
+		printf '\n================================================================\n'
+		cat "$desktop-notices"
 	fi
 	if [ -n "$goprograms" ]; then
 		for program in $goprograms; do
@@ -104,7 +109,6 @@ goprograms=
 for server in $servers; do
 	[ ! -d "$root/cmd/$server" ] || goprograms="$goprograms cmd/$server"
 done
-[ -z "$desktop" ] || goprograms="$goprograms apps/desktop"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/cbb/packaging" "$out"
@@ -143,7 +147,7 @@ cp -R "$root/packaging/$dir" "$root/packaging/tmux" "$root/packaging/update.sh" 
 	"$root/packaging/l10n.sh" "$root/packaging/l10n" "$work/cbb/packaging/"
 if [ -n "$desktop" ]; then
 	cp "$desktop" "$work/cbb/cbb-desktop"
-	cp "$root/apps/desktop/icon.png" "$work/cbb/packaging/linux/cbb.png"
+	cp "$root/apps/linux/cbb.png" "$work/cbb/packaging/linux/cbb.png"
 fi
 # OpenWrt runs the Linux binary, with its own installer.
 if [ "$os" = linux ]; then
