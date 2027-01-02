@@ -351,7 +351,7 @@ func (o ordered) json() []byte {
 	return b.Bytes()
 }
 
-// xcstrings writes a String Catalog.
+// xcstrings writes a String Catalog, each translation on a line of its own.
 func (src Source) xcstrings(kind string) []byte {
 	var b bytes.Buffer
 	b.WriteString("{\n  \"sourceLanguage\": \"en\",\n  \"strings\": {\n")
@@ -369,11 +369,7 @@ func (src Source) xcstrings(kind string) []byte {
 			ls := slices.Clone(Languages)
 			sort.Slice(ls, func(i, j int) bool { return lang(xcLang, ls[i]) < lang(xcLang, ls[j]) })
 			for j, l := range ls {
-				b.WriteString("        " + quote(lang(xcLang, l)) + ": {\n")
-				b.WriteString("          \"stringUnit\": {\n")
-				b.WriteString("            \"state\": \"translated\",\n")
-				b.WriteString("            \"value\": " + quote(k.s.Texts[l]) + "\n")
-				b.WriteString("          }\n        }")
+				b.WriteString("        " + quote(lang(xcLang, l)) + ": {\"stringUnit\": {\"state\": \"translated\", \"value\": " + quote(k.s.Texts[l]) + "}}")
 				if j < len(ls)-1 {
 					b.WriteString(",")
 				}

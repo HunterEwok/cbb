@@ -70,7 +70,7 @@ func TestGenerate(t *testing.T) {
 		},
 		"apps/ios/CBB/Resources/Localizable.xcstrings": {
 			"\"CBB\": {\n      \"shouldTranslate\": false\n    }",
-			"\"zh-Hans\": {\n          \"stringUnit\": {\n            \"state\": \"translated\",\n            \"value\": \"zh: Don't paste\"",
+			"\"zh-Hans\": {\"stringUnit\": {\"state\": \"translated\", \"value\": \"zh: Don't paste\"}}",
 		},
 		"apps/ios/CBB/Resources/InfoPlist.xcstrings":        {`"NSCameraUsageDescription": {`, `"value": "ar: Scan the code"`},
 		"apps/macos/CBBMac/Resources/Localizable.xcstrings": {`"Open %@ & %@": {`, `"value": "es: Open %2$@ & %1$@"`},
