@@ -9,8 +9,10 @@ use std::io::{Read as _, Write as _};
 use std::os::unix::net::UnixStream;
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use crate::bus::{Answer, Bus, Call, Value};
+use crate::service::LIMIT;
 use crate::session::Session;
 
 const REMOTE: &str = "org.freedesktop.portal.RemoteDesktop";
@@ -244,11 +246,25 @@ fn ei(mut c: UnixStream, keyboard: bool, press: &Press) {
                 assert!(emulating, "a key before start_emulating");
                 frame.push((word(&body, 0), word(&body, 4) == 1));
             }
-            (DEVICE, 3) => frame.drain(..).for_each(|(code, down)| press(code, down)),
+            (DEVICE, 3) => {
+                // The frame's time is the monotonic clock's in microseconds.
+                let (time, now) = (u64::from_ne_bytes(body[4..12].try_into().unwrap()), monotonic());
+                let ago = now.checked_sub(Duration::from_micros(time));
+                assert!(ago.is_some_and(|d| d < LIMIT), "a frame of {time} at {now:?}");
+                frame.drain(..).for_each(|(code, down)| press(code, down));
+            }
             (DEVICE, 2) => emulating = false,
             (id, op) => panic!("request {op} of object {id:#x}"),
         }
     }
+}
+
+/// The system's monotonic clock, which every program reads alike.
+fn monotonic() -> Duration {
+    let mut t = libc::timespec { tv_sec: 0, tv_nsec: 0 };
+    // SAFETY: t is valid for the system to write.
+    assert_eq!(unsafe { libc::clock_gettime(libc::CLOCK_MONOTONIC, &raw mut t) }, 0);
+    Duration::new(t.tv_sec as u64, t.tv_nsec as u32)
 }
 
 /// A transfer: its key, and the paths of its files.
