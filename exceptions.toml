@@ -48,6 +48,13 @@ review = 2027-06-01
 [[exception]]
 kind = "dependabot"
 file = ".github/dependabot.yml"
+what = "ksni"
+reason = "ksni 0.4 builds on zbus 6, which the xdg-dbus-proxy of Ubuntu 24.04 and Debian 12 cuts off: no icon in the Flatpak there"
+review = 2027-06-01
+
+[[exception]]
+kind = "dependabot"
+file = ".github/dependabot.yml"
 what = "smoltcp"
 reason = "follows embassy-net in the firmware; a second smoltcp beside it does not build"
 review = 2027-06-01

@@ -49,13 +49,13 @@ fn the_lines_of_the_menu() {
     assert!(matches!(&menu[1], MenuItem::Separator));
     let MenuItem::Checkmark(check) = &menu[2] else { panic!("no mark") };
     assert!(check.checked && check.label == "my__sync");
-    (check.activate)(&mut item, Some("token".into()));
-    let MenuItem::Submenu(more) = &menu[3] else { panic!("no menu in the menu") };
+    (check.activate)(&mut item);
+    let MenuItem::SubMenu(more) = &menu[3] else { panic!("no menu in the menu") };
     let MenuItem::Standard(inner) = &more.submenu[0] else { panic!("no line in it") };
-    (inner.activate)(&mut item, None);
-    item.activate(0, 0, None);
+    (inner.activate)(&mut item);
+    item.activate(0, 0);
     let told = told.lock().unwrap();
-    assert_eq!(*told, [(Did::Press(vec![2]), Some("token".into())), (Did::Press(vec![3, 0]), None), (Did::Open, None)]);
+    assert_eq!(*told, [(Did::Press(vec![2]), None), (Did::Press(vec![3, 0]), None), (Did::Open, None)]);
     assert!(
         find(&all, &[3, 0]).is_some()
             && find(&all, &[3]).is_none()
@@ -112,8 +112,12 @@ async fn pressed_in_the_panel() {
     // The app opens by itself where there is no group yet.
     until("the first start", || asked.get() > 0).await;
     let before = asked.get();
+    // With the word of the panel the window opens in front of the others.
+    let word = ("the word",).to_variant();
+    panel(&bus, &icon, "/StatusNotifierItem", item, "ProvideXdgActivationToken", word).await;
     panel(&bus, &icon, "/StatusNotifierItem", item, "Activate", (1i32, 1i32).to_variant()).await;
     until("the press", || asked.get() > before).await;
+    assert_eq!(super::super::window::TOKEN.take().as_deref(), Some("the word"));
     // The glyph follows the look of the desktop.
     until("the light look", || tray.0.shown.borrow().as_ref().is_some_and(|s| s.light)).await;
     // What changed in the group is in the menu of the panel.
