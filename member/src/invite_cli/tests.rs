@@ -226,7 +226,15 @@ fn the_service_may_reach_the_server_of_the_invitation() {
             elevated,
             resolve: Box::new(|h| Ok(vec![h.parse().unwrap()])),
         };
-        System { net, allows: Box::new(move |_| *counts.lock().unwrap() += 1) }
+        System {
+            net,
+            allows: Box::new(move |_, what| {
+                assert_eq!(what, Allow::Came);
+                *counts.lock().unwrap() += 1;
+                true
+            }),
+            rights: Box::new(|_| true),
+        }
     };
     let reached = || {
         let all = std::mem::take(&mut *grants.lock().unwrap());

@@ -124,6 +124,7 @@ public sealed class AppTests
         await app.Go(IN.Accept);
         await app.Says("The device joined the group;");
         Assert.IsEmpty(app.System.Consents);
+        Assert.IsEmpty(app.System.Allows);
     });
 
     // MARK: This device joins
@@ -144,6 +145,8 @@ public sealed class AppTests
         Assert.IsFalse(app.Model.IsAdmin);
         Assert.IsFalse(app.Has("add"));
         Assert.AreEqual(new PasteConsent(Enter: true), app.System.Consents.Single());
+        await app.Until(() => app.System.Allows.Count > 0, "the administrator's part");
+        Assert.AreEqual(Allowance.Joined, app.System.Allows.Single());
     });
 
     [TestMethod]
@@ -166,11 +169,48 @@ public sealed class AppTests
             Assert.Contains(l => l.Contains("the folder is read-only", StringComparison.Ordinal), app.Logged);
             Assert.IsTrue(app.Model.InGroup);
             Assert.AreEqual(new PasteConsent(Enter: true), app.System.Consents.Single());
+            // The server came first, and with it all the rest.
+            await app.Until(() => app.System.Allows.Count == 2, "the administrator's part");
+            CollectionAssert.AreEqual((Allowance[])[Allowance.Invitation("cbb://join#fake"), Allowance.Internet], app.System.Allows);
         }
         finally
         {
             File.Delete(file);
         }
+    });
+
+    [TestMethod]
+    public Task TheAdministratorDoesNotAllowTheJoining() => With("no_group", async app =>
+    {
+        app.Settings.SkipsJoinNotice = true;
+        app.System.Refuses = new CancelledByPerson();
+        await app.Model.OpenLink("cbb://join#fake");
+        await app.Go(JI.Join);
+        // Nobody reached the server: the screen says so, and the way on is there.
+        await app.Until("JI.problem");
+        Assert.IsFalse(app.Model.InGroup);
+        app.System.Refuses = null;
+        await app.Go(JI.Again);
+        await app.Until(() => app.Model.InGroup, "the group");
+    });
+
+    [TestMethod]
+    public Task TheAdministratorDoesNotAllowTheInternet() => With("no_group", async app =>
+    {
+        app.Settings.SkipsJoinNotice = true;
+        app.System.Refuses = new CancelledByPerson();
+        await app.Go("start.join");
+        await app.Says("turn Internet off and on");
+        Assert.IsTrue(app.Model.InGroup);
+        Assert.Contains(l => l.Contains("did not allow it", StringComparison.Ordinal), app.Logged);
+        app.System.Refuses = new SaidError("no firewall", "cbb exited with 1");
+        app.System.Allows.Clear();
+        app.Logged.Clear();
+        await app.Go(HM.InternetOn);
+        await app.Yes(HM.Agree);
+        await app.Until(() => app.Logged.Any(l => l.Contains("no firewall", StringComparison.Ordinal)), "the cause");
+        await app.Says("does not work on this computer until its administrator allows it");
+        Assert.AreEqual(Allowance.Internet, app.System.Allows.Single());
     });
 
     // MARK: Links
@@ -289,6 +329,8 @@ public sealed class AppTests
         await app.Yes(HM.Agree);
         await app.Until(HM.InternetOff);
         Assert.IsTrue(app.Settings.AgreedInternet);
+        await app.Until(() => app.System.Allows.Count > 0, "the administrator's part");
+        Assert.AreEqual(Allowance.Internet, app.System.Allows.Single());
         await app.Go(HM.InternetOff);
         await app.Go(HM.InternetOn);
         await app.Until(HM.InternetOff);
@@ -421,6 +463,7 @@ public sealed class AppTests
         await app.Yes("unsaved");
         await app.Says("main device now");
         Assert.IsEmpty(app.System.Consents);
+        Assert.IsEmpty(app.System.Allows);
         await app.IsRoot();
         await app.Until(() => app.Model.Devices.Count == 2, "the group without the unticked device");
     });
@@ -444,6 +487,8 @@ public sealed class AppTests
         await app.Go("MV.done");
         await app.Says("The group is restored");
         Assert.AreEqual(new PasteConsent(Enter: true), app.System.Consents.Single());
+        await app.Until(() => app.System.Allows.Count > 0, "the administrator's part");
+        Assert.AreEqual(Allowance.Joined, app.System.Allows.Single());
         await app.IsRoot();
     });
 

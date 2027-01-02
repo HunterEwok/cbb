@@ -6,10 +6,12 @@
 //! the clipboard of the terminal's own computer where the terminal takes it.
 
 use std::cell::RefCell;
+use std::ffi::OsString;
 use std::fs::{File, OpenOptions};
 use std::io::{ErrorKind, Write};
 use std::os::unix::fs::{OpenOptionsExt, fchown};
 use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
 use std::rc::{Rc, Weak};
 use std::sync::mpsc::Sender;
 
@@ -19,8 +21,8 @@ use cbb_desk::api::Notice;
 use cbb_desk::engine::Failure;
 use cbb_desk::model::App;
 use cbb_desk::model::sheet::{Line, Question};
-use cbb_desk::system::{PasteConsent, System};
-use cbb_desk::{Later, t};
+use cbb_desk::system::{Allow, PasteConsent, Refused, System};
+use cbb_desk::{Later, aside, cbb, t};
 use futures_channel::oneshot;
 
 use crate::{End, Said, Start};
@@ -32,6 +34,8 @@ pub struct Console {
     owner: Option<(u32, u32)>,
     copies: Box<dyn Fn(&str)>,
     allows: fn(PasteConsent) -> Result<(), String>,
+    cbb: Vec<OsString>,
+    root: bool,
 }
 
 /// What a path means that the person types.
@@ -44,7 +48,16 @@ struct Paths {
 impl Console {
     pub fn new(says: Sender<Said>, start: &Start, copies: Box<dyn Fn(&str)>) -> Console {
         let paths = Paths { home: start.home.clone() };
-        Console { app: RefCell::default(), says, paths, owner: start.owner, copies, allows: start.allows }
+        Console {
+            app: RefCell::default(),
+            says,
+            paths,
+            owner: start.owner,
+            copies,
+            allows: start.allows,
+            cbb: start.cbb.clone(),
+            root: start.root,
+        }
     }
 
     /// The app whose questions it asks.
@@ -66,6 +79,29 @@ impl Console {
         app.ask(question);
         Box::pin(async move { told.await.ok() })
     }
+}
+
+/// Asks cbb what the system does not allow yet, and has root allow it.
+fn allow(words: &[OsString], root: bool, what: &Allow) -> Result<bool, Refused> {
+    let run = || {
+        let mut cbb = Command::new(&words[0]);
+        cbb.args(&words[1..]).env("CBB_LANG", cbb_desk::words::language());
+        cbb
+    };
+    let args = cbb::misses(run(), what).map_err(Refused::Failed)?;
+    if args.is_empty() {
+        return Ok(false);
+    }
+    if !root {
+        return Err(Refused::ByHand(format!("sudo cbb {}", args.join(" "))));
+    }
+    let failed = |e: std::io::Error| {
+        Refused::Failed(Failure::Said(t!("The service answered something unexpected."), format!("cbb: {e}")))
+    };
+    let out = run().args(&args).stdin(Stdio::null()).output().map_err(failed)?;
+    let said = [out.stdout, out.stderr].concat();
+    cbb::ended(out.status, String::from_utf8_lossy(&said).trim()).map_err(Refused::Failed)?;
+    Ok(true)
 }
 
 impl Paths {
@@ -126,6 +162,12 @@ fn written(path: &Path, text: &str, owner: Option<(u32, u32)>) -> std::io::Resul
 }
 
 impl System for Console {
+    /// A terminal under sudo runs it; any other says what the person runs.
+    fn allow(&self, what: Allow) -> Later<Result<bool, Refused>> {
+        let (words, root) = (self.cbb.clone(), self.root);
+        aside(move || allow(&words, root, &what))
+    }
+
     fn allow_enter(&self, consent: PasteConsent) -> Result<(), String> {
         (self.allows)(consent)
     }
@@ -234,6 +276,24 @@ mod tests {
         ] {
             assert_eq!(split(line), words, "{line}");
         }
+    }
+
+    /// Root has the system allow it, another user hears what to run, and nobody does for nothing.
+    #[test]
+    fn what_the_system_has_to_allow() {
+        let cbb = |lines: &str| ["/bin/sh", "-c", lines, "cbb"].map(OsString::from);
+        let (nothing, joined) = (cbb("exit 0"), cbb(r#"test "$2" != -ask || echo joined"#));
+        for root in [true, false] {
+            assert!(!allow(&nothing, root, &Allow::Joined).unwrap());
+        }
+        assert!(allow(&joined, true, &Allow::Joined).unwrap());
+        let Err(Refused::ByHand(command)) = allow(&joined, false, &Allow::Joined) else { panic!("it was allowed") };
+        assert_eq!(command, "sudo cbb allow joined");
+        let fails = cbb(r#"test "$2" != -ask || { echo joined; exit 0; }; echo "cbb: no systemctl" >&2; exit 1"#);
+        let Err(Refused::Failed(Failure::Said(said, _))) = allow(&fails, true, &Allow::Joined) else {
+            panic!("it was allowed")
+        };
+        assert_eq!(said, "no systemctl");
     }
 
     #[test]

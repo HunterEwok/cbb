@@ -179,6 +179,20 @@ network. `cbb global`, as root or an administrator, adds to that the addresses o
 (`member/src/awaynet.rs`), and after a change those of the server before too, as long as a device may still be
 there. `cbb global` says when the limit no longer fits, and `cbb global allow` brings it up to date.
 
+The windows of Linux and Windows and `cbb ui` run as the person, so they have `cbb allow` do it
+(`member/src/allow_cli.rs`). It says first, as the person, whether anything is missing, and only then the system
+asks for the administrator, through polkit or User Account Control:
+
+- **Before** the service tries a server that the system does not let it reach: a joining by an invitation, and a change
+  to a server of one's own. Without the administrator nothing changes, and the screen says so.
+- **After** this device came into a group or got it back with the recovery key, and after the person turned
+  **Internet** on. Joining also writes the polkit rule of the quick actions again, where it is missing. Without the
+  administrator the group stays and the window says what does not work yet. Turning **Internet** off and on asks again.
+
+Nobody is asked where nothing is missing. Most systems show the polkit rule to root alone, so after a joining on
+them `cbb allow` cannot tell, and the question comes. Nor is anyone asked to forbid again what an earlier
+server needed: that stays allowed until the next `cbb global` of an administrator.
+
 ## Removing a device
 
 Only the host removes a device (`Member::remove` in the core): any other one gets `rights/not_root`. The

@@ -57,7 +57,7 @@ impl Grant {
     }
 
     /// Whether this grant allows all that `o` does.
-    fn covers(&self, o: &Grant) -> bool {
+    pub fn covers(&self, o: &Grant) -> bool {
         self.on && self.cgnat == o.cgnat && o.addrs.iter().all(|a| self.addrs.contains(a))
     }
 

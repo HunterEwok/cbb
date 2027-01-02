@@ -45,7 +45,35 @@ pub(crate) fn whole(file: &Path, bytes: &[u8]) -> std::io::Result<()> {
     fs::rename(&next, file)
 }
 
+/// What the system has to allow beside the service, which the service cannot do
+/// itself: `cbb allow` asks for it and does it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Allow {
+    /// This device came into a group, where the service turned everything on.
+    Joined,
+    /// Sync over the internet is on, or the group has another server.
+    Internet,
+    /// This device joins by this invitation.
+    Invitation(String),
+    /// The group goes to the server of this link.
+    Server(String),
+}
+
+/// Why the system does not allow it.
+#[derive(Debug, Clone)]
+pub enum Refused {
+    /// The person closed the question.
+    Closed,
+    /// A terminal asks no administrator: the command that the person runs.
+    ByHand(String),
+    Failed(Failure),
+}
+
 pub trait System {
+    /// Has the system allow it, and says whether the administrator was asked:
+    /// nobody is where nothing is missing.
+    fn allow(&self, what: Allow) -> Later<Result<bool, Refused>>;
+
     /// Keeps what the person allows a remote paste in their session; why not, where it did not work.
     fn allow_enter(&self, consent: PasteConsent) -> Result<(), String>;
 

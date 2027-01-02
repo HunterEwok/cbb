@@ -10,10 +10,12 @@ use std::rc::Rc;
 use super::App;
 use crate::Later;
 use crate::api::{
-    self, Error, Event, Request, Response, Screen, ScreenClose, ScreenInput, ScreenOpen, ScreenPress, error::Kind,
-    event, response::Result as R, screen, screen::wait::What, screen_input::Input, screen_press::With,
+    self, Error, Event, ProcessOpen, Request, Response, Screen, ScreenClose, ScreenInput, ScreenOpen, ScreenPress,
+    error::Kind, event, process_open, request::Op, response::Result as R, screen, screen::wait::What,
+    screen_input::Input, screen_press::With,
 };
 use crate::engine::{Failure, tell};
+use crate::system::Allow;
 
 /// What a view reads of a screen.
 pub trait ScreenReads {
@@ -103,12 +105,21 @@ impl App {
         let app = self.shared();
         Box::pin(async move {
             for request in requests {
-                let id = request.id;
-                let answer = match app.engine.call(request).await {
+                let (id, needs) = (request.id, needs(&request));
+                let answer = match app.allowed_first(needs.first).await {
+                    Ok(()) => app.engine.call(request).await,
+                    Err(e) => Err(e),
+                };
+                let answer = match answer {
                     Ok(answer) => Response { id, ..answer },
                     Err(e) => Response { id, result: Some(R::Error(as_error(e))) },
                 };
+                let done = !matches!(answer.result, Some(R::Error(_)));
                 app.take(Input::Answer(answer)).await;
+                if done && needs.internet {
+                    let app = app.clone();
+                    app.clone().go(async move { app.allowed_then(Allow::Internet).await });
+                }
             }
         })
     }
@@ -141,6 +152,32 @@ fn problems(screen: &Screen) -> Vec<(u64, &api::Error)> {
     screen.problem.iter().map(|p| (0, p)).chain(lots).collect()
 }
 
+/// What a request needs of the system beside the service.
+#[derive(Default)]
+struct Needs {
+    first: Option<Allow>,
+    /// Once the engine did it.
+    internet: bool,
+}
+
+fn needs(request: &Request) -> Needs {
+    match &request.op {
+        Some(Op::ProcessOpen(ProcessOpen { kind: Some(process_open::Kind::Join(join)), .. })) if join.consent => {
+            let first = match &join.code {
+                Some(process_open::join::Code::Invite(text)) => Some(Allow::Invitation(text.clone())),
+                _ => None,
+            };
+            Needs { first, internet: false }
+        }
+        Some(Op::AwayServer(server)) => {
+            let own = !server.link.is_empty();
+            Needs { first: own.then(|| Allow::Server(server.link.clone())), internet: true }
+        }
+        Some(Op::AwaySet(away)) => Needs { first: None, internet: away.on },
+        _ => Needs::default(),
+    }
+}
+
 pub(super) fn done() -> Later<()> {
     Box::pin(std::future::ready(()))
 }
@@ -169,5 +206,35 @@ pub trait Function {
 impl Function for cbb_screens::Screens {
     fn take(&mut self, input: ScreenInput) -> api::ScreenOutput {
         self.take_caught(input)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::api::{AwayServer, AwaySet, process_open::Join, process_open::join::Code};
+
+    /// What goes to a server that the system may not know is allowed first, the rest once it is done.
+    #[test]
+    fn what_a_request_needs_of_the_system() {
+        let of = |op| {
+            let needs = needs(&Request { op: Some(op), ..Request::default() });
+            (needs.first, needs.internet)
+        };
+        let join = |consent, code| {
+            let join = Join { consent, code, ..Join::default() };
+            of(Op::ProcessOpen(ProcessOpen { kind: Some(process_open::Kind::Join(join)), ..ProcessOpen::default() }))
+        };
+        let invite = || Some(Code::Invite("cbb://join#x".into()));
+        assert_eq!(join(true, invite()), (Some(Allow::Invitation("cbb://join#x".into())), false));
+        // Without the consent the engine only asks for it.
+        assert_eq!(join(false, invite()), (None, false));
+        assert_eq!(join(true, None), (None, false));
+        let server = |link: &str| of(Op::AwayServer(AwayServer { link: link.into(), ..AwayServer::default() }));
+        assert_eq!(server("cbb://server?x"), (Some(Allow::Server("cbb://server?x".into())), true));
+        assert_eq!(server(""), (None, true));
+        for on in [true, false] {
+            assert_eq!(of(Op::AwaySet(AwaySet { on, ..AwaySet::default() })), (None, on));
+        }
     }
 }

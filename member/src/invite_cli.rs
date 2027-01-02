@@ -18,7 +18,7 @@ use crate::cli::{hand_over, open_app_file, usage};
 use crate::control::{Away, Header, Message, op};
 use crate::error::{Context, Error, Result};
 use crate::group_cli::{confirm, header, status};
-use crate::pair_cli::{By, Pairing, System, lines, lines_of_nobody, stands};
+use crate::pair_cli::{Allow, By, Pairing, System, lines, lines_of_nobody, stands};
 use crate::{Global, flag, request};
 
 /// How long an invitation is valid by default, and at most.
@@ -185,7 +185,7 @@ It reaches the group at {}. Join? [y/N] ",
     let ends = joined(g, &text, file);
     // The service reaches what its group needs now; without one, what it did before.
     let now = if matches!(ends, Ok(true)) {
-        (system.allows)(g);
+        (system.allows)(g, Allow::Came);
         status(g)?.away
     } else {
         before

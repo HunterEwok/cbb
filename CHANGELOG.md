@@ -824,6 +824,10 @@ All notable changes to cbb are documented in this file. The format follows
 - A computer that joined a group in its app, or in `cbb ui`, presses Enter after a remote paste, as does one where
   **Enter** is turned on in Settings: the user's own consent for it was written only by `cbb pair` and
   `cbb paste-receive` in a terminal.
+- A Linux or Windows computer that joins a group, restores one, turns **Internet** on or goes to a server of your own in its
+  app or in `cbb ui` has the system let its service out, as `cbb pair` and `cbb global` do: the system asks for the
+  administrator where something is missing ([docs/bus-group.md](docs/bus-group.md), "When the server changes"). Until now sync over the
+  internet did not work there after that.
 - The keys stay on the same button in `cbb ui` and in the windows of Linux and Windows when a line above it
   comes or goes. The next Enter could press another one.
 - An admin whose rights are taken while it asks for the code of a new device says so at once: the question stayed open,

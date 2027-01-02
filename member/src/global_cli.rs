@@ -189,7 +189,7 @@ fn said_link(input: &mut impl BufRead, asked: bool) -> Result<String> {
 
 /// The server that `link` names; a link that does not
 /// read is refused here, before the service or the person is asked anything.
-fn named(link: &str) -> Result<Address> {
+pub(crate) fn named(link: &str) -> Result<Address> {
     if link.is_empty() {
         return Ok(Address::project());
     }

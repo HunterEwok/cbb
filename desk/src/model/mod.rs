@@ -94,6 +94,8 @@ pub struct App {
     link: RefCell<Option<String>>,
     /// A YubiKey takes the key: the sheet stays, to be printed too.
     seals: Cell<bool>,
+    /// The administrator allowed all that this device needs in the group it joins.
+    allowed_all: Cell<bool>,
     /// What follows once the engine left the group.
     leaving: RefCell<Option<futures_channel::oneshot::Receiver<()>>>,
 }
@@ -158,6 +160,7 @@ impl App {
             failed_in: RefCell::default(),
             link: RefCell::default(),
             seals: Cell::default(),
+            allowed_all: Cell::default(),
             leaving: RefCell::default(),
         })
     }

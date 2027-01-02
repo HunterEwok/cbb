@@ -14,7 +14,7 @@ use zeroize::Zeroizing;
 
 use crate::awaynet::Net;
 use crate::cli::{hand_over, open_app_file, usage};
-use crate::control::{Header, Message, Process, op};
+use crate::control::{Away, Header, Message, Process, op};
 use crate::error::{Error, Result};
 use crate::group_cli::{header, status};
 use crate::invite_cli::{Joins, stop_on_interrupt, stopped};
@@ -32,13 +32,30 @@ fn pair_usage() -> &'static str {
 pub(crate) struct System {
     /// What the service may reach.
     pub net: Net,
-    /// [`crate::allows_all_here`].
-    pub allows: Box<dyn Fn(&Global)>,
+    /// [`crate::allows_here`].
+    pub allows: Box<Allows>,
+    /// [`crate::rights_stand`].
+    pub rights: Box<dyn Fn(&Global) -> bool>,
+}
+
+/// Has the system allow it, and says whether all of it worked.
+type Allows = dyn Fn(&Global, Allow) -> bool;
+
+/// What the system allows beside what the service may reach.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum Allow {
+    /// Enter in the session, and the rights of every action: this device comes
+    /// into a group, where the service turns them all on.
+    Coming,
+    /// The same with the rights of the actions that are on: it is in the group.
+    Came,
+    /// The rights of the actions that are on, alone.
+    Rights,
 }
 
 impl System {
     pub fn this() -> System {
-        System { net: Net::system(), allows: Box::new(crate::allows_all_here) }
+        System { net: Net::system(), allows: Box::new(crate::allows_here), rights: Box::new(crate::rights_stand) }
     }
 }
 
@@ -79,7 +96,7 @@ fn pair_on(g: &Global, system: &System, args: &[String]) -> Result<()> {
         hand_over(app, file, &begun.0).inspect_err(|_| close(g, &begun.0))?;
         // What a device that joins needs of the system takes the rights of this one.
         if !in_group && Pairing::new(g, lines_of_nobody(), std::io::stdout(), By::OwnCode).watches(begun) {
-            return came_in(g, system);
+            return came_in(g, system).map(|_| ());
         }
         return Ok(());
     }
@@ -106,7 +123,7 @@ fn pair_on(g: &Global, system: &System, args: &[String]) -> Result<()> {
         println!("{}", tr!("Nothing changed."));
         std::process::exit(1);
     }
-    if in_group { Ok(()) } else { came_in(g, system) }
+    if in_group { Ok(()) } else { came_in(g, system).map(|_| ()) }
 }
 
 /// What a person at a terminal reads before this device joins, as the apps show it.
@@ -117,19 +134,30 @@ Turn off what you do not want: cbb paste-receive off, cbb action off, cbb global
 
 /// This device was in no group and is in one now, where the service turned everything
 /// on. The session of the user who ran this presses Enter from now on too, and the
-/// system lets the service reach the group's server.
-pub(crate) fn came_in(g: &Global, system: &System) -> Result<()> {
-    (system.allows)(g);
-    let net = &system.net;
+/// system lets the service reach the group's server. False when the first part did
+/// not work, which was said.
+pub(crate) fn came_in(g: &Global, system: &System) -> Result<bool> {
+    let all = (system.allows)(g, Allow::Came);
+    follow_group(g, &system.net)?;
+    Ok(all)
+}
+
+/// The system lets the service reach the server of the group that it is in.
+pub(crate) fn follow_group(g: &Global, net: &Net) -> Result<()> {
     if !net.confined() {
         return Ok(());
     }
-    // The group tells a new device where its server is in the first moment.
+    crate::global_cli::follow(g, net, server_heard(g)?.as_ref())
+}
+
+/// How sync over the internet stands. The group tells a new device where its
+/// server is in the first moment.
+pub(crate) fn server_heard(g: &Global) -> Result<Option<Away>> {
     let until = Instant::now() + SERVER_HEARD;
     loop {
         let away = status(g)?.away;
         if away.as_ref().is_none_or(|a| !a.on || !a.address.is_empty()) || Instant::now() > until {
-            return crate::global_cli::follow(g, net, away.as_ref());
+            return Ok(away);
         }
         std::thread::sleep(Duration::from_millis(100));
     }

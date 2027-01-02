@@ -15,7 +15,7 @@ use cbb_desk::engine::Failure;
 use cbb_desk::log::Log;
 use cbb_desk::model::told::Teller;
 use cbb_desk::settings::Settings;
-use cbb_desk::system::{PasteConsent, System};
+use cbb_desk::system::{Allow, PasteConsent, Refused, System};
 use cbb_desk::{Later, aside, t};
 use gtk::{gdk, gio, glib};
 
@@ -115,6 +115,16 @@ fn was_closed(e: &glib::Error) -> bool {
 }
 
 impl System for Desktop {
+    fn allow(&self, what: Allow) -> Later<Result<bool, Refused>> {
+        // The engine inside the app is no service, and the sandbox runs nothing.
+        if cfg!(feature = "inside") {
+            return Box::pin(std::future::ready(Ok(false)));
+        }
+        let details = Teller::new(self.0.settings.clone(), self.0.log.clone()).details();
+        let places = self.0.places.clone();
+        aside(move || admin::allow(&places, &what, details))
+    }
+
     fn allow_enter(&self, consent: PasteConsent) -> Result<(), String> {
         // The app with the engine inside puts no text in other apps.
         if cfg!(feature = "inside") {

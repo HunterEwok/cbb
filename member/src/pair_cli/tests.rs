@@ -276,7 +276,15 @@ fn a_window_follows_the_process_by_its_code() {
             elevated: true,
             resolve: Box::new(|h| Ok(vec![h.parse().unwrap()])),
         };
-        let system = System { net, allows: Box::new(move |_| *counts.lock().unwrap() += 1) };
+        let system = System {
+            net,
+            allows: Box::new(move |_, what| {
+                assert_eq!(what, Allow::Came);
+                *counts.lock().unwrap() += 1;
+                true
+            }),
+            rights: Box::new(|_| true),
+        };
         pair_on(&g, &system, &args(&["-app", file.to_str().unwrap()])).unwrap();
         assert_eq!(std::fs::read(&file).unwrap(), b"process 1");
         let asked_for = take(&asked);

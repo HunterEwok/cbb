@@ -16,7 +16,7 @@ use cbb_desk::api::{
 };
 use cbb_desk::engine::{Engine, Failure, Says};
 use cbb_desk::model::logic::Function;
-use cbb_desk::system::{PasteConsent, System};
+use cbb_desk::system::{Allow, PasteConsent, Refused, System};
 
 /// A folder of the tests' own that goes with it.
 pub struct Folder(PathBuf);
@@ -52,6 +52,9 @@ fn now<T: 'static>(value: T) -> Later<T> {
 pub struct FakeSystem {
     pub asked: RefCell<Vec<String>>,
     pub consents: RefCell<Vec<PasteConsent>>,
+    pub allows: RefCell<Vec<Allow>>,
+    /// The administrator does not allow it.
+    pub refuses: RefCell<Option<Refused>>,
     pub files: RefCell<Vec<PathBuf>>,
     pub invitation: RefCell<Option<PathBuf>>,
     pub copied: RefCell<String>,
@@ -69,6 +72,8 @@ impl FakeSystem {
         FakeSystem {
             asked: RefCell::default(),
             consents: RefCell::default(),
+            allows: RefCell::default(),
+            refuses: RefCell::default(),
             files: RefCell::default(),
             invitation: RefCell::default(),
             copied: RefCell::default(),
@@ -92,6 +97,11 @@ impl FakeSystem {
 }
 
 impl System for FakeSystem {
+    fn allow(&self, what: Allow) -> Later<Result<bool, Refused>> {
+        self.allows.borrow_mut().push(what);
+        now(self.refuses.borrow().clone().map_or(Ok(true), Err))
+    }
+
     fn allow_enter(&self, consent: PasteConsent) -> Result<(), String> {
         self.consents.borrow_mut().push(consent);
         self.breaks.borrow().as_ref().map_or(Ok(()), |e| Err(e.to_string()))

@@ -58,6 +58,17 @@ public sealed class FakeSystem : ISystem
         }
     }
 
+    public List<Allowance> Allows { get; } = [];
+
+    /// <summary>What the administrator says; null allows it.</summary>
+    public Exception? Refuses { get; set; }
+
+    public Task<bool> Allow(Allowance what)
+    {
+        Allows.Add(what);
+        return Refuses is { } e ? Task.FromException<bool>(e) : Task.FromResult(true);
+    }
+
     public void Browse(Uri link) => Ask("browse " + link);
 
     public bool HasCamera { get; set; } = true;

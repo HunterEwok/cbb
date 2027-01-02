@@ -976,6 +976,12 @@ line.
 - **Errors:** a debug build shows the error's code and text under the message, and seven clicks on the
   version in **Settings** do so in a release build. Each error that was shown is in
   `%LOCALAPPDATA%\cbb\app\log.txt`.
+- **Its folder**, `%LOCALAPPDATA%\cbb\app`, or `LocalState` of the package, has the settings, the log and, for a moment,
+  files that came. The rights of the user's profile alone close it to the other users of the computer; the app
+  sets none of its own.
+- **The administrator** is asked through User Account Control for an update and for
+  [what the system lets the service reach](bus-group.md#when-the-server-changes). For both the app runs
+  the `cbb.exe` in Program Files, and asks Windows itself where that is.
 - **The store's version:** `App/Package.appxmanifest` has a name and a publisher for builds of one's own. The
   store gives the real ones when the app is reserved in Partner Center; `build.ps1 -Store -Name NAME
   -Publisher PUBLISHER` writes them into the package, which the store signs.
@@ -1025,6 +1031,9 @@ from other devices, no TV remote and no command line.
   as digits or text.
 - **An update** replaces the program on the disk. The app goes on as the new one at once when the person
   pressed **Update**, else when nobody uses its window.
+- **The administrator** is asked through polkit (`pkexec`) for an update and for
+  [what the system lets the service reach](bus-group.md#when-the-server-changes). The app runs only an installed `cbb`
+  that nobody but root may change.
 - **Errors:** a debug build shows the error's code and text under the message, and seven clicks on the
   version in **Settings** do so in a release build; until **Show error details** is set there, `CBB_DEBUG=1` and `=0` decide. Each error
   that was shown is in `~/.local/state/cbb/app.log`. The app's settings are in `~/.config/cbb/app.json`.
@@ -1065,7 +1074,9 @@ screens are the Linux app's own (`desk/src/views`), written in lines instead of 
   written down or put on a YubiKey; a file to send is named by its path; a link is shown to be
   opened elsewhere. What is copied goes to the clipboard of the person's terminal (OSC 52).
 - **Rights.** Run by root, or in a rootless install, it asks for no confirmation, as `cbb` does not. For another
-  user polkit asks; where there is none the app says to run `sudo cbb ui`.
+  user polkit asks; where there is none the app says to run `sudo cbb ui`. What only the administrator
+  [lets the service reach](bus-group.md#when-the-server-changes) root does by itself; another user reads the command to run, as
+  `sudo cbb allow internet`.
 - **An update** runs `cbb update` in the same terminal, and the app goes on as the new one.
 - **Errors** follow the Linux app's rule: the details in a debug build, after seven presses on the version, or with
   `cbb -debug ui` or `CBB_DEBUG`. Each error that was shown is in `~/.local/state/cbb/ui.log`, the settings are in `~/.config/cbb/ui.json`; under

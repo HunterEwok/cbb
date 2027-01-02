@@ -764,7 +764,7 @@ pub(crate) fn recovery(g: &Global, args: &[String]) -> Result<()> {
         return Ok(());
     }
     println!("{}", crate::pair_cli::all_on());
-    crate::pair_cli::came_in(g, &crate::pair_cli::System::this())
+    crate::pair_cli::came_in(g, &crate::pair_cli::System::this()).map(|_| ())
 }
 
 /// What becomes of the recovery key that moved the group: it is needed until

@@ -57,6 +57,12 @@ fn start(g: &Global) -> Start {
         details: error::show_details(),
         owner: person.map(|(user, group, _)| (user, group)),
         allows,
+        cbb: vec![
+            std::env::current_exe().unwrap_or_else(|_| "cbb".into()).into(),
+            "-socket".into(),
+            g.socket.clone().into(),
+        ],
+        root: sys::is_root(),
     }
 }
 

@@ -6,6 +6,7 @@ using Cbb.Api.V1;
 using Cbb.Engines;
 using Cbb.Local;
 using Cbb.Model;
+using Cbb.Texts;
 using Microsoft.UI.Dispatching;
 using Microsoft.Win32;
 using Microsoft.Windows.Storage.Pickers;
@@ -111,6 +112,27 @@ internal sealed class WindowsSystem : ISystem
         consent.Keep(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "cbb"));
 #endif
     }
+
+#if STORE
+    // The engine inside the app is no service, and nothing keeps it in the local network.
+    public Task<bool> Allow(Allowance what) => Task.FromResult(false);
+#else
+    public async Task<bool> Allow(Allowance what)
+    {
+        // Not installed, as a build that a developer runs.
+        if (!File.Exists(Folders.Cbb))
+        {
+            return false;
+        }
+        bool details = new Teller(_settings, _log).Details;
+        string[] args = await what.Misses(Folders.Cbb, details, Words.Language).ConfigureAwait(true);
+        if (args.Length > 0)
+        {
+            await Elevated.Run(details, args).ConfigureAwait(true);
+        }
+        return args.Length > 0;
+    }
+#endif
 
     public void Browse(Uri link) => _ = Windows.System.Launcher.LaunchUriAsync(link);
 

@@ -7,6 +7,7 @@
 //! system does things (`system::System`) and runs the futures on its own loop.
 //! Everything here but the engines runs on the window's one thread.
 
+pub mod cbb;
 pub mod clock;
 pub mod engine;
 pub mod files;

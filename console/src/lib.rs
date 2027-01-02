@@ -15,6 +15,7 @@ mod terminal;
 mod words;
 
 use std::cell::Cell;
+use std::ffi::OsString;
 use std::io;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -63,6 +64,10 @@ pub struct Start {
     pub owner: Option<(u32, u32)>,
     /// Keeps what the person allows a remote paste in their session, as `cbb paste-receive` does.
     pub allows: fn(PasteConsent) -> Result<(), String>,
+    /// How this cbb is run for the same service: the program and its first arguments.
+    pub cbb: Vec<OsString>,
+    /// It may change what the system allows the service.
+    pub root: bool,
 }
 
 /// Why it ended.

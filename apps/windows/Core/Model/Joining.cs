@@ -60,12 +60,82 @@ public sealed partial class AppModel
         Show();
         if (screen.Name is not (AD.Screen or IN.Screen))
         {
-            AllowEnterAsNew();
+            await CameIn();
         }
     }
 
     /// <summary>The service turns everything on for a device that came into a group (docs/api.md, "The engine on the bus").</summary>
-    private void AllowEnterAsNew() => AllowEnter(new PasteConsent(Enter: true));
+    private async Task CameIn()
+    {
+        AllowEnter(new PasteConsent(Enter: true));
+        // The administrator allowed it all for the invitation: nobody is asked twice.
+        var what = _allowedAll ? Allowance.Internet : Allowance.Joined;
+        _allowedAll = false;
+        await AllowedThen(what);
+    }
+
+    // MARK: What the administrator allows
+
+    /// <summary>The administrator allowed all that this device needs in the group it joins.</summary>
+    private bool _allowedAll;
+
+    /// <summary>Sends the engine a request of a screen, with what it needs of the system beside the service.</summary>
+    private async Task<Response> Ask(Request request)
+    {
+        if (request switch
+        {
+            { ProcessOpen.Join: { Consent: true, HasInvite: true } join } => Allowance.Invitation(join.Invite),
+            { AwayServer.Link: { Length: > 0 } link } => Allowance.Server(link),
+            _ => null,
+        } is { } first)
+        {
+            await AllowedFirst(first);
+        }
+        var answer = await _engine.Call(request);
+        if (request is { AwayServer: not null } or { AwaySet.On: true })
+        {
+            _post(() => _ = AllowedThen(Allowance.Internet));
+        }
+        return answer;
+    }
+
+    /// <summary>Has the system allow what the engine needs before it begins.</summary>
+    private async Task AllowedFirst(Allowance what)
+    {
+        bool asked;
+        try
+        {
+            asked = await _system.Allow(what);
+        }
+        catch (Exception e) when (e is not CancelledByPerson)
+        {
+            // The screen says that nothing changed, and this why.
+            Message = Tell.Error(e);
+            Show();
+            throw new CancelledByPerson();
+        }
+        if (what.What == Allowance.Invitation("").What)
+        {
+            _allowedAll = asked;
+        }
+    }
+
+    /// <summary>The same after it, where a refusal leaves sync over the internet off: the person hears it, and how to allow it later.</summary>
+    private async Task AllowedThen(Allowance what)
+    {
+        try
+        {
+            await _system.Allow(what);
+        }
+        catch (Exception e)
+        {
+            var (text, why) = Told.Of(e);
+            string cause = e is CancelledByPerson ? "the administrator did not allow it" : text + "\n" + why;
+            Message = Tell.Error(new SaidError(
+                T("Sync over the internet does not work on this computer until its administrator allows it.") + " " + T("To be asked again, turn Internet off and on."), cause));
+            Show();
+        }
+    }
 
     /// <summary>An invitation's file is one short line: a big file is none.</summary>
     public static async Task<string> ReadInvitation(string file)
@@ -297,7 +367,7 @@ public sealed partial class AppModel
         Show();
         if (restored)
         {
-            AllowEnterAsNew();
+            await CameIn();
         }
     }
 

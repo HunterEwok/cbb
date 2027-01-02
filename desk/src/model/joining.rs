@@ -15,7 +15,7 @@ use crate::api::{
     process_answer, screen::wait::What, screen_press::With,
 };
 use crate::engine::Failure;
-use crate::system::PasteConsent;
+use crate::system::{Allow, PasteConsent, Refused};
 use crate::{aside, content, names, t, words};
 
 /// The screen and the buttons of the new recovery key, of CR or of MV.
@@ -34,6 +34,15 @@ const MOVED: KeyNames = KeyNames {
     skip: names::mv::NEW_KEY_SKIP,
     card: names::mv::NEW_KEY_CARD,
 };
+
+fn no_internet() -> String {
+    t!("Sync over the internet does not work on this computer until its administrator allows it.")
+}
+
+fn by_hand(off: String, command: String) -> Failure {
+    let cause = format!("only the administrator may run {command}");
+    Failure::Said(format!("{off} {}", t!("To allow it, run: %@", command)), cause)
+}
 
 impl App {
     // MARK: A device joins
@@ -81,14 +90,61 @@ impl App {
             app.refresh().await;
             app.says(Some(text));
             if came {
-                app.allow_enter_as_new();
+                app.came_in().await;
             }
         });
     }
 
     /// The service turns everything on for a device that came into a group (docs/api.md, "The engine on the bus").
-    fn allow_enter_as_new(&self) {
+    async fn came_in(&self) {
         self.allow_enter(PasteConsent { enter: true, no_lock_check: false });
+        // The administrator allowed it all for the invitation: nobody is asked twice.
+        let all = !self.allowed_all.take();
+        self.allowed_then(if all { Allow::Joined } else { Allow::Internet }).await;
+    }
+
+    /// Has the system allow what the engine needs before it begins.
+    pub(super) async fn allowed_first(&self, what: Option<Allow>) -> Result<(), Failure> {
+        let Some(what) = what else { return Ok(()) };
+        let joins = matches!(what, Allow::Invitation(_));
+        match self.system.allow(what).await {
+            Ok(asked) => {
+                if joins {
+                    self.allowed_all.set(asked);
+                }
+                Ok(())
+            }
+            // The screen says that nothing changed, and this why.
+            Err(e) => {
+                match e {
+                    Refused::Closed => {}
+                    Refused::ByHand(command) => self.failed(&by_hand(no_internet(), command)),
+                    Refused::Failed(e) => self.failed(&e),
+                }
+                Err(Failure::Cancelled)
+            }
+        }
+    }
+
+    /// The same after it, where a refusal leaves a part of it off: the person
+    /// hears which, and how to allow it later.
+    pub(super) async fn allowed_then(&self, what: Allow) {
+        let joined = what == Allow::Joined;
+        let Err(e) = self.system.allow(what).await else { return };
+        let off = if joined {
+            t!(
+                "Sync over the internet, and a restart or shutdown from another device, may not work on this computer until its administrator allows them."
+            )
+        } else {
+            no_internet()
+        };
+        let again =
+            |cause| Failure::Said(format!("{off} {}", t!("To be asked again, turn Internet off and on.")), cause);
+        self.failed(&match e {
+            Refused::Closed => again("the administrator did not allow it".to_owned()),
+            Refused::Failed(e) => again(e.to_string()),
+            Refused::ByHand(command) => by_hand(off, command),
+        });
     }
 
     // MARK: Links
@@ -246,7 +302,7 @@ impl App {
             t!("This device is the group's main device now. Check the list of devices. Keep the recovery key you used until another phone or computer of the group has the new copy, then destroy it.")
         }));
         if restored {
-            self.allow_enter_as_new();
+            self.came_in().await;
         }
     }
 

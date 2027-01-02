@@ -25,6 +25,14 @@ public interface ISystem
     /// <summary>Keeps what the person allows a remote paste in their session. Throws when that does not work.</summary>
     void AllowEnter(PasteConsent consent);
 
+    /// <summary>
+    /// Has the administrator allow the service what it needs and may not yet,
+    /// and says whether one had to be asked. Throws <see cref="Engines.CancelledByPerson"/>
+    /// when the person did not allow it, a <see cref="Model.SaidError"/> when it
+    /// did not work.
+    /// </summary>
+    Task<bool> Allow(Allowance what);
+
     void Browse(Uri link);
 
     /// <summary>A camera is there, and the person did not forbid it.</summary>

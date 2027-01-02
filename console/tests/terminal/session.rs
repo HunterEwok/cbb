@@ -43,6 +43,8 @@ impl Ran {
             details: true,
             owner: None,
             allows: |_| Ok(()),
+            cbb: vec!["true".into()],
+            root: false,
         };
         let copied: Rc<RefCell<String>> = Rc::default();
         let (ends, keeps) = (channel(), copied.clone());

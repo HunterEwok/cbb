@@ -79,6 +79,31 @@ fn why_an_update_did_not_run() {
     assert!(cause.starts_with("cbb ended by signal 9"));
 }
 
+/// cbb says what is missing, and only then is the person asked for the administrator.
+#[test]
+fn what_the_system_has_to_allow() {
+    let programs = Programs::new("allows");
+    let asked = || fs::read_to_string(programs.0.join("asked")).unwrap_or_default();
+    let nothing = programs.places("exit 0");
+    assert!(!allow(&nothing, &Allow::Joined, false).unwrap());
+    assert_eq!(asked(), "");
+    let places = programs.places("test \"$1 $2\" != 'allow -ask' || echo \"$3 a.example\"");
+    assert!(allow(&places, &Allow::Invitation("cbb://join#secret".into()), true).unwrap());
+    let cbb = places.cbb[1].display();
+    assert_eq!(asked(), format!("/usr/bin/env CBB_LANG=en CBB_DEBUG=1 {cbb} allow invitation a.example\n"));
+    let closes = programs.places("test \"$2\" != -ask || { echo joined; exit 0; }; exit 126");
+    assert!(matches!(allow(&closes, &Allow::Joined, false), Err(Refused::Closed)));
+    let fails = programs.places("test \"$2\" != -ask || { echo joined; exit 0; }; echo 'cbb: no systemctl'; exit 1");
+    assert!(
+        matches!(allow(&fails, &Allow::Joined, false), Err(Refused::Failed(Failure::Said(t, _))) if t == "no systemctl")
+    );
+    // Nothing of an installer is here, or somebody else may change it.
+    fs::set_permissions(&places.cbb[1], fs::Permissions::from_mode(0o775)).unwrap();
+    assert!(matches!(allow(&places, &Allow::Joined, false), Err(Refused::Failed(_))));
+    let none = Places { cbb: vec![programs.0.join("nothing")], ..places };
+    assert!(!allow(&none, &Allow::Joined, false).unwrap());
+}
+
 #[test]
 fn only_what_the_administrator_alone_may_change_runs() {
     let programs = Programs::new("safe");

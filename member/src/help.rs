@@ -52,6 +52,7 @@ fn started_by_system(cmd: &str) -> Option<&'static str> {
         "next" => crate::next::USAGE,
         #[cfg(unix)]
         "paste-helper" => "cbb paste-helper tmux|console|uinput",
+        "allow" => crate::allow_cli::USAGE,
         "confirm-key" => "cbb confirm-key SID KEY | -remove SID",
         "confirm-setup" => "cbb confirm-setup [USER]",
         "own-command" => "cbb own-command NAME -- [COMMAND...]",

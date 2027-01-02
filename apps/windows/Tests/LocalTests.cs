@@ -284,6 +284,32 @@ public sealed class LocalTests
         Assert.AreEqual("The service answered something unexpected.", Assert.ThrowsExactly<SaidError>(() => Elevation.Check(1, "")).Message);
     }
 
+    /// <summary>What cbb says is missing goes to the administrator; the invitation goes in where nobody else reads it.</summary>
+    [TestMethod]
+    [OSCondition(ConditionMode.Exclude, OperatingSystems.Windows)]
+    public async Task WhatTheSystemDoesNotAllow()
+    {
+        string folder = Scratch.Folder();
+        async Task<string[]> Misses(Allowance what, string script)
+        {
+            string cbb = Path.Combine(folder, "cbb-" + Guid.NewGuid().ToString("N"));
+            await File.WriteAllTextAsync(cbb, "#!/bin/sh\n" + script);
+            if (!OperatingSystem.IsWindows())
+            {
+                File.SetUnixFileMode(cbb, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            }
+            return await what.Misses(cbb, details: true, "ru");
+        }
+        Assert.IsEmpty(await Misses(Allowance.Joined, "exit 0"));
+        string echo = "echo \"$3 a.example\"; echo \"$* $CBB_LANG $CBB_DEBUG $(cat)\" > \"$0.asked\"";
+        CollectionAssert.AreEqual((string[])["allow", "invitation", "a.example"], await Misses(Allowance.Invitation("cbb://join#secret"), echo));
+        Assert.AreEqual("allow -ask invitation ru 1 cbb://join#secret\n", await File.ReadAllTextAsync(Directory.GetFiles(folder, "*.asked").Single()));
+        var e = await Assert.ThrowsExactlyAsync<SaidError>(() => Misses(Allowance.Server("x"), "echo 'cbb: no link' >&2; exit 1"));
+        Assert.AreEqual("no link", e.Message);
+        e = await Assert.ThrowsExactlyAsync<SaidError>(() => Allowance.Joined.Misses(Path.Combine(folder, "none"), details: false, "en"));
+        Assert.StartsWith("cbb allow -ask joined: ", e.Cause);
+    }
+
     [TestMethod]
     public void TheStartWithASignIn()
     {

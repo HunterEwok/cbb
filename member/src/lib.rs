@@ -17,6 +17,7 @@ mod stdio;
 
 mod actions;
 mod admin;
+mod allow_cli;
 // A phone has an app of its own for its clipboard.
 #[cfg(any(target_os = "linux", target_os = "freebsd", target_os = "macos", windows))]
 mod agent;
@@ -119,6 +120,7 @@ use cbb_core::clip;
 /// The longest a mute or sync turned off for a while lasts.
 pub(crate) const MAX_MUTE_MS: i64 = 30 * 24 * 3600 * 1000;
 use error::{Context, Error, Result};
+use pair_cli::Allow;
 
 /// What cbb and cbb help print: the commands most people need, one line
 /// each, grouped by task (docs/reference/cli.md, "Help"). cbb help advanced
@@ -441,6 +443,8 @@ pub fn main() {
                 "config" => cli::config(&g, rest),
                 "network" => cli::network(&g, rest),
                 "install" => install::run(rest),
+                // Run by the windows on Linux and Windows, as the person and as the administrator.
+                "allow" => allow_cli::allow(&g, rest),
                 // Run by cbb itself as the administrator, through UAC.
                 "confirm-key" => confirm::register_cli(rest, &|q| {
                     request(&g, &control::Message::new(q, Vec::new())).map(|m| m.header)
@@ -1106,7 +1110,7 @@ fn cmd_action(g: &Global, args: &[String]) -> Result<()> {
                 &control::Message::new(control::Header { op: "actions_off".into(), ..Default::default() }, Vec::new()),
             )?;
             // The rights go too, when this runs as root here.
-            if let Err(e) = grant(&m)
+            if let Err(e) = grant(&on_actions(m.header.status.as_ref()))
                 && is_root()
             {
                 eprintln!("{}", tr!("cbb: the actions are off, but the rights stay: {}", crate::l10n::error_text(&e)));
@@ -1117,7 +1121,7 @@ fn cmd_action(g: &Global, args: &[String]) -> Result<()> {
         [v, name] if v == "remove" => {
             let h = control::Header { op: "action_remove".into(), name: name.clone(), ..Default::default() };
             let m = request(g, &control::Message::new(h, Vec::new()))?;
-            grant(&m)?;
+            grant(&on_actions(m.header.status.as_ref()))?;
             if !actions::PRESETS.contains(&name.as_str()) {
                 own_command(name, &[])?;
             }
@@ -1163,7 +1167,7 @@ fn cmd_action(g: &Global, args: &[String]) -> Result<()> {
     }
     let h = control::Header { op: "action_set".into(), actions: vec![a.clone()], ..Default::default() };
     let m = request(g, &control::Message::new(h, Vec::new()))?;
-    if let Err(e) = grant(&m) {
+    if let Err(e) = grant(&on_actions(m.header.status.as_ref())) {
         if a.on {
             // Without the right the action would only fail; leave it off.
             let off = control::Action { on: false, ..a.clone() };
@@ -1220,18 +1224,43 @@ fn own_command(name: &str, command: &[String]) -> Result<()> {
 /// press Enter in the session of the user who ran cbb too, by that user's own word
 /// beside the service's switch, and the service has the rights of the actions that are
 /// on, which an action that was turned off before took from it. Only root gives them;
-/// the installer gave them to a new install.
-pub(crate) fn allows_all_here(g: &Global) {
-    if let Err(e) = own_paste_consent(actions::PasteConsent { enter: true, no_lock_check: false }) {
+/// the installer gave them to a new install. What did not work is said, and it is
+/// false then.
+pub(crate) fn allows_here(g: &Global, what: Allow) -> bool {
+    let mut all = true;
+    let enter = actions::PasteConsent { enter: true, no_lock_check: false };
+    if what != Allow::Rights
+        && let Err(e) = own_paste_consent(enter)
+    {
         eprintln!("{}", tr!("cbb: remote paste will not press Enter in this session: {}", l10n::error_text(&e)));
+        all = false;
     }
     if !is_root() {
-        return;
+        return all;
     }
-    let status = control::Message::new(group_cli::header("status"), Vec::new());
-    if let Err(e) = request(g, &status).and_then(|m| grant(&m)) {
+    let given = match what {
+        Allow::Coming => grant(&actions::PRESETS.iter().map(|p| (*p).to_owned()).collect::<Vec<_>>()),
+        Allow::Came | Allow::Rights => actions_on(g).and_then(|on| grant(&on)),
+    };
+    if let Err(e) = given {
         eprintln!("{}", tr!("cbb: some quick actions have no right to run: {}", l10n::error_text(&e)));
+        all = false;
     }
+    all
+}
+
+/// Whether the service has the rights of the actions that are on, as far as the user
+/// who runs cbb can tell: most systems show the rule to root alone.
+pub(crate) fn rights_stand(g: &Global) -> bool {
+    rootless::is()
+        || !cfg!(target_os = "linux")
+        || actions_on(g).is_ok_and(|on| actions::stands(std::path::Path::new("/"), &on))
+}
+
+/// The names of the actions that are on here.
+fn actions_on(g: &Global) -> Result<Vec<String>> {
+    let status = control::Message::new(group_cli::header("status"), Vec::new());
+    request(g, &status).map(|m| on_actions(m.header.status.as_ref()))
 }
 
 /// Writes what the user who runs cbb allows a remote paste in the user's
@@ -1298,19 +1327,18 @@ fn own_command_cli(args: &[String]) -> Result<()> {
     }
 }
 
-/// Writes or removes the polkit rule for the actions a status says are on;
+/// Writes or removes the polkit rule for the actions in on;
 /// a rootless install has none, nor has a system other than Linux.
-fn grant(m: &control::Message) -> Result<()> {
+fn grant(on: &[String]) -> Result<()> {
     if rootless::is() || !cfg!(target_os = "linux") {
         return Ok(());
     }
-    let on = on_actions(m.header.status.as_ref());
     // Only root writes the rule; a user's actions that need no right leave it
     // to root, as the polkit directory is not theirs to read.
-    if actions::rights(&on).is_empty() && !is_root() {
+    if actions::rights(on).is_empty() && !is_root() {
         return Ok(());
     }
-    actions::grant(std::path::Path::new("/"), &on).map(|_| ())
+    actions::grant(std::path::Path::new("/"), on).map(|_| ())
 }
 
 /// The names of the actions a status says are on.

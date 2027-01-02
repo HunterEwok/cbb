@@ -14,7 +14,7 @@ use cbb_desk::engine::Failure;
 use cbb_desk::look::tokens::THEMES;
 use cbb_desk::model::devices::{Connection, Reads};
 use cbb_desk::model::sheet::{Kind, Sheet};
-use cbb_desk::system::PasteConsent;
+use cbb_desk::system::{Allow, PasteConsent, Refused};
 use cbb_desk::views::main;
 use cbb_desktop::inside::core::Core;
 use cbb_desktop::ui::{Chord, Key};
@@ -139,7 +139,7 @@ async fn an_admin_adds_a_device_by_its_digits() {
     app.types("AD.field", "12345678").await;
     app.go(ad::CODE).await;
     app.says("Pixel joined the group.").await;
-    assert!(app.system.consents.borrow().is_empty());
+    assert!(app.system.consents.borrow().is_empty() && app.system.allows.borrow().is_empty());
     sound(&app);
 }
 
@@ -173,7 +173,9 @@ async fn this_device_joins_by_its_own_code() {
     app.until(|| app.app.in_group(), "the group").await;
     assert!(!app.app.is_admin());
     assert!(!app.has("add"));
+    app.until(|| !app.system.allows.borrow().is_empty(), "the administrator's part").await;
     assert_eq!(app.system.consents.take(), [ENTER]);
+    assert_eq!(app.system.allows.take(), [Allow::Joined]);
     sound(&app);
 }
 
@@ -194,6 +196,45 @@ async fn this_device_joins_by_an_invitation() {
     assert!(app.logged.borrow().iter().any(|l| l.contains("the folder is read-only")));
     assert!(app.app.in_group());
     assert_eq!(app.system.consents.take(), [ENTER]);
+    // The server came first, and with it all the rest.
+    app.until(|| app.system.allows.borrow().len() == 2, "the administrator's part").await;
+    assert_eq!(app.system.allows.take(), [Allow::Invitation("cbb://join#fake".into()), Allow::Internet]);
+    sound(&app);
+}
+
+#[gtk::test]
+async fn the_administrator_does_not_allow_it() {
+    let app = with("no_group").await;
+    app.settings.set_skips_join_notice(true);
+    let file = app.system.folder.join("invitation");
+    fs::write(&file, "cbb://join#fake\n").expect("the invitation");
+    app.system.invitation.replace(Some(file));
+    app.system.refuses.replace(Some(Refused::Closed));
+    app.go("start.invitation").await;
+    app.go("JI.file").await;
+    app.go(ji::JOIN).await;
+    // Nobody reached the server: the screen says so, and the way on is there.
+    app.comes("JI.problem").await;
+    assert!(!app.app.in_group());
+    app.system.refuses.take();
+    app.go(ji::AGAIN).await;
+    app.until(|| app.app.in_group(), "the group").await;
+    sound(&app);
+
+    // After a joining it is a part that stays off.
+    let app = with("no_group").await;
+    app.settings.set_skips_join_notice(true);
+    app.system.refuses.replace(Some(Refused::Closed));
+    app.go("start.join").await;
+    app.says("a restart or shutdown from another device, may not work").await;
+    app.says("turn Internet off and on").await;
+    assert!(app.app.in_group() && app.logged.borrow().iter().any(|l| l.contains("did not allow it")));
+    app.system.refuses.replace(Some(Refused::ByHand("sudo cbb allow internet".into())));
+    app.system.allows.take();
+    app.go(hm::INTERNET_ON).await;
+    app.yes(hm::AGREE).await;
+    app.says("run: sudo cbb allow internet").await;
+    assert_eq!(app.system.allows.take(), [Allow::Internet]);
     sound(&app);
 }
 
@@ -319,6 +360,8 @@ async fn the_switches_of_home() {
     app.yes(hm::AGREE).await;
     app.comes(hm::INTERNET_OFF).await;
     assert!(app.settings.agreed_internet());
+    app.until(|| !app.system.allows.borrow().is_empty(), "the administrator's part").await;
+    assert_eq!(app.system.allows.take(), [Allow::Internet]);
     app.go(hm::INTERNET_OFF).await;
     app.go(hm::INTERNET_ON).await;
     app.comes(hm::INTERNET_OFF).await;
@@ -459,7 +502,7 @@ async fn the_group_moves_here() {
     app.go("MV.skip").await;
     app.yes("unsaved").await;
     app.says("main device now").await;
-    assert!(app.system.consents.borrow().is_empty());
+    assert!(app.system.consents.borrow().is_empty() && app.system.allows.borrow().is_empty());
     app.until(|| app.app.is_root(), "the main device").await;
     app.until(|| app.app.devices().len() == 2, "the group without the unticked device").await;
     sound(&app);
@@ -484,6 +527,8 @@ async fn a_group_is_restored() {
     app.go("MV.done").await;
     app.says("The group is restored").await;
     assert_eq!(app.system.consents.take(), [ENTER]);
+    app.until(|| !app.system.allows.borrow().is_empty(), "the administrator's part").await;
+    assert_eq!(app.system.allows.take(), [Allow::Joined]);
     app.until(|| app.app.is_root(), "the main device").await;
     sound(&app);
 }

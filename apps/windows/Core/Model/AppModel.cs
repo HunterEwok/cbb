@@ -35,7 +35,7 @@ public sealed partial class AppModel
     public AppModel(IEngine engine, IScreenFunction screens, ISystem system, AppSettings settings, Log log, Action<Action> post)
     {
         (_engine, _system, Settings, Log, _post) = (engine, system, settings, log, post);
-        _logic = new ScreenLogic(screens, engine.Call, log.Write) { Changed = ScreenChanged, Broke = ScreensBroke };
+        _logic = new ScreenLogic(screens, Ask, log.Write) { Changed = ScreenChanged, Broke = ScreensBroke };
         Tell = new Teller(settings, log);
     }
 

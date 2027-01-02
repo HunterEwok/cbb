@@ -292,20 +292,14 @@ pub fn rights(on: &[String]) -> Vec<&'static str> {
 /// the two.
 pub fn grant(root: &Path, on: &[String]) -> Result<PathBuf> {
     let ids = rights(on);
-    let rules = root.join("etc/polkit-1/rules.d");
-    let pkla = root.join("etc/polkit-1/localauthority/50-local.d");
-    if !root.join("etc/polkit-1").exists() && !root.join("usr/share/polkit-1").exists() {
+    let Some((path, data)) = rule(root, &ids) else {
         if ids.is_empty() {
             return Ok(PathBuf::new());
         }
         return Err(Error::msg(cbb_core::en!(
             "polkit is not installed here, so logind lets no service reboot this device; install polkit (polkitd, or policykit-1 on older systems) and turn the action on again"
         )));
-    }
-    // The old polkit has the local authority and no rules directory.
-    let js = rules.exists() || !pkla.parent().is_some_and(Path::exists);
-    let (path, data) =
-        if js { (rules.join("60-cbb.rules"), js_rule(&ids)) } else { (pkla.join("cbb.pkla"), pkla_rule(&ids)) };
+    };
     if ids.is_empty() {
         match std::fs::remove_file(&path) {
             Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
@@ -318,6 +312,29 @@ pub fn grant(root: &Path, on: &[String]) -> Result<PathBuf> {
     std::fs::create_dir_all(dir).map_err(|e| Error::with(cbb_core::en!("cannot create {}", dir.display()), e))?;
     files::write_atomic(&path, data.as_bytes(), 0o644)?;
     Ok(path)
+}
+
+/// The file of the rule for the rights ids and what stands in it; None without
+/// polkit.
+fn rule(root: &Path, ids: &[&str]) -> Option<(PathBuf, String)> {
+    let rules = root.join("etc/polkit-1/rules.d");
+    let pkla = root.join("etc/polkit-1/localauthority/50-local.d");
+    if !root.join("etc/polkit-1").exists() && !root.join("usr/share/polkit-1").exists() {
+        return None;
+    }
+    // The old polkit has the local authority and no rules directory.
+    let js = rules.exists() || !pkla.parent().is_some_and(Path::exists);
+    Some(if js { (rules.join("60-cbb.rules"), js_rule(ids)) } else { (pkla.join("cbb.pkla"), pkla_rule(ids)) })
+}
+
+/// Whether the service has the rights of the presets in on, as far as this user
+/// may read the rule. Without polkit there are none to give.
+pub fn stands(root: &Path, on: &[String]) -> bool {
+    let ids = rights(on);
+    let Some((path, _)) = rule(root, &ids) else { return true };
+    let given = std::fs::read_to_string(path).unwrap_or_default();
+    // A whole word, as the name of one right begins with that of another.
+    ids.iter().all(|id| given.split(['"', ';', '=', '\n']).any(|word| word == *id))
 }
 
 fn js_rule(ids: &[&str]) -> String {
@@ -485,6 +502,7 @@ mod tests {
         let dir = temp("polkit");
         assert!(grant(&dir, &[REBOOT.into()]).is_err(), "no polkit");
         assert_eq!(grant(&dir, &[RESTART.into()]).unwrap(), PathBuf::new(), "restart needs no right");
+        assert!(stands(&dir, &[REBOOT.into()]), "without polkit there is no right to give");
         std::fs::create_dir_all(dir.join("etc/polkit-1/rules.d")).unwrap();
         let path = grant(&dir, &[REBOOT.into(), RESTART.into()]).unwrap();
         let rule = std::fs::read_to_string(&path).unwrap();
@@ -493,12 +511,15 @@ mod tests {
             r#"var allowed = ["org.freedesktop.login1.reboot", "org.freedesktop.login1.reboot-multiple-sessions"];"#
         ));
         assert!(rule.contains(r#"subject.user != "cbb""#));
+        assert!(stands(&dir, &[REBOOT.into(), RESTART.into()]) && !stands(&dir, &[REBOOT.into(), LOCK.into()]));
         grant(&dir, &[RESTART.into()]).unwrap();
         assert!(!path.exists(), "the rule goes with the last right");
+        assert!(stands(&dir, &[RESTART.into()]) && !stands(&dir, &[REBOOT.into()]));
         let old = temp("pkla");
         std::fs::create_dir_all(old.join("etc/polkit-1/localauthority")).unwrap();
         let path = grant(&old, &[REBOOT.into()]).unwrap();
         assert!(path.ends_with("cbb.pkla"));
+        assert!(stands(&old, &[REBOOT.into()]) && !stands(&old, &[SHUTDOWN.into()]));
         assert!(std::fs::read_to_string(&path).unwrap().contains(
             "Identity=unix-user:cbb\nAction=org.freedesktop.login1.reboot;org.freedesktop.login1.reboot-multiple-sessions\n"
         ));
