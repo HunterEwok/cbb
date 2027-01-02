@@ -387,6 +387,48 @@ fn runs_only_the_users_own_commands() {
     refused(&act("lights", &touch), "", "cannot read its user's own commands");
 }
 
+/// A program that is slow to take a paste gets the pasted text, not what the
+/// clipboard held before, which comes back after that.
+#[test]
+fn waits_for_a_slow_program() {
+    let (s, _x, a, mut w) = linked();
+    let c = Client::new(&s);
+    w.send(&json!({"op": "write", "seq": 1}), b"there before");
+    c.holds("there before");
+    let f = Field::slow(&s, Duration::from_millis(1200));
+    went_in(&w.inject(json!({"seq": 1, "method": "paste"}), "pasted"));
+    f.holds("pasted");
+    c.holds("there before");
+    assert!(!a.log().contains("nothing took"), "{}", a.log());
+}
+
+/// Where no program takes a paste, the clipboard comes back after a few
+/// seconds, and the log says so; a copy of the user ends the wait, and stays.
+#[test]
+fn waits_no_longer_than_a_few_seconds() {
+    let (s, _x, a, mut w) = linked();
+    let c = Client::new(&s);
+    w.send(&json!({"op": "write", "seq": 1}), b"there before");
+    c.holds("there before");
+    let from = Instant::now();
+    went_in(&w.inject(json!({"seq": 1, "method": "paste"}), "pasted"));
+    let took = from.elapsed();
+    assert!(took >= Duration::from_secs(3) && took < Duration::from_secs(6), "{took:?}");
+    a.says("cbb: nothing took a pasted text within 3s\n");
+    c.holds("there before");
+    w.send(&json!({"op": "inject", "seq": 2, "method": "paste"}), b"pasted");
+    until("the text is there", || c.targets("CLIPBOARD").contains(&"UTF8_STRING".into()).then_some(()));
+    std::thread::sleep(Duration::from_millis(800));
+    let _copy = Offer::text("copied meanwhile").own(&s);
+    // The agent tells of the copy and of the paste, in either order.
+    let mut told = [w.read().unwrap(), w.read().unwrap()];
+    told.sort_by(|a, b| a.s("op").cmp(b.s("op")));
+    assert_eq!(told[0].s("op"), "copied");
+    went_in(&told[1]);
+    c.holds("copied meanwhile");
+    assert_eq!(a.log().matches("nothing took a pasted text").count(), 1, "{}", a.log());
+}
+
 /// A paste waits for its keys no longer than it takes: the answer comes
 /// once the text is in and the clipboard back.
 #[test]

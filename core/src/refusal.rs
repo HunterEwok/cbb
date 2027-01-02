@@ -152,4 +152,26 @@ mod tests {
         }
         assert_eq!(super::advice("later_word"), None);
     }
+
+    /// Every app, cbb and the error reference have each word: a device would
+    /// show a bare code for one that is missing.
+    #[test]
+    fn every_client_knows_every_word() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+        let clients = [
+            ("apps/android/app/src/main/kotlin/tools/cbb/DeviceTexts.kt", '"'),
+            ("apps/harmony/entry/src/main/ets/core/Words.ets", '\''),
+            ("apps/ios/CBB/Screens/DeviceTexts.swift", '"'),
+            ("apps/silica/src/words.cpp", '"'),
+            ("apps/windows/Core/Model/Told.cs", '"'),
+            ("desk/src/model/told.rs", '"'),
+            ("docs/reference/errors.md", '`'),
+        ];
+        for (file, quote) in clients {
+            let text = std::fs::read_to_string(root.join(file)).unwrap();
+            let missing: Vec<_> =
+                super::ALL.into_iter().filter(|w| !text.contains(&format!("{quote}{w}{quote}"))).collect();
+            assert!(missing.is_empty(), "{file} has no words for {missing:?}");
+        }
+    }
 }

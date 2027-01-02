@@ -4,6 +4,7 @@
 //! The watch of a clipboard that counts its changes, over one that does what
 //! the tests say.
 
+use std::cell::Cell;
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 
@@ -291,6 +292,26 @@ fn a_paste_keeps_what_was_copied_meanwhile() {
     };
     paste_through(&*w, b"pasted", true, &press, &|| None, &w.log).unwrap();
     assert_eq!(told(&w), copy("copied meanwhile"));
+}
+
+/// Where the field with the focus tells whether it took the paste, the
+/// clipboard has the text until it did, or until it is clear that it does not,
+/// which the log says.
+#[test]
+fn a_paste_waits_for_a_field_that_is_slow() {
+    for takes in [true, false] {
+        let (w, lines) = watch::<false>(copy("before"));
+        let asked = Cell::new(0);
+        let took = || {
+            assert_eq!(w.board.lock().item, copy("pasted"), "the text is there while the field has yet to take it");
+            asked.set(asked.get() + 1);
+            Some(takes && asked.get() > 5)
+        };
+        paste_through(&*w, b"pasted", false, &|| Ok(()), &took, &w.log).unwrap();
+        assert_eq!(w.board.lock().item, copy("before"));
+        let said = lines.lock().unwrap().join("\n");
+        assert_eq!(said, if takes { "" } else { "cbb: nothing took a pasted text within 1.2s" });
+    }
 }
 
 /// Where what was there cannot come back, the paste still went in and the

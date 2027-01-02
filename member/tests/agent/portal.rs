@@ -7,7 +7,7 @@
 
 use std::io::{Read as _, Write as _};
 use std::os::unix::net::UnixStream;
-use std::sync::mpsc::{Receiver, Sender, channel};
+use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -48,7 +48,17 @@ struct Shared {
     /// The restore token that each session brought.
     restored: Vec<Option<String>>,
     /// The connections to the ei servers.
-    servers: Vec<UnixStream>,
+    servers: Vec<Server>,
+    /// The sessions that the agent closed.
+    closed: Vec<String>,
+}
+
+/// An ei server's side of a connection.
+struct Server {
+    to: UnixStream,
+    /// What the server hears from the agent: each answer to the test's ping,
+    /// and the end once the agent hung up.
+    heard: Receiver<()>,
 }
 
 impl Portal {
@@ -57,8 +67,8 @@ impl Portal {
     pub fn start(s: &Session, ways: Ways, press: impl Fn(u32, bool) + Send + Sync + 'static) -> Portal {
         let shared = Arc::new(Mutex::new(Shared::default()));
         let (answer, answers) = channel();
-        let mut p =
-            Serves { ways, press: Arc::new(press), shared: shared.clone(), answers: Arc::new(Mutex::new(answers)) };
+        let answers = Arc::new(Mutex::new(answers));
+        let mut p = Serves { ways, press: Arc::new(press), shared: shared.clone(), answers, sessions: 0 };
         Bus::serve(s, "org.freedesktop.portal.Desktop", move |bus, call| p.call(bus, call));
         Portal { shared, answer }
     }
@@ -77,9 +87,28 @@ impl Portal {
         self.shared.lock().unwrap().restored.clone()
     }
 
-    /// The compositor ends the latest session.
+    /// The compositor ends the latest session, and the agent knows.
     pub fn end_session(&self) {
-        let _ = self.shared.lock().unwrap().servers.last().unwrap().shutdown(std::net::Shutdown::Both);
+        let shared = self.shared.lock().unwrap();
+        let s = shared.servers.last().unwrap();
+        s.to.shutdown(std::net::Shutdown::Write).unwrap();
+        // The agent hangs up once it has seen the end.
+        assert_eq!(s.heard.recv_timeout(LIMIT), Err(RecvTimeoutError::Disconnected));
+    }
+
+    /// The compositor pauses the keyboard of the latest session, as it does
+    /// while it takes no keys from programs, and the agent knows.
+    pub fn pause(&self) {
+        let shared = self.shared.lock().unwrap();
+        let s = shared.servers.last().unwrap();
+        message(&s.to, DEVICE, 8, &[&8u32.to_ne_bytes()]);
+        message(&s.to, CONNECTION, 3, &[&ASKED.to_ne_bytes(), &1u32.to_ne_bytes()]);
+        s.heard.recv_timeout(LIMIT).expect("the answer to a ping");
+    }
+
+    /// The sessions that the agent closed.
+    pub fn closed(&self) -> Vec<String> {
+        self.shared.lock().unwrap().closed.clone()
     }
 }
 
@@ -90,17 +119,27 @@ struct Serves {
     press: Press,
     shared: Arc<Mutex<Shared>>,
     answers: Arc<Mutex<Receiver<()>>>,
+    /// How many sessions there were.
+    sessions: usize,
 }
 
 impl Serves {
     fn call(&mut self, bus: &Bus, c: Call) -> Answer {
+        if c.interface == "org.freedesktop.portal.Session" {
+            assert_eq!(c.member, "Close");
+            self.shared.lock().unwrap().closed.push(c.path);
+            return Ok((Vec::new(), Vec::new()));
+        }
         assert_eq!(c.path, "/org/freedesktop/portal/desktop");
         if let Some(a) = version(&c, REMOTE, self.ways.version) {
             return a;
         }
         assert_eq!(c.interface, REMOTE, "a call of {}", c.member);
         let mut shared = self.shared.lock().unwrap();
-        let session = Value::str("/org/freedesktop/portal/desktop/session/1");
+        if c.member == "CreateSession" {
+            self.sessions += 1;
+        }
+        let session = Value::str(&format!("/org/freedesktop/portal/desktop/session/{}", self.sessions));
         let (options, code, results) = match c.member.as_str() {
             "CreateSession" => {
                 assert!(c.args[0].get("session_handle_token").is_some(), "the specification asks for this token");
@@ -127,9 +166,10 @@ impl Serves {
                     return Err("no ei here".into());
                 }
                 let (ours, theirs) = UnixStream::pair().unwrap();
-                shared.servers.push(ours.try_clone().unwrap());
+                let (hears, heard) = channel();
+                shared.servers.push(Server { to: ours.try_clone().unwrap(), heard });
                 let (press, keyboard) = (self.press.clone(), !self.ways.no_keyboard);
-                std::thread::spawn(move || ei(ours, keyboard, &press));
+                std::thread::spawn(move || ei(ours, keyboard, &press, &hears));
                 return Ok((vec![Value::Fd(0)], vec![theirs.into()]));
             }
             m => panic!("a call of {m}"),
@@ -168,23 +208,30 @@ fn version(c: &Call, interface: &str, version: u32) -> Option<Answer> {
     }))
 }
 
+/// The objects of an ei server.
+const CONNECTION: u64 = 0xff00_0000_0000_0001;
+const SEAT: u64 = CONNECTION + 1;
+const DEVICE: u64 = CONNECTION + 2;
+const KEYBOARD: u64 = CONNECTION + 3;
+const PING: u64 = CONNECTION + 4;
+/// The test's own ping.
+const ASKED: u64 = CONNECTION + 5;
+
+/// Writes an event of ei into a connection.
+fn message(mut to: &UnixStream, id: u64, op: u32, args: &[&[u8]]) {
+    let args = args.concat();
+    let mut m = id.to_ne_bytes().to_vec();
+    m.extend((16 + args.len() as u32).to_ne_bytes());
+    m.extend(op.to_ne_bytes());
+    m.extend(args);
+    let _ = to.write_all(&m); // the agent may be gone
+}
+
 /// An ei server (libei, proto/protocol.xml) that gives one client a seat
 /// with a keyboard, and hands its keys to press when their frame ends.
-fn ei(mut c: UnixStream, keyboard: bool, press: &Press) {
-    const CONNECTION: u64 = 0xff00_0000_0000_0001;
-    const SEAT: u64 = CONNECTION + 1;
-    const DEVICE: u64 = CONNECTION + 2;
-    const KEYBOARD: u64 = CONNECTION + 3;
-    const PING: u64 = CONNECTION + 4;
-    let mut to = c.try_clone().unwrap();
-    let mut send = |id: u64, op: u32, args: &[&[u8]]| {
-        let args = args.concat();
-        let mut m = id.to_ne_bytes().to_vec();
-        m.extend((16 + args.len() as u32).to_ne_bytes());
-        m.extend(op.to_ne_bytes());
-        m.extend(args);
-        let _ = to.write_all(&m); // the agent may be gone
-    };
+fn ei(mut c: UnixStream, keyboard: bool, press: &Press, hears: &Sender<()>) {
+    let to = c.try_clone().unwrap();
+    let send = |id: u64, op: u32, args: &[&[u8]]| message(&to, id, op, args);
     let text = |s: &str| {
         let mut b = (s.len() as u32 + 1).to_ne_bytes().to_vec();
         b.extend(s.as_bytes());
@@ -254,6 +301,7 @@ fn ei(mut c: UnixStream, keyboard: bool, press: &Press) {
                 frame.drain(..).for_each(|(code, down)| press(code, down));
             }
             (DEVICE, 2) => emulating = false,
+            (ASKED, 0) => hears.send(()).unwrap(),
             (id, op) => panic!("request {op} of object {id:#x}"),
         }
     }

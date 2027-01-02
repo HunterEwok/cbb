@@ -306,8 +306,18 @@ impl Field {
         Self::of(s, ("field", "Field"), "CLIPBOARD")
     }
 
+    /// A window of a busy program: it asks at once what the clipboard
+    /// offers, and for the text itself only after a while.
+    pub fn slow(s: &Session, after: Duration) -> Field {
+        Self::open(s, ("field", "Field"), "CLIPBOARD", after)
+    }
+
     /// The window of the program class, which pastes from selection.
     pub fn of(s: &Session, class: (&str, &str), selection: &str) -> Field {
+        Self::open(s, class, selection, Duration::ZERO)
+    }
+
+    fn open(s: &Session, class: (&str, &str), selection: &str, after: Duration) -> Field {
         let c = Client::with_class(s, Some(class));
         c.x.map_window(c.win).unwrap();
         c.x.flush().unwrap();
@@ -324,6 +334,7 @@ impl Field {
                 let text = match keysym(&c, k.detail) {
                     0xff63 if k.state.contains(KeyButMask::SHIFT) => {
                         let targets = c.targets(&selection);
+                        std::thread::sleep(after);
                         let text = c.get(&selection, "UTF8_STRING").unwrap_or_default();
                         pastes.lock().unwrap().push(targets);
                         String::from_utf8(text).unwrap()

@@ -198,6 +198,14 @@ fn a_remote_paste_goes_to_the_targets_in_their_order() {
     w.clear_watchers();
     desk.join().unwrap();
 
+    // Every other word with which a session refuses reaches the sender too.
+    for word in [reasons::PASTE_ASKED, reasons::PASTE_DECLINED, reasons::NO_FIELD, reasons::ADMIN_WINDOW] {
+        let desk = pastes(w.watcher(DESKTOP, Some(0), 1), "refused", Some("its own words"), word);
+        assert_eq!(send(paste("hi")), (refusal(word), "its own words".into()));
+        w.clear_watchers();
+        desk.join().unwrap();
+    }
+
     // A target that hangs up failed; one that cannot take more is busy.
     let gone = pastes(w.watcher(TMUX, Some(0), 1), "", None, "");
     let (code, reason) = send(paste("hi"));

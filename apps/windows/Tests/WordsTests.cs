@@ -151,7 +151,7 @@ public sealed partial class WordsTests
         string[] whys =
         [
             "paste_off", "enter_off", "console_off", "app_closed", "no_target", "locked", "busy", "too_many", "copy_missing", "action_off", "action_missing", "action_not_for_you",
-            "action_key_in_file", "no_files", "too_large", "no_room", "sync_off", "no_command", "no_answer", "empty", "stays", "other",
+            "action_key_in_file", "paste_asked", "paste_declined", "no_field", "admin_window", "no_files", "too_large", "no_room", "sync_off", "no_command", "no_answer", "empty", "stays", "other",
         ];
         Assert.HasCount(whys.Length, whys.Select(w => Filled(Told.Command(w, "Mac"), w)).Distinct().ToList());
         StringAssert.StartsWith(Told.Command("locked", ""), "The device");

@@ -112,6 +112,8 @@ struct State {
     held: Vec<OwnedFd>,
     broken: Option<String>,
     slow: bool,
+    /// How long the field with the focus waits before it takes a paste.
+    late: Duration,
     deaf: bool,
     pieces: bool,
 }
@@ -281,6 +283,12 @@ impl Compositor {
     /// keys that come another way do not.
     pub fn slow(&self) {
         self.lock().slow = true;
+    }
+
+    /// From now on the program with the focus asks for what it pastes only
+    /// after a while, as a busy one does.
+    pub fn late(&self, after: Duration) {
+        self.lock().late = after;
     }
 
     /// Sends the events to the next client in pieces, which end anywhere.
@@ -726,6 +734,10 @@ fn field(shared: &(Mutex<State>, Condvar)) {
         };
         let text = match p.name.as_str() {
             "Insert" if p.shift => {
+                let late = st.late;
+                drop(st);
+                std::thread::sleep(late);
+                st = shared.0.lock().unwrap();
                 let types = st.types(&st.clipboard);
                 let from = st.give(&st.clipboard, "text/plain;charset=utf-8");
                 drop(st);

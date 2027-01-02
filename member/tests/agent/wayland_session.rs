@@ -309,6 +309,26 @@ fn pastes_into_the_focused_window() {
     c.check();
 }
 
+/// A program that is slow to take a paste gets the pasted text, not what the
+/// clipboard held before, which comes back after that.
+/// Where none takes it, the log says so.
+#[test]
+fn waits_for_a_slow_program() {
+    let (_s, c, a, mut w) = linked(&[EXT, KEYS]);
+    c.copy(&[(TEXT, b"there before")]);
+    w.expect("copied");
+    c.late(Duration::from_millis(1200));
+    assert_eq!(w.inject(json!({"seq": 1, "method": "paste"}), "pasted").h, json!({"op": "injected", "seq": 1}));
+    c.field_holds("pasted");
+    c.holds("there before");
+    assert!(!a.log().contains("nothing took"), "{}", a.log());
+    c.late(Duration::from_secs(5));
+    assert_eq!(w.inject(json!({"seq": 2, "method": "paste"}), "lost").h, json!({"op": "injected", "seq": 2}));
+    a.says("cbb: nothing took a pasted text within 3s\n");
+    c.holds("there before");
+    c.check();
+}
+
 /// The clipboard is as it was after a paste, whatever it held: nothing, an
 /// image, a formatted text.
 #[test]

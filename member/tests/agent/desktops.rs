@@ -72,18 +72,35 @@ fn pastes_through_the_portal() {
     // The portal follows the keyboard's layout, so it does not type.
     let m = w.inject(json!({"seq": 3, "method": "type"}), "x");
     assert!(m.h["refused"] == true && m.error().contains("send it as a paste"), "{:?}", m.h);
-    // The compositor ends the session: the paste after it starts another.
+    // The compositor ends the session, as GNOME does when the screen locks:
+    // the first paste after it goes in, through another.
     d.portal.end_session();
-    until("a paste in a new session", || {
-        (paste(&mut w, 4, "three").h == json!({"op": "injected", "seq": 4})).then_some(())
-    });
+    assert_eq!(paste(&mut w, 4, "three").h, json!({"op": "injected", "seq": 4}));
     d.c.field_holds("one, two\nthree");
+    a.says("cbb: the RemoteDesktop session ended: ei: the server closed the connection\n");
+    assert_eq!((d.portal.starts(), d.portal.closed()), (2, Vec::new()), "a session that is over is not closed");
     drop((a, w));
     let (_a, mut w) = d.agent();
     paste(&mut w, 5, ", four");
     d.c.field_holds("one, two\nthree, four");
     let token = |t: &str| Some(t.to_string());
     assert_eq!(d.portal.restored(), [None, token("restore-1"), token("restore-2")]);
+}
+
+/// A session whose keyboard is paused is closed, and the first paste after
+/// it goes in through another, which brings the token of the user's yes.
+#[test]
+fn starts_another_session_when_the_keyboard_is_paused() {
+    let d = desktop(TWO);
+    let (a, mut w) = d.agent();
+    paste(&mut w, 1, "one, ");
+    d.c.field_holds("one, ");
+    d.portal.pause();
+    assert_eq!(paste(&mut w, 2, "two").h, json!({"op": "injected", "seq": 2}));
+    d.c.field_holds("one, two");
+    a.says("cbb: the RemoteDesktop session ended: ei: the keyboard is paused\n");
+    assert_eq!(d.portal.closed(), ["/org/freedesktop/portal/desktop/session/1"]);
+    assert_eq!(d.portal.restored(), [None, Some("restore-1".into())]);
 }
 
 /// The keys go another way than the clipboard: they wait until the
@@ -157,6 +174,7 @@ fn asks_the_user_once() {
     for seq in 1..3 {
         let m = paste(&mut w, seq, "x");
         assert!(m.h["refused"] == true && m.error().contains("paste again after they allow it"), "{:?}", m.h);
+        assert_eq!(m.s("why"), "paste_asked");
     }
     assert_eq!(d.portal.starts(), 1);
     d.portal.answer();
@@ -176,6 +194,7 @@ fn keeps_the_users_no() {
     for seq in 1..3 {
         let m = paste(&mut w, seq, "x");
         assert!(m.h["refused"] == true && m.error().contains("declined remote paste"), "{:?}", m.h);
+        assert_eq!(m.s("why"), "paste_declined");
     }
     assert_eq!(d.portal.starts(), 1);
     assert!(d.c.types().is_empty(), "a refused text is not on the clipboard");
