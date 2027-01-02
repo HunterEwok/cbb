@@ -16,10 +16,11 @@ import (
 )
 
 // here is a device whose commands run on this computer: an ssh that goes
-// nowhere stands in for the real one.
+// nowhere stands in for the real one. It becomes the command itself, whichever
+// shell this system has, so that stopping it leaves nothing that waits.
 func here(t *testing.T) *Device {
 	dir := t.TempDir()
-	const ssh = "#!/bin/sh\nwhile [ \"$1\" != -- ]; do shift; done\nshift\nexec sh -c \"$*\"\n"
+	const ssh = "#!/bin/sh\nwhile [ \"$1\" != -- ]; do shift; done\nshift\neval \"exec $*\"\n"
 	if err := os.WriteFile(filepath.Join(dir, "ssh"), []byte(ssh), 0o700); err != nil {
 		t.Fatal(err)
 	}
