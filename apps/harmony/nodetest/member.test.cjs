@@ -100,9 +100,9 @@ describe('the phone in the fake group', () => {
     assert.strictEqual(m.devices.find((d) => d.self).role, 'phone');
     assert.strictEqual(m.nameOf(MAC), 'Mac');
     assert.strictEqual(m.nameOf('ff'), 'ff');
-    // Tiles: the other two devices, one online.
+    // Tiles: this device and the other two, one of them online.
     assert.strictEqual(m.viewed, true);
-    assert.deepStrictEqual(m.view.tiles.map((t) => t.device.name), ['Mac', 'Office PC']);
+    assert.deepStrictEqual(m.view.tiles.map((t) => t.device.name), ['Phone', 'Mac', 'Office PC']);
     assert.strictEqual(m.view.online, 1);
     assert.strictEqual(m.view.others, 2);
     // The group's lifetimes: 5 minutes, a secret 1 minute.

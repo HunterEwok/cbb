@@ -501,8 +501,10 @@ describe('a big screen', () => {
     assert.ok(!p.has('DC4'), 'not on a narrow one');
     await wide(p, 1100);
     await key(p, 'KEYCODE_DPAD_DOWN');
-    await p.until(() => p.app.screens.get('DC')?.device !== undefined);
-    await p.until(() => p.has('DC4'), 'the first device');
+    await p.until(() => p.app.screens.get('DC')?.device?.device?.self === true, 'this device, the first of them');
+    assert.ok(!p.has('DC4'), 'nothing is sent to this device');
+    await key(p, 'KEYCODE_DPAD_DOWN');
+    await p.until(() => p.has('DC4'), 'the next device');
     await key(p, 'KEYCODE_ESCAPE');
     await p.until(() => !p.has('DC4'));
     await key(p, 'KEYCODE_COMMA', true);

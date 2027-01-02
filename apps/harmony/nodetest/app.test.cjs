@@ -231,7 +231,7 @@ describe('the app in its group', () => {
   it('the tiles in the member\'s order, and an arrangement that the engine refuses', async () => {
     const p = await start('member');
     const a = p.app;
-    assert.deepStrictEqual(a.arranged(a.member.devices).map((t) => t.device.name), ['Mac', 'Office PC']);
+    assert.deepStrictEqual(a.arranged(a.member.devices).map((t) => t.device.name), ['Mate', 'Mac', 'Office PC']);
     assert.strictEqual(a.hasArrangement(), false);
     a.member.view = { tiles: [{ collection: { id: 'c', name: 'Home', devices: [{ id: MAC, name: '' }] } }, {}], custom: true };
     const c = a.arranged(a.member.devices);
