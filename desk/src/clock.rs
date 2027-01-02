@@ -80,6 +80,8 @@ pub fn now_ms() -> u64 {
 }
 
 /// The moment of milliseconds since 1970 (UTC), on the clock here.
+// libc deprecates time_t on musl ahead of its change to 64 bits; it is the type localtime_r takes either way.
+#[cfg_attr(target_env = "musl", allow(deprecated))]
 pub fn local(ms: u64) -> Local {
     // The last second of the year 9999.
     let secs = (ms / 1000).min(253_402_300_799) as libc::time_t;

@@ -211,7 +211,9 @@ mod tests {
     /// is refused.
     #[test]
     fn a_record_holds_16_kib() {
-        let way = || Way { key: Aes128Gcm::new_from_slice(&[7; 16]).unwrap(), iv: nonce(&[1; FIXED], &[2; EXPLICIT]) };
+        let random = || getrandom::u64().unwrap().to_ne_bytes();
+        let (key, fixed, explicit) = ([random(), random()].concat(), random(), random());
+        let way = || Way { key: Aes128Gcm::new_from_slice(&key).unwrap(), iv: nonce(&fixed[..FIXED], &explicit) };
         let sent = |len: usize| {
             let (text, kind, version) = (vec![5; len], ContentType::ApplicationData, ProtocolVersion::TLSv1_2);
             let msg = OutboundPlainMessage { typ: kind, version, payload: text.as_slice().into() };

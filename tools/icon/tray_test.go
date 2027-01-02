@@ -59,7 +59,7 @@ func TestTrayOutputs(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if img.Bounds().Dx() != size || int(e[0]) != size {
+		if img.Bounds().Dx() != size || int(e[0]) != size%256 { // 256 is written as 0
 			t.Errorf("entry %d is %d pixels, want %d", i, img.Bounds().Dx(), size)
 		}
 	}
@@ -91,7 +91,7 @@ func TestWindowsOutputs(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if img.Bounds().Dx() != size || e[0] != byte(size) {
+		if img.Bounds().Dx() != size || int(e[0]) != size%256 { // 256 is written as 0
 			t.Errorf("entry %d is %d pixels, want %d", i, img.Bounds().Dx(), size)
 		}
 		// The corners are round, and the middle is full.
