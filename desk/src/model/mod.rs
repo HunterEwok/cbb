@@ -11,6 +11,7 @@
 
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
+use std::os::unix::fs::DirBuilderExt;
 use std::path::PathBuf;
 use std::rc::{Rc, Weak};
 
@@ -23,7 +24,7 @@ use crate::api::{
 use crate::engine::{Away, Engine, Failure, Says, ask};
 use crate::log::Log;
 use crate::settings::Settings;
-use crate::system::System;
+use crate::system::{PasteConsent, System};
 use crate::{Later, aside, content, files, names, t, words};
 use devices::Reads;
 use logic::{Function, ScreenReads, done};
@@ -198,6 +199,12 @@ impl App {
     /// Whether the engine can do it (docs/api.md, "Capabilities").
     pub fn can(&self, capability: &str) -> bool {
         self.hello.borrow().as_ref().is_some_and(|h| h.capabilities.iter().any(|c| c == capability))
+    }
+
+    /// This device may hold a group: make one, or take it over with its
+    /// recovery key. The engine of a sandbox holds none.
+    pub fn may_hold(&self) -> bool {
+        self.can("group.create")
     }
 
     /// The engine is in this app, not in the service.
@@ -789,10 +796,12 @@ impl App {
 
     async fn save(&self, came: &api::files_screen::Came, folder: PathBuf) -> Result<Vec<String>, Failure> {
         let not_saved = |e: String| Failure::new("clip/save", error::Kind::Failed, "The files did not save.", e);
-        let into = folder.clone();
-        aside(move || std::fs::create_dir_all(into)).await.map_err(|e| not_saved(e.to_string()))?;
-        let to =
-            api::ClipMedia { copy: came.id.clone(), into: folder.to_string_lossy().into_owned(), ..Default::default() };
+        // The engine makes the folder for the files itself, in this one, which
+        // no other user of the computer opens.
+        let into = folder.join("files").to_string_lossy().into_owned();
+        let made = aside(move || std::fs::DirBuilder::new().recursive(true).mode(0o700).create(folder)).await;
+        made.map_err(|e| not_saved(e.to_string()))?;
+        let to = api::ClipMedia { copy: came.id.clone(), into, ..Default::default() };
         self.press(names::FL, names::fl::OPEN, Some(screen_press::With::Media(to))).await;
         let screen = self.screen(names::FL);
         let opened = content!(screen.as_deref(), Files).and_then(|f: &FilesScreen| f.opened.clone());
@@ -865,7 +874,19 @@ impl App {
             console: console.unwrap_or(now.console),
             ..now
         };
-        self.change(Op::ComputerPasteReceive(paste), None).await;
+        if self.change(Op::ComputerPasteReceive(paste), None).await {
+            self.allow_enter(PasteConsent { enter: on && paste.enter, no_lock_check: on && paste.no_lock_check });
+        }
+    }
+
+    /// Enter needs the person's own word in their session beside the service's switch.
+    fn allow_enter(&self, consent: PasteConsent) {
+        if let Err(cause) = self.system.allow_enter(consent) {
+            let text = t!(
+                "Enter and line breaks stay off: this computer did not save your choice. Turn them on again in Settings."
+            );
+            self.failed(&Failure::Said(text, cause));
+        }
     }
 
     /// The settings of the engine, after it took the change.

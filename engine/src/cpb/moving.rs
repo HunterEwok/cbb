@@ -445,6 +445,9 @@ impl Inner {
         match Disk::open(&home.dir, &*home.vault) {
             Ok(None) => *lock(&self.group) = None,
             Ok(Some(disk)) => {
+                if !to.inside {
+                    self.place.joined();
+                }
                 self.run(self.place.start(disk));
                 self.place.runs(!to.inside);
             }
@@ -499,6 +502,9 @@ impl Inner {
         let mut moved = moved.map_err(|e| why.unmade(&e))?;
         if unkept {
             moved.without_recovery().map_err(bus)?;
+        }
+        if !inside {
+            moved.with_internet().map_err(bus)?;
         }
         let keys = keys.map_or_else(|| Lock::new(vault), Ok)?;
         let mut safe = owner.close(keys, &moved.closure)?;

@@ -2240,12 +2240,12 @@ jobs:
           desktop-file-validate packaging/linux/*.desktop
           share=/usr/local/share
           files="/usr/local/bin/cbb-desktop /etc/xdg/autostart/cbb-tray.desktop
-            $share/applications/tools.cbb.App.desktop $share/icons/hicolor/256x256/apps/tools.cbb.App.png"
+            $share/applications/tools.cbb.CBB.desktop $share/icons/hicolor/256x256/apps/tools.cbb.CBB.png"
           sudo sh packaging/linux/install.sh --no-firewall --no-pair cbb
           for f in $files; do
             test -f "$f"
           done
-          grep -q '^x-scheme-handler/cbb=tools.cbb.App.desktop' "$share/applications/mimeinfo.cache"
+          grep -q '^x-scheme-handler/cbb=tools.cbb.CBB.desktop' "$share/applications/mimeinfo.cache"
           sudo sh packaging/linux/uninstall.sh --purge
           for f in $files; do
             if [ -e "$f" ]; then
@@ -2253,6 +2253,44 @@ jobs:
               exit 1
             fi
           done
+
+  flatpak:
+    # The project's own Flatpak of the Linux app, built without a network and
+    # tried in its sandbox (docs/flatpak.md).
+    name: Flatpak
+    needs: changes
+    if: needs.changes.outputs.linuxapp == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Flatpak, its builder and a screen
+        uses: ./.github/actions/apt # zizmor: ignore[self-repository]
+        with:
+          packages: flatpak flatpak-builder appstream desktop-file-utils xvfb xauth dbus-daemon libglib2.0-bin
+          cache: flatpak
+          no-recommends: "true"
+      - name: the Rust toolchain, which fetches the crates
+        run: rustup toolchain install
+      - name: the description for the stores and the entry in the menu
+        run: |
+          appstreamcli validate --no-net packaging/linux/tools.cbb.CBB.metainfo.xml
+          desktop-file-validate packaging/linux/tools.cbb.CBB.desktop
+      - name: the sandboxes of programs without root, which Ubuntu turns off
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: the Flatpak
+        run: |
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          dbus-run-session -- sh packaging/flatpak/build.sh --install-deps "$RUNNER_TEMP/flatpak"
+      - name: it opens in its sandbox
+        run: sh packaging/flatpak/test.sh "$RUNNER_TEMP/flatpak/tools.cbb.CBB.flatpak"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: flatpak
+          path: ${{ runner.temp }}/flatpak/tools.cbb.CBB.flatpak
+          retention-days: 7
 
   windowsviews:
     # The app's screens and everything under them on Linux, where Uno Platform
@@ -4035,7 +4073,7 @@ jobs:
   ci-ok:
     name: ci-ok
     if: always()
-    needs: [changes, check, website, test, gocover, coverage, build, buildmac, mips, freebsd, openwrt, labels, avahi, packaging, windows, kit, app, trayapp, linuxapp, windowsviews, windowsapp, android, mobsf, androidemu, fdroid, phonecore, hooks, service, rustcheck, rust-build, rust, rust-coverage, rustinstall, rustmips, esp32, zxnext, silica, harmony, phonelogic, advisories, docker, differential]
+    needs: [changes, check, website, test, gocover, coverage, build, buildmac, mips, freebsd, openwrt, labels, avahi, packaging, windows, kit, app, trayapp, linuxapp, flatpak, windowsviews, windowsapp, android, mobsf, androidemu, fdroid, phonecore, hooks, service, rustcheck, rust-build, rust, rust-coverage, rustinstall, rustmips, esp32, zxnext, silica, harmony, phonelogic, advisories, docker, differential]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

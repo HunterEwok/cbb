@@ -6,8 +6,7 @@ use std::path::PathBuf;
 
 use super::*;
 
-/// Programs that stand in for cbb and pkexec. They lie in the build's folder:
-/// above the system's one for temporary files anybody may write.
+/// Programs that stand in for cbb and pkexec, in a folder that only the tests may change.
 struct Programs(PathBuf);
 
 impl Programs {
@@ -15,9 +14,7 @@ impl Programs {
         let folder =
             Path::new(env!("CARGO_MANIFEST_DIR")).join("target/admin").join(format!("{name}-{}", std::process::id()));
         fs::create_dir_all(&folder).unwrap();
-        for above in folder.ancestors().take(2) {
-            fs::set_permissions(above, fs::Permissions::from_mode(0o755)).unwrap();
-        }
+        fs::set_permissions(&folder, fs::Permissions::from_mode(0o755)).unwrap();
         Programs(folder)
     }
 
@@ -34,7 +31,12 @@ impl Programs {
         // SAFETY: it only says who runs this.
         let owner = unsafe { libc::getuid() };
         let pkexec = self.script("pkexec", "echo \"$@\" >> \"$(dirname \"$0\")/asked\"\nexec \"$@\"");
-        Places { cbb: vec![self.0.join("none"), self.script("cbb", cbb)], pkexec: vec![pkexec], owner }
+        Places {
+            cbb: vec![self.0.join("none"), self.script("cbb", cbb)],
+            pkexec: vec![pkexec],
+            owner,
+            top: self.0.clone(),
+        }
     }
 }
 
@@ -88,6 +90,20 @@ fn only_what_the_administrator_alone_may_change_runs() {
     fs::set_permissions(&programs.0, fs::Permissions::from_mode(0o777)).unwrap();
     assert!(said(&places, false).1.contains("none of"));
     fs::set_permissions(&programs.0, fs::Permissions::from_mode(0o755)).unwrap();
+    // A folder above it that others may change, and one that is not above it at all.
+    let inner = programs.0.join("inner");
+    fs::create_dir(&inner).unwrap();
+    let moved = inner.join("cbb");
+    fs::rename(&places.cbb[1], &moved).unwrap();
+    fs::set_permissions(&inner, fs::Permissions::from_mode(0o755)).unwrap();
+    let mut places = Places { cbb: vec![moved], ..places };
+    assert!(update(&places, false).is_ok());
+    fs::set_permissions(&programs.0, fs::Permissions::from_mode(0o777)).unwrap();
+    assert!(said(&places, false).1.contains("none of"));
+    fs::set_permissions(&programs.0, fs::Permissions::from_mode(0o755)).unwrap();
+    places.top = programs.0.join("elsewhere");
+    assert!(said(&places, false).1.contains("none of"));
+    places.top.clone_from(&programs.0);
     let none = Places { pkexec: vec![programs.0.join("nothing")], ..places };
     assert!(said(&none, false).0.contains("polkit"));
     let broken = programs.0.join("broken");
@@ -96,5 +112,6 @@ fn only_what_the_administrator_alone_may_change_runs() {
         said(&Places { pkexec: vec![broken], ..none }, false).0,
         "Not authorized to run cbb as the administrator."
     );
-    assert!(Places::default().cbb.iter().all(|p| p.is_absolute()));
+    let system = Places::default();
+    assert!(system.top == Path::new("/") && system.cbb.iter().all(|p| p.is_absolute()));
 }

@@ -78,7 +78,13 @@ func tmuxPaste(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 	}
 	text := "cbb-bench-" + g.run
 
-	r.Case(p+"T1-off-by-default", func() error {
+	r.Case(p+"T1-off-here", func() error {
+		if err := succeeds(ctx, b, "cbb paste-receive", "", "Remote paste is on"); err != nil {
+			return err
+		}
+		if _, err := Run(ctx, b, "cbb paste-receive off", ""); err != nil {
+			return err
+		}
 		return refused("", text, "Remote paste is off on that device")
 	})
 	// Root's tmux is held to the console's rule.

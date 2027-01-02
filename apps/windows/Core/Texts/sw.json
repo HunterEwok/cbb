@@ -1,6 +1,5 @@
 {
   "%@ asked for a quick action that is off here.": "%@ iliomba kitendo cha haraka ambacho kimezimwa hapa.",
-  "%@ asked for a quick action that runs here only for devices whose keys are in hardware.": "%@ iliomba kitendo cha haraka ambacho hapa huendeshwa kwa vifaa ambavyo funguo zake ziko kwenye maunzi tu.",
   "%@ asks its user to allow pasting. Allow it there, then paste again.": "%@ inamwomba mtumiaji wake aruhusu kubandika. Ruhusu huko, kisha ubandike tena.",
   "%@ asks to join the group. Forwarded by %@.": "%@ inaomba kujiunga na kikundi. Imetumwa na %@.",
   "%@ did not answer in time. Try again.": "%@ haikujibu kwa wakati. Jaribu tena.",
@@ -19,8 +18,6 @@
   "%@ of %@": "%1$@ kati ya %2$@",
   "%@ refused it.": "%@ imekataa.",
   "%@ refused the cancel: the change stays.": "%@ kilikataa kughairi: mabadiliko yanabaki.",
-  "%@ runs this quick action only for devices whose keys are in hardware.": "%@ huendesha kitendo hiki cha haraka kwa vifaa ambavyo funguo zake ziko kwenye maunzi tu.",
-  "%@ runs this quick action only for other devices.": "%@ huendesha kitendo hiki cha haraka kwa vifaa vingine tu.",
   "%@ tried to paste here, and remote paste is off on this computer.": "%@ ilijaribu kubandika hapa, na kubandika kwa mbali kumezimwa kwenye kompyuta hii.",
   "%@ tried to paste into a text console, and pasting into consoles is off on this computer.": "%@ ilijaribu kubandika kwenye kiweko cha maandishi, na kubandika kwenye viweko kumezimwa kwenye kompyuta hii.",
   "%@ tried to paste with Enter or line breaks, which this computer does not take.": "%@ ilijaribu kubandika pamoja na Enter au mistari mipya, ambayo kompyuta hii haipokei.",
@@ -139,6 +136,7 @@
   "Drag devices here, or add them with Move to collection in a device's menu.": "Buruta vifaa hapa, au uviongeze kwa Hamishia kwenye mkusanyiko katika menyu ya kifaa.",
   "Drag to arrange. Drop a device on a collection to put it in. Alt and the arrow keys move the focused tile.": "Buruta ili kupanga. Dondosha kifaa juu ya mkusanyiko ili kukiweka ndani. Alt na vitufe vya mishale husogeza kigae kilichochaguliwa.",
   "Enter and line breaks": "Enter na mistari mipya",
+  "Enter and line breaks stay off: this computer did not save your choice. Turn them on again in Settings.": "Enter na mistari mipya zinabaki zimezimwa: kompyuta hii haikuhifadhi chaguo lako. Ziwashe tena katika Mipangilio.",
   "Erase": "Futa",
   "Erase from the YubiKey": "Futa kwenye YubiKey",
   "Erase the recovery key from the YubiKey?": "Ufute ufunguo wa urejeshaji kwenye YubiKey?",

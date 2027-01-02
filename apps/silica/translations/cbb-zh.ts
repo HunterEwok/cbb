@@ -395,8 +395,8 @@
         <translation>这台电脑所在的网络不属于群组。该网络中的新设备找不到它。</translation>
     </message>
     <message id="computer_runs_only">
-        <source>The computer runs only the actions that its user turned on there, and only for the devices its user allowed.</source>
-        <translation>电脑只运行其用户在上面开启的操作，并且只为其用户允许的设备运行。</translation>
+        <source>The computer runs only the actions that its user turned on there.</source>
+        <translation>电脑只运行其用户在上面开启的操作。</translation>
     </message>
     <message id="confirm_2">
         <source>Confirm %1 on %2.</source>
@@ -1998,17 +1998,9 @@
         <source>Write on a sheet</source>
         <translation>写在纸上</translation>
     </message>
-    <message id="refused_action_key_in_file">
-        <source>%1 runs this quick action only for devices whose keys are in hardware.</source>
-        <translation>%1 只为密钥存放在硬件中的设备执行这个快捷操作。</translation>
-    </message>
     <message id="refused_action_missing">
         <source>%1 has no such quick action.</source>
         <translation>%1 上没有这个快捷操作。</translation>
-    </message>
-    <message id="refused_action_not_for_you">
-        <source>%1 runs this quick action only for other devices.</source>
-        <translation>%1 只为其他设备执行这个快捷操作。</translation>
     </message>
     <message id="refused_action_off">
         <source>This quick action is off on %1. Its user turns it on there.</source>

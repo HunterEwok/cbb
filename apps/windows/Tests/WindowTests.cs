@@ -296,7 +296,7 @@ public sealed class WindowTests
         static Notice Refused(string id, string why) => new() { Id = id, Kind = "refused", Dismissable = true, Args = { ["by"] = Key(2), ["why"] = why } };
         await Next(app, engine, s =>
         {
-            s.Engine.Paste = new ComputerPasteReceive { On = true };
+            s.Engine.Paste = new ComputerPasteReceive { On = true, NoLockCheck = true };
             s.Notices.AddRange([Refused("r1", "enter_off"), Refused("r2", "app_closed")]);
         });
         CollectionAssert.AreEqual((bool[])[true, false], app.System.Asked.Where(a => a.StartsWith("notify", StringComparison.Ordinal)).Select(a => a.Contains("True", StringComparison.Ordinal)).ToList());
@@ -309,6 +309,12 @@ public sealed class WindowTests
         await app.Model.Allow("paste_off");
         await app.Model.Allow("app_closed");
         Assert.HasCount(3, engine.Asked.Where(r => r.ComputerPasteReceive is not null).ToList());
+        // The session follows the switches, and nothing of a change that the service refused.
+        await app.Model.SetPaste(false, enter: true);
+        engine.Answer = r => r.ComputerPasteReceive is null ? null : new Response { Error = new Error { Code = "host/authorize", Kind = Error.Types.Kind.Refused } };
+        await app.Model.SetPaste(true, enter: true);
+        engine.Answer = _ => null;
+        CollectionAssert.AreEqual((PasteConsent[])[new(true, true), new(false, true), new(false, true), new(false)], app.System.Consents);
         await app.Go(NT.Close);
         Assert.AreEqual("r1", engine.Asked.Select(r => r.GroupDismiss).OfType<GroupDismiss>().Single().Id);
         await Next(app, engine, s => s.Notices.Clear());
@@ -555,6 +561,25 @@ public sealed class WindowTests
         Assert.IsNull(logic[HM.Screen]);
     }
 
+    /// <summary>Why files did not go stands beside them, and each time in the log.</summary>
+    [TestMethod]
+    public async Task WhyFilesDidNotGoIsInTheLog()
+    {
+        using var library = new ScreenLibrary();
+        List<string> lines = [];
+        var logic = new ScreenLogic(library, _ => Task.FromResult(new Response { Error = new Error { Code = "clip/disk", Message = "full", Details = "no room" } }), lines.Add);
+        logic.Event(new Event { StateChanged = Group(Of(2, "Phone")) });
+        await logic.Open(new ScreenOpen { Screen = FL.Screen });
+        lines.Clear();
+        await logic.Press(FL.Screen, FL.Send, p => p.Files = new ScreenFiles { Device = Id(2), Parts = { new MediaPart { Path = "a.txt", File = "/a.txt", Size = 1 } } });
+        var going = logic[FL.Screen]!.Files.Going.Single();
+        Assert.AreEqual("clip/disk", going.Problem.Code);
+        StringAssert.Contains(lines.Single(), "clip/disk");
+        StringAssert.Contains(lines.Single(), "no room");
+        await logic.Press(FL.Screen, FL.SendAgain, p => p.Going = going.Number);
+        Assert.HasCount(2, lines);
+    }
+
     // MARK: Files that came
 
     /// <summary>The engine inside the app leaves files to the app, which saves them at once; one that does not save says why, and is not tried again and again.</summary>
@@ -673,6 +698,13 @@ public sealed class WindowTests
         Assert.AreEqual("macOS 27.1", D(default, "macos", version: "27.1").SystemWithVersion());
         Assert.AreEqual("macOS", D(default, "macos").SystemWithVersion());
         Assert.HasCount(5, Enum.GetValues<DeviceKind>().Select(k => Devices.Says(k, KeyLevel.KeyFiles)).Distinct().ToList());
+        // Nothing a device says of its own key is proven yet.
+        Assert.AreEqual("The device says: Phone · Key location unknown", Devices.Says(DeviceKind.Phone, KeyLevel.KeyProven));
+        Assert.AreEqual("The device says: Phone · Keys in hardware", Devices.Says(DeviceKind.Phone, KeyLevel.KeyHardware));
+        // The device that the app runs on is there, whatever the group hears of it.
+        Assert.IsTrue(new Device { Self = true }.IsOnline());
+        Assert.IsTrue(new Device { Online = true }.IsOnline());
+        Assert.IsFalse(new Device().IsOnline());
         Assert.HasCount(4, Enum.GetValues<KeyLevel>().Select(Devices.Keys).Distinct().ToList());
         Assert.HasCount(4, Enum.GetValues<Connection>().Select(c => c.Title()).Distinct().ToList());
         Assert.AreEqual(0ul, MuteTime.Ever.Ms());
@@ -689,5 +721,35 @@ public sealed class WindowTests
         Assert.IsTrue(TileMetrics.Choose("auto", 3, 900, 600).Large);
         Assert.IsFalse(TileMetrics.Choose("auto", 30, 900, 600).Large);
         Assert.AreEqual(1, new TileMetrics(false).Columns(10));
+    }
+
+    /// <summary>The engine of a sandbox holds no group: nothing offers to make one or to take one over.</summary>
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public async Task ADeviceThatMayHoldNoGroupOnlyJoins(bool holds)
+    {
+        void First(FakeEngine engine)
+        {
+            if (holds)
+            {
+                engine.Hello.Capabilities.Add("group.create");
+            }
+        }
+        await With(new AppState { Revision = 1 }, async (app, _) =>
+        {
+            await app.Until("start.join");
+            Assert.IsTrue(app.Has("start.invitation"));
+            Assert.AreEqual((holds, holds), (app.Has("start.create"), app.Has("start.restore")));
+        }, First);
+        var state = Group(Of(2, "Phone"));
+        state.Devices[0].Root = false;
+        await With(state, async (app, _) =>
+        {
+            app.Settings.Advanced = true;
+            await app.Go("settings");
+            await app.Until("max-copy");
+            Assert.AreEqual(holds, app.Has("move.open"));
+        }, First);
     }
 }

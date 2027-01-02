@@ -41,13 +41,13 @@ namespace Cbb.Api.V1 {
             "CgVQYXN0ZRIUCgR0ZXh0GAEgASgJQgSItRgBSAASDgoEY29weRgCIAEoDEgA",
             "Eg4KBnNlY3JldBgDIAEoCBIMCgR0eXBlGAQgASgIEg0KBWVudGVyGAUgASgI",
             "QgYKBHdoYXQaFAoGQWN0aW9uEgoKAmlkGAEgASgJQgkKB2NvbW1hbmRKBAgM",
-            "EA1SBXJlbGF5InMKCkFjdGlvbkluZm8SCgoCaWQYASABKAkSDAoEbmFtZRgC",
-            "IAEoCRIKCgJvbhgDIAEoCBIOCgZwcmVzZXQYBCABKAgSCgoCYnkYBSADKAwS",
-            "EgoKYW55X2RldmljZRgGIAEoCBIPCgdjb21tYW5kGAcgASgJIg0KC0FjdGlv",
-            "bnNMaXN0IjwKEUFjdGlvbnNMaXN0UmVzdWx0EicKB2FjdGlvbnMYASADKAsy",
-            "Fi5jYmIuYXBpLnYxLkFjdGlvbkluZm8iNAoKQWN0aW9uc1NldBImCgZhY3Rp",
-            "b24YASABKAsyFi5jYmIuYXBpLnYxLkFjdGlvbkluZm8iGwoNQWN0aW9uc1Jl",
-            "bW92ZRIKCgJpZBgBIAEoCWIGcHJvdG8z"));
+            "EA1SBXJlbGF5Im8KCkFjdGlvbkluZm8SCgoCaWQYASABKAkSDAoEbmFtZRgC",
+            "IAEoCRIKCgJvbhgDIAEoCBIOCgZwcmVzZXQYBCABKAgSDwoHY29tbWFuZBgH",
+            "IAEoCUoECAUQBkoECAYQB1ICYnlSCmFueV9kZXZpY2UiDQoLQWN0aW9uc0xp",
+            "c3QiPAoRQWN0aW9uc0xpc3RSZXN1bHQSJwoHYWN0aW9ucxgBIAMoCzIWLmNi",
+            "Yi5hcGkudjEuQWN0aW9uSW5mbyI0CgpBY3Rpb25zU2V0EiYKBmFjdGlvbhgB",
+            "IAEoCzIWLmNiYi5hcGkudjEuQWN0aW9uSW5mbyIbCg1BY3Rpb25zUmVtb3Zl",
+            "EgoKAmlkGAEgASgJYgZwcm90bzM="));
       descriptor = pbr::FileDescriptor.FromGeneratedCode(descriptorData,
           new pbr::FileDescriptor[] { global::Cbb.Api.V1.CommonReflection.Descriptor, },
           new pbr::GeneratedClrTypeInfo(null, null, new pbr::GeneratedClrTypeInfo[] {
@@ -55,7 +55,7 @@ namespace Cbb.Api.V1 {
             new pbr::GeneratedClrTypeInfo(typeof(global::Cbb.Api.V1.CommandSend.Types.Mute), global::Cbb.Api.V1.CommandSend.Types.Mute.Parser, new[]{ "ForMs" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Cbb.Api.V1.CommandSend.Types.Paste), global::Cbb.Api.V1.CommandSend.Types.Paste.Parser, new[]{ "Text", "Copy", "Secret", "Type", "Enter" }, new[]{ "What" }, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Cbb.Api.V1.CommandSend.Types.Action), global::Cbb.Api.V1.CommandSend.Types.Action.Parser, new[]{ "Id" }, null, null, null, null)}),
-            new pbr::GeneratedClrTypeInfo(typeof(global::Cbb.Api.V1.ActionInfo), global::Cbb.Api.V1.ActionInfo.Parser, new[]{ "Id", "Name", "On", "Preset", "By", "AnyDevice", "Command" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::Cbb.Api.V1.ActionInfo), global::Cbb.Api.V1.ActionInfo.Parser, new[]{ "Id", "Name", "On", "Preset", "Command" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Cbb.Api.V1.ActionsList), global::Cbb.Api.V1.ActionsList.Parser, null, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Cbb.Api.V1.ActionsListResult), global::Cbb.Api.V1.ActionsListResult.Parser, new[]{ "Actions" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Cbb.Api.V1.ActionsSet), global::Cbb.Api.V1.ActionsSet.Parser, new[]{ "Action" }, null, null, null, null),
@@ -1888,8 +1888,6 @@ namespace Cbb.Api.V1 {
       name_ = other.name_;
       on_ = other.on_;
       preset_ = other.preset_;
-      by_ = other.by_.Clone();
-      anyDevice_ = other.anyDevice_;
       command_ = other.command_;
       _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
     }
@@ -1958,39 +1956,6 @@ namespace Cbb.Api.V1 {
       }
     }
 
-    /// <summary>Field number for the "by" field.</summary>
-    public const int ByFieldNumber = 5;
-    private static readonly pb::FieldCodec<pb::ByteString> _repeated_by_codec
-        = pb::FieldCodec.ForBytes(42);
-    private readonly pbc::RepeatedField<pb::ByteString> by_ = new pbc::RepeatedField<pb::ByteString>();
-    /**
-     * <summary>
-     *  Who may call it.
-     * </summary>
-     */
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public pbc::RepeatedField<pb::ByteString> By {
-      get { return by_; }
-    }
-
-    /// <summary>Field number for the "any_device" field.</summary>
-    public const int AnyDeviceFieldNumber = 6;
-    private bool anyDevice_;
-    /**
-     * <summary>
-     *  Any device of the group may call it.
-     * </summary>
-     */
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public bool AnyDevice {
-      get { return anyDevice_; }
-      set {
-        anyDevice_ = value;
-      }
-    }
-
     /// <summary>Field number for the "command" field.</summary>
     public const int CommandFieldNumber = 7;
     private string command_ = "";
@@ -2027,8 +1992,6 @@ namespace Cbb.Api.V1 {
       if (Name != other.Name) return false;
       if (On != other.On) return false;
       if (Preset != other.Preset) return false;
-      if(!by_.Equals(other.by_)) return false;
-      if (AnyDevice != other.AnyDevice) return false;
       if (Command != other.Command) return false;
       return Equals(_unknownFields, other._unknownFields);
     }
@@ -2041,8 +2004,6 @@ namespace Cbb.Api.V1 {
       if (Name.Length != 0) hash ^= Name.GetHashCode();
       if (On != false) hash ^= On.GetHashCode();
       if (Preset != false) hash ^= Preset.GetHashCode();
-      hash ^= by_.GetHashCode();
-      if (AnyDevice != false) hash ^= AnyDevice.GetHashCode();
       if (Command.Length != 0) hash ^= Command.GetHashCode();
       if (_unknownFields != null) {
         hash ^= _unknownFields.GetHashCode();
@@ -2078,11 +2039,6 @@ namespace Cbb.Api.V1 {
         output.WriteRawTag(32);
         output.WriteBool(Preset);
       }
-      by_.WriteTo(output, _repeated_by_codec);
-      if (AnyDevice != false) {
-        output.WriteRawTag(48);
-        output.WriteBool(AnyDevice);
-      }
       if (Command.Length != 0) {
         output.WriteRawTag(58);
         output.WriteString(Command);
@@ -2113,11 +2069,6 @@ namespace Cbb.Api.V1 {
         output.WriteRawTag(32);
         output.WriteBool(Preset);
       }
-      by_.WriteTo(ref output, _repeated_by_codec);
-      if (AnyDevice != false) {
-        output.WriteRawTag(48);
-        output.WriteBool(AnyDevice);
-      }
       if (Command.Length != 0) {
         output.WriteRawTag(58);
         output.WriteString(Command);
@@ -2142,10 +2093,6 @@ namespace Cbb.Api.V1 {
         size += 1 + 1;
       }
       if (Preset != false) {
-        size += 1 + 1;
-      }
-      size += by_.CalculateSize(_repeated_by_codec);
-      if (AnyDevice != false) {
         size += 1 + 1;
       }
       if (Command.Length != 0) {
@@ -2174,10 +2121,6 @@ namespace Cbb.Api.V1 {
       }
       if (other.Preset != false) {
         Preset = other.Preset;
-      }
-      by_.Add(other.by_);
-      if (other.AnyDevice != false) {
-        AnyDevice = other.AnyDevice;
       }
       if (other.Command.Length != 0) {
         Command = other.Command;
@@ -2217,14 +2160,6 @@ namespace Cbb.Api.V1 {
             Preset = input.ReadBool();
             break;
           }
-          case 42: {
-            by_.AddEntriesFrom(input, _repeated_by_codec);
-            break;
-          }
-          case 48: {
-            AnyDevice = input.ReadBool();
-            break;
-          }
           case 58: {
             Command = input.ReadString();
             break;
@@ -2262,14 +2197,6 @@ namespace Cbb.Api.V1 {
           }
           case 32: {
             Preset = input.ReadBool();
-            break;
-          }
-          case 42: {
-            by_.AddEntriesFrom(ref input, _repeated_by_codec);
-            break;
-          }
-          case 48: {
-            AnyDevice = input.ReadBool();
             break;
           }
           case 58: {

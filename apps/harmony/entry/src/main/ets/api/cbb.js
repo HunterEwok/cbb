@@ -3430,7 +3430,6 @@ return CommandSend;
 })();
 v1.ActionInfo = (function() {
 const ActionInfo = function (properties) {
-this.by = [];
 if (properties)
 for (let keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
 if (properties[keys[i]] != null && keys[i] !== "__proto__")
@@ -3440,8 +3439,6 @@ ActionInfo.prototype.id = "";
 ActionInfo.prototype.name = "";
 ActionInfo.prototype.on = false;
 ActionInfo.prototype.preset = false;
-ActionInfo.prototype.by = $util.emptyArray;
-ActionInfo.prototype.anyDevice = false;
 ActionInfo.prototype.command = "";
 ActionInfo.encode = function (message, writer, _depth) {
 if (!writer)
@@ -3458,11 +3455,6 @@ if (message.on != null && $Object.hasOwnProperty.call(message, "on") && message.
 writer.uint32(24).bool(message.on);
 if (message.preset != null && $Object.hasOwnProperty.call(message, "preset") && message.preset !== false)
 writer.uint32(32).bool(message.preset);
-if (message.by != null && message.by.length)
-for (let i = 0; i < message.by.length; ++i)
-writer.uint32(42).bytes(message.by[i]);
-if (message.anyDevice != null && $Object.hasOwnProperty.call(message, "anyDevice") && message.anyDevice !== false)
-writer.uint32(48).bool(message.anyDevice);
 if (message.command != null && $Object.hasOwnProperty.call(message, "command") && message.command !== "")
 writer.uint32(58).string(message.command);
 if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
@@ -3531,23 +3523,6 @@ if (value = reader.bool())
 message.preset = value;
 else
 delete message.preset;
-continue;
-}
-case 5: {
-if (wireType !== 2)
-break;
-if (!(message.by && message.by.length))
-message.by = [];
-message.by.push(reader.bytes());
-continue;
-}
-case 6: {
-if (wireType !== 0)
-break;
-if (value = reader.bool())
-message.anyDevice = value;
-else
-delete message.anyDevice;
 continue;
 }
 case 7: {

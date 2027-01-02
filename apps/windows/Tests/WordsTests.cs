@@ -150,8 +150,8 @@ public sealed partial class WordsTests
     {
         string[] whys =
         [
-            "paste_off", "enter_off", "console_off", "app_closed", "no_target", "locked", "busy", "too_many", "copy_missing", "action_off", "action_missing", "action_not_for_you",
-            "action_key_in_file", "paste_asked", "paste_declined", "no_field", "admin_window", "no_files", "too_large", "no_room", "sync_off", "no_command", "no_answer", "empty", "stays", "other",
+            "paste_off", "enter_off", "console_off", "app_closed", "no_target", "locked", "busy", "too_many", "copy_missing", "action_off", "action_missing",
+            "paste_asked", "paste_declined", "no_field", "admin_window", "no_files", "too_large", "no_room", "sync_off", "no_command", "no_answer", "empty", "stays", "other",
         ];
         Assert.HasCount(whys.Length, whys.Select(w => Filled(Told.Command(w, "Mac"), w)).Distinct().ToList());
         StringAssert.StartsWith(Told.Command("locked", ""), "The device");
@@ -226,7 +226,7 @@ public sealed partial class WordsTests
         Assert.AreEqual(Told.Command("locked", "Mac"), Told.Notice(Row("action_refused", ("code", "command/locked")), names));
         StringAssert.Contains(Told.Notice(Row("former_recovery_key", ("yubikey", "123")), names), "YubiKey 123");
         Assert.AreEqual("odd", Told.Notice(Row("odd"), names));
-        string[] whys = ["paste_off", "enter_off", "console_off", "app_closed", "action_off", "action_key_in_file", "other"];
+        string[] whys = ["paste_off", "enter_off", "console_off", "app_closed", "action_off", "other"];
         string[] refused = [.. whys.Select(w => Filled(Told.Refused(Row("refused", ("by", "02"), ("why", w)).Notice, names), w))];
         Assert.HasCount(whys.Length, refused.Distinct().ToList());
         Assert.IsTrue(refused.All(t => t.Contains("Mac", StringComparison.Ordinal)));

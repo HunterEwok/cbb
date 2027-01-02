@@ -65,7 +65,7 @@ func disruptiveCases(ctx context.Context, r *Report, g *benchGroup, devices []*D
 		}
 		if r.Do(p+"/enable", func() error {
 			for _, a := range []string{"lock", "sleep", "reboot", "cancel-shutdown", "restart"} {
-				if _, err := Run(ctx, d, adminCmd(d)+" action enable "+a+" -any-key -yes", ""); err != nil {
+				if _, err := Run(ctx, d, adminCmd(d)+" action enable "+a+" -yes", ""); err != nil {
 					return err
 				}
 			}

@@ -127,9 +127,17 @@ impl Away {
         })
     }
 
-    /// What a new device keeps that was invited to a group with this server.
+    /// What a device keeps that comes into a group: it uses the way, until its person
+    /// turns that off. It hears of the server from the group.
+    pub(crate) fn joining() -> Result<Away, Error> {
+        let mut away = Away::default();
+        away.turn(true)?;
+        Ok(away)
+    }
+
+    /// What a device keeps that was invited to a group with this server.
     pub(crate) fn invited(server: &Address, changes: u64) -> Result<Away, Error> {
-        let mut away = Away { on: true, ..Away::default() };
+        let mut away = Away::joining()?;
         away.at(server, changes)?;
         Ok(away)
     }

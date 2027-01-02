@@ -7,6 +7,7 @@ use std::cell::RefCell;
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use adw::prelude::*;
 use cbb_desk::api::{Notice, error::Kind};
@@ -14,7 +15,7 @@ use cbb_desk::engine::Failure;
 use cbb_desk::log::Log;
 use cbb_desk::model::told::Teller;
 use cbb_desk::settings::Settings;
-use cbb_desk::system::System;
+use cbb_desk::system::{PasteConsent, System};
 use cbb_desk::{Later, aside, t};
 use gtk::{gdk, gio, glib};
 
@@ -36,6 +37,7 @@ struct Inside {
     updated: RefCell<Hears<dyn Fn()>>,
     active: RefCell<Hears<dyn Fn(bool)>>,
     sign_in: SignIn,
+    open_keys: Arc<AtomicBool>,
     places: Arc<admin::Places>,
 }
 
@@ -47,8 +49,18 @@ impl Desktop {
     fn with(gtk: adw::Application, settings: Rc<Settings>, log: Rc<Log>, places: admin::Places) -> Desktop {
         let all = glib::system_config_dirs().into_iter().map(|dir| dir.join("autostart")).collect();
         let sign_in = SignIn { all, own: glib::user_config_dir().join("autostart") };
-        let (window, updated, active) = Default::default();
-        Desktop(Rc::new(Inside { gtk, settings, log, window, updated, active, sign_in, places: Arc::new(places) }))
+        let (window, updated, active, open_keys) = Default::default();
+        Desktop(Rc::new(Inside {
+            gtk,
+            settings,
+            log,
+            window,
+            updated,
+            active,
+            sign_in,
+            open_keys,
+            places: Arc::new(places),
+        }))
     }
 
     /// The window over which the system's own dialogs stand.
@@ -78,6 +90,11 @@ impl Desktop {
         self.0.active.replace(Some(Rc::new(hears)));
     }
 
+    /// Whether the engine in the app keeps its keys without a key of the desktop's; that engine says it.
+    pub fn open_keys(&self) -> Arc<AtomicBool> {
+        self.0.open_keys.clone()
+    }
+
     /// What the person picked; the log says why where the picker failed.
     fn picked<T>(&self, what: Result<T, glib::Error>) -> Option<T> {
         match what {
@@ -98,6 +115,19 @@ fn was_closed(e: &glib::Error) -> bool {
 }
 
 impl System for Desktop {
+    fn allow_enter(&self, consent: PasteConsent) -> Result<(), String> {
+        // The app with the engine inside puts no text in other apps.
+        if cfg!(feature = "inside") {
+            return Ok(());
+        }
+        let folder = glib::user_config_dir().join("cbb");
+        consent.keep(&folder).map_err(|e| format!("{}: {e}", folder.display()))
+    }
+
+    fn keys_lie_open(&self) -> bool {
+        self.0.open_keys.load(Ordering::Relaxed)
+    }
+
     fn pick_files(&self, folder: bool) -> Later<Vec<PathBuf>> {
         let this = self.clone();
         Box::pin(async move {

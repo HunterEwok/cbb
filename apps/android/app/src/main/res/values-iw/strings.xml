@@ -120,7 +120,7 @@
     <string name="collection_state">אוסף, %1$d מתוך %2$d מחוברים</string>
     <string name="collection_ungroup">פירוק אוסף</string>
     <string name="computer_network_none">המחשב הזה נמצא ברשת שאינה של הקבוצה. מכשירים חדשים שם לא יכולים למצוא אותו.</string>
-    <string name="computer_runs_only">המחשב מריץ רק את הפעולות שהמשתמש שלו הפעיל בו, ורק עבור המכשירים שהמשתמש שלו אישר.</string>
+    <string name="computer_runs_only">המחשב מריץ רק את הפעולות שהמשתמש שלו הפעיל בו.</string>
     <string name="confirm">אשרו את %1$s ב־%2$s.</string>
     <string name="connected">מחובר</string>
     <string name="connected_2">לא מחובר</string>
@@ -490,6 +490,7 @@
     <string name="push_problem">לא ניתן היה להגדיר התראות כשהאפליקציה סגורה.</string>
     <string name="push_switch">להודיע לי כשהאפליקציה סגורה</string>
     <string name="quick_actions_2">פעולות מהירות</string>
+    <string name="quick_actions_note">המחשב מגדיר מה כל פעולה עושה, ומריץ רק את אלה שהמשתמש שלו הפעיל בו.</string>
     <string name="reading_files">קורא את הקבצים…</string>
     <string name="reason_action">הפעלת פעולה מהירה</string>
     <string name="reason_add_device">הוספת מכשיר לקבוצה שלכם</string>
@@ -528,9 +529,7 @@
     <string name="recovery_unsaved_body">בלעדיו, אובדן המכשיר הזה פירושו ליצור קבוצה חדשה ולצרף אליה מחדש כל מכשיר.</string>
     <string name="recovery_unsaved_title">לצאת בלי לשמור את מפתח השחזור?</string>
     <string name="recovery_write_sheet">לכתוב על דף</string>
-    <string name="refused_action_key_in_file">%1$s מבצע את הפעולה המהירה הזו רק עבור מכשירים שהמפתחות שלהם בחומרה.</string>
     <string name="refused_action_missing">ל־%1$s אין פעולה מהירה כזו.</string>
-    <string name="refused_action_not_for_you">%1$s מבצע את הפעולה המהירה הזו רק עבור מכשירים אחרים.</string>
     <string name="refused_action_off">הפעולה המהירה הזו כבויה ב־%1$s. המשתמש שלו מפעיל אותה שם.</string>
     <string name="refused_admin_window">החלון הפעיל ב־%1$s פועל כמנהל המערכת, ו־CBB לא יכול להדביק בו. בחרו שם חלון אחר ונסו שוב.</string>
     <string name="refused_app_closed">פתחו את אפליקציית CBB ב־%1$s. ב־Mac, התירו אותה גם בהגדרות המערכת, פרטיות ואבטחה, נגישות.</string>

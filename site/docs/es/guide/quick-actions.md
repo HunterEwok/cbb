@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: c3839d337f94 -->
+<!-- source: ad98c36e25c1 -->
 # Acciones rápidas
 
 Para cualquiera que quiera bloquear, suspender, reiniciar, apagar o ejecutar un programa fijo en un ordenador desde un teléfono u otro ordenador del grupo.
@@ -26,7 +26,7 @@ En macOS y Windows, las acciones de sesión (`lock`, `sleep` y las acciones prop
 
 Un ordenador que se une a tu grupo tiene todas las acciones integradas activadas. Para verlas, o para volver a activar una que se desactivó, ejecuta estos comandos en el ordenador de destino (usa `sudo` en Linux, macOS y FreeBSD; usa una terminal de administrador sin `sudo` en Windows):
 
-1. Lista todas las acciones y comprueba quién tiene permiso para ejecutar cada una:
+1. Lista todas las acciones y comprueba cuáles están activadas:
 
    ```sh
    cbb action
@@ -41,19 +41,6 @@ Un ordenador que se une a tu grupo tiene todas las acciones integradas activadas
    Lee lo que permite la acción y escribe `yes` (o pasa `-yes` en scripts).
 
    **Resultado:** La acción se activa para todos los dispositivos de tu grupo. En Linux, Connect Beyond Borders escribe `/etc/polkit-1/rules.d/60-cbb.rules`, otorgando al servicio solo los permisos de polkit necesarios para las acciones activadas.
-
-3. Opcionalmente, restringe qué dispositivos pueden ejecutar una acción:
-   - Limita por tipo con `-by` (`root` para el dispositivo principal, `phone` para teléfonos, `computer` para ordenadores, `watch` para relojes):
-
-     ```sh
-     sudo cbb action enable reboot -by root,phone
-     ```
-
-   - Por defecto, `reboot` y `shutdown` solo aceptan dispositivos que demuestren que sus claves están en hardware. Ningún dispositivo puede demostrarlo todavía, así que permite estas acciones con `-any-key`:
-
-     ```sh
-     sudo cbb action enable reboot -any-key
-     ```
 
 Para volver a desactivar una acción:
 
@@ -70,7 +57,7 @@ Puedes definir hasta 32 acciones personalizadas por ordenador (los nombres deben
 1. Registra el comando en el ordenador de destino, indicando el programa con su ruta completa después de `--`:
 
    ```sh
-   sudo cbb action add backup -by phone -- /usr/local/bin/backup.sh --quick
+   sudo cbb action add backup -- /usr/local/bin/backup.sh --quick
    ```
 
 2. Lee el resumen de lo que permite la acción y escribe `yes`.

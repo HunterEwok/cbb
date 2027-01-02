@@ -6,6 +6,7 @@ package service
 import (
 	"encoding/json"
 	"os"
+	"slices"
 	"testing"
 	"time"
 
@@ -87,14 +88,62 @@ func TestPair(t *testing.T) {
 	until(t, host, adds, "done")
 	online(t, host, laptop)
 	exchange(t, host, laptop)
+	// The one that joined allows everything, and keeps what its user turns off.
+	allows(t, host, nil, control.Paste{}, false)
+	all := control.Paste{On: true, Enter: true, Console: true}
+	every := []string{"lock", "sleep", "reboot", "shutdown", "cancel-shutdown", "restart", "keyboard-layout"}
+	allows(t, laptop, every, all, true)
+	laptop.must(t, control.Header{Op: control.OpActionSet, Actions: []control.Action{{Name: "lock"}}}, "")
+	allows(t, laptop, every[1:], all, true)
 
 	laptop = restartService(t, laptop)
+	allows(t, laptop, every[1:], all, true)
 	online(t, host, laptop)
 	exchange(t, host, laptop)
 }
 
+// TestPairRootless: a computer on which cbb is installed without root has no
+// consoles and no action that needs a polkit rule, which only root writes; all
+// the rest is on once it joins.
+func TestPairRootless(t *testing.T) {
+	host := startAlone(t, "desk")
+	if out, code := host.run(t, "", "new", "-yes", "-keys-in-file"); code != 0 {
+		t.Fatalf("cbb new exited with %d: %s", code, out)
+	}
+	laptop := startAlone(t, "laptop", "CBB_ROOTLESS=1")
+	code, shown := begin(t, laptop, control.OpJoin, "")
+	adds, _ := begin(t, host, control.OpPair, shown.Digits)
+	asks := until(t, host, adds, "confirm")
+	host.must(t, control.Header{Op: control.OpProcess, Code: adds, Name: "yes", Seq: asks.Version}, "")
+	until(t, laptop, code, "done")
+	allows(t, laptop, []string{"cancel-shutdown", "restart", "keyboard-layout"}, control.Paste{On: true, Enter: true}, true)
+}
+
+// allows checks what the group may do on s: the quick actions that are on,
+// remote paste, and whether the internet is on.
+func allows(t *testing.T, s *testService, actions []string, paste control.Paste, internet bool) {
+	t.Helper()
+	st := s.status(t)
+	var on []string
+	for _, a := range st.Actions {
+		if a.On {
+			on = append(on, a.Name)
+		}
+	}
+	if !slices.Equal(on, actions) {
+		t.Errorf("the actions that are on at %s: %q, want %q", s.name, on, actions)
+	}
+	p := st.Paste
+	if p == nil || p.On != paste.On || p.Enter != paste.Enter || p.Console != paste.Console || p.NoLockCheck {
+		t.Errorf("remote paste on %s: %+v, want %+v", s.name, p, paste)
+	}
+	if away := st.Away != nil && st.Away.On; away != internet {
+		t.Errorf("the internet on %s: %+v", s.name, st.Away)
+	}
+}
+
 // startAlone starts a service in no group that finds others by mDNS.
-func startAlone(t *testing.T, name string) *testService {
+func startAlone(t *testing.T, name string, env ...string) *testService {
 	t.Helper()
 	bin := rustService(t)
 	dir, err := os.MkdirTemp("", "cb")
@@ -102,5 +151,5 @@ func startAlone(t *testing.T, name string) *testService {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = os.RemoveAll(dir) })
-	return start(t, bin, name, dir, []string{"CBB_TPM=off"}, "-port", "0")
+	return start(t, bin, name, dir, append(env, "CBB_TPM=off"), "-port", "0")
 }

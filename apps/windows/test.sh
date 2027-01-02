@@ -9,9 +9,10 @@
 # CBB_NATIVE is the folder with libcbb_ffi.so, the library the app links, and
 # with cbb, the service that the tests start (cargo build -p cbb-ffi -p
 # cbb-member). REPORT.xml gets the coverage in Cobertura's form. ARG goes to
-# the test runner, such as --filter. It needs the .NET 10 SDK, Xvfb and Noto
-# fonts, and a local network, where two services find each other. On Windows,
-# build.ps1 -Test runs them on WinUI.
+# the test runner, such as --filter. It needs Microsoft's .NET 10 SDK (Ubuntu's
+# package stops with NU1403), Xvfb and Noto fonts, and iproute2: two services
+# find each other on the local network, and a container without one gets its own
+# (tools/lan/lan.sh). On Windows, build.ps1 -Test runs them on WinUI.
 set -eu
 
 report=${1:-}
@@ -25,4 +26,4 @@ if [ -n "$report" ]; then
 	set -- --coverage --coverage-output-format cobertura --coverage-output "$report" \
 		--coverage-settings "$PWD/Tests/coverage.runsettings" "$@"
 fi
-exec xvfb-run -a -s "-screen 0 1200x900x24" Tests/bin/Debug/net10.0/Cbb.Tests --progress off "$@"
+exec sh ../../tools/lan/lan.sh xvfb-run -a -s "-screen 0 1200x900x24" Tests/bin/Debug/net10.0/Cbb.Tests --progress off "$@"

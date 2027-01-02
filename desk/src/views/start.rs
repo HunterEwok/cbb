@@ -28,11 +28,14 @@ pub fn view(ui: &Rc<Ui>) -> Node {
         let app = app.clone();
         button(id, text, look, move || does(&app)).across(Align::Fill).enabled(!ui.app.busy()).pad(edges(14.0, 9.0))
     };
+    // A device that may not hold a group can only join one.
+    let holds = app.may_hold();
+    let first = if holds { Look::Normal } else { Look::Accent };
     let buttons = column(
         MEDIUM,
         kids![
-            wide("start.create", t!("Create a group"), Look::Accent, |app| app.open(Kind::Create)),
-            wide("start.join", t!("Join a group"), Look::Normal, |app| app.join(names::JN)),
+            holds.then(|| wide("start.create", t!("Create a group"), Look::Accent, |app| app.open(Kind::Create))),
+            wide("start.join", t!("Join a group"), first, |app| app.join(names::JN)),
             wide("start.invitation", t!("Join with an invitation"), Look::Normal, |app| app.join(names::JI)),
         ],
     );
@@ -44,7 +47,9 @@ pub fn view(ui: &Rc<Ui>) -> Node {
             label("Connect Beyond Borders").size(26.0).bold().centred().heading(),
             over.map(|text| said("over", text)),
             buttons.width(260.0).across(Align::Middle),
-            link("start.restore", t!("Restore a group"), move || restores.open(Kind::Move)).across(Align::Middle),
+            holds.then(|| {
+                link("start.restore", t!("Restore a group"), move || restores.open(Kind::Move)).across(Align::Middle)
+            }),
             // Out of a group the message says here why a step failed.
             app.message().map(|text| said("message", text)),
         ],

@@ -42,7 +42,7 @@ All notable changes to cbb are documented in this file. The format follows
   what goes is, **Send files** stands on a device's card, and **Share** asks which device gets them. They are saved to
   Files or Photos, shared or deleted; until then CBB keeps them. A notification says that files came, and iOS gives
   half a minute in the background for those on their way. The largest size is a setting on both, one for the local
-  network and one for the internet.
+  network and one for the internet. Why files did not go stands beside them and in the log.
 - The app for Aurora OS and Sailfish OS has the screens of the other phones ([docs/screens.md](docs/screens.md)): a group is made,
   moved here to the end, closed and left with the same steps and words, files go to one device and wait for the person, and
   the connection mark on the main screen says why it does not sync. On Aurora OS 4 and Sailfish OS, which keep the keys
@@ -54,7 +54,9 @@ All notable changes to cbb are documented in this file. The format follows
 - A new app for Linux, in GTK 4 and libadwaita, in place of the tray app there ([docs/apps.md](docs/apps.md), "The Linux
   app"): the screens, steps and words of the Mac app, the icon in the tray, notifications, the camera for QR codes,
   and the system's own question for what changes the group. It needs GTK 4.14 and libadwaita 1.5, and no WebKit. The
-  menu opens `cbb:` links with it. Built with the engine inside it runs in a sandbox without the service.
+  menu opens `cbb:` links with it. Built with the engine inside it runs in a sandbox without the service, and the project builds a
+  Flatpak of it ([docs/flatpak.md](docs/flatpak.md)). Where no keyring
+  holds the key there, the card of this device says that the keys lie in an unencrypted file.
 - An app for the terminal, `cbb ui` ([docs/apps.md](docs/apps.md), "The app for the terminal"), for FreeBSD, OPNsense,
   OpenWrt, servers, small devices and SSH: the screens, steps and words of the other apps in text, by keys instead of a
   mouse, in 80×24, also without colors and Unicode. It shows the QR codes in the terminal, sends files with their
@@ -441,6 +443,9 @@ All notable changes to cbb are documented in this file. The format follows
   `labels.sh enforce` refuses them the app API, remote pastes and quick actions. Without labels the `cbb` group decides.
 
 ### Changed
+- The log names each copy by its number ([docs/bus-exchange.md](docs/bus-exchange.md)): which device did not answer
+  for it in time, which one answered later, and that a newer copy took its place before its turn. When no device
+  said in time that it has a copy, the log says just that.
 - The desktop agent of every computer is `cbb` itself: the clipboard, remote paste into
   the desktop's programs, quick actions and the virtual keyboard of `--uinput` no longer need `cbb-helper`, which keeps
   Bluetooth keyboards, TVs and the checks of attestations. The installer's `--no-helper` leaves out the agent
@@ -555,12 +560,13 @@ All notable changes to cbb are documented in this file. The format follows
 - On the iPhone **Create a group** makes the group and shows its recovery sheet first; Home's **+**,
   in the accent color, opens the camera. **Join a group** offers **Scan QR Code** for a
   computer's window, and the device card's confirmations are alerts of one size.
-- Everything is on when a device joins a group: remote paste with Enter and the text consoles,
-  every quick action, and sync over the internet on every device that joins,
-  phones and watches too. Each is turned off in the device's Settings; an admin still turns them
+- Everything is on when a device joins a group, wherever its keys are: remote paste with Enter and the
+  text consoles, every quick action, the user's own among them, and sync over the internet, on phones and
+  watches too. Each is turned off in the device's Settings; another device still turns them
   off from afar and never on. **Before you join** says so once in every app, with **Don't show
-  again**; the Linux installer writes the polkit rule for every preset. Devices already in a
-  group keep their settings.
+  again**, and `cbb pair` before it joins; the Linux installer writes the polkit rule for every preset.
+  An install without root has no consoles and no action that needs that rule. Leaving the group turns remote
+  paste and the actions off. Devices already in a group keep their settings.
 - `cbb paste-receive` run through the tray app (pkexec) now writes the session's own consent for
   the user who ran it, as under sudo.
 - The group no longer picks a level for its admins' keys: every device keeps its keys in the best
@@ -749,6 +755,13 @@ All notable changes to cbb are documented in this file. The format follows
   it builds the program, goes on without the terminal, shows the log and ends with the result.
 
 ### Removed
+- The setting that says which kinds of devices may run a quick action: `-by` of `cbb action enable` and
+  `cbb action add`, `ActionInfo.by` of the app API, and the refusal `action_not_for_you`. Whoever may
+  send commands to a device runs an action that is on there. A list that was set is dropped, so such
+  an action is open to all of them: turn off what should not run.
+- The condition that a reboot and a shutdown are only for devices with keys in hardware: `-any-key` of
+  `cbb action enable` and `cbb action add`, `ActionInfo.any_device` of the app API, and the refusal
+  `action_key_in_file`. They run for whoever sends commands, like every other action that is on.
 - The words of `cbb status` for ten reasons that nothing gives any more, such as a hub that was not met.
 - Freezing an admin and the conflicts of a group's records, which the bus does not have: `cbb freeze`,
   `cbb unfreeze` and `cbb resolve`, **Freeze** and **Unfreeze** in the apps with their mark, notices,
@@ -810,8 +823,15 @@ All notable changes to cbb are documented in this file. The format follows
   the field.
 -- While the devices are arranged on Android, HarmonyOS and Aurora OS, the tile of this device stays where it is, and no
   other goes before it. The apps offered both, and the change was refused.
- Android's notifications about the group are in the language chosen in the app, not in the system's.
+- Android's notifications about the group are in the language chosen in the app, not in the system's.
 - A text or a picture that is gone when an Android phone asks for it says so, instead of an error that nobody can read.
+- Making a group, closing it and other work with its signatures no longer end the iPhone app: the threads of Swift's tasks
+  have too little stack for the post-quantum signatures, and the phones' library works on a thread of its own now.
+- `cbb action enable reboot` and the other presets turn on on a Mac and on Windows: cbb asked there for
+  polkit, which only Linux has.
+- A computer that joined a group in its app, or in `cbb ui`, presses Enter after a remote paste, as does one where
+  **Enter** is turned on in Settings: the user's own consent for it was written only by `cbb pair` and
+  `cbb paste-receive` in a terminal.
 - An admin whose rights are taken while it asks for the code of a new device says so at once: the question stayed open,
   though the main device would have refused the code.
 - With the internet off a device sends nothing to a server: what it copied still went to the mailboxes of devices in

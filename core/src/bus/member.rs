@@ -448,21 +448,21 @@ impl<'m> Member<'m> {
             Meet::Show(addrs) => (None, addrs),
             Meet::Link(line) => (Some(Link::read(line)?), Vec::new()),
         };
-        let invited = match &link {
+        let (until, away) = match &link {
             Some(Link::Invite(i)) => {
                 let left = i.left(time.wall.ok_or(Error::Broken("join/clock"))?)?;
-                Some((time.now.saturating_add(left), Away::invited(&i.server, i.changes.into())?))
+                (Some(time.now.saturating_add(left)), Away::invited(&i.server, i.changes.into())?)
             }
-            _ => None,
+            _ => (None, Away::joining()?),
         };
         memory.says(&about);
         let mut node = Node::fresh(memory, parts, &PROTOCOLS)?;
         let shown = node.join(time.now, link, name, about.says(), addrs)?;
         let mut member = Member::around(node, Local::restore(None, None)?, about, times)?;
-        if let Some((until, away)) = invited {
+        if let Some(until) = until {
             member.node.looks_until(until);
-            member.keep_away(away)?;
         }
+        member.keep_away(away)?;
         member.begin(time)?;
         Ok((member, shown))
     }

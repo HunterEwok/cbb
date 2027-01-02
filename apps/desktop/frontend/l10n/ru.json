@@ -4,7 +4,6 @@
   "%d s": "%d с",
   "%s (%s) used the invitation. Admit it only if the device shows the same fingerprint:": "%s (%s) воспользовался приглашением. Принимайте его, только если устройство показывает такой же отпечаток:",
   "%s asked for a quick action that is off here.": "%s запросил быстрое действие, которое здесь выключено.",
-  "%s asked for a quick action that runs here only for devices whose keys are in hardware.": "%s запросил быстрое действие, которое здесь выполняется только для устройств с аппаратными ключами.",
   "%s is not a device of this group.": "%s — не устройство этой группы.",
   "%s joined the group.": "%s вступил в группу.",
   "%s left the group.": "%s вышел из группы.",

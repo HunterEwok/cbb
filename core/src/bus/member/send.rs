@@ -15,6 +15,7 @@
 //! for it ([`crate::bus::waking`]), and goes once then.
 
 use alloc::format;
+use alloc::string::String;
 use alloc::vec::Vec;
 
 use super::{Event, Member};
@@ -289,7 +290,7 @@ impl Member<'_> {
         }
         if s.until <= now {
             if let Some(x) = s.exchange.take() {
-                self.node.stop(now, x);
+                self.node.give_up(now, x, name(&s.what));
             }
             return Ok(Some(Fate::Silent { went: s.went }));
         }
@@ -668,6 +669,10 @@ impl Member<'_> {
             }
             Fate::Silent { went: true } => self.node.log(&format!("{to:?} did not answer {}", name(&what))),
             Fate::Silent { went: false } => self.node.log(&format!("no way to {to:?} for {}", name(&what))),
+            // Only the newest copy goes: of one that waited for its turn nobody hears.
+            Fate::Gone if matches!(what, What::Copy(id) if self.clip.held().is_some_and(|h| h.id != id)) => {
+                self.node.log(&format!("{} does not go to {to:?}: a newer one took its place", name(&what)));
+            }
             _ => {}
         }
         match what {
@@ -720,11 +725,11 @@ impl Member<'_> {
 }
 
 /// What the log calls it.
-fn name(what: &What) -> &'static str {
+fn name(what: &What) -> String {
     match what {
         What::Clock => "a question for its clock",
         What::Secret(_) => "the local secret",
-        What::Copy(_) => "a copy",
+        What::Copy(id) => return format!("copy {id}"),
         What::Offer(o) if matches!(o.list, List::Object(_)) => "many files",
         What::Offer(_) => "files",
         What::Arrived(..) => "the word that its files arrived",
@@ -734,4 +739,5 @@ fn name(what: &What) -> &'static str {
         What::Version => "a question what it is",
         What::Leave => "the word that this device leaves",
     }
+    .into()
 }

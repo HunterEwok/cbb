@@ -36,8 +36,6 @@ public static class Told
             "copy_missing" => T("The images or files did not reach %@. Try again.", d),
             "action_off" => T("This quick action is off on %@. Its user turns it on there.", d),
             "action_missing" => T("%@ has no such quick action.", d),
-            "action_not_for_you" => T("%@ runs this quick action only for other devices.", d),
-            "action_key_in_file" => T("%@ runs this quick action only for devices whose keys are in hardware.", d),
             "no_files" => T("%@ does not take files.", d),
             "too_large" => T("That is more than %@ takes at once. Send less.", d),
             "no_room" => T("%@ has no room for more files: those that came before are not taken yet.", d),
@@ -368,7 +366,6 @@ public static class Told
             "console_off" => T("%@ tried to paste into a text console, and pasting into consoles is off on this computer.", by),
             "app_closed" => T("%s tried to paste here while the CBB app was closed. Keep it open to take pastes.", by),
             "action_off" => T("%@ asked for a quick action that is off here.", by),
-            "action_key_in_file" => T("%@ asked for a quick action that runs here only for devices whose keys are in hardware.", by),
             _ => T("This computer refused a command from %@.", by),
         };
     }

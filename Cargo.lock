@@ -227,6 +227,7 @@ version = "0.1.0"
 dependencies = [
  "cbb-api",
  "cbb-core",
+ "cbb-engine",
  "cbb-mailbox",
  "cbb-screens",
  "ciphered-private-bus",

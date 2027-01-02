@@ -1,6 +1,5 @@
 {
   "%@ asked for a quick action that is off here.": "%@ pidió una acción rápida que está desactivada aquí.",
-  "%@ asked for a quick action that runs here only for devices whose keys are in hardware.": "%@ pidió una acción rápida que aquí solo se ejecuta para dispositivos cuyas claves están en hardware.",
   "%@ asks its user to allow pasting. Allow it there, then paste again.": "%@ pide permiso a su usuario para pegar. Permítelo allí y vuelve a pegar.",
   "%@ asks to join the group. Forwarded by %@.": "%@ pide unirse al grupo. Reenviado por %@.",
   "%@ did not answer in time. Try again.": "%@ no respondió a tiempo. Inténtalo de nuevo.",
@@ -19,8 +18,6 @@
   "%@ of %@": "%1$@ de %2$@",
   "%@ refused it.": "%@ lo rechazó.",
   "%@ refused the cancel: the change stays.": "%@ rechazó la cancelación: el cambio se mantiene.",
-  "%@ runs this quick action only for devices whose keys are in hardware.": "%@ ejecuta esta acción rápida solo para dispositivos cuyas claves están en hardware.",
-  "%@ runs this quick action only for other devices.": "%@ ejecuta esta acción rápida solo para otros dispositivos.",
   "%@ tried to paste here, and remote paste is off on this computer.": "%@ intentó pegar aquí, y el pegado remoto está desactivado en este ordenador.",
   "%@ tried to paste into a text console, and pasting into consoles is off on this computer.": "%@ intentó pegar en una consola de texto, y el pegado en consolas está desactivado en este ordenador.",
   "%@ tried to paste with Enter or line breaks, which this computer does not take.": "%@ intentó pegar con Intro o saltos de línea, que este ordenador no acepta.",
@@ -139,6 +136,7 @@
   "Drag devices here, or add them with Move to collection in a device's menu.": "Arrastra dispositivos aquí, o añádelos con Mover a colección en el menú de un dispositivo.",
   "Drag to arrange. Drop a device on a collection to put it in. Alt and the arrow keys move the focused tile.": "Arrastra para ordenar. Suelta un dispositivo sobre una colección para meterlo en ella. Alt y las flechas mueven el mosaico enfocado.",
   "Enter and line breaks": "Intro y saltos de línea",
+  "Enter and line breaks stay off: this computer did not save your choice. Turn them on again in Settings.": "Intro y los saltos de línea siguen desactivados: este ordenador no guardó tu elección. Vuelve a activarlos en Ajustes.",
   "Erase": "Borrar",
   "Erase from the YubiKey": "Borrar de la YubiKey",
   "Erase the recovery key from the YubiKey?": "¿Borrar la clave de recuperación de la YubiKey?",

@@ -115,8 +115,7 @@ A copy, a command and its outcome, an offer of files or a word that a device lea
    go to the mailbox of the device, one time, with the time the thing has left. When both arrive, the bus
    drops the second.
 3. **Then it is forgotten.** Where the device has no mailbox, or the server does not answer, nobody tries
-   again. A copy that was made is made, whoever got it: nobody waits for that, and it is no error. The log
-   says when no device and no mailbox took it. The person hears that the device of a command is away, or that
+   again. A copy that was made is made, whoever got it: nobody waits for that, and it is no error. The person hears that the device of a command is away, or that
    a command that went out may have been carried out.
 4. **Without a life there** a thing is only passed on, to a device that is connected to its server now: the
    clocks, the states, files, and what the bus itself says.
@@ -169,7 +168,7 @@ A device whose user allows the internet has a mailbox at the [server of the grou
 - **Who has it.** A device says its card in its state. The host puts the cards of all devices into the
   [settings of the group](bus-group.md#the-settings-of-the-group), which the owner key signs with the next change. Of
   two devices that never met one has to know the card of the other: it announces itself there with its own card beside,
-  and they need no host for it. So a device that turns the internet on after its admission finds all whose cards
+  and they need no host for it. So a device finds all whose cards
   the settings had. If both got their cards after the last change, they find each other after the next one. The host does
   not pass cards on unsigned. A device that was away during an admission does not know the new device, whatever the
   cards say, until it hears the group's new state from the host. A device keeps the cards that others said to it in its record `known`,
@@ -249,8 +248,10 @@ knew then. Of two alike, the greater ID wins.
   say, counted by each device from the age in the message.
 - **Two copies made at once** on two devices, within some tens of milliseconds, may stand in the other order: no
   clock is better than that.
-- **A copy that nobody took** stays on this device, and a line of the log says so. It is one too when all
-  other devices have the exchange off.
+- **A copy that nobody took** stays on this device. It is one too when all other devices have the exchange off.
+- **The log names a copy** by the start of its number and says which device did not answer in time, which one
+  answered later and so has it, that a newer copy took its place before its turn, and that no device said in
+  time that it has the copy and no mailbox has it.
 - **Only text goes to all.** Images and files that somebody copies stay on that device until the person sends
   them to another one.
 

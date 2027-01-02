@@ -22,6 +22,9 @@ public interface ISystem
 
     void CopyText(string text);
 
+    /// <summary>Keeps what the person allows a remote paste in their session. Throws when that does not work.</summary>
+    void AllowEnter(PasteConsent consent);
+
     void Browse(Uri link);
 
     /// <summary>A camera is there, and the person did not forbid it.</summary>

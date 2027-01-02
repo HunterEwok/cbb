@@ -193,10 +193,11 @@ const notificationManager = {
 };
 
 // Huawei's Push Kit: the token it gives, or why it does not, and why it keeps one.
-const pushKit = { token: 'a-token', fails: null, keeps: null, asked: 0, deleted: 0 };
+// going: what the deletion of a token waits for.
+const pushKit = { token: 'a-token', fails: null, keeps: null, going: null, asked: 0, deleting: 0, deleted: 0 };
 const pushService = {
   getToken: async () => { pushKit.asked++; if (pushKit.fails) throw pushKit.fails; return pushKit.token; },
-  deleteToken: async () => { if (pushKit.keeps) throw pushKit.keeps; pushKit.deleted++; },
+  deleteToken: async () => { pushKit.deleting++; await pushKit.going; if (pushKit.keeps) throw pushKit.keeps; pushKit.deleted++; },
 };
 
 // Preferences: a store in memory.
@@ -277,7 +278,7 @@ function reset() {
   web.answers = {};
   web.asked = [];
   Object.assign(notes, { posted: [], fails: null, allowed: true, says: true, asked: 0, cancelled: [] });
-  Object.assign(pushKit, { token: 'a-token', fails: null, keeps: null, asked: 0, deleted: 0 });
+  Object.assign(pushKit, { token: 'a-token', fails: null, keeps: null, going: null, asked: 0, deleting: 0, deleted: 0 });
   net.at = { netId: 0 };
   net.properties = {};
   net.heard = {};

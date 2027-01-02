@@ -141,8 +141,6 @@ const REFUSED: Map<string, string> = new Map<string, string>([
   ['copy_missing', 'refused_copy_missing'],
   ['action_off', 'refused_action_off'],
   ['action_missing', 'refused_action_missing'],
-  ['action_not_for_you', 'refused_action_not_for_you'],
-  ['action_key_in_file', 'refused_action_key_in_file'],
   ['no_files', 'refused_no_files'],
   ['too_large', 'refused_too_large'],
   ['no_room', 'refused_no_room'],

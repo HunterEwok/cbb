@@ -4,7 +4,6 @@
   "%d s": "sek %d",
   "%s (%s) used the invitation. Admit it only if the device shows the same fingerprint:": "%s (%s) kimetumia mwaliko. Kikubali tu ikiwa kifaa kinaonyesha alama ileile:",
   "%s asked for a quick action that is off here.": "%s iliomba kitendo cha haraka ambacho kimezimwa hapa.",
-  "%s asked for a quick action that runs here only for devices whose keys are in hardware.": "%s iliomba kitendo cha haraka ambacho hapa huendeshwa kwa vifaa ambavyo funguo zake ziko kwenye maunzi tu.",
   "%s is not a device of this group.": "%s si kifaa cha kikundi hiki.",
   "%s joined the group.": "%s kimejiunga na kikundi.",
   "%s left the group.": "%s ameondoka kwenye kikundi.",

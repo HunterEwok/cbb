@@ -127,7 +127,7 @@ impl Service {
     }
 
     /// Runs the quick action `name` for `from`, where this computer's user
-    /// turned it on for that device.
+    /// turned it on.
     fn act_from(&self, from: &Commander, name: &str) -> Ended {
         let mut res = Ended { status: "refused".into(), ..Default::default() };
         match actions::load(&self.state_dir) {
@@ -140,14 +140,7 @@ impl Service {
                 res.reason = format!("this device has no action {:?}", name);
             }
             Ok(set) => {
-                let role = match from.kind {
-                    api::DeviceKind::Phone => "phone",
-                    api::DeviceKind::Watch => "watch",
-                    _ => "member",
-                };
-                // Where the sender's key is comes with the proof of it.
-                let signer = actions::Signer { root: from.host, role: role.into(), store: String::new() };
-                if let Some((word, why)) = actions::check(&set.get(name), &signer) {
+                if let Some((word, why)) = actions::check(&set.get(name)) {
                     res.why = word.into();
                     res.reason = why;
                 } else if !self.acts.lock().unwrap().allow(&key_of(from), uptime::wall_ms()) {

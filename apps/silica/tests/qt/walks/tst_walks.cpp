@@ -107,6 +107,16 @@ private:
         return p.until([&]() { return p.app.m_flows.home() == (qstrcmp(scenario, "no_group") != 0) && p.settled(); });
     }
 
+    // A PIN that was entered a moment ago, and holds.
+    static void holdPin()
+    {
+        testKeys.pin = true;
+        testKeys.is = "135790";
+        KeyStore::PinStatus after;
+        Failure failure;
+        KeyStore::enterAdminPin(testKeys.is, &after, &failure);
+    }
+
     static bool home(const Phone &p) { return p.pageName() == QLatin1String("MainPage") && p.app.m_flows.home(); }
     static bool member() { return QSettings().contains(QStringLiteral("group/member")); }
     static QStringList devices(const Phone &p)
@@ -402,6 +412,22 @@ private slots:
     }
 
     // DC1, DC6, DC7, DC12
+    // CR2: a PIN entered for something else a moment ago is no yes to a new
+    // group.
+    void aNewGroupAsksForThePinAgain()
+    {
+        holdPin();
+        Phone p;
+        QVERIFY(start(p, "no_group"));
+        QVERIFY(KeyStore::adminPinHeld());
+        QVERIFY(p.press(name("create")));
+        SOON(p.pageName() == QLatin1String("PinDialog"));
+        QVERIFY(p.sees(Text::of("start_new_group")));
+        QVERIFY(p.type(name("pin.field"), name("135790")));
+        QVERIFY(p.yes(name("pin.yes")));
+        SOON(p.has(name("CR.done")));
+    }
+
     void theCardOfADevice()
     {
         Phone p;
@@ -614,6 +640,28 @@ private slots:
         QVERIFY(!member());
     }
 
+    // LV5: where no PIN opens the owner's key any more, none is asked to leave.
+    void leavesWithoutAPinThatOpensNothing_data()
+    {
+        QTest::addColumn<int>("tries");
+        QTest::newRow("not set") << 7;
+        QTest::newRow("locked") << 0;
+    }
+
+    void leavesWithoutAPinThatOpensNothing()
+    {
+        QFETCH(int, tries);
+        testKeys.pin = true;
+        testKeys.triesLeft = tries;
+        Phone p;
+        QVERIFY(start(p, "root"));
+        QVERIFY(p.menu(name("settings")));
+        SOON(p.press(name("LV.open")));
+        QVERIFY(p.yes(name(Screen::LV::close)));
+        SOON(p.app.m_member.closed());
+        QVERIFY(p.pageName() != QLatin1String("PinDialog") && !p.app.failed());
+    }
+
     // LV7
     void whoseKeysAreGoneLeavesTheGroupToTheOthers()
     {
@@ -716,6 +764,30 @@ private slots:
         SOON(p.app.m_member.isRoot() && !p.app.m_flows.moves());
         QVERIFY2(!p.app.failed(), qPrintable(p.app.message()));
         SOON(!devices(p).contains(name("Office PC")));
+    }
+
+    // The same of the group that moves here.
+    void aMoveAsksForThePinAgain()
+    {
+        holdPin();
+        Phone p;
+        QVERIFY(start(p, "member"));
+        QVERIFY(KeyStore::adminPinHeld());
+        p.app.setAdvanced(true);
+        QVERIFY(p.menu(name("settings")));
+        SOON(p.press(name(Screen::MV::name)));
+        SOON(p.has(name("MV.field")));
+        QVERIFY(p.type(name("MV.field"), name("ABCD EFGH")));
+        SOON(p.press(name(Screen::MV::keySheet)));
+        SOON(p.press(name(Screen::MV::device) + QLatin1Char('.') + office));
+        SOON(p.press(name(Screen::MV::devicesNext)));
+        SOON(p.press(name("MV.done")));
+        QVERIFY(p.yes(name("MV.unsaved")));
+        SOON(p.pageName() == QLatin1String("PinDialog"));
+        QVERIFY(!p.app.m_member.isRoot());
+        QVERIFY(p.type(name("pin.field"), name("135790")));
+        QVERIFY(p.yes(name("pin.yes")));
+        SOON(p.app.m_member.isRoot());
     }
 
     // MV7
@@ -983,12 +1055,16 @@ private slots:
         SOON(p.press(name(Screen::DC::remove)));
         QVERIFY(p.yes(name("DC12.yes")));
         SOON(p.pageName() == QLatin1String("PinDialog"));
+        QVERIFY2(p.sees(Text::of("reason_remove")), "it says what the PIN confirms");
+        QCOMPARE(testKeys.timesKept, 0);
         QVERIFY(p.type(name("pin.field"), name("111111")));
         QVERIFY(p.yes(name("pin.yes")));
         SOON(p.pageName() == QLatin1String("PinDialog") && p.sees(Text::of("pin_last_try")));
         QVERIFY(p.type(name("pin.field"), name("135790")));
         QVERIFY(p.yes(name("pin.yes")));
         SOON(!devices(p).contains(name("Office PC")));
+        QCOMPARE(testKeys.timesKept, 1);
+        QVERIFY2(!testKeys.kept, "the login runs out again once the work is done");
         KeyStore::dropAdminPin();
         testKeys.triesLeft = 1;
         SOON(home(p));
@@ -1046,6 +1122,7 @@ private slots:
         QVERIFY(p.type(name("collection.name"), name("Work")));
         QVERIFY(p.yes(name("collection.yes")));
         SOON(home(p) && p.app.m_member.arranged() && !collection(p).isEmpty());
+        QVERIFY2(p.app.m_member.tiles().first().toMap().value(name("device")).toMap().value(name("self")).toBool(), "this phone stays first");
         QVERIFY2(!p.app.failed(), qPrintable(p.app.message()));
         SOON(p.press(name("c.") + collection(p)));
         SOON(p.pageName() == QLatin1String("CollectionPage"));
@@ -1080,6 +1157,58 @@ private slots:
         SOON(p.press(name("arrange.start")));
         // The fake engine arranges nothing.
         SOON(home(p) && p.sees(name("This device cannot do this yet.")));
+    }
+
+    // Where each of its moves puts a tile.
+    void aTileGoesOnePlaceOrToTheEnd()
+    {
+        Phone p;
+        QQmlComponent lib(p.view->engine());
+        lib.setData("import QtQuick 2.6\nimport \"arrange.js\" as Arrange\nQtObject {\n"
+                    "property var level: [\"a\", \"b\", \"c\", \"d\"].map(function(c) { return { kind: \"collection\", id: c } })\n"
+                    "function to(index, where) {\n"
+                    "var op = Arrange.move(level, index, where)\n"
+                    "return op ? op.move.item.collection + \">\" + (op.move.before ? op.move.before.collection : \"end\") : \"\"\n"
+                    "}\n}",
+                    p.view->source().resolved(QUrl(QStringLiteral("pages/Test.qml"))));
+        const QScopedPointer<QObject> at(lib.create());
+        QVERIFY2(at, qPrintable(lib.errorString()));
+        const auto to = [&](int index, const char *where) {
+            QVariant op;
+            QMetaObject::invokeMethod(at.data(), "to", Q_RETURN_ARG(QVariant, op), Q_ARG(QVariant, index), Q_ARG(QVariant, name(where)));
+            return op.toString();
+        };
+        QCOMPARE(to(2, "start"), name("c>a"));
+        QCOMPARE(to(2, "earlier"), name("c>b"));
+        QCOMPARE(to(1, "later"), name("b>d"));
+        QCOMPARE(to(2, "later"), name("c>end"));
+        QCOMPARE(to(0, "end"), name("a>end"));
+        QCOMPARE(to(0, "start") + to(0, "earlier") + to(3, "later") + to(3, "end"), QString());
+    }
+
+    // The engine lets this phone end its own mute, which the main page does;
+    // the corner of a tile is for the others alone.
+    void theTileOfThisPhoneHasNoCornerToMuteIt()
+    {
+        Phone p;
+        QVERIFY(start(p, "root"));
+        SOON(p.has(name("mute.") + mac));
+        QVariantMap state = p.app.m_member.m_state;
+        QVariantList all = state.value(name("devices")).toList();
+        for (QVariant &d : all) {
+            QVariantMap one = d.toMap();
+            if (one.value(name("self")).toBool()) {
+                one.insert(name("actions"), QVariantList{name("unmute")});
+                one.insert(name("standing"), QVariantMap{{name("muted"), true}});
+            }
+            d = one;
+        }
+        state.insert(name("devices"), all);
+        state.insert(name("revision"), state.value(name("revision")).toULongLong() + 1);
+        p.app.m_member.takeState(state);
+        const QString me = p.app.m_member.me();
+        SOON(p.app.m_member.deviceOf(me).value(name("muted")).toBool() && p.has(name("d.") + me) && p.has(name("mute.") + mac));
+        QVERIFY(!p.until([&]() { return p.has(name("mute.") + me); }, 1));
     }
 
     // Before the engine runs, what the person asks for says so.
@@ -1360,6 +1489,12 @@ private slots:
         QVERIFY2(p.press(name("CR.done")), "a saved sheet asks nothing more");
         SOON(home(p) && member() && p.app.m_member.isRoot());
         QCOMPARE(p.app.m_member.devices().size(), 1);
+        // The group hears from the app that files can be sent to this phone.
+        Failure failure;
+        const QVariantMap hello = p.app.m_member.ask(QVariantMap{{name("engineHello"), QVariantMap()}}, name("hello"), &failure);
+        QVERIFY(failure.isNull());
+        const QVariantList can = hello.value(name("engineHello")).toMap().value(name("capabilities")).toList();
+        QVERIFY(can.contains(name("media.receive")) && can.contains(name("recovery.card")));
         QVERIFY(p.menu(name("add")));
         SOON(p.has(name("AD.field")));
         QVERIFY(p.press(name("joining.close")));

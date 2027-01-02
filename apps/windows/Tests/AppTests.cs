@@ -29,7 +29,7 @@ public sealed class AppTests
         await using var engine = new InsideEngine(() => new EngineConfig
         {
             Name = "Desk", Os = "windows", Version = "0.7.0", Fake = new EngineConfig.Types.Fake { Scenario = scenario, StepMs = 30 },
-            Host = { "media.receive", "recovery.card" },
+            Host = { InsideEngine.Host },
         }, new FakeHost());
         using var screens = new ScreenLibrary();
         using var app = new Shown(engine, screens, settings);
@@ -72,7 +72,7 @@ public sealed class AppTests
         await app.Go("CR.done");
         await app.Yes("kept");
         await app.Says("The group is made");
-        Assert.IsTrue(app.Model.IsRoot);
+        await app.IsRoot();
         Assert.IsTrue(app.Model.HighlightsAdd);
         Assert.IsNull(app.Model.NewKey);
 
@@ -123,6 +123,7 @@ public sealed class AppTests
         app.Model.Join(IN.Screen);
         await app.Go(IN.Accept);
         await app.Says("The device joined the group;");
+        Assert.IsEmpty(app.System.Consents);
     });
 
     // MARK: This device joins
@@ -139,9 +140,10 @@ public sealed class AppTests
         await app.Go("join-notice.go");
         Assert.IsTrue(app.Settings.SkipsJoinNotice);
         await app.Says("Joined the group.");
-        Assert.IsTrue(app.Model.InGroup);
+        await app.Until(() => app.Model.InGroup, "the group");
         Assert.IsFalse(app.Model.IsAdmin);
         Assert.IsFalse(app.Has("add"));
+        Assert.AreEqual(new PasteConsent(Enter: true), app.System.Consents.Single());
     });
 
     [TestMethod]
@@ -158,8 +160,12 @@ public sealed class AppTests
             await File.WriteAllTextAsync(file, "cbb://join#fake\n");
             app.System.Invitation = file;
             await app.Go("JI.file");
+            app.System.Breaks = new IOException("the folder is read-only");
             await app.Go(JI.Join);
-            await app.Says("Joined the group.");
+            await app.Says("Enter and line breaks stay off");
+            Assert.Contains(l => l.Contains("the folder is read-only", StringComparison.Ordinal), app.Logged);
+            Assert.IsTrue(app.Model.InGroup);
+            Assert.AreEqual(new PasteConsent(Enter: true), app.System.Consents.Single());
         }
         finally
         {
@@ -414,8 +420,9 @@ public sealed class AppTests
         await app.Go("MV.skip");
         await app.Yes("unsaved");
         await app.Says("main device now");
-        Assert.IsTrue(app.Model.IsRoot);
-        Assert.HasCount(2, app.Model.Devices);
+        Assert.IsEmpty(app.System.Consents);
+        await app.IsRoot();
+        await app.Until(() => app.Model.Devices.Count == 2, "the group without the unticked device");
     });
 
     [TestMethod]
@@ -436,7 +443,8 @@ public sealed class AppTests
         await app.Until(() => app.Model.NewKey?.OnCard == true, "the key on the card");
         await app.Go("MV.done");
         await app.Says("The group is restored");
-        Assert.IsTrue(app.Model.IsRoot);
+        Assert.AreEqual(new PasteConsent(Enter: true), app.System.Consents.Single());
+        await app.IsRoot();
     });
 
     [TestMethod]
@@ -449,8 +457,7 @@ public sealed class AppTests
         await app.Go("leave");
         await app.Yes(LV.Leave);
         await app.Says("Left the group. This device can join a group again.");
-        Assert.IsEmpty(app.Model.Sheets);
-        Assert.IsTrue(app.Has("start.create"));
+        await app.Until(() => app.Model.Sheets.Count == 0 && app.Has("start.create"), "the window without a group");
     });
 
     [TestMethod]
@@ -463,8 +470,7 @@ public sealed class AppTests
         await app.Yes(LV.Close);
         await app.Says("The group is closed.");
         // It stays there until it leaves by itself.
-        await app.Until("leave");
-        Assert.IsTrue(app.Model.GroupClosed);
+        await app.Until(() => app.Model.GroupClosed, "the closed group");
         await app.Go("leave");
         await app.Yes(LV.Leave);
         await app.Until("start.create");

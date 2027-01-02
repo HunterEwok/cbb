@@ -27,7 +27,10 @@ final class AppRequestsTests: XCTestCase {
         override func startLoading() { Self.lock.withLock { Self.all.append(self) } }
         override func stopLoading() { Self.lock.withLock { Self.stopped.append(request.url?.path ?? "") } }
 
+        /// With the type that the server names (docs/mailbox.md): without one the system
+        /// keeps an answer back until it has guessed the type from its bytes.
         func head(_ status: Int, _ fields: [String: String] = [:]) {
+            let fields = fields.merging(["Content-Type": "application/octet-stream"]) { own, _ in own }
             let r = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: "HTTP/2", headerFields: fields)!
             client?.urlProtocol(self, didReceive: r, cacheStoragePolicy: .notAllowed)
         }

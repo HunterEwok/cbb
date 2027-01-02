@@ -146,7 +146,7 @@ public sealed class ScreenLogic(IScreenFunction function, Func<Request, Task<Res
         }
         foreach (var screen in output.Screens)
         {
-            if (screen.Problem is { } problem && !problem.Equals(this[screen.Name]?.Problem))
+            foreach (var (_, problem) in Problems(screen).Except(Problems(this[screen.Name])))
             {
                 log($"{screen.Name}: {EngineError.Tell(problem)}");
             }
@@ -154,6 +154,22 @@ public sealed class ScreenLogic(IScreenFunction function, Func<Request, Task<Res
             Changed(screen.Name);
         }
         return output.Requests;
+    }
+
+    /// <summary>What the screen shows as not done: of its last step, and of each lot of files that did not go.</summary>
+    private static IEnumerable<(ulong Lot, Error Problem)> Problems(Screen? screen)
+    {
+        if (screen?.Problem is { } last)
+        {
+            yield return (0, last);
+        }
+        foreach (var lot in screen?.Files?.Going ?? [])
+        {
+            if (lot.Problem is { } problem)
+            {
+                yield return (lot.Number, problem);
+            }
+        }
     }
 }
 

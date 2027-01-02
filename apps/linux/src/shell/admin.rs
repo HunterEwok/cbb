@@ -20,6 +20,8 @@ pub struct Places {
     pub pkexec: Vec<PathBuf>,
     /// Who owns what only the administrator may change; the tests are somebody else.
     pub owner: u32,
+    /// The folder up to which that is looked at: the whole way, but for the tests, whose folder lies anywhere.
+    pub top: PathBuf,
 }
 
 impl Default for Places {
@@ -29,6 +31,7 @@ impl Default for Places {
             cbb: all(["/usr/local/bin/cbb", "/opt/cbb/bin/cbb"]),
             pkexec: all(["/usr/bin/pkexec", "/bin/pkexec"]),
             owner: 0,
+            top: PathBuf::from("/"),
         }
     }
 }
@@ -41,7 +44,7 @@ const NOT_AUTHORIZED: i32 = 127;
 /// Runs `cbb update` as the administrator and waits for its end.
 pub fn update(places: &Places, details: bool) -> Result<(), Failure> {
     let failed = |text: String, cause: String| Err(Failure::Said(text, cause));
-    let Some(cbb) = places.cbb.iter().find(|p| only_of(p, places.owner)) else {
+    let Some(cbb) = places.cbb.iter().find(|p| places.safe(p)) else {
         let all: Vec<String> = places.cbb.iter().map(|p| p.display().to_string()).collect();
         let cause = format!("none of {} is a program that only the administrator may change", all.join(", "));
         return failed(t!("cbb is not installed where the installer puts it, owned by root: install it again."), cause);
@@ -86,13 +89,17 @@ fn ended(status: ExitStatus, printed: &str) -> Result<(), Failure> {
     Err(Failure::Said(said.map_or_else(|| t!("The service answered something unexpected."), str::to_owned), cause))
 }
 
-/// Only this user may change the file and every folder above it.
-fn only_of(file: &Path, owner: u32) -> bool {
-    let safe = |path: &Path| -> io::Result<bool> {
-        let meta = fs::metadata(path)?;
-        Ok((meta.uid() == owner || meta.uid() == 0) && meta.mode() & 0o022 == 0)
-    };
-    file.is_file() && file.ancestors().all(|path| safe(path).unwrap_or(false))
+impl Places {
+    /// Only the owner may change the file and every folder above it.
+    fn safe(&self, file: &Path) -> bool {
+        let safe = |path: &Path| -> io::Result<bool> {
+            let meta = fs::metadata(path)?;
+            Ok((meta.uid() == self.owner || meta.uid() == 0) && meta.mode() & 0o022 == 0)
+        };
+        file.is_file()
+            && file.starts_with(&self.top)
+            && file.ancestors().take_while(|p| p.starts_with(&self.top)).all(|path| safe(path).unwrap_or(false))
+    }
 }
 
 #[cfg(test)]

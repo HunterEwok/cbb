@@ -120,7 +120,7 @@
     <string name="collection_state">संग्रह, %2$d में से %1$d ऑनलाइन</string>
     <string name="collection_ungroup">संग्रह हटाएँ</string>
     <string name="computer_network_none">यह कंप्यूटर ऐसे नेटवर्क पर है जो समूह का नहीं है। वहाँ नए डिवाइस इसे नहीं ढूँढ सकते।</string>
-    <string name="computer_runs_only">कंप्यूटर केवल वही क्रियाएँ चलाता है जिन्हें उसके उपयोगकर्ता ने वहाँ चालू किया है, और केवल उन्हीं डिवाइसों के लिए जिन्हें उसने अनुमति दी है।</string>
+    <string name="computer_runs_only">कंप्यूटर केवल वही क्रियाएँ चलाता है जिन्हें उसके उपयोगकर्ता ने वहाँ चालू किया है।</string>
     <string name="confirm">%1$s की पुष्टि %2$s पर करें।</string>
     <string name="connected">कनेक्ट है</string>
     <string name="connected_2">कनेक्ट नहीं है</string>
@@ -490,6 +490,7 @@
     <string name="push_problem">ऐप बंद रहने पर सूचनाएँ सेट नहीं हो सकीं।</string>
     <string name="push_switch">ऐप बंद होने पर मुझे सूचित करें</string>
     <string name="quick_actions_2">त्वरित क्रियाएँ</string>
+    <string name="quick_actions_note">कंप्यूटर तय करता है कि हर क्रिया क्या करती है, और केवल वही क्रियाएँ चलाता है जिन्हें उसके उपयोगकर्ता ने वहाँ चालू किया है।</string>
     <string name="reading_files">फ़ाइलें पढ़ी जा रही हैं…</string>
     <string name="reason_action">कोई त्वरित क्रिया चलाएँ</string>
     <string name="reason_add_device">अपने समूह में डिवाइस जोड़ें</string>
@@ -528,9 +529,7 @@
     <string name="recovery_unsaved_body">इसके बिना, यह डिवाइस खोने का मतलब है नया समूह बनाना और हर डिवाइस को फिर से उससे जोड़ना।</string>
     <string name="recovery_unsaved_title">रिकवरी कुंजी सहेजे बिना निकलें?</string>
     <string name="recovery_write_sheet">काग़ज़ पर लिखें</string>
-    <string name="refused_action_key_in_file">%1$s यह त्वरित क्रिया केवल उन डिवाइसों के लिए चलाता है जिनकी कुंजियाँ हार्डवेयर में हैं।</string>
     <string name="refused_action_missing">%1$s पर ऐसी कोई त्वरित क्रिया नहीं है।</string>
-    <string name="refused_action_not_for_you">%1$s यह त्वरित क्रिया केवल दूसरे डिवाइसों के लिए चलाता है।</string>
     <string name="refused_action_off">%1$s पर यह त्वरित क्रिया बंद है। उसका उपयोगकर्ता उसे वहाँ चालू करता है।</string>
     <string name="refused_admin_window">%1$s पर सामने की विंडो व्यवस्थापक के रूप में चल रही है, और CBB उसमें पेस्ट नहीं कर सकता। वहाँ कोई दूसरी विंडो चुनें और फिर कोशिश करें।</string>
     <string name="refused_app_closed">%1$s पर CBB ऐप खोलें। Mac पर उसे सिस्टम सेटिंग्स, गोपनीयता और सुरक्षा, एक्सेसिबिलिटी में अनुमति भी दें।</string>

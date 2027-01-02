@@ -38,6 +38,7 @@ use stage::{Came, Stage};
 use system::Console;
 use tasks::Tasks;
 
+pub use cbb_desk::system::PasteConsent;
 pub use terminal::{is_there, run};
 
 /// Texts that tell how long ago something was go on with the time.
@@ -60,6 +61,8 @@ pub struct Start {
     pub details: bool,
     /// Who ran it with sudo: what they save is theirs.
     pub owner: Option<(u32, u32)>,
+    /// Keeps what the person allows a remote paste in their session, as `cbb paste-receive` does.
+    pub allows: fn(PasteConsent) -> Result<(), String>,
 }
 
 /// Why it ended.
@@ -100,7 +103,7 @@ impl Session {
         let log = Rc::new(Log::new(Some(start.log.clone())));
         let settings = Rc::new(Settings::new(Some(start.settings.clone()), log.clone()));
         let tasks = Rc::new(Tasks::new(says.clone()));
-        let system = Rc::new(Console::new(says, start.home.clone(), start.owner, Box::new(copies)));
+        let system = Rc::new(Console::new(says, start, Box::new(copies)));
         let app = App::new(engine, logic, system.clone(), settings, log, tasks.spawn());
         system.of(&app);
         app.tell.details_unless_set(start.details);

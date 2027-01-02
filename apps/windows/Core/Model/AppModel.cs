@@ -56,6 +56,9 @@ public sealed partial class AppModel
     /// <summary>What <c>engine.hello</c> said; null until the engine answered.</summary>
     public EngineHelloResult? Hello { get; private set; }
 
+    /// <summary>This device may hold a group: make one, or take it over with its recovery key. The engine of a sandbox holds none.</summary>
+    public bool MayHold => Hello?.Capabilities.Contains("group.create") == true;
+
     /// <summary>The state of the engine; null until it answered.</summary>
     public AppState? State { get; private set; }
 
@@ -592,7 +595,8 @@ public sealed partial class AppModel
         try
         {
             Directory.CreateDirectory(folder);
-            await Press(FL.Screen, FL.Open, p => p.Media = new ClipMedia { Copy = came.Id, Into = folder });
+            // The engine makes the folder for the files itself.
+            await Press(FL.Screen, FL.Open, p => p.Media = new ClipMedia { Copy = came.Id, Into = Path.Combine(folder, "files") });
             if (Screen(FL.Screen)?.Files?.Opened is not { } opened || opened.Id != came.Id)
             {
                 throw new EngineError("clip/save", Error.Types.Kind.Failed, "The files did not open.", ProblemOf(Screen(FL.Screen)) ?? "");
@@ -690,11 +694,29 @@ public sealed partial class AppModel
     public Task SetAdminsAlone(bool on) => Change(new Request { AdminsAlone = new AdminsAlone { On = on } }, Saved);
 
     /// <summary>Paste from other devices; what is not given stays.</summary>
-    public Task SetPaste(bool on, bool? enter = null, bool? console = null)
+    public async Task SetPaste(bool on, bool? enter = null, bool? console = null)
     {
         var p = State?.Engine?.Paste?.Clone() ?? new ComputerPasteReceive();
         (p.On, p.Enter, p.Console) = (on, enter ?? p.Enter, console ?? p.Console);
-        return Change(new Request { ComputerPasteReceive = p });
+        if (await Change(new Request { ComputerPasteReceive = p }))
+        {
+            AllowEnter(new PasteConsent(on && p.Enter, on && p.NoLockCheck));
+        }
+    }
+
+    /// <summary>Enter needs the person's own word in their session beside the service's switch.</summary>
+    private void AllowEnter(PasteConsent consent)
+    {
+        try
+        {
+            _system.AllowEnter(consent);
+        }
+        catch (Exception e)
+        {
+            Message = Tell.Error(new SaidError(
+                T("Enter and line breaks stay off: this computer did not save your choice. Turn them on again in Settings."), e.ToString()));
+            Show();
+        }
     }
 
     /// <summary>The settings of the engine, after it took the change.</summary>

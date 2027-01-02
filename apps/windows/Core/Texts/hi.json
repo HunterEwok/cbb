@@ -1,6 +1,5 @@
 {
   "%@ asked for a quick action that is off here.": "%@ ने एक त्वरित क्रिया माँगी जो यहाँ बंद है।",
-  "%@ asked for a quick action that runs here only for devices whose keys are in hardware.": "%@ ने एक त्वरित क्रिया माँगी जो यहाँ केवल उन डिवाइसों के लिए चलती है जिनकी कुंजियाँ हार्डवेयर में हैं।",
   "%@ asks its user to allow pasting. Allow it there, then paste again.": "%@ अपने उपयोगकर्ता से पेस्ट करने की अनुमति माँग रहा है। वहाँ अनुमति दें, फिर दोबारा पेस्ट करें।",
   "%@ asks to join the group. Forwarded by %@.": "%@ समूह से जुड़ना चाहता है। %@ ने आगे भेजा।",
   "%@ did not answer in time. Try again.": "%@ ने समय पर जवाब नहीं दिया। फिर से कोशिश करें।",
@@ -19,8 +18,6 @@
   "%@ of %@": "%2$@ में से %1$@",
   "%@ refused it.": "%@ ने इसे मना कर दिया।",
   "%@ refused the cancel: the change stays.": "%@ ने रद्द करना अस्वीकार किया: बदलाव बना रहेगा।",
-  "%@ runs this quick action only for devices whose keys are in hardware.": "%@ यह त्वरित क्रिया केवल उन डिवाइसों के लिए चलाता है जिनकी कुंजियाँ हार्डवेयर में हैं।",
-  "%@ runs this quick action only for other devices.": "%@ यह त्वरित क्रिया केवल दूसरे डिवाइसों के लिए चलाता है।",
   "%@ tried to paste here, and remote paste is off on this computer.": "%@ ने यहाँ पेस्ट करने की कोशिश की, और इस कंप्यूटर पर रिमोट पेस्ट बंद है।",
   "%@ tried to paste into a text console, and pasting into consoles is off on this computer.": "%@ ने टेक्स्ट कंसोल में पेस्ट करने की कोशिश की, और इस कंप्यूटर पर कंसोल में पेस्ट बंद है।",
   "%@ tried to paste with Enter or line breaks, which this computer does not take.": "%@ ने Enter या नई पंक्तियों के साथ पेस्ट करने की कोशिश की, जो यह कंप्यूटर नहीं लेता।",
@@ -139,6 +136,7 @@
   "Drag devices here, or add them with Move to collection in a device's menu.": "डिवाइस यहाँ खींचें, या डिवाइस के मेनू में संग्रह में ले जाएँ से जोड़ें।",
   "Drag to arrange. Drop a device on a collection to put it in. Alt and the arrow keys move the focused tile.": "व्यवस्थित करने के लिए खींचें। किसी डिवाइस को संग्रह पर छोड़ें ताकि वह उसमें चला जाए। Alt और तीर कुंजियाँ चुनी हुई टाइल को खिसकाती हैं।",
   "Enter and line breaks": "Enter और नई पंक्तियाँ",
+  "Enter and line breaks stay off: this computer did not save your choice. Turn them on again in Settings.": "Enter और नई पंक्तियाँ बंद रहेंगी: इस कंप्यूटर ने आपकी पसंद सहेजी नहीं। इन्हें सेटिंग्स में फिर से चालू करें।",
   "Erase": "मिटाएँ",
   "Erase from the YubiKey": "YubiKey से मिटाएँ",
   "Erase the recovery key from the YubiKey?": "YubiKey से रिकवरी कुंजी मिटाएँ?",

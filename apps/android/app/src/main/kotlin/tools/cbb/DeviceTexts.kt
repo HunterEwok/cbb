@@ -31,8 +31,6 @@ internal fun commandText(context: Context, why: String, device: String): Words {
         "copy_missing" -> Words(R.string.refused_copy_missing, d)
         "action_off" -> Words(R.string.refused_action_off, d)
         "action_missing" -> Words(R.string.refused_action_missing, d)
-        "action_not_for_you" -> Words(R.string.refused_action_not_for_you, d)
-        "action_key_in_file" -> Words(R.string.refused_action_key_in_file, d)
         "no_files" -> Words(R.string.refused_no_files, d)
         "too_large" -> Words(R.string.refused_too_large, d)
         "no_room" -> Words(R.string.refused_no_room, d)

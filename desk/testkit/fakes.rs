@@ -16,7 +16,7 @@ use cbb_desk::api::{
 };
 use cbb_desk::engine::{Engine, Failure, Says};
 use cbb_desk::model::logic::Function;
-use cbb_desk::system::System;
+use cbb_desk::system::{PasteConsent, System};
 
 /// A folder of the tests' own that goes with it.
 pub struct Folder(PathBuf);
@@ -51,6 +51,7 @@ fn now<T: 'static>(value: T) -> Later<T> {
 /// A system that only remembers what the app asked of it.
 pub struct FakeSystem {
     pub asked: RefCell<Vec<String>>,
+    pub consents: RefCell<Vec<PasteConsent>>,
     pub files: RefCell<Vec<PathBuf>>,
     pub invitation: RefCell<Option<PathBuf>>,
     pub copied: RefCell<String>,
@@ -59,6 +60,7 @@ pub struct FakeSystem {
     pub sign_in: Cell<Option<bool>>,
     /// A computer with a desktop has a camera and a printer, a terminal neither.
     pub desktop: Cell<bool>,
+    pub keys_lie_open: Cell<bool>,
     pub folder: Folder,
 }
 
@@ -66,6 +68,7 @@ impl FakeSystem {
     pub fn new() -> FakeSystem {
         FakeSystem {
             asked: RefCell::default(),
+            consents: RefCell::default(),
             files: RefCell::default(),
             invitation: RefCell::default(),
             copied: RefCell::default(),
@@ -73,6 +76,7 @@ impl FakeSystem {
             updates_itself: Cell::new(true),
             sign_in: Cell::new(Some(true)),
             desktop: Cell::new(true),
+            keys_lie_open: Cell::default(),
             folder: Folder::new(),
         }
     }
@@ -88,6 +92,15 @@ impl FakeSystem {
 }
 
 impl System for FakeSystem {
+    fn allow_enter(&self, consent: PasteConsent) -> Result<(), String> {
+        self.consents.borrow_mut().push(consent);
+        self.breaks.borrow().as_ref().map_or(Ok(()), |e| Err(e.to_string()))
+    }
+
+    fn keys_lie_open(&self) -> bool {
+        self.keys_lie_open.get()
+    }
+
     fn pick_files(&self, folder: bool) -> Later<Vec<PathBuf>> {
         drop(self.ask(if folder { "folder" } else { "files" }));
         now(self.files.borrow().clone())
@@ -174,8 +187,12 @@ pub struct FakeEngine {
 
 impl FakeEngine {
     pub fn new(state: AppState) -> Rc<FakeEngine> {
-        let hello =
-            EngineHelloResult { version: "0.7.0".into(), place: "service".into(), ..EngineHelloResult::default() };
+        let hello = EngineHelloResult {
+            version: "0.7.0".into(),
+            place: "service".into(),
+            capabilities: vec!["group.create".into()],
+            ..EngineHelloResult::default()
+        };
         Rc::new(FakeEngine { state: RefCell::new(state), hello: RefCell::new(hello), ..FakeEngine::default() })
     }
 
@@ -221,6 +238,9 @@ impl FakeEngine {
 impl Engine for FakeEngine {
     fn call(&self, request: Request) -> Later<Result<Response, Failure>> {
         let op = request.op.expect("an operation");
+        if let Op::ClipMedia(media) = &op {
+            assert!(!Path::new(&media.into).exists(), "the engine makes the folder {} itself", media.into);
+        }
         self.asked.borrow_mut().push(op.clone());
         let own = self.answers.borrow().as_ref().and_then(|answers| answers(&op));
         let result = own.unwrap_or_else(|| Ok(self.usual(&op)));

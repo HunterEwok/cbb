@@ -18,7 +18,7 @@ use crate::cli::{hand_over, open_app_file, usage};
 use crate::control::{Away, Header, Message, op};
 use crate::error::{Context, Error, Result};
 use crate::group_cli::{confirm, header, status};
-use crate::pair_cli::{By, Pairing, lines, stands};
+use crate::pair_cli::{By, Pairing, System, lines, lines_of_nobody, stands};
 use crate::{Global, flag, request};
 
 /// How long an invitation is valid by default, and at most.
@@ -159,10 +159,11 @@ pub(crate) struct Joins<'a> {
 
 /// cbb pair -invite: this device joins by an invitation.
 pub(crate) fn join(g: &Global, joins: &Joins<'_>) -> Result<()> {
-    join_over(g, &Net::system(), joins)
+    join_over(g, &System::this(), joins)
 }
 
-fn join_over(g: &Global, net: &Net, joins: &Joins<'_>) -> Result<()> {
+fn join_over(g: &Global, system: &System, joins: &Joins<'_>) -> Result<()> {
+    let net = &system.net;
     let text = said(joins.from)?;
     let invite = cbb_engine::cpb::read_invite(&text).map_err(crate::service::group::error)?;
     // Who may not change what the system lets the service reach hears that before
@@ -175,12 +176,20 @@ It reaches the group at {}. Join? [y/N] ",
             invite.server
         ))?;
     }
+    if joins.app.is_none() {
+        println!("{}", crate::pair_cli::all_on());
+    }
     let file = joins.app.map(|a| open_app_file(Path::new(a)).map(|f| (a, f))).transpose()?;
     let before = status(g)?.away;
     reach(g, net, before.clone(), &invite.server.host_name())?;
     let ends = joined(g, &text, file);
     // The service reaches what its group needs now; without one, what it did before.
-    let now = if matches!(ends, Ok(true)) { status(g)?.away } else { before };
+    let now = if matches!(ends, Ok(true)) {
+        (system.allows)(g);
+        status(g)?.away
+    } else {
+        before
+    };
     let limit = if net.confined() { crate::global_cli::follow(g, net, now.as_ref()) } else { Ok(()) };
     ends?;
     limit
@@ -209,11 +218,6 @@ fn joined(g: &Global, text: &str, app: Option<(&String, std::fs::File)>) -> Resu
     p.goes_on(begun)
 }
 
-/// Nobody types anything while the device joins by an invitation.
-fn lines_of_nobody() -> std::sync::mpsc::Receiver<Zeroizing<String>> {
-    std::sync::mpsc::channel().1
-}
-
 /// The invitation in the file `from`, or on standard input.
 fn said(from: &str) -> Result<Zeroizing<String>> {
     if from.trim_start().starts_with("cbb://") {
@@ -240,4 +244,4 @@ fn said(from: &str) -> Result<Zeroizing<String>> {
 }
 
 #[cfg(all(test, unix))]
-mod tests;
+pub(crate) mod tests;

@@ -395,8 +395,8 @@
         <translation>Kompyuta hii iko kwenye mtandao ambao si wa kikundi. Vifaa vipya huko haviwezi kuipata.</translation>
     </message>
     <message id="computer_runs_only">
-        <source>The computer runs only the actions that its user turned on there, and only for the devices its user allowed.</source>
-        <translation>Kompyuta huendesha tu vitendo ambavyo mtumiaji wake aliviwasha hapo, na kwa vifaa tu ambavyo mtumiaji wake aliviruhusu.</translation>
+        <source>The computer runs only the actions that its user turned on there.</source>
+        <translation>Kompyuta huendesha tu vitendo ambavyo mtumiaji wake aliviwasha hapo.</translation>
     </message>
     <message id="confirm_2">
         <source>Confirm %1 on %2.</source>
@@ -1998,17 +1998,9 @@
         <source>Write on a sheet</source>
         <translation>Andika kwenye karatasi</translation>
     </message>
-    <message id="refused_action_key_in_file">
-        <source>%1 runs this quick action only for devices whose keys are in hardware.</source>
-        <translation>%1 huendesha kitendo hiki cha haraka kwa vifaa ambavyo funguo zake ziko kwenye maunzi tu.</translation>
-    </message>
     <message id="refused_action_missing">
         <source>%1 has no such quick action.</source>
         <translation>%1 haina kitendo cha haraka kama hicho.</translation>
-    </message>
-    <message id="refused_action_not_for_you">
-        <source>%1 runs this quick action only for other devices.</source>
-        <translation>%1 huendesha kitendo hiki cha haraka kwa vifaa vingine tu.</translation>
     </message>
     <message id="refused_action_off">
         <source>This quick action is off on %1. Its user turns it on there.</source>

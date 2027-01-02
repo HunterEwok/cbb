@@ -323,6 +323,15 @@ fn a_process_of_the_command_line_is_followed() {
     assert!(s.process == name && matches!(&s.state, Some(State::Closed(c)) if c.reason == "replaced"), "{s:?}");
     let s = heard(&mut events);
     assert!(other.starts_with(&format!("{}.", s.process)) && !ended(&s), "{s:?}");
+    // Who watches the first one, and is not the one that goes on with it, hears of that
+    // one in its place, until it ends too.
+    let stands = |code: &str, name: &str| {
+        let m = ask(on(code, name), "").unwrap();
+        serde_json::from_slice::<control::Process>(&m.payload).unwrap().state
+    };
+    assert_eq!(stands(&mine, "next"), "closed");
+    assert_eq!([stands(&mine, "watch"), stands(&other, "watch")], ["connecting", "connecting"]);
     ask(on(&other, "close"), "").unwrap();
     assert!(ended(&heard(&mut events)));
+    assert_eq!(code(ask(on(&mine, "watch"), "")), "process/unknown");
 }

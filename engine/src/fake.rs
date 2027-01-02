@@ -1327,9 +1327,10 @@ impl Fake {
 impl Engine for Fake {
     fn hello(&self, _: &api::EngineHello) -> api::EngineHelloResult {
         let st = self.lock();
-        let mut capabilities = vec![capability::MEDIA_SEND, capability::MEDIA_RECEIVE, capability::GROUP_ADMINS];
+        let mut capabilities =
+            vec![capability::MEDIA_SEND, capability::MEDIA_RECEIVE, capability::GROUP_ADMINS, capability::GROUP_CREATE];
         if st.me().kind == api::DeviceKind::Phone {
-            capabilities.extend([capability::PUSH, capability::PRESENCE, capability::GROUP_CREATE]);
+            capabilities.extend([capability::PUSH, capability::PRESENCE]);
         }
         api::EngineHelloResult {
             core: "fake".into(),

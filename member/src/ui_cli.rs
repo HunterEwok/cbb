@@ -56,7 +56,13 @@ fn start(g: &Global) -> Start {
         home: home.unwrap_or_else(|| PathBuf::from("/")),
         details: error::show_details(),
         owner: person.map(|(user, group, _)| (user, group)),
+        allows,
     }
+}
+
+fn allows(consent: cbb_console::PasteConsent) -> std::result::Result<(), String> {
+    let consent = actions::PasteConsent { enter: consent.enter, no_lock_check: consent.no_lock_check };
+    crate::own_paste_consent(consent).map_err(|e| e.for_log())
 }
 
 fn home() -> Option<PathBuf> {

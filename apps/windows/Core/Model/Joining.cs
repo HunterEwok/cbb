@@ -4,6 +4,7 @@
 using System.Text;
 using Cbb.Api.V1;
 using Cbb.Engines;
+using Cbb.Local;
 using Cbb.Screens;
 using static Cbb.Texts.Words;
 
@@ -57,7 +58,14 @@ public sealed partial class AppModel
             _ => T("Joined the group."),
         };
         Show();
+        if (screen.Name is not (AD.Screen or IN.Screen))
+        {
+            AllowEnterAsNew();
+        }
     }
+
+    /// <summary>The service turns everything on for a device that came into a group (docs/api.md, "The engine on the bus").</summary>
+    private void AllowEnterAsNew() => AllowEnter(new PasteConsent(Enter: true));
 
     /// <summary>An invitation's file is one short line: a big file is none.</summary>
     public static async Task<string> ReadInvitation(string file)
@@ -287,6 +295,10 @@ public sealed partial class AppModel
             ? T("The group is restored: this device is its main device. Check the list of devices. Keep the recovery key you used until another phone or computer of the group has the new copy, then destroy it.")
             : T("This device is the group's main device now. Check the list of devices. Keep the recovery key you used until another phone or computer of the group has the new copy, then destroy it.");
         Show();
+        if (restored)
+        {
+            AllowEnterAsNew();
+        }
     }
 
     // MARK: This device leaves (LV)

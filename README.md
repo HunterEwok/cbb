@@ -78,7 +78,7 @@ Additional capabilities:
 - **Images, files, and formatted text**: Send images, files, and folders to a device, up to its
   size limit, and formatting with a text ([Images, files and formatted text](docs/guide/images-and-files.md)).
 - **Remote paste and quick actions**: Paste from another device into the focused window on a
-  computer, or run user-approved actions such as locking the screen
+  computer, or run actions such as locking the screen; each computer's user turns off what they do not want
   ([Remote paste](docs/guide/remote-paste.md), [Quick actions](docs/guide/quick-actions.md)).
 - **Watches**: Apple Watch, Wear OS, and HarmonyOS watch apps display online devices, recent group
   events, and **Sync** / **Internet** controls through the paired phone ([The apps](docs/guide/apps.md)).

@@ -18,6 +18,7 @@ namespace Cbb.Shell;
 internal sealed class Scanner : IAsyncDisposable
 {
     private readonly Action<string> _reads;
+    private readonly Action<string> _log;
     private readonly MediaPlayerElement _view = new() { Stretch = Stretch.UniformToFill, AreTransportControlsEnabled = false, AutoPlay = true };
     private readonly DispatcherQueue _queue = DispatcherQueue.GetForCurrentThread();
     private MediaCapture? _camera;
@@ -26,16 +27,16 @@ internal sealed class Scanner : IAsyncDisposable
     private int _busy;
     private bool _gone;
 
-    private Scanner(Action<string> reads) => _reads = reads;
+    private Scanner(Action<string> reads, Action<string> log) => (_reads, _log) = (reads, log);
 
     /// <summary>A view that runs the camera as long as it shows.</summary>
-    public static Func<Action<string>, FrameworkElement> View(Action<Exception> fails) => reads =>
+    public static Func<Action<string>, FrameworkElement> View(Action<Exception> fails, Action<string> log) => reads =>
     {
         var room = new Grid();
         Scanner? scanner = null;
         room.Loaded += async (_, _) =>
         {
-            scanner = new Scanner(reads);
+            scanner = new Scanner(reads, log);
             room.Children.Add(scanner._view);
             try
             {
@@ -137,7 +138,7 @@ internal sealed class Scanner : IAsyncDisposable
         catch (Exception e) when (e is ObjectDisposedException or InvalidOperationException or System.Runtime.InteropServices.COMException)
         {
             // The camera went while its last picture was read.
-            System.Diagnostics.Debug.WriteLine(e);
+            _log("a picture of the camera was not read: " + e);
         }
         finally
         {

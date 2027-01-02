@@ -324,8 +324,8 @@ if [ "$helper" = yes ] && [ -f "$traybin" ]; then
 				made "$d"
 			done
 			install -d -m 0755 $menu $icons/hicolor/256x256/apps
-			install -m 0644 "$here/cbb.png" $icons/hicolor/256x256/apps/tools.cbb.App.png
-			place 0644 "$here/tools.cbb.App.desktop" $menu/tools.cbb.App.desktop
+			install -m 0644 "$here/cbb.png" $icons/hicolor/256x256/apps/tools.cbb.CBB.png
+			place 0644 "$here/tools.cbb.CBB.desktop" $menu/tools.cbb.CBB.desktop
 			rm -f $menu/cbb.desktop "$share/cbb.png"
 			# The app opens the links of invitations (cbb:).
 			if command -v update-desktop-database >/dev/null 2>&1; then

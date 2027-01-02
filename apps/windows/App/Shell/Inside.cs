@@ -60,7 +60,7 @@ internal sealed class Inside : IInsideHost, ISurroundings
             Errors = new Teller(_settings, _log).Details ? ErrorMode.Debug : ErrorMode.Release,
             FolderKey = Google.Protobuf.ByteString.CopyFrom(key), KeysInFile = !hardware,
         };
-        config.Host.AddRange(["media.receive", "recovery.card"]);
+        config.Host.AddRange(InsideEngine.Host);
         CryptographicOperations.ZeroMemory(key);
         return config;
     }

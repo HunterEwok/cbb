@@ -11,8 +11,9 @@
 # cargo build makes in target/debug. REPORT.json gets the coverage in
 # llvm-cov's form (cargo-llvm-cov), and REPORT.info beside it in LCOV's. NAME picks tests by a part of their name.
 # It needs GTK 4.14, libadwaita 1.5, GStreamer's base and good plugins, Xvfb,
-# dbus-run-session and Noto fonts, and a local network, where the app and a
-# service find each other.
+# dbus-run-session, Noto fonts and iproute2: the app and a service find each
+# other on the local network, and a container without one gets its own
+# (tools/lan/lan.sh).
 set -eu
 
 report=
@@ -35,7 +36,7 @@ fi
 export GDK_BACKEND=x11 GDK_DEBUG=no-portals GSK_RENDERER=cairo LANG=C.UTF-8
 unset CBB_LANG || true
 under() {
-	xvfb-run -a -s "-screen 0 1280x1024x24" dbus-run-session -- "$@"
+	sh ../../tools/lan/lan.sh xvfb-run -a -s "-screen 0 1280x1024x24" dbus-run-session -- "$@"
 }
 cargo test --locked --no-run
 cargo test --locked --features inside --no-run

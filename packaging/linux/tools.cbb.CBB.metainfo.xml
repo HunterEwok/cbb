@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: CC0-1.0 -->
+<!-- Copyright (C) 2026 HunterEwok -->
+<component type="desktop-application">
+  <id>tools.cbb.CBB</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>AGPL-3.0-only</project_license>
+  <name>CBB</name>
+  <summary>One clipboard for your devices</summary>
+  <developer id="tools.cbb">
+    <name>HunterEwok</name>
+  </developer>
+  <description>
+    <p>Connect Beyond Borders gives your computers and phones one clipboard. What you copy on one device
+      you can paste on another: text, links, pictures and files. The devices talk to each other
+      directly, encrypted from end to end. There is no account and no cloud.</p>
+    <p>This version joins a group that exists:</p>
+    <ul>
+      <li>It sends and receives what you copy, and takes files into Downloads.</li>
+      <li>It shows the devices of the group, and lets you choose which of them share their clipboard.</li>
+      <li>It reads the code of an invitation with the camera, or takes it as digits or a link.</li>
+    </ul>
+    <p>It works while it is open, in its window or as an icon in the panel. What is below needs the full
+      version from cbb.tools, which installs a service:</p>
+    <ul>
+      <li>Creating a group, or taking one over with its recovery key.</li>
+      <li>Sharing the clipboard before you sign in and after you quit the app.</li>
+      <li>Under Wayland, noticing what you copy while another window is active.</li>
+      <li>Pasting and quick actions that another device asks for, TV remotes and the command line.</li>
+      <li>Serving the group over the internet, and keeping the keys in the computer's security chip.</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">tools.cbb.CBB.desktop</launchable>
+  <url type="homepage">https://cbb.tools/</url>
+  <url type="help">https://cbb.tools/en/docs/</url>
+  <url type="bugtracker">https://github.com/HunterEwok/cbb/issues</url>
+  <url type="vcs-browser">https://github.com/HunterEwok/cbb</url>
+  <branding>
+    <color type="primary" scheme_preference="light">#b9c7f0</color>
+    <color type="primary" scheme_preference="dark">#1f2a5c</color>
+  </branding>
+  <requires>
+    <display_length compare="ge">480</display_length>
+  </requires>
+  <supports>
+    <control>keyboard</control>
+    <control>pointing</control>
+    <control>touch</control>
+  </supports>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.6.3" date="2026-12-01">
+      <url type="details">https://github.com/HunterEwok/cbb/releases/tag/v0.6.3</url>
+    </release>
+  </releases>
+</component>

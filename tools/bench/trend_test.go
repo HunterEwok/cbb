@@ -31,6 +31,10 @@ func TestFlaky(t *testing.T) {
 			})
 		}
 		r.Skip("fleet/T17-tv", "no TV")
+		// Once not measured, once failed: no case of both passing and failing.
+		r.Case("fleet/E12-p95", func() error {
+			return []error{NotMeasured("held up"), errors.New("no"), NotMeasured("held up")}[i]
+		})
 	}
 	r.within("")
 	got := r.Flaky()
@@ -41,8 +45,8 @@ func TestFlaky(t *testing.T) {
 		t.Errorf("flaky: %+v", got)
 	}
 	// Every failure still fails the run.
-	if r.Failed() != 6 {
-		t.Errorf("failed %d, want 6", r.Failed())
+	if r.Failed() != 7 {
+		t.Errorf("failed %d, want 7", r.Failed())
 	}
 
 	dir := t.TempDir()

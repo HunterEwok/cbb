@@ -552,5 +552,14 @@ final class CBBMacTests: XCTestCase {
         XCTAssertNil(Injector.consented(enter: true, typed: true, text: "a\nb", consent: yes))
         try Data("{".utf8).write(to: file)
         XCTAssertNil(Injector.consent(at: file))
+        // What the user allows in this app is what cbb and this app read, and is the user's alone.
+        let own = dir.appendingPathComponent("cbb/paste-consent.json")
+        for consent in [Injector.PasteConsent(enter: true), .init(enter: true, noLockCheck: true), .init()] {
+            try Injector.allow(consent, at: own)
+            XCTAssertEqual(Injector.consent(at: own), consent)
+            let kept = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: own)) as? [String: Bool])
+            XCTAssertEqual(kept, ["enter": consent.enter, "no_lock_check": consent.noLockCheck])
+            XCTAssertEqual(try FileManager.default.attributesOfItem(atPath: own.path)[.posixPermissions] as? Int, 0o600)
+        }
     }
 }

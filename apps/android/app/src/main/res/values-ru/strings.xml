@@ -120,7 +120,7 @@
     <string name="collection_state">коллекция, %1$d из %2$d в сети</string>
     <string name="collection_ungroup">Разгруппировать</string>
     <string name="computer_network_none">Этот компьютер в сети, которой нет среди сетей группы. Новые устройства там его не найдут.</string>
-    <string name="computer_runs_only">Компьютер выполняет только те действия, которые включил на нём его пользователь, и только для тех устройств, которым он разрешил.</string>
+    <string name="computer_runs_only">Компьютер выполняет только те действия, которые включил на нём его пользователь.</string>
     <string name="confirm">Подтвердите %1$s на %2$s.</string>
     <string name="connected">Подключено</string>
     <string name="connected_2">Не подключено</string>
@@ -490,6 +490,7 @@
     <string name="push_problem">Не удалось включить уведомления при закрытом приложении.</string>
     <string name="push_switch">Уведомлять, когда приложение закрыто</string>
     <string name="quick_actions_2">Быстрые действия</string>
+    <string name="quick_actions_note">Что делает каждое действие, задаёт сам компьютер, и выполняет он только те, которые включил на нём его пользователь.</string>
     <string name="reading_files">Чтение файлов…</string>
     <string name="reason_action">Запустить быстрое действие</string>
     <string name="reason_add_device">Добавить устройство в вашу группу</string>
@@ -528,9 +529,7 @@
     <string name="recovery_unsaved_body">Без него потеря этого устройства означает, что придётся создать новую группу и заново добавить в неё все остальные.</string>
     <string name="recovery_unsaved_title">Выйти, не сохранив ключ восстановления?</string>
     <string name="recovery_write_sheet">Записать на лист</string>
-    <string name="refused_action_key_in_file">%1$s выполняет это быстрое действие только для устройств с аппаратными ключами.</string>
     <string name="refused_action_missing">На %1$s нет такого быстрого действия.</string>
-    <string name="refused_action_not_for_you">%1$s выполняет это быстрое действие только для других устройств.</string>
     <string name="refused_action_off">На %1$s это быстрое действие выключено. Включить его можно только там.</string>
     <string name="refused_admin_window">Активное окно на %1$s запущено от имени администратора, и CBB не может в него вставить. Выберите там другое окно и попробуйте снова.</string>
     <string name="refused_app_closed">Откройте приложение CBB на %1$s. На Mac также разрешите его в Системных настройках, раздел «Конфиденциальность и безопасность», «Универсальный доступ».</string>

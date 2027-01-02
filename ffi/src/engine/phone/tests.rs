@@ -242,6 +242,25 @@ fn refused(tag: &str, answers: &[(i32, &str, &str)]) {
     let _ = std::fs::remove_dir_all(&d);
 }
 
+/// The apps call from threads of their system, and those of Swift's tasks have
+/// half a megabyte of stack, which the keys of a group alone take.
+#[test]
+fn a_thread_with_little_stack_makes_a_group() {
+    let d = dir("stack");
+    let cfg = api::EngineConfig { no_mdns: true, ..config(&d) };
+    let makes = || {
+        let phone = Phone::default();
+        let mut c = phone.open(&cfg);
+        let (process, _) = create(&mut c).unwrap();
+        c.ok(answer(&process, api::process_answer::Answer::Saved(true)));
+        assert!(c.hello().in_group);
+        c.done();
+    };
+    let little = std::thread::Builder::new().stack_size(256 * 1024);
+    std::thread::scope(|s| little.spawn_scoped(s, makes).unwrap().join().unwrap());
+    let _ = std::fs::remove_dir_all(&d);
+}
+
 /// The person says no, the key is gone, or the app fails.
 #[test]
 fn an_app_that_does_not_seal_the_key_makes_no_group() {

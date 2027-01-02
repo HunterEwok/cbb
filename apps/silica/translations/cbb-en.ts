@@ -395,8 +395,8 @@
         <translation>This computer is on a network that is none of the group's. New devices there cannot find it.</translation>
     </message>
     <message id="computer_runs_only">
-        <source>The computer runs only the actions that its user turned on there, and only for the devices its user allowed.</source>
-        <translation>The computer runs only the actions that its user turned on there, and only for the devices its user allowed.</translation>
+        <source>The computer runs only the actions that its user turned on there.</source>
+        <translation>The computer runs only the actions that its user turned on there.</translation>
     </message>
     <message id="confirm_2">
         <source>Confirm %1 on %2.</source>
@@ -1998,17 +1998,9 @@
         <source>Write on a sheet</source>
         <translation>Write on a sheet</translation>
     </message>
-    <message id="refused_action_key_in_file">
-        <source>%1 runs this quick action only for devices whose keys are in hardware.</source>
-        <translation>%1 runs this quick action only for devices whose keys are in hardware.</translation>
-    </message>
     <message id="refused_action_missing">
         <source>%1 has no such quick action.</source>
         <translation>%1 has no such quick action.</translation>
-    </message>
-    <message id="refused_action_not_for_you">
-        <source>%1 runs this quick action only for other devices.</source>
-        <translation>%1 runs this quick action only for other devices.</translation>
     </message>
     <message id="refused_action_off">
         <source>This quick action is off on %1. Its user turns it on there.</source>

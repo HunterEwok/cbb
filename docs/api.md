@@ -86,7 +86,7 @@ answer `engine/unavailable`.
 | Function | What it does |
 |---|---|
 | `cbb_engine_open(config, len, host, answer, answer_len)` | Starts the engine `config` (an encoded `EngineConfig`) asks for, writes an encoded `Response` (`done` or the error) to `answer`, and returns the engine, `NULL` when it did not start. |
-| `cbb_engine_call(e, request, len, answer_len)` | Answers an encoded `Request` with an encoded `Response`. An operation that waits for the network or a person blocks, so the app calls it off its main thread. |
+| `cbb_engine_call(e, request, len, answer_len)` | Answers an encoded `Request` with an encoded `Response`. An operation that waits for the network or a person blocks, so the app calls it off its main thread. It may be a thread with little stack, as those of Swift's tasks are: the engine answers on one of its own, and calls the host's callbacks there. |
 | `cbb_engine_close(e)` | Stops the engine. The pointer stays valid for the rest of the process, so a call on another thread still gets an answer (`engine/closed`). |
 
 Every answer goes back with `cbb_free`. The host (`cbb_host`) gives the engine its callbacks,
@@ -147,8 +147,9 @@ the others whether it takes files: a screen offers to send some only where `Devi
 ## The engine on the bus
 
 `engine/src/cpb.rs` translates each operation into calls of the core's module `bus`, on a thread of its
-own. The program around it implements `Place`: it answers what the bus knows nothing of, and says
-what this device can do.
+own. The program around it implements `Place`: it answers what the bus knows nothing of, says
+what this device can do, and hears when the device came into a group (`joined`), where the computers' service
+turns remote paste and the quick actions on.
 
 | Code | When |
 |---|---|
@@ -204,23 +205,21 @@ length, at most 1 MiB + 64 KiB, and that many bytes of an encoded `Request`, ans
 of an encoded `Response`. A connection carries any number of requests, one at a time; after
 `events.subscribe` it carries only `Event` frames, until the app hangs up.
 
-Only CBB's own programs speak the API there (`member/src/clients.rs`). The service asks the
-system which program is at the other end and takes it when it runs as root or as the service's
-user; on a Mac whose service is signed by a developer team, when its code is valid and signed by
-the same team; on Windows, when its program file lies in the service's own folder or in the folder
-`app` there, which only administrators may write, and, where the service is signed, is validly
-signed by the same certificate; in an unsigned Mac build, when its program file lies in the
-service's own folder, and that file and every folder above it belong to root and nobody else may
-write them; in a debug build of an unsigned service (`cargo build` without `--release`), any program
-of a user who may reach the socket, as on Linux, so that an app run from Xcode or Visual Studio needs
-no signature. The program counts only where the system ties it to the connection and keeps other code out of it (the Mac's audit token and hardened runtime, the folder on
-Windows). On Linux and the other Unix systems a program of the user may connect and then
-start CBB's in its place, or start CBB's with a library of its own, so there the socket's own
-rules decide: every program of a user who may reach the socket counts as CBB's
-([threat model](threat-model.md), "Residual risks"). Any other program gets one
-answer, `api/client` with the reason in `details`, and the connection closes. The JSON requests
-keep the socket's own rules, except a `watch` that offers a paste target or quick actions: the
-service hands remote pastes and actions only to a watcher that passes the same check.
+Only CBB's own programs speak the API there (`member/src/clients.rs`). The service asks the system which program is at
+the other end and takes it when it runs as root or as the service's user; on a Mac whose service is signed by a
+developer team, when its code is valid and signed by the same team; on Windows, when its program file lies in the
+service's own folder or in the folder `app` there, which only administrators may write, and, where the service is
+signed, is validly signed by the same certificate; in an unsigned Mac build, when its program file lies in the
+service's own folder, and that file and every folder above it belong to root and nobody else may write them; in a
+debug build of an unsigned service (`cargo build` without `--release`), any program of a user who may reach the
+socket, as on Linux, so that an app run from Xcode or Visual Studio needs no signature. The program counts only where
+the system ties it to the connection and keeps other code out of it (the Mac's audit token and hardened runtime, the
+folder on Windows). On Linux and the other Unix systems a program of the user may connect and then start CBB's in its
+place, or start CBB's with a library of its own, so there the socket's own rules decide: every program of a user who
+may reach the socket counts as CBB's ([threat model](threat-model.md), "Residual risks"). Any other program gets one
+answer, `api/client` with the reason in `details`, and the connection closes. The JSON requests keep the socket's own
+rules, except a `watch` that offers a paste target or quick actions: the service hands remote pastes and actions only
+to a watcher that passes the same check.
 
 Every operation passes the same checks as its JSON request: the control socket takes the admin
 operations only once the person confirmed them with the system's prompt. The app asks how with

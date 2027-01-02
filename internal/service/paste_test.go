@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -282,11 +283,12 @@ func TestRemotePasteMedia(t *testing.T) {
 }
 
 // TestActionOnAnotherDevice: a device runs a quick action of another one
-// whose user turned it on, for whom it is on and once a second; the others
-// turn all of them off.
+// whose user turned it on, a reboot and a shutdown like the rest, though its
+// keys are in a file.
 func TestActionOnAnotherDevice(t *testing.T) {
 	clock := newTestClock(t)
-	host, deck := startTwo(t, clock.env())
+	ran := t.TempDir()
+	host, deck := startTwo(t, clock.env(), "CBB_TEST_ACTIONS="+ran)
 	name, hostName := host.nameOf(t, deck), deck.nameOf(t, host)
 	run := func(action, reason string) {
 		t.Helper()
@@ -299,10 +301,22 @@ func TestActionOnAnotherDevice(t *testing.T) {
 	}
 	run("restart", "is off on that device")
 	run("backup", "no such quick action")
-	set(control.Action{Name: "reboot", On: true})
-	run("reboot", "hardware")
-	set(control.Action{Name: "restart", On: true, By: []string{"watch"}})
-	run("restart", "only for other devices")
+	for _, a := range []string{"reboot", "shutdown"} {
+		run(a, "is off on that device")
+		set(control.Action{Name: a, On: true})
+		if runtime.GOOS != "linux" {
+			// The user's session runs it there, and none is open here.
+			run(a, "Nobody is signed in")
+			continue
+		}
+		clock.nextSecond(t)
+		host.must(t, control.Header{Op: control.OpActionOn, Device: name, Name: a}, "")
+	}
+	if runtime.GOOS == "linux" {
+		if got, err := os.ReadFile(filepath.Join(ran, "ran")); err != nil || string(got) != "reboot\nshutdown\n" {
+			t.Errorf("the system was asked for %q, %v", got, err)
+		}
+	}
 	host.refused(t, control.Header{Op: control.OpActionOn, Device: host.nameOf(t, host), Name: "restart"}, "", "here")
 
 	set(control.Action{Name: "restart", On: true})
@@ -318,7 +332,7 @@ func TestActionOnAnotherDevice(t *testing.T) {
 		t.Fatal("the device did not restart")
 	}
 	log := readLog(t, deck, "actions-log.json")
-	if n := len(log); n != 5 || log[n-1].Action != "restart" || log[n-1].Result != "done" || log[n-1].Name != hostName {
+	if n := len(log); n != 7 || log[n-1].Action != "restart" || log[n-1].Result != "done" || log[n-1].Name != hostName {
 		t.Errorf("the log: %+v", log)
 	}
 }

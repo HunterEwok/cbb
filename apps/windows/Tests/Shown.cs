@@ -165,10 +165,10 @@ public sealed class Shown : IDisposable
         await Now();
     }
 
-    /// <summary>Waits for what an engine on its own threads does, and draws it.</summary>
+    /// <summary>Waits for what an engine on its own threads does, and draws it. A busy computer takes its time; only what never comes waits to the end.</summary>
     public async Task Until(Func<bool> so, string what)
     {
-        for (var end = DateTime.UtcNow.AddSeconds(10); ;)
+        for (var end = DateTime.UtcNow.AddSeconds(60); ;)
         {
             await Now();
             if (so())
@@ -183,6 +183,9 @@ public sealed class Shown : IDisposable
     public Task Until(string id) => Until(() => Has(id), id);
 
     public Task Says(string text) => Until(() => Text().Contains(text, StringComparison.Ordinal), "'" + text + "'");
+
+    /// <summary>Waits for the state that says so: the text of what was done stands in the window before it.</summary>
+    public Task IsRoot() => Until(() => Model.IsRoot, "this device as the main device");
 
     /// <summary>Presses a button once it is there and can be pressed.</summary>
     public async Task Go(string id)

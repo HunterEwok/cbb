@@ -544,6 +544,8 @@ impl Client {
         let r = self.reply_head().expect("an answer");
         let chunked = self.h2.is_none().then_some("chunked");
         assert_eq!((r.status, r.header("transfer-encoding")), (200, chunked));
+        // Without it an Apple Watch gets the answer only when it ends.
+        assert_eq!(r.header("content-type"), Some("application/octet-stream"));
         LiveClient { c: self, body: Vec::new() }
     }
 }

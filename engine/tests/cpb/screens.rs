@@ -154,14 +154,15 @@ fn files_come_to_the_screen() {
     a.meet(2);
     let shelf = Shelf::new(there.to_path_buf());
     a.group.member(TWO).gives(Box::new(shelf.clone()));
-    let film = picture(6 << 20);
-    let mut picked = shelf.outgoing(u64::MAX).unwrap();
-    picked.part("", "film.mp4").unwrap();
-    film.chunks(1 << 20).for_each(|c| picked.write(c).unwrap());
-    let media = shelf.put(picked).unwrap();
     let mut hand = Hand::new(&mut a, [opens(names::FL)]);
 
-    for lost in [false, true] {
+    // Another film each time: one that is here yet would not be on its way again.
+    for (lost, size) in [(false, 6 << 20), (true, 7 << 20)] {
+        let film = picture(size);
+        let mut picked = shelf.outgoing(u64::MAX).unwrap();
+        picked.part("", "film.mp4").unwrap();
+        film.chunks(1 << 20).for_each(|c| picked.write(c).unwrap());
+        let media = shelf.put(picked).unwrap();
         let ended = offers(&mut a, TWO, false, &media);
         let total =
             hand.until(&mut a, names::FL, "they are on their way", |s| Some(shows!(s, Files).coming.first()?.total));

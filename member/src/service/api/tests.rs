@@ -526,15 +526,13 @@ fn group_and_computer_operations_run_as_their_requests() {
         id: id.into(),
         name: "Backup".into(),
         on: true,
-        by: vec![dev.clone()],
-        any_device: false,
         command: command.into(),
         ..Default::default()
     };
     let (op, h, _) = op_of(Op::ActionsSet(api::ActionsSet { action: Some(action("lock", "")) }));
     assert_eq!(op, "action_set");
     // The header leaves out what is false or empty.
-    assert_eq!(h["actions"], json!([{ "name": "lock", "on": true, "by": [hexdev] }]));
+    assert_eq!(h["actions"], json!([{ "name": "lock", "on": true }]));
     let (_, h, _) = op_of(Op::ActionsSet(api::ActionsSet { action: Some(action("", "/usr/local/bin/backup")) }));
     assert_eq!(
         (h["actions"][0]["name"].as_str(), &h["actions"][0]["command"]),
@@ -611,15 +609,13 @@ fn the_requests_answers_become_the_apis_results() {
             }]
         })
     );
-    let actions = json!({ "status": { "actions": [{ "name": "backup", "on": true, "by": ["01ff"],
-        "any_key": true, "command": ["/bin/tar", "-c"] }, { "name": "lock" }] } });
+    let actions = json!({ "status": { "actions": [{ "name": "backup", "on": true,
+        "command": ["/bin/tar", "-c"] }, { "name": "lock" }] } });
     let R::ActionsList(l) = answer(Op::ActionsSet(Default::default()), actions) else { panic!() };
     let own = api::ActionInfo {
         id: "backup".into(),
         name: "backup".into(),
         on: true,
-        by: vec![vec![1, 0xff]],
-        any_device: true,
         command: "/bin/tar -c".into(),
         ..Default::default()
     };
@@ -660,7 +656,7 @@ fn an_app_reads_and_sets_a_computers_settings() {
     assert!(!away.on && server.project && !server.connected && !server.secret_path, "{server:?}");
     assert_eq!(server.endpoint, "cbb.tools:443");
     let R::ActionsList(acts) = app.ok(Op::ActionsList(Default::default())) else { panic!("no actions") };
-    assert!(acts.actions.iter().all(|a| a.by.is_empty()), "{acts:?}");
+    assert!(!acts.actions.is_empty() && acts.actions.iter().all(|a| a.preset), "{acts:?}");
     let receive = api::ComputerPasteReceive { on: true, console: true, ..Default::default() };
     let R::ComputerPasteReceive(p) = app.ok(Op::ComputerPasteReceive(receive)) else { panic!("no paste") };
     assert_eq!(p.state, Some(receive));

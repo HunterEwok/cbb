@@ -8,9 +8,11 @@
 use std::io::{BufRead, Write};
 use std::path::Path;
 use std::sync::mpsc::{Receiver, TryRecvError};
+use std::time::{Duration, Instant};
 
 use zeroize::Zeroizing;
 
+use crate::awaynet::Net;
 use crate::cli::{hand_over, open_app_file, usage};
 use crate::control::{Header, Message, Process, op};
 use crate::error::{Error, Result};
@@ -26,7 +28,25 @@ fn pair_usage() -> &'static str {
        -yes    agree to reach the group over the internet, and ask nothing")
 }
 
+/// What of this system a device that joins changes outside its service.
+pub(crate) struct System {
+    /// What the service may reach.
+    pub net: Net,
+    /// [`crate::allows_all_here`].
+    pub allows: Box<dyn Fn(&Global)>,
+}
+
+impl System {
+    pub fn this() -> System {
+        System { net: Net::system(), allows: Box::new(crate::allows_all_here) }
+    }
+}
+
 pub(crate) fn pair(g: &Global, args: &[String]) -> Result<()> {
+    pair_on(g, &System::this(), args)
+}
+
+fn pair_on(g: &Global, system: &System, args: &[String]) -> Result<()> {
     let (mut by_code, mut invite, mut yes, mut app) = (false, None, false, None);
     let mut it = args.iter();
     while let Some(a) = it.next() {
@@ -55,8 +75,16 @@ pub(crate) fn pair(g: &Global, args: &[String]) -> Result<()> {
     if let Some(app) = app {
         // A window that cannot get the code needs no process.
         let file = open_app_file(Path::new(app))?;
-        let code = begin(g, in_group, "", request)?.0;
-        return hand_over(app, file, &code).inspect_err(|_| close(g, &code));
+        let begun = begin(g, in_group, "", request)?;
+        hand_over(app, file, &begun.0).inspect_err(|_| close(g, &begun.0))?;
+        // What a device that joins needs of the system takes the rights of this one.
+        if !in_group && Pairing::new(g, lines_of_nobody(), std::io::stdout(), By::OwnCode).watches(begun) {
+            return came_in(g, system);
+        }
+        return Ok(());
+    }
+    if !in_group {
+        println!("{}", all_on());
     }
     let typed = lines();
     let mut out = std::io::stdout();
@@ -78,7 +106,40 @@ pub(crate) fn pair(g: &Global, args: &[String]) -> Result<()> {
         println!("{}", tr!("Nothing changed."));
         std::process::exit(1);
     }
-    Ok(())
+    if in_group { Ok(()) } else { came_in(g, system) }
+}
+
+/// What a person at a terminal reads before this device joins, as the apps show it.
+pub(crate) fn all_on() -> &'static str {
+    tr!("All devices in your group are yours, so this one allows everything from the start: your other devices can paste here and press Enter, and run quick actions such as restart and shut down. Sync over the internet is on too.
+Turn off what you do not want: cbb paste-receive off, cbb action off, cbb global off.")
+}
+
+/// This device was in no group and is in one now, where the service turned everything
+/// on. The session of the user who ran this presses Enter from now on too, and the
+/// system lets the service reach the group's server.
+pub(crate) fn came_in(g: &Global, system: &System) -> Result<()> {
+    (system.allows)(g);
+    let net = &system.net;
+    if !net.confined() {
+        return Ok(());
+    }
+    // The group tells a new device where its server is in the first moment.
+    let until = Instant::now() + SERVER_HEARD;
+    loop {
+        let away = status(g)?.away;
+        if away.as_ref().is_none_or(|a| !a.on || !a.address.is_empty()) || Instant::now() > until {
+            return crate::global_cli::follow(g, net, away.as_ref());
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+}
+
+const SERVER_HEARD: Duration = Duration::from_secs(10);
+
+/// Nobody types anything while a window goes on with the joining.
+pub(crate) fn lines_of_nobody() -> Receiver<Zeroizing<String>> {
+    std::sync::mpsc::channel().1
 }
 
 /// The request of a device whose code an admin brought to this main device.
@@ -188,14 +249,16 @@ impl<'a, W: Write> Pairing<'a, W> {
         ends
     }
 
-    /// Waits for the end of a process that a window goes on with, and shows nothing.
+    /// Waits until a joining that a window goes on with is over, and shows nothing.
+    /// Whether this device is in a group then: the window lets go of the joining as soon
+    /// as it sees the end, so this one may not see it.
     pub fn watches(&self, (code, mut p): (String, Process)) -> bool {
         while !matches!(p.state.as_str(), "done" | "closed") {
             // One that failed, or that the window left, is gone.
-            let Ok(next) = self.process(&code, "next", p.version) else { return false };
+            let Ok(next) = self.process(&code, "watch", p.version) else { break };
             p = next;
         }
-        p.state == "done"
+        p.state == "done" || status(self.g).is_ok_and(|s| !s.group.is_empty())
     }
 
     fn follow(&mut self, code: &mut String, p: &mut Process) -> Result<bool> {

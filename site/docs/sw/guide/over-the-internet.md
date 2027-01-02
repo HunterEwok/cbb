@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 47cf21913764 -->
+<!-- source: 393b90041bb9 -->
 # Kupitia intaneti
 
 Kwa yeyote anayetaka vifaa vyake viendelee kusawazisha nje ya mtandao wake wa karibu. Kwenye ukurasa huu, unawasha **Intaneti** kwenye vifaa vyako na unachagua seva ambako vinakutana.
@@ -10,7 +10,7 @@ Kwenye mtandao wa karibu, vifaa vyako huunganishwa moja kwa moja. Kupitia intane
 
 ## 1. Kiwashe kwenye kila kifaa
 
-Kila kifaa kina swichi yake mwenyewe, na mtumiaji wake mwenyewe pekee ndiye anayeiwasha. Hakuna kingine kinachohitaji kuwekwa.
+Kila kifaa kina swichi yake mwenyewe, na mtumiaji wake mwenyewe pekee ndiye anayeiwasha. Kwenye kifaa kinachojiunga na kikundi chako tayari imewashwa; iwashe kwenye kifaa ulikoundia kikundi, na popote ulipoizima. Hakuna kingine kinachohitaji kuwekwa.
 
 - **Simu:** Fungua **CBB** na uwashe **Intaneti** (dunia) kutoka **Mwanzo**. Simu husawazisha kupitia intaneti wakati programu yake inaruhusiwa kuendeshwa: kwenye Android pia chinichini, kwenye simu nyingine programu ikiwa wazi.
 - **Programu ya Mac na programu ya trei:** Washa **Intaneti**.

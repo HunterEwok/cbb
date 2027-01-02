@@ -37,7 +37,9 @@ cbb-screens = { path = "../../screens" }
 futures-channel = "0.3.32"
 futures-util = { version = "0.3.32", default-features = false, features = ["std"] }
 gtk = { package = "gtk4", version = "0.11.5", features = ["v4_14"] }
-ksni = { version = "0.4.1", default-features = false, features = ["blocking", "zruntime"] }
+# Not 0.4: its zbus 6 cannot speak to an xdg-dbus-proxy before 0.1.6, which
+# stands before a sandbox on Ubuntu 24.04 and Debian 12.
+ksni = { version = "0.3.9", default-features = false, features = ["blocking", "tokio"] }
 libc = "0.2.189"
 pangocairo = "0.22"
 prost = { version = "0.14", default-features = false, features = ["derive", "std"], optional = true }

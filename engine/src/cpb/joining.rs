@@ -602,7 +602,13 @@ impl Inner {
         });
         // The person closed it meanwhile, or the engine is closed.
         let Some(new) = new.flatten() else { return };
-        if let Err(e) = error.map_or_else(|| new.begins.stand(), Err) {
+        let stands = || {
+            // Before the record says that it is in, so that a loss of power leaves no
+            // device in a group without it.
+            self.place.joined();
+            new.begins.stand()
+        };
+        if let Err(e) = error.map_or_else(stands, Err) {
             self.stop_new(new);
             drop(erasing);
             (self.setup.log)(&cbb_core::said!("this device did not join: {}: {} ({})", e.code, e.message, e.details));

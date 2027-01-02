@@ -74,7 +74,8 @@ bytes. The marks stand in the order of the IDs, and a device of which nothing is
 
 Any device of the group may tell another one to do something (`core/src/bus/command.rs`). The bus proves
 who sent it, so a command has no signature. Remote paste and each quick action go through switches of
-the computer, which only its own user turns on ([Design](design.md#remote-paste)).
+the computer, which are on once it joins, and which only its own user turns on again
+([Design](design.md#remote-paste)).
 
 A command is the request `do`, which the bus gives once, and its answer says how it ended:
 
@@ -145,8 +146,9 @@ connected.
   CBB, is refused with the reason, and nothing changes.
 - **There is one, without a spare.** When a server of the person's own does not answer, every device says so. None
   goes to the project's server by itself.
-- **Each device's own switch.** Sync over the internet is off on a device until its own user turns it on and agrees
-  that it reaches a server on the internet. The host cannot turn it on for another one.
+- **Each device's own switch.** Sync over the internet is on from the moment a device joins, which the apps and `cbb`
+  say before. On the device that makes a group it is off until its user turns it on and agrees
+  that it reaches a server on the internet. Nobody turns it on for another device.
 
 ### When the server changes
 

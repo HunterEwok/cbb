@@ -44,8 +44,6 @@ static const api_field fields_cbb_api_v1_ActionInfo[] = {
     {2, "name", NULL, NULL},
     {3, "on", NULL, NULL},
     {4, "preset", NULL, NULL},
-    {5, "by", NULL, NULL},
-    {6, "anyDevice", NULL, NULL},
     {7, "command", NULL, NULL},
     {0, NULL, NULL, NULL}
 };

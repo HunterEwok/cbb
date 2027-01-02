@@ -96,6 +96,21 @@ describe('the push', () => {
     assert.deepStrictEqual(told(p).at(-1), TOKEN);
   });
 
+  it('leaves with the group: the next group is told a token only after the old one went', async () => {
+    const p = await settings(true);
+    let gone;
+    pushKit.going = new Promise((r) => { gone = r; });
+    const left = p.app.push.left();
+    const opened = p.app.push.opened();
+    await p.until(() => pushKit.deleting === 1);
+    assert.deepStrictEqual([p.app.push.on, p.prefs.values.get('push_owed'), told(p)], [false, true, [TOKEN]]);
+    gone();
+    await left;
+    assert.deepStrictEqual([pushKit.deleted, p.prefs.values.get('push_owed')], [1, false]);
+    await opened;
+    assert.deepStrictEqual([told(p), pushKit.deleted], [[TOKEN, TOKEN], 1]);
+  });
+
   it('leaves with the group: Push Kit forgets the token, at the next start if not now', async () => {
     const p = await settings(true);
     pushKit.keeps = new Error('no network');

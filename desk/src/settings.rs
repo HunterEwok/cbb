@@ -12,6 +12,7 @@ use serde_json::{Map, Value};
 
 use crate::log::Log;
 use crate::look::tokens::THEMES;
+use crate::system::whole;
 
 pub struct Settings {
     file: Option<PathBuf>,
@@ -130,14 +131,8 @@ fn read(file: &Path) -> Result<Map<String, Value>, String> {
     serde_json::from_slice(&bytes).map_err(|e| format!("{}: {e}", file.display()))
 }
 
-/// Whole or not at all.
 fn write(file: &Path, values: &Map<String, Value>) -> std::io::Result<()> {
-    if let Some(folder) = file.parent() {
-        fs::create_dir_all(folder)?;
-    }
-    let next = file.with_extension("new");
-    fs::write(&next, serde_json::to_vec_pretty(values)?)?;
-    fs::rename(&next, file)
+    whole(file, &serde_json::to_vec_pretty(values)?)
 }
 
 #[cfg(test)]

@@ -147,8 +147,6 @@ const Named refusals[] = {
     {"copy_missing", QT_TRID_NOOP("refused_copy_missing")},
     {"action_off", QT_TRID_NOOP("refused_action_off")},
     {"action_missing", QT_TRID_NOOP("refused_action_missing")},
-    {"action_not_for_you", QT_TRID_NOOP("refused_action_not_for_you")},
-    {"action_key_in_file", QT_TRID_NOOP("refused_action_key_in_file")},
     {"no_files", QT_TRID_NOOP("refused_no_files")},
     {"too_large", QT_TRID_NOOP("refused_too_large")},
     {"no_room", QT_TRID_NOOP("refused_no_room")},

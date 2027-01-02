@@ -395,8 +395,8 @@
         <translation>המחשב הזה נמצא ברשת שאינה של הקבוצה. מכשירים חדשים שם לא יכולים למצוא אותו.</translation>
     </message>
     <message id="computer_runs_only">
-        <source>The computer runs only the actions that its user turned on there, and only for the devices its user allowed.</source>
-        <translation>המחשב מריץ רק את הפעולות שהמשתמש שלו הפעיל בו, ורק עבור המכשירים שהמשתמש שלו אישר.</translation>
+        <source>The computer runs only the actions that its user turned on there.</source>
+        <translation>המחשב מריץ רק את הפעולות שהמשתמש שלו הפעיל בו.</translation>
     </message>
     <message id="confirm_2">
         <source>Confirm %1 on %2.</source>
@@ -1998,17 +1998,9 @@
         <source>Write on a sheet</source>
         <translation>לכתוב על דף</translation>
     </message>
-    <message id="refused_action_key_in_file">
-        <source>%1 runs this quick action only for devices whose keys are in hardware.</source>
-        <translation>%1 מבצע את הפעולה המהירה הזו רק עבור מכשירים שהמפתחות שלהם בחומרה.</translation>
-    </message>
     <message id="refused_action_missing">
         <source>%1 has no such quick action.</source>
         <translation>ל־%1 אין פעולה מהירה כזו.</translation>
-    </message>
-    <message id="refused_action_not_for_you">
-        <source>%1 runs this quick action only for other devices.</source>
-        <translation>%1 מבצע את הפעולה המהירה הזו רק עבור מכשירים אחרים.</translation>
     </message>
     <message id="refused_action_off">
         <source>This quick action is off on %1. Its user turns it on there.</source>

@@ -61,3 +61,29 @@ fn settings_that_do_not_decode_start_nothing() {
     assert!(e.is_none());
     assert!(matches!(response(&a), api::response::Result::Error(err) if err.code == "engine/scenario"));
 }
+
+/// Keeps the name of the thread that a line of the log comes from.
+unsafe extern "C" fn keep_thread(ctx: *mut core::ffi::c_void, _: *const u8, _: usize) {
+    // SAFETY: ctx is the test's list, which outlives its engines.
+    let threads = unsafe { &*ctx.cast::<Mutex<Vec<String>>>() };
+    threads.lock().unwrap().push(std::thread::current().name().unwrap_or_default().into());
+}
+
+/// A start and a call work on a thread that has room, not on the caller's, of
+/// which nobody knows how much is left. What fails is logged where it works.
+#[test]
+fn a_start_and_a_call_work_on_a_thread_of_their_own() {
+    let threads = Mutex::new(Vec::<String>::new());
+    let host = Host { ctx: (&raw const threads).cast_mut().cast(), log: Some(keep_thread), ..Default::default() };
+    let heard = || std::mem::take(&mut *threads.lock().unwrap());
+    let fake = |scenario: &str| {
+        let fake = Some(api::engine_config::Fake { scenario: scenario.into(), step_ms: 0 });
+        Engine::open(&api::EngineConfig { fake, ..Default::default() }.encode_to_vec(), host).0
+    };
+    assert!(fake("nope").is_none());
+    assert_eq!(heard(), ["cbb-call"], "the start");
+    let e = fake("member").unwrap();
+    e.call(&[0xff, 0xff]);
+    assert_eq!(heard(), ["cbb-call"], "the call");
+    e.close();
+}

@@ -153,15 +153,32 @@ export class ScreenLogic {
     }
     for (const s of output.screens) {
       const screen = s as cbb.api.v1.Screen;
-      const was = this.open_.get(screen.name)?.problem;
-      if (screen.problem && screen.problem.code !== was?.code) {
-        Errors.log(failureOf(screen.problem, screen.name).details);
-      }
+      const known = problems(this.open_.get(screen.name));
+      problems(screen).forEach((problem: cbb.api.v1.IError, lot: number) => {
+        if (problem.code !== known.get(lot)?.code) {
+          Errors.log(failureOf(problem, screen.name).details);
+        }
+      });
       this.open_.set(screen.name, screen);
       this.changed(screen.name);
     }
     return output.requests;
   }
+}
+
+// What a screen shows as not done, by the number of the files that did not go;
+// 0 has why its last step did not work.
+function problems(screen: cbb.api.v1.IScreen | undefined): Map<number, cbb.api.v1.IError> {
+  const all: Map<number, cbb.api.v1.IError> = new Map();
+  for (const g of screen?.files?.going ?? []) {
+    if (g.problem) {
+      all.set(Number(g.number ?? 0), g.problem);
+    }
+  }
+  if (screen?.problem) {
+    all.set(0, screen.problem);
+  }
+  return all;
 }
 
 // The button, where the screen has it.

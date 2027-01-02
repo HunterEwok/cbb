@@ -157,6 +157,9 @@ pub struct Ways {
     pub finds: Arc<Mutex<Option<Finds>>>,
     /// How often a group came to run, and whether it was new.
     pub runs: Arc<Mutex<Vec<bool>>>,
+    /// True each time what others may do here was turned on, false when it was off
+    /// again.
+    pub allows: Arc<Mutex<Vec<bool>>>,
     /// By how much its clock is ahead, in milliseconds.
     pub ahead: Arc<AtomicU64>,
     /// The interfaces on networks that are none of the group's, and whether it
@@ -227,6 +230,7 @@ impl Place for Around {
 
     fn forget_group(&self, over: Option<Over>) -> Result<(), api::Error> {
         *self.ways.lan.lock().unwrap() = None;
+        self.ways.allows.lock().unwrap().push(false);
         Disk::erase(&self.dir, over)
     }
 
@@ -253,6 +257,10 @@ impl Place for Around {
 
     fn runs(&self, new: bool) {
         self.ways.runs.lock().unwrap().push(new);
+    }
+
+    fn joined(&self) {
+        self.ways.allows.lock().unwrap().push(true);
     }
 
     fn seal(&self, card: &Card, recovery: &Recovery) -> Result<yubikey::Place, api::Error> {
@@ -404,6 +412,14 @@ impl Device {
             log,
         };
         Arc::new(Cpb::open(setup, Box::new(around), kept))
+    }
+
+    /// Whether it uses the internet.
+    pub fn away(&self) -> bool {
+        match self.engine.call(Op::AwayStatus(api::AwayStatus {})).unwrap() {
+            R::Away(a) => a.on,
+            r => panic!("{r:?}"),
+        }
     }
 
     /// Ends the engine and starts it from what is on the disk.

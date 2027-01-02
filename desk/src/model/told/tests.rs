@@ -175,7 +175,7 @@ fn every_notice_has_its_words() {
     assert!(notice(&row("former_recovery_key", &[("yubikey", "123")]), &names).contains("YubiKey 123"));
     assert_eq!(notice(&row("odd", &[]), &names), "odd");
     assert_eq!(notice(&Default::default(), &names), "");
-    let whys = ["paste_off", "enter_off", "console_off", "app_closed", "action_off", "action_key_in_file", "other"];
+    let whys = ["paste_off", "enter_off", "console_off", "app_closed", "action_off", "other"];
     let refusals = whys.map(|w| filled(refused(&row("", &[("by", "02"), ("why", w)]).notice.unwrap(), &names), w));
     assert!(refusals.iter().all(|t| t.contains("Mac")));
     assert_eq!(distinct(refusals), whys.len());
@@ -187,6 +187,7 @@ fn the_error_details_follow_the_setting_and_are_always_in_the_log() {
     let (log, lines) = log();
     let settings = Rc::new(Settings::new(None, log.clone()));
     let tell_ = Teller::new(settings.clone(), log);
+    assert_eq!(["1", "0", "", "yes"].map(asked), [Some(true), Some(false), None, None]);
     if std::env::var_os("CBB_DEBUG").is_none() {
         assert_eq!(tell_.details(), cfg!(debug_assertions));
     }

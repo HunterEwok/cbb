@@ -169,6 +169,13 @@ impl Id {
     }
 }
 
+/// How a log names it: the start of it, as of a device.
+impl fmt::Display for Id {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        self.0.iter().take(4).try_for_each(|b| write!(f, "{b:02x}"))
+    }
+}
+
 /// What a device takes.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Takes {
@@ -1042,7 +1049,7 @@ fn read_order(m: &Value<'_>) -> Read<Order> {
 
 /// The codes of the words with which a device refuses a command
 /// ([`crate::refusal`]).
-const WORDS: [(&str, ErrorCode); 24] = [
+const WORDS: [(&str, ErrorCode); 22] = [
     (refusal::LATE, code::LATE),
     (refusal::PASTE_OFF, ErrorCode::new(0x8001)),
     (refusal::ENTER_OFF, ErrorCode::new(0x8002)),
@@ -1054,8 +1061,6 @@ const WORDS: [(&str, ErrorCode); 24] = [
     (refusal::COPY_MISSING, ErrorCode::new(0x8009)),
     (refusal::ACTION_OFF, ErrorCode::new(0x800A)),
     (refusal::ACTION_MISSING, ErrorCode::new(0x800B)),
-    (refusal::ACTION_NOT_FOR_YOU, ErrorCode::new(0x800C)),
-    (refusal::ACTION_KEY_IN_FILE, ErrorCode::new(0x800D)),
     (refusal::NO_USER, ErrorCode::new(0x8010)),
     (refusal::NO_FILES, ErrorCode::new(0x8011)),
     (refusal::PASTE_ASKED, ErrorCode::new(0x8012)),

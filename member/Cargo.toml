@@ -62,7 +62,7 @@ default = ["web", "ui"]
 windowless = []
 # testhooks lets Go's service tests steer the service through their hooks
 # (CBB_TEST_*, src/testbuild.rs); never a release's.
-testhooks = ["dep:cpb", "dep:ml-dsa"]
+testhooks = ["dep:cpb", "dep:ml-dsa", "cbb-engine/testkit"]
 # testkit opens the YubiKey of the tests (piv::recovery::fake) to the tests of
 # ffi/; never in a release.
 testkit = []
@@ -126,6 +126,9 @@ rustls = { version = "0.23.46", default-features = false, features = ["std", "tl
 [target.'cfg(not(any(target_os = "ios", target_os = "watchos")))'.dependencies]
 mdns-sd = "0.23.0"
 
+[target.'cfg(unix)'.dependencies]
+cbb-console = { path = "../console", optional = true }
+
 # The session's agent (src/agent): the first frame of a GIF for the programs
 # that take none.
 [target.'cfg(any(target_os = "linux", target_os = "freebsd", target_os = "macos", windows))'.dependencies]
@@ -143,9 +146,6 @@ objc2 = "0.6.5"
 objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSBitmapImageRep", "NSImageRep", "NSPasteboard"] }
 objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSArray", "NSData", "NSDictionary", "NSEnumerator", "NSObject", "NSString", "NSURL", "NSValue"] }
 
-[target.'cfg(unix)'.dependencies]
-cbb-console = { path = "../console", optional = true }
-
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_Globalization", "Win32_Graphics_Gdi", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_NetworkManagement_NetManagement", "Win32_Networking_WinSock", "Win32_Security", "Win32_Security_Authorization", "Win32_Security_Cryptography", "Win32_Security_Cryptography_Catalog", "Win32_Security_Cryptography_Sip", "Win32_Security_WinTrust", "Win32_Storage_FileSystem", "Win32_System_RemoteDesktop", "Win32_System_Services", "Win32_System_Shutdown", "Win32_System_StationsAndDesktops", "Win32_System_SystemInformation", "Win32_System_Com", "Win32_System_Console", "Win32_System_DataExchange", "Win32_System_IO", "Win32_System_Memory", "Win32_System_Ole", "Win32_System_Power", "Win32_System_Registry", "Win32_System_Threading", "Win32_System_Time", "Win32_System_TpmBaseServices", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 # Windows Hello, which confirms an admin action (src/confirm.rs).
@@ -155,7 +155,7 @@ windows = { version = "0.101", features = ["Foundation", "Security_Credentials",
 # The release-signing keys of the tests (cbb_core::release::testing).
 cbb-core = { path = "../core", features = ["std", "tls", "testkit"] }
 # Cuts the writes of files short, as a power cut does.
-cbb-engine = { path = "../engine", features = ["cpb", "faults"] }
+cbb-engine = { path = "../engine", features = ["cpb", "faults", "testkit"] }
 # The screens of an app on this computer, over the service.
 cbb-screens = { path = "../screens" }
 # Signs the releases the update tests check.

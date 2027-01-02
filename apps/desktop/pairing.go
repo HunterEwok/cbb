@@ -71,7 +71,9 @@ type pairingState struct {
 }
 
 // BeginPairing begins to add a device or to join a group, whichever this
-// computer can do.
+// computer can do. While it joins, cbb stays until the end and then does what
+// takes the administrator: the system lets the service reach the group's
+// server, and remote paste may press Enter in this session.
 func (d *Desk) BeginPairing() Pairing {
 	var p Pairing
 	details := d.showDetails()
@@ -80,7 +82,11 @@ func (d *Desk) BeginPairing() Pairing {
 	d.pairingAdds = st != nil && st.Group != ""
 	d.mu.Unlock()
 	d.act(func() (string, error) {
-		code, err := appCode([]string{"pair", "-app"}, details)
+		begins := appCode
+		if st != nil && st.Group == "" {
+			begins = d.joinCode
+		}
+		code, err := begins([]string{"pair", "-app"}, details)
 		if err != nil {
 			return "", err
 		}
@@ -108,6 +114,45 @@ func appCode(args []string, details bool) (string, error) {
 		err = fmt.Errorf("cbb %s wrote no code", args[0])
 	}
 	return string(code), err
+}
+
+// joinCode is appCode for a cbb that stays until this computer is in the group.
+// The window hears later what it could not do then.
+func (d *Desk) joinCode(args []string, details bool) (string, error) {
+	f, err := os.CreateTemp("", "cbb-"+args[0]+"-*")
+	if err != nil {
+		return "", err
+	}
+	path := f.Name()
+	f.Close()
+	var ran error
+	ended := make(chan struct{})
+	go func() {
+		defer close(ended)
+		ran = adminRun(append(args, path), "", details)
+	}()
+	code := begunJoin(path, ended)
+	if code == "" {
+		<-ended
+		os.Remove(path)
+		if ran == nil {
+			ran = fmt.Errorf("cbb %s wrote no code", args[0])
+		}
+		return "", ran
+	}
+	go func() {
+		<-ended
+		os.Remove(path)
+		if ran == nil {
+			return
+		}
+		msg := d.describe(ran) // describe takes d.mu
+		d.mu.Lock()
+		d.message = msg
+		d.mu.Unlock()
+		d.updateTray()
+	}()
+	return code, nil
 }
 
 // AskPairing does what the person did, and returns what came of it: "next"

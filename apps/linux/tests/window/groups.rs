@@ -5,13 +5,16 @@
 //! tests' own making, with the real logic of the screens and an engine that
 //! keeps what it was asked.
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
+use std::os::unix::fs::PermissionsExt;
+use std::path::Path;
 use std::rc::Rc;
 
+use cbb_desk::api::screen_press::With;
 use cbb_desk::api::{
     AppState, ClipFilesResult, ClipMediaResult, ComputerPasteReceive, Device, DeviceRef, DevicesArrange,
     DevicesViewResult, Done, EngineBugAnswer, EngineBugResult, EngineStatusResult, Error, Files, MediaPart, Notice,
-    ScreenInput, ScreenOutput, Standing, Why, command_send::Command, devices_arrange::Op as Change,
+    ScreenFiles, ScreenInput, ScreenOutput, Standing, Why, command_send::Command, devices_arrange::Op as Change,
     error::Kind as ErrorKind, request::Op, response::Result as R, tile::Tile as Of, why::Level,
 };
 use cbb_desk::engine::{Away, Failure, Says};
@@ -19,6 +22,7 @@ use cbb_desk::files::hex;
 use cbb_desk::model::logic::Function;
 use cbb_desk::model::sheet::Kind;
 use cbb_desk::model::tray::{self, Face};
+use cbb_desk::system::PasteConsent;
 use cbb_desk::views::main;
 use cbb_desktop::ui::{Chord, Dragging, Key};
 use cbb_screens::{Screens, names};
@@ -347,7 +351,8 @@ async fn a_refusal_needs_the_person_once() {
     let (app, engine) = with(group(devices([(2, "Phone")])), |_| {}).await;
     let phone = key(2);
     next(&app, &engine, |s| {
-        s.engine.as_mut().expect("the engine").paste = Some(ComputerPasteReceive { on: true, ..Default::default() });
+        let paste = ComputerPasteReceive { on: true, no_lock_check: true, ..Default::default() };
+        s.engine.as_mut().expect("the engine").paste = Some(paste);
         s.notices.push(notice("r1", "refused", &[("by", &phone), ("why", "enter_off")]));
         s.notices.push(notice("r2", "refused", &[("by", &phone), ("why", "app_closed")]));
     })
@@ -371,6 +376,18 @@ async fn a_refusal_needs_the_person_once() {
         app.app.allow(why).await;
     }
     assert_eq!(pastes().len(), 3);
+    // The session follows the switches, and nothing of a change that the service refused.
+    let (enter, text) = (|on| PasteConsent { enter: on, no_lock_check: true }, PasteConsent::default());
+    assert_eq!(app.system.consents.take(), [enter(true), enter(false), enter(false)]);
+    app.app.set_paste(false, Some(true), None).await;
+    assert_eq!(app.system.consents.take(), [text]);
+    engine.answer(|op| match op {
+        Op::ComputerPasteReceive(_) => Some(Ok(refused("host/authorize", ErrorKind::Refused, "no"))),
+        _ => None,
+    });
+    app.app.set_paste(true, Some(true), None).await;
+    assert!(app.system.consents.borrow().is_empty());
+    engine.answer(|_| None);
     app.go(nt::CLOSE).await;
     assert_eq!(dismissed(&engine), ["r1"]);
     next(&app, &engine, |s| s.notices.clear()).await;
@@ -657,6 +674,39 @@ async fn an_answer_that_does_not_come_is_one_too() {
     }
 }
 
+/// A desktop without a store of passwords leaves the keys open in their file: this device's card says so.
+#[gtk::test]
+async fn keys_in_an_open_file_are_told() {
+    let (app, engine) = with(group(devices([(2, "Phone")])), |_| {}).await;
+    app.system.keys_lie_open.set(true);
+    next(&app, &engine, |_| {}).await;
+    app.named("tile", "Desk").press();
+    app.now().await;
+    assert!(app.text_of("panel").contains("Keys in an unencrypted file"));
+    // Of another device nobody here knows it.
+    app.named("tile", "Phone").press();
+    app.now().await;
+    assert!(!app.text_of("panel").contains("unencrypted"));
+}
+
+/// Why files did not go stands beside them, and each time in the log.
+#[gtk::test]
+async fn why_files_did_not_go_is_in_the_log() {
+    let (app, engine) = with(group(devices([(2, "Phone")])), |_| {}).await;
+    app.until(|| app.app.screen(names::FL).is_some(), "the files").await;
+    engine.answer(|op| {
+        matches!(op, Op::ClipSendMedia(_)).then(|| Err(Failure::new("clip/disk", ErrorKind::Failed, "full", "no room")))
+    });
+    let told = || app.logged.borrow().iter().filter(|l| l.contains("clip/disk") && l.contains("no room")).count();
+    let part = MediaPart { path: "a.txt".into(), file: "/a.txt".into(), size: 1, ..MediaPart::default() };
+    let files = ScreenFiles { device: id(2), parts: vec![part], ..ScreenFiles::default() };
+    app.app.press(names::FL, names::fl::SEND, Some(With::Files(files))).await;
+    app.comes("FL9.problem").await;
+    assert_eq!(told(), 1);
+    app.go(names::fl::SEND_AGAIN).await;
+    app.until(|| told() == 2, "the second time in the log").await;
+}
+
 // Files that came.
 
 fn came() -> ClipFilesResult {
@@ -698,6 +748,28 @@ async fn files_that_came_are_saved() {
     )
     .await;
     assert_eq!(std::fs::read(saved).expect("the file"), b"x");
+}
+
+/// Until they are in Downloads, files that came lie in a folder that no other user of the computer opens.
+#[gtk::test]
+async fn files_that_came_are_closed_to_other_users() {
+    let modes: Rc<RefCell<Vec<u32>>> = Rc::default();
+    let sees = modes.clone();
+    let (app, _engine) = with(group(devices([(2, "Phone")])), move |engine| {
+        engine.hello.borrow_mut().place = "inapp".into();
+        engine.answer(move |op| match op {
+            Op::ClipFiles(_) => Some(Ok(R::ClipFiles(came()))),
+            Op::ClipMedia(media) => {
+                let own = Path::new(&media.into).parent().expect("the folder of the app");
+                sees.borrow_mut().push(std::fs::metadata(own).expect("it is there").permissions().mode() & 0o777);
+                Some(Ok(refused("clip/disk", ErrorKind::Failed, "full")))
+            }
+            _ => None,
+        });
+    })
+    .await;
+    app.until(|| !modes.borrow().is_empty(), "the folder").await;
+    assert_eq!(*modes.borrow(), [0o700]);
 }
 
 /// Files that do not save say why, and are not tried again and again.
@@ -783,4 +855,29 @@ async fn the_menu_of_the_icon() {
     })
     .await;
     assert_eq!(tray::state(&app.app), "This device is in no group yet");
+}
+
+/// The engine of a sandbox holds no group: nothing offers to make one or to
+/// take one over.
+#[gtk::test]
+async fn a_device_that_may_hold_no_group_only_joins() {
+    for holds in [true, false] {
+        let engine = |e: &FakeEngine| {
+            if !holds {
+                e.hello.borrow_mut().capabilities.retain(|c| c != "group.create");
+            }
+        };
+        let (app, _) = with(AppState { revision: 1, ..AppState::default() }, engine).await;
+        app.comes("start.join").await;
+        assert!(app.has("start.invitation"));
+        assert_eq!((app.has("start.create"), app.has("start.restore")), (holds, holds));
+
+        let mut state = group(vec![device(2, "Phone")]);
+        state.devices[0].root = false;
+        let (app, _) = with(state, engine).await;
+        app.settings.set_advanced(true);
+        app.go("settings").await;
+        app.comes("max-copy").await;
+        assert_eq!(app.has("move.open"), holds);
+    }
 }

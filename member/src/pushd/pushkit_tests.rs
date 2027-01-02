@@ -174,6 +174,12 @@ fn a_message_is_the_one_phrase_in_the_phones_language() {
     let v: serde_json::Value = serde_json::from_str(&text).unwrap();
     assert_eq!(v["target"], serde_json::json!({ "token": ["a-token"] }));
     assert_eq!(v["pushOptions"]["ttl"], 300);
+    // Push Kit keeps a push for a day at most, and refuses one without a time.
+    for (ttl, sent) in [(0, 1), (86_400, 86_400), (u64::MAX, 86_400)] {
+        let v: serde_json::Value =
+            serde_json::from_str(&message(&Huawei { token: "a-token", language: "ru" }, ttl)).unwrap();
+        assert_eq!(v["pushOptions"]["ttl"], sent, "{ttl}");
+    }
     let n = &v["payload"]["notification"];
     assert_eq!((n["title"].as_str(), n["body"].as_str()), (Some("CBB"), Some(phrase("ru"))));
     assert!(n["clickAction"]["actionType"] == 0 && n["foregroundShow"] == false);
@@ -239,6 +245,16 @@ fn a_push_goes_with_the_accounts_token_and_with_a_new_one_once() {
         assert!(auth(0) == auth(1) && auth(1) != auth(2) && auth(2) == auth(3) && auth(3) != auth(4));
         assert_eq!(t[0].1["payload"]["notification"]["body"], phrase("zh"));
     }
+}
+
+/// The gateway before Push Kit says it with the status alone.
+#[test]
+fn a_401_without_a_code_is_about_the_accounts_token() {
+    let (kit, taken) = huawei(&rustls::version::TLS12, vec![(401, "<html>".into()), (200, OK.into())]);
+    assert_eq!(kit.send(&push(&cbb_core::wake::huawei("a-token", "zh"), true)), Done::new(Outcome::Sent, ""));
+    let t = taken.lock().unwrap();
+    let auth = |at: usize| t[at].0.split("Authorization: Bearer ").nth(1).unwrap().split("\r\n").next().unwrap();
+    assert!(t.len() == 2 && auth(0) != auth(1), "asked again, with a new one");
 }
 
 #[test]

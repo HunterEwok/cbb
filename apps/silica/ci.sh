@@ -3,9 +3,9 @@
 # Copyright (C) 2026 HunterEwok
 #
 # CI's build of the Aurora app: ci.sh PSDK ARCHS OUT sets up the Platform SDK in
-# PSDK (psdk.sh, with sudo), builds the Rust core and the icons, builds an RPM
-# for each architecture in ARCHS (armv7hl, aarch64, or both separated by a
-# space) and copies them into OUT. SYSTEM in the
+# PSDK (psdk.sh, with sudo; an SDK that is there already stays), builds the Rust
+# core and the icons, builds an RPM for each architecture in ARCHS (armv7hl,
+# aarch64, or both separated by a space) and copies them into OUT. SYSTEM in the
 # environment picks the package, as for psdk.sh: aurora5 (the default),
 # aurora4 or sailfish. With
 # SIGN_KEY_FILE and SIGN_CERT_FILE (the developer certificate's key

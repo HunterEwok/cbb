@@ -680,11 +680,10 @@ fn sync_and_network() {
 fn action_commands() {
     let list = in_group(json!({"actions": [
         {"name": "lock", "on": true},
-        {"name": "reboot", "on": true, "by": ["root", "phone"]},
-        {"name": "shutdown", "on": true, "any_key": true},
+        {"name": "reboot", "on": true},
+        {"name": "shutdown", "on": true},
         {"name": "sleep"},
         {"name": "backup", "on": true, "command": ["/usr/bin/backup", "--now"]},
-        {"name": "hibernate", "on": true, "any_key": true, "by": ["root"]},
     ]}));
     run_cases(
         "action",
@@ -732,17 +731,24 @@ fn action_commands() {
             // Answering anything but yes changes nothing and sends nothing.
             Case {
                 name: "enable declined",
-                args: &["action", "enable", "reboot", "-by", "root"],
+                args: &["action", "enable", "reboot"],
                 stdin: "no\n",
                 code: 1,
-                stdout: "Turning reboot on lets the group's devices of the kinds root whose keys are in hardware",
+                stdout: "Turning reboot on lets the group's devices reboot this device, a minute after they ask",
                 ..Case::default()
             },
             Case {
-                name: "enable a bad kind",
-                args: &["action", "enable", "lock", "-by", "toaster"],
-                code: 1,
-                stderr: "toaster",
+                name: "enable for a kind of device",
+                args: &["action", "enable", "lock", "-by", "phone", "-yes"],
+                code: 2,
+                stderr: "usage: cbb action",
+                ..Case::default()
+            },
+            Case {
+                name: "enable for any key",
+                args: &["action", "enable", "reboot", "-any-key", "-yes"],
+                code: 2,
+                stderr: "usage: cbb action",
                 ..Case::default()
             },
             Case {
@@ -776,7 +782,7 @@ fn action_commands() {
             },
             Case {
                 name: "add",
-                args: &["action", "add", "backup", "-by", "phone", "-yes", "--", "/usr/bin/backup", "--now"],
+                args: &["action", "add", "backup", "-yes", "--", "/usr/bin/backup", "--now"],
                 sent: Some((
                     "action_set",
                     Some(|s| {
@@ -785,10 +791,10 @@ fn action_commands() {
                             && a[0]["name"] == "backup"
                             && a[0]["on"] == true
                             && a[0]["command"] == json!(["/usr/bin/backup", "--now"])
-                            && a[0]["by"] == json!(["phone"])
+                            && a[0].as_object().map(|a| a.len()) == Some(3)
                     }),
                 )),
-                stdout: "backup: on, for phone: /usr/bin/backup --now.",
+                stdout: "backup: on, for every device of the group: /usr/bin/backup --now.",
                 ..Case::default()
             },
             Case {
@@ -869,15 +875,14 @@ fn action_commands() {
     );
 }
 
-/// Each action's line in cbb action: off, its command, who may run it and
-/// whether the key must be in hardware.
+/// Each action's line in cbb action: off or on, and its command.
 #[test]
 fn action_lines() {
     let list = in_group(json!({"actions": [
         {"name": "lock"},
         {"name": "backup", "command": ["b", "-x"]},
         {"name": "sleep", "on": true},
-        {"name": "reboot", "on": true, "by": ["root"], "any_key": true},
+        {"name": "reboot", "on": true},
         {"name": "shutdown", "on": true},
     ]}));
     let dir = tempdir("action-lines");
@@ -888,8 +893,8 @@ fn action_lines() {
         "lock             off\n",
         "backup           off: b -x\n",
         "sleep            on, for every device of the group\n",
-        "reboot           on, for root\n",
-        "shutdown         on, for every device of the group, keys in hardware only\n",
+        "reboot           on, for every device of the group\n",
+        "shutdown         on, for every device of the group\n",
     ] {
         assert!(r.stdout.contains(want), "{want:?} not in {:?}", r.stdout);
     }
@@ -3181,7 +3186,8 @@ fn recovery_takes_the_key_from_standard_input() {
     want("not done", &r, 1, "", "the service did not make this device the group's main device");
     assert!(!r.stdout.contains("main device now"), "{:?}", r.stdout);
     // CBB cannot do it: nobody is asked for a key.
-    let r = run_in(&dir, &["recovery"], KEY, json!({"error": "CBB cannot do this yet."}), b"");
+    let refused = group_then("", |_| vec![(json!({"error": "CBB cannot do this yet."}), Vec::new())]);
+    let r = run_with(&dir, &["recovery"], KEY, refused, &[]);
     want("refused at once", &r, 1, "", "CBB cannot do this yet.");
     assert_eq!(ops(&r).iter().filter(|o| **o != "status").count(), 1, "{:?}", ops(&r));
     let _ = std::fs::remove_dir_all(&dir);

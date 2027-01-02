@@ -94,6 +94,7 @@ public static class Desk
             s_ready.Task.Result.TryEnqueue(Application.Current.Exit);
             await Task.WhenAny(s_ended.Task, Task.Delay(5000));
         }
+        Scratch.Remove();
     }
 
     public static Task Run(Func<Task> work)

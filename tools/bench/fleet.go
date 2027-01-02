@@ -184,6 +184,8 @@ func (f *Fleet) containerOf(ctx context.Context, bin, net string, run, env []str
 	name := fmt.Sprintf("%s-%02d", f.run, n)
 	args := []string{"run", "-d", "--name", name, "--hostname", fmt.Sprintf("m%02d", n),
 		"--network", net, "--label", fleetMark, "--label", ownerLabel + "=" + owner(),
+		// No device of a run reaches the project's server, which a new group has.
+		"--add-host", "cbb.tools:127.0.0.1",
 		"--cap-add", "NET_ADMIN", "--cpu-shares", strconv.Itoa(fleetShares),
 		"-v", bin + ":/usr/local/bin/cbb:ro"}
 	// Beside it when built: cbb-helper, the Go helper that cbb starts, and

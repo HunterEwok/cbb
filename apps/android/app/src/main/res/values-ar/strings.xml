@@ -120,7 +120,7 @@
     <string name="collection_state">تجميعة، %1$d من %2$d متصل</string>
     <string name="collection_ungroup">فك التجميع</string>
     <string name="computer_network_none">هذا الحاسوب على شبكة ليست من شبكات المجموعة. لا تستطيع الأجهزة الجديدة هناك العثور عليه.</string>
-    <string name="computer_runs_only">لا يشغّل الحاسوب إلا الإجراءات التي شغّلها مستخدمه عليه، وللأجهزة التي سمح لها مستخدمه فقط.</string>
+    <string name="computer_runs_only">لا يشغّل الحاسوب إلا الإجراءات التي شغّلها مستخدمه عليه.</string>
     <string name="confirm">أكِّد %1$s على %2$s.</string>
     <string name="connected">متصل</string>
     <string name="connected_2">غير متصل</string>
@@ -490,6 +490,7 @@
     <string name="push_problem">تعذّر إعداد الإشعارات عندما يكون التطبيق مغلقًا.</string>
     <string name="push_switch">نبّهني عندما يكون التطبيق مغلقًا</string>
     <string name="quick_actions_2">إجراءات سريعة</string>
+    <string name="quick_actions_note">يحدد الحاسوب ما يفعله كل إجراء، ولا يشغّل إلا الإجراءات التي شغّلها مستخدمه عليه.</string>
     <string name="reading_files">جارٍ قراءة الملفات…</string>
     <string name="reason_action">تشغيل إجراء سريع</string>
     <string name="reason_add_device">إضافة جهاز إلى مجموعتك</string>
@@ -528,9 +529,7 @@
     <string name="recovery_unsaved_body">من دونه، فقدان هذا الجهاز يعني إنشاء مجموعة جديدة وضم كل جهاز إليها من جديد.</string>
     <string name="recovery_unsaved_title">هل تريد الخروج دون حفظ مفتاح الاسترداد؟</string>
     <string name="recovery_write_sheet">كتابته على ورقة</string>
-    <string name="refused_action_key_in_file">ينفّذ %1$s هذا الإجراء السريع فقط للأجهزة التي مفاتيحها في العتاد.</string>
     <string name="refused_action_missing">ليس لدى %1$s إجراء سريع كهذا.</string>
-    <string name="refused_action_not_for_you">ينفّذ %1$s هذا الإجراء السريع لأجهزة أخرى فقط.</string>
     <string name="refused_action_off">هذا الإجراء السريع متوقف على %1$s. يشغّله مستخدمه هناك.</string>
     <string name="refused_admin_window">النافذة النشطة على %1$s تعمل بصلاحية المسؤول، ولا يستطيع CBB اللصق فيها. اختر نافذة أخرى هناك ثم حاول مرة أخرى.</string>
     <string name="refused_app_closed">افتح تطبيق CBB على %1$s. وعلى Mac، اسمح له أيضًا في إعدادات النظام، الخصوصية والأمن، تسهيلات الاستخدام.</string>

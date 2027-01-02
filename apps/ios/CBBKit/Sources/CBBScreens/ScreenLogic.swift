@@ -132,13 +132,23 @@ public final class ScreenLogic {
             broke(bug)
         }
         for screen in output.screens {
-            if screen.hasProblem, screens[screen.name]?.problem != screen.problem {
-                log("\(screen.name): \(ApiFailure(screen.problem))")
+            let known = screens[screen.name].map(Self.problems) ?? [:]
+            for (lot, problem) in Self.problems(screen).sorted(by: { $0.key < $1.key }) where known[lot] != problem {
+                log("\(screen.name): \(ApiFailure(problem))")
             }
             screens[screen.name] = screen
             changed(screen.name)
         }
         return output.requests
+    }
+
+    /// What the screen shows as not done: of its last step, at 0, and of each lot
+    /// of files that did not go, at its number.
+    private static func problems(_ screen: SharedScreen) -> [UInt64: Cbb_Api_V1_Error] {
+        var problems = [UInt64: Cbb_Api_V1_Error]()
+        for lot in screen.files.going where lot.hasProblem { problems[lot.number] = lot.problem }
+        if screen.hasProblem { problems[0] = screen.problem }
+        return problems
     }
 }
 

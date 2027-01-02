@@ -18,7 +18,7 @@ GitHub checks, see [Releases and their checks](releases.md#checks-on-github). Fo
 | Cross tests | The apps and the core agree through the real library | Phone kit tests through `cbb_core` and `ffi` | Every pull request in CI |
 | Service tests | The real service with the ready-made group | `internal/service`, `member/tests` | Every pull request in CI |
 | System tests | Built binaries on real operating systems: containers, sockets, clipboards, installers, and hook isolation | `mdns with avahi`, `packaging`, `windows installer`, `OpenWrt`, `test (freebsd)`, `test (linux/mips under qemu)`, `docker image`, `cbb (Rust), the optimized builds and the installers`, `a release build ignores the test hooks` | Every pull request in CI |
-| App and firmware builds and tests | Phone, watch, desktop, and embedded targets build and pass automated tests on simulators, emulators, QEMU, and runners | `phone kit (Linux)`, `iPhone app`, `tray app`, `Windows app (screens and logic)`, `Windows app (build and WinUI)`, `Android app`, `Android app on an emulator`, `F-Droid build reproduces`, `Aurora app`, `HarmonyOS app (native module)`, `Aurora and HarmonyOS apps' code on the computer`, `phone core`, `the core on the ESP32`, `ZX Spectrum Next`, and the Mac app part of `test and build (macOS), homebrew, Mac app` | Every pull request in CI |
+| App and firmware builds and tests | Phone, watch, desktop, and embedded targets build and pass automated tests on simulators, emulators, QEMU, and runners | `phone kit (Linux)`, `iPhone app`, `tray app`, `Windows app (screens and logic)`, `Windows app (build and WinUI)`, `Linux app (amd64)`, `Flatpak`, `Android app`, `Android app on an emulator`, `F-Droid build reproduces`, `Aurora app`, `HarmonyOS app (native module)`, `Aurora and HarmonyOS apps' code on the computer`, `phone core`, `the core on the ESP32`, `ZX Spectrum Next`, and the Mac app part of `test and build (macOS), homebrew, Mac app` | Every pull request in CI |
 | Nightly deep checks | Native fuzzers, slow tests, Miri, AddressSanitizer, mutation testing, reproducible builds, branch coverage, and flakiness repeats | `.github/workflows/nightly.yml` | Nightly |
 | Bench scenarios | Physical devices sync real copies over real networks | [The test bench's catalogue](../tools/bench/testbench-catalogue.md) | Before each release |
 
@@ -393,6 +393,11 @@ command: it builds `cbb`, `cbb-helper` and the server `cbb-mailbox` as a release
 without the terminal, and shows the log. The last line is the result. When a case in containers fails, the
 report has the logs of the scenario's devices and what `cbb status` said on each, in `report/devices`: at most 5 MiB
 of a log, from its end. One that shows an invitation, a key or a copied text is not kept, and fails a case of its own.
+
+A case waits for an event, such as a copy that reached the other device, and its time limit only keeps it from
+waiting for ever. Where the speed itself is the question (E12), a small control job runs beside `cbb` in the same
+containers. A measurement in which the computer held the job up is made again, at most three times in all. When none
+counts, the case says `BUSY` and why: it did not fail and did not pass, and the run ends with status 3 when nothing failed.
 
 ```sh
 sh tools/bench/long.sh fleet                       # every scenario in containers

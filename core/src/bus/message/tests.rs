@@ -492,3 +492,12 @@ fn a_word_goes_as_a_code_and_comes_back() {
     assert_eq!(codes.len(), WORDS.len());
     assert_eq!((code_of("no such word"), word_of(ErrorCode::EXECUTION_FAILED)), (ErrorCode::EXECUTION_FAILED, ""));
 }
+
+/// A log names a copy by eight hexadecimal digits, zeros too: who reads the log
+/// finds a copy by them.
+#[test]
+fn a_log_names_an_id_by_eight_digits() {
+    let mut id = [0xee; 16];
+    id[..5].copy_from_slice(&[0x00, 0x0a, 0xf0, 0x07, 0x99]);
+    assert_eq!(Id(id).to_string(), "000af007");
+}

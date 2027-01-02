@@ -400,7 +400,6 @@ function refusalText(a) {
     case "console_off": return t("%s tried to paste into a text console, and pasting into consoles is off on this computer.", by);
     case "app_closed": return t("%s tried to paste here while the CBB app was closed. Keep it open to take pastes.", by);
     case "action_off": return t("%s asked for a quick action that is off here.", by);
-    case "action_key_in_file": return t("%s asked for a quick action that runs here only for devices whose keys are in hardware.", by);
     default: return t("This computer refused a command from %s.", by);
   }
 }

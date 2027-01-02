@@ -10,7 +10,7 @@ use crate::testing::{Desk, desk, log, until};
 
 fn desktop() -> (Desktop, Rc<RefCell<Vec<String>>>, gtk::Window) {
     let (log, lines) = log();
-    let none = admin::Places { cbb: Vec::new(), pkexec: Vec::new(), owner: 0 };
+    let none = admin::Places { cbb: Vec::new(), pkexec: Vec::new(), ..Default::default() };
     let gtk =
         adw::Application::builder().application_id("tools.cbb.Test").flags(gio::ApplicationFlags::NON_UNIQUE).build();
     let desktop = Desktop::with(gtk, Rc::new(Settings::new(None, log.clone())), log, none);

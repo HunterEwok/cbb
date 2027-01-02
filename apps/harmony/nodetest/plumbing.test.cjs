@@ -24,6 +24,8 @@ const logs = () => logged.join('\n');
 const { out, napi } = require('./shim.cjs');
 const ets = path.join(out, 'entry/src/main/ets');
 const { Bugs } = require(path.join(ets, 'model/Bugs.js'));
+const { ScreenLogic } = require(path.join(ets, 'core/ScreenLogic.js'));
+const { FL } = require(path.join(ets, 'core/Screens.js'));
 const { Membership, leaveFiles } = require(path.join(ets, 'core/Membership.js'));
 const E = require(path.join(ets, 'core/Engine.js'));
 const { Result } = require(path.join(ets, 'core/Core.js'));
@@ -38,6 +40,22 @@ const ab = (u8) => u8.buffer.slice(u8.byteOffset, u8.byteOffset + u8.byteLength)
 afterEach(() => {
   logged.length = 0;
   kits.reset();
+});
+
+// Why files did not go stands beside them, and each time in the log.
+it('why files did not go is in the log', async () => {
+  const no = { code: 'clip/disk', kind: V1.Error.Kind.FAILED, message: 'full', details: 'no room' };
+  const s = new ScreenLogic(async () => new V1.Response({ error: no }));
+  s.event(new V1.Event({ stateChanged: { group: { role: V1.EngineHelloResult.Role.MEMBER } } }));
+  await s.open({ screen: FL.screen });
+  const lines = () => logged.filter((l) => l.includes('clip/disk') && l.includes('no room')).length;
+  const before = lines();
+  const part = { path: 'a.txt', file: '/a.txt', size: 1 };
+  await s.press(FL.send, FL.screen, { files: { device: new Uint8Array([7]), parts: [part] } });
+  const [going] = s.screen(FL.screen).files.going;
+  assert.deepStrictEqual([going.problem.code, lines() - before], ['clip/disk', 1]);
+  await s.press(FL.sendAgain, FL.screen, { going: going.number });
+  assert.strictEqual(lines() - before, 2);
 });
 
 describe('bug reports', () => {

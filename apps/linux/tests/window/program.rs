@@ -11,7 +11,7 @@ use gtk::{gio, glib};
 
 use super::fakes::Folder;
 
-const NAME: &str = "tools.cbb.App";
+const NAME: &str = "tools.cbb.CBB";
 
 /// The app with a home of the test's, which ends with this.
 struct Program {
@@ -59,7 +59,7 @@ fn until(what: &str, mut is: impl FnMut() -> bool) {
 /// The windows that the app shows or showed.
 fn windows() -> bool {
     let seen =
-        call(NAME, "/tools/cbb/App/window", "org.freedesktop.DBus.Introspectable", "Introspect", &().to_variant());
+        call(NAME, "/tools/cbb/CBB/window", "org.freedesktop.DBus.Introspectable", "Introspect", &().to_variant());
     seen.is_ok_and(|all| all.child_value(0).str().is_some_and(|xml| xml.contains("node name=\"1\"")))
 }
 
@@ -86,7 +86,7 @@ fn one_app_runs_for_a_user_and_opens_what_it_is_given() {
     assert!(!log().contains("secret") && !log().contains("the start: "), "{}", log());
     assert_eq!(app.child.try_wait().expect("it is ours"), None);
     let quit = ("quit", Vec::<glib::Variant>::new(), std::collections::HashMap::<String, glib::Variant>::new());
-    call(NAME, "/tools/cbb/App", "org.gtk.Actions", "Activate", &quit.to_variant()).expect("the app hears");
+    call(NAME, "/tools/cbb/CBB", "org.gtk.Actions", "Activate", &quit.to_variant()).expect("the app hears");
     until("the end", || app.child.try_wait().expect("it is ours").is_some());
     assert_eq!(app.child.wait().expect("it ended").code(), Some(0));
 }

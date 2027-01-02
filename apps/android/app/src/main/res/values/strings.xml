@@ -122,7 +122,7 @@
     <string name="collection_state">collection, %1$d of %2$d online</string>
     <string name="collection_ungroup">Ungroup</string>
     <string name="computer_network_none">This computer is on a network that is none of the group\'s. New devices there cannot find it.</string>
-    <string name="computer_runs_only">The computer runs only the actions that its user turned on there, and only for the devices its user allowed.</string>
+    <string name="computer_runs_only">The computer runs only the actions that its user turned on there.</string>
     <string name="confirm">Confirm %1$s on %2$s.</string>
     <string name="connected">Connected</string>
     <string name="connected_2">Not connected</string>
@@ -493,6 +493,7 @@
     <string name="push_problem">Notifications while the app is closed could not be set up.</string>
     <string name="push_switch">Notify me when the app is closed</string>
     <string name="quick_actions_2">Quick actions</string>
+    <string name="quick_actions_note">The computer defines what each action does, and runs only those that its user turned on there.</string>
     <string name="reading_files">Reading the files…</string>
     <string name="reason_action">Run a quick action</string>
     <string name="reason_add_device">Add a device to your group</string>
@@ -531,9 +532,7 @@
     <string name="recovery_unsaved_body">Without it, losing this device means making a new group and joining every device to it again.</string>
     <string name="recovery_unsaved_title">Leave without saving the recovery key?</string>
     <string name="recovery_write_sheet">Write on a sheet</string>
-    <string name="refused_action_key_in_file">%1$s runs this quick action only for devices whose keys are in hardware.</string>
     <string name="refused_action_missing">%1$s has no such quick action.</string>
-    <string name="refused_action_not_for_you">%1$s runs this quick action only for other devices.</string>
     <string name="refused_action_off">This quick action is off on %1$s. Its user turns it on there.</string>
     <string name="refused_admin_window">The window in front on %1$s runs as administrator, and CBB cannot paste into it. Choose another window there, then try again.</string>
     <string name="refused_app_closed">Open the CBB app on %1$s. On a Mac, also allow it in System Settings, Privacy &amp; Security, Accessibility.</string>

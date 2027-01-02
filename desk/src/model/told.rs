@@ -48,8 +48,6 @@ pub fn command(why: &str, device: &str) -> String {
         "copy_missing" => t!("The images or files did not reach %@. Try again.", d),
         "action_off" => t!("This quick action is off on %@. Its user turns it on there.", d),
         "action_missing" => t!("%@ has no such quick action.", d),
-        "action_not_for_you" => t!("%@ runs this quick action only for other devices.", d),
-        "action_key_in_file" => t!("%@ runs this quick action only for devices whose keys are in hardware.", d),
         "no_files" => t!("%@ does not take files.", d),
         "too_large" => t!("That is more than %@ takes at once. Send less.", d),
         "no_room" => t!("%@ has no room for more files: those that came before are not taken yet.", d),
@@ -243,7 +241,9 @@ fn joining(code: &str) -> Option<String> {
 
 fn own(e: &api::Error) -> String {
     match e.code.as_str() {
-        "host/authorize" => t!("This computer cannot ask you to confirm it. Install polkit, then try again."),
+        "host/authorize" => t!(
+            "This computer could not ask you to confirm it. Check that polkit is installed, runs in this session and lets you confirm changes."
+        ),
         "process/closed" => t!("Another program began to add a device, or to join a group."),
         "rights/not_root" => t!("Only the group's main device can do this."),
         "rights/admins" => t!("The group has 16 admins, and it can have no more."),
@@ -480,9 +480,6 @@ pub fn refused(n: &Notice, names: &Names) -> String {
         }
         "app_closed" => t!("%s tried to paste here while the CBB app was closed. Keep it open to take pastes.", by),
         "action_off" => t!("%@ asked for a quick action that is off here.", by),
-        "action_key_in_file" => {
-            t!("%@ asked for a quick action that runs here only for devices whose keys are in hardware.", by)
-        }
         _ => t!("This computer refused a command from %@.", by),
     }
 }
@@ -522,11 +519,7 @@ impl Teller {
 
     /// Whether the error details are on.
     pub fn details(&self) -> bool {
-        let asked = || match std::env::var("CBB_DEBUG").as_deref() {
-            Ok("1") => Some(true),
-            Ok("0") => Some(false),
-            _ => None,
-        };
+        let asked = || asked(std::env::var("CBB_DEBUG").ok()?.as_str());
         self.settings.error_details().or(self.asked.get()).or_else(asked).unwrap_or(cfg!(debug_assertions))
     }
 
@@ -556,6 +549,15 @@ impl Teller {
     pub fn told(&self, text: Option<String>, e: &api::Error) -> String {
         let own = || self.own.borrow().get(e.code.as_str()).cloned().unwrap_or_else(|| error(e));
         self.shown(text.unwrap_or_else(own), &tell(e))
+    }
+}
+
+/// What CBB_DEBUG asks for: the details, or none even in a debug build.
+fn asked(variable: &str) -> Option<bool> {
+    match variable {
+        "1" => Some(true),
+        "0" => Some(false),
+        _ => None,
     }
 }
 

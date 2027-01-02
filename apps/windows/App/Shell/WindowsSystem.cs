@@ -104,6 +104,14 @@ internal sealed class WindowsSystem : ISystem
 
     public void CopyText(string text) => Board.CopyText(text);
 
+    public void AllowEnter(PasteConsent consent)
+    {
+        // The Store's app, with the engine inside, puts no text in other apps.
+#if !STORE
+        consent.Keep(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "cbb"));
+#endif
+    }
+
     public void Browse(Uri link) => _ = Windows.System.Launcher.LaunchUriAsync(link);
 
     private void Camera(string id, bool there)

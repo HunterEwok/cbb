@@ -395,8 +395,8 @@
         <translation>Этот компьютер в сети, которой нет среди сетей группы. Новые устройства там его не найдут.</translation>
     </message>
     <message id="computer_runs_only">
-        <source>The computer runs only the actions that its user turned on there, and only for the devices its user allowed.</source>
-        <translation>Компьютер выполняет только те действия, которые включил на нём его пользователь, и только для тех устройств, которым он разрешил.</translation>
+        <source>The computer runs only the actions that its user turned on there.</source>
+        <translation>Компьютер выполняет только те действия, которые включил на нём его пользователь.</translation>
     </message>
     <message id="confirm_2">
         <source>Confirm %1 on %2.</source>
@@ -1998,17 +1998,9 @@
         <source>Write on a sheet</source>
         <translation>Записать на лист</translation>
     </message>
-    <message id="refused_action_key_in_file">
-        <source>%1 runs this quick action only for devices whose keys are in hardware.</source>
-        <translation>%1 выполняет это быстрое действие только для устройств с аппаратными ключами.</translation>
-    </message>
     <message id="refused_action_missing">
         <source>%1 has no such quick action.</source>
         <translation>На %1 нет такого быстрого действия.</translation>
-    </message>
-    <message id="refused_action_not_for_you">
-        <source>%1 runs this quick action only for other devices.</source>
-        <translation>%1 выполняет это быстрое действие только для других устройств.</translation>
     </message>
     <message id="refused_action_off">
         <source>This quick action is off on %1. Its user turns it on there.</source>

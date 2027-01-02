@@ -34,7 +34,8 @@
 //     (protocol.go);
 //   - no note of work left to do in the code: the code says what holds
 //     (notes.go);
-//   - the Android apps' version is the last release in CHANGELOG.md
+//   - the Android apps' version, and the newest release in the Linux app's
+//     description for the stores, are the last release in CHANGELOG.md
 //     (version.go);
 //   - the apps' translations are what tools/strings makes of apps/l10n
 //     (l10n.go);
@@ -179,6 +180,7 @@ func checkRepo(testsSince string) (problems []string, checked int, err error) {
 	problems = append(problems, checkAndroidVersion(contents)...)
 	problems = append(problems, checkSpecVersions(contents)...)
 	problems = append(problems, checkHarmonyVersion(contents)...)
+	problems = append(problems, checkLinuxAbout(contents)...)
 	problems = append(problems, checkRustPins(contents)...)
 	problems = append(problems, checkReleaseSecrets(contents)...)
 	problems = append(problems, checkAppTranslations(contents)...)

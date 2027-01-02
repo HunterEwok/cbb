@@ -83,7 +83,7 @@ In the user interface, the device that holds the group's root key is called the 
      both ways. Sync mode is persisted in `mode`, and timed pause or mute expiries in `mute.json`
      ([design.md](design.md), "Sync on and off").
    - **Internet** (globe icon): Toggles syncing over the internet. Turning it on asks for consent
-     the first time only (the Apple apps keep the yes in `InternetConsented`); while **Sync** is off, **Internet** waits in a disabled state and
+     the first time only (the Apple apps keep the yes in `InternetConsented`), and a device that joined has it on already; while **Sync** is off, **Internet** waits in a disabled state and
      keeps its position.
    - On the iPhone and iPad, the reference ([The reference apps](#the-reference-apps)), the two
      are round buttons beside the count, a globe and a power symbol, and the connection symbol stands
@@ -731,7 +731,7 @@ request and the system sends it ([Over the app](mailbox-client.md#over-the-app))
 cellular network when there is nothing else. The app adds no rule and asks for no kind of network.
 
 - **The person's word for the internet.** In the group of its iPhone the watch goes by that one's **Internet** switch, and
-  keeps its last position (`WatchEngine.internet`). Joining by an invitation is that word too, as on every device.
+  keeps its last position (`WatchEngine.internet`). Elsewhere joining is that word, by digits as by an invitation.
 - **Sync without iPhone** off ends it while the iPhone is out of reach. Near the iPhone it changes nothing.
 - **Why it does not sync** is said on the page as on other devices, by the shared logic (`WH`): the internet is off for the
   watch, the server does not answer, or its certificate is none that watchOS takes. Under it stands what to do.
@@ -962,10 +962,10 @@ One project gives two apps, and both speak to one interface, `IEngine`:
 | Files that came | The service saves them | The app saves them in `CBB` in **Downloads** |
 | Updated by | `cbb update` | The store |
 
-The engine says what it can do (`capabilities`), and a view hides the rest; no view asks which of the
-two it runs in. With the engine inside there is no server of the group on this computer, no paste or
-quick action from other devices, no TV remote and no command line. Windows lets connections in to it on
-private and domain networks only.
+The engine says what it can do (`capabilities`), and a view hides the rest, as **Create a group** and
+**Restore a group** in a sandbox; no view asks which of the two it runs in. With the engine inside there is no
+server of the group on this computer, no paste or quick action from other devices, no TV remote and no command
+line.
 
 - **Opening:** the installer starts it at sign-in with `--quiet`, as the icon alone. Started again, or by a
   `cbb://` link, it opens the window of the one that runs. Closing the window leaves the icon; **Quit**
@@ -1004,15 +1004,15 @@ One project gives two apps, and both speak to one interface, `Engine`:
 | | With the service | In a sandbox |
 |---|---|---|
 | The engine | In the service, over its socket | In the app (`build.sh --inside`) |
-| Installed by | `install.sh`, beside `cbb` | A Flatpak of one's own; no release has one |
+| Installed by | `install.sh`, beside `cbb` | [The project's own Flatpak](flatpak.md); no release has one |
 | Works | From the start of the computer | While the app is open, also as the icon alone |
 | A change of the group is confirmed by | polkit, as the service asks ([the app API](api.md)) | Nothing: the app cannot make a group or be its main device |
-| The keys | In the TPM where there is one | In a file, under a key that the desktop's password store keeps |
+| The keys | In the TPM where there is one | In a file, under a key that the desktop's password store keeps; without such a store the file is not encrypted, and the card of this device says so |
 | The clipboard under Wayland | The desktop agent's, at all times | While the app's window has the keyboard |
 | Updated by | `cbb update` | What installed it |
 
-The engine says what it can do (`capabilities`), and a view hides the rest; no view asks which of the two it
-runs in. With the engine inside there is no server of the group on this computer, no paste or quick action
+The engine says what it can do (`capabilities`), and a view hides the rest, as **Create a group** and **Restore a
+group** in a sandbox; no view asks which of the two it runs in. With the engine inside there is no server of the group on this computer, no paste or quick action
 from other devices, no TV remote and no command line.
 
 - **The icon** (`shell/tray.rs`) is a StatusNotifierItem, which KDE, Xfce, Cinnamon and others show, and GNOME
@@ -1021,7 +1021,7 @@ from other devices, no TV remote and no command line.
   A thread of its own speaks with the panel: one that does not answer holds up neither the window nor the end of the app,
   and the log says so after 10 seconds.
 - **Opening:** `cbb-tray.desktop` starts it at sign-in with `--quiet`, as the icon alone. Started again, or by a
-  `cbb://` link, it opens the window of the one that runs; `tools.cbb.App.desktop` names it for those
+  `cbb://` link, it opens the window of the one that runs; `tools.cbb.CBB.desktop` names it for those
   links. **Open at sign-in** writes an entry of the same name with `Hidden=true` for the person.
 - **The camera** reads QR codes through GStreamer, which the app loads only then. Without it a code goes in
   as digits or text.
@@ -1032,9 +1032,8 @@ from other devices, no TV remote and no command line.
 - **Errors:** a debug build shows the error's code and text under the message, and seven clicks on the
   version in **Settings** do so in a release build; until **Show error details** is set there, `CBB_DEBUG=1` and `=0` decide. Each error
   that was shown is in `~/.local/state/cbb/app.log`. The app's settings are in `~/.config/cbb/app.json`.
-- **A sandbox** has to let in the network, the tray (`org.kde.StatusNotifierWatcher`), pcscd's socket for a
-  YubiKey, the downloads folder and logind, which tells when the computer sleeps. The camera, the key of the
-  key file and opening at sign-in go through the desktop's portals.
+- **A sandbox** has to let in the network, the tray, the downloads folder and logind. [The Flatpak](flatpak.md#what-the-sandbox-lets-in)
+  says why each.
 
 `sh apps/linux/test.sh` runs the tests and `sh apps/linux/build.sh OUT` builds the app
 ([testing](testing.md)); CI does both in `Linux app (amd64)` and `Linux app (arm64)`. The release puts the app

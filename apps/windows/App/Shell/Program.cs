@@ -19,7 +19,8 @@ internal static class Program
     private static void Main()
     {
         WinRT.ComWrappersSupport.InitializeComWrappers();
-        Toasts.Begin();
+        var log = new Log(Path.Combine(Folders.Own, "log.txt"));
+        Toasts.Begin(log.Write);
         var me = AppInstance.GetCurrent();
         var what = me.GetActivatedEventArgs();
         var first = AppInstance.FindOrRegisterForKey("tools.cbb");
@@ -33,7 +34,7 @@ internal static class Program
         {
             var queue = DispatcherQueue.GetForCurrentThread();
             SynchronizationContext.SetSynchronizationContext(new DispatcherQueueSynchronizationContext(queue));
-            var app = new App(what);
+            var app = new App(what, log);
             first.Activated += (_, again) => queue.TryEnqueue(() => app.Came(again));
         });
     }

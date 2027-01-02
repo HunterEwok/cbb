@@ -34,6 +34,8 @@ zeroize = "1.9"
 [dev-dependencies]
 # The YubiKey of the tests (cbb_member::piv::recovery::fake).
 cbb-member = { path = "../member", default-features = false, features = ["testkit"] }
+# No test asks the project's server.
+cbb-engine = { path = "../engine", features = ["cpb", "testkit"] }
 # The tests' group of four devices (core/tests/group).
 cpb = { workspace = true }
 ml-dsa = { workspace = true }

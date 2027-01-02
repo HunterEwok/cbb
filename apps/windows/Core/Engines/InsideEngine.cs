@@ -38,6 +38,9 @@ public interface IInsideHost
 /// </summary>
 public sealed class InsideEngine : IEngine
 {
+    /// <summary>What this app shows and does beside the engine (docs/api.md, "The engine inside the app").</summary>
+    public static IReadOnlyList<string> Host { get; } = ["media.receive", "recovery.card"];
+
     private readonly Func<EngineConfig> _config;
     private readonly IInsideHost _host;
     private readonly GCHandle _self;

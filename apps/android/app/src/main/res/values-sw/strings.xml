@@ -120,7 +120,7 @@
     <string name="collection_state">mkusanyiko, %1$d kati ya %2$d mtandaoni</string>
     <string name="collection_ungroup">Tenganisha</string>
     <string name="computer_network_none">Kompyuta hii iko kwenye mtandao ambao si wa kikundi. Vifaa vipya huko haviwezi kuipata.</string>
-    <string name="computer_runs_only">Kompyuta huendesha tu vitendo ambavyo mtumiaji wake aliviwasha hapo, na kwa vifaa tu ambavyo mtumiaji wake aliviruhusu.</string>
+    <string name="computer_runs_only">Kompyuta huendesha tu vitendo ambavyo mtumiaji wake aliviwasha hapo.</string>
     <string name="confirm">Thibitisha %1$s kwenye %2$s.</string>
     <string name="connected">Imeunganishwa</string>
     <string name="connected_2">Haijaunganishwa</string>
@@ -490,6 +490,7 @@
     <string name="push_problem">Arifa wakati programu imefungwa hazikuweza kuwekwa.</string>
     <string name="push_switch">Niarifu programu ikiwa imefungwa</string>
     <string name="quick_actions_2">Vitendo vya haraka</string>
+    <string name="quick_actions_note">Kompyuta huamua kila kitendo hufanya nini, na huendesha tu vile ambavyo mtumiaji wake aliviwasha hapo.</string>
     <string name="reading_files">Inasoma faili…</string>
     <string name="reason_action">Endesha kitendo cha haraka</string>
     <string name="reason_add_device">Ongeza kifaa kwenye kikundi chako</string>
@@ -528,9 +529,7 @@
     <string name="recovery_unsaved_body">Bila huo, kupoteza kifaa hiki kunamaanisha kuunda kikundi kipya na kuunganisha kila kifaa tena.</string>
     <string name="recovery_unsaved_title">Utoke bila kuhifadhi ufunguo wa urejeshaji?</string>
     <string name="recovery_write_sheet">Andika kwenye karatasi</string>
-    <string name="refused_action_key_in_file">%1$s huendesha kitendo hiki cha haraka kwa vifaa ambavyo funguo zake ziko kwenye maunzi tu.</string>
     <string name="refused_action_missing">%1$s haina kitendo cha haraka kama hicho.</string>
-    <string name="refused_action_not_for_you">%1$s huendesha kitendo hiki cha haraka kwa vifaa vingine tu.</string>
     <string name="refused_action_off">Kitendo hiki cha haraka kimezimwa kwenye %1$s. Mtumiaji wake hukiwasha huko.</string>
     <string name="refused_admin_window">Dirisha la mbele kwenye %1$s linaendeshwa kama msimamizi wa mfumo, na CBB haiwezi kubandika ndani yake. Chagua dirisha lingine huko, kisha ujaribu tena.</string>
     <string name="refused_app_closed">Fungua programu ya CBB kwenye %1$s. Kwenye Mac, iruhusu pia katika Mipangilio ya Mfumo, Faragha na Usalama, Ufikivu.</string>

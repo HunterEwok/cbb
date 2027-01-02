@@ -14,12 +14,7 @@ use super::*;
 /// The device numbered n, which sends a command. The limits count each
 /// device's by itself, so a test sends each from another one.
 fn sender(n: u8) -> Commander {
-    Commander {
-        device: api::DeviceRef { id: vec![n; 32], name: "phone".into() },
-        host: false,
-        kind: api::DeviceKind::Phone,
-        relay: false,
-    }
+    Commander { device: api::DeviceRef { id: vec![n; 32], name: "phone".into() }, host: false, relay: false }
 }
 
 fn paste(text: &str) -> Paste {
@@ -71,13 +66,7 @@ fn a_quick_action_runs_in_the_session_of_an_agent() {
     let w = World::alone("act");
     let cmd = vec!["true".to_string()];
     let mut set = actions::load(&w.dir).unwrap();
-    set.set(actions::Action {
-        name: "backup".into(),
-        on: true,
-        any_key: true,
-        command: cmd.clone(),
-        ..Default::default()
-    });
+    set.set(actions::Action { name: "backup".into(), on: true, command: cmd.clone() });
     set.set(actions::Action { name: "off".into(), command: cmd.clone(), ..Default::default() });
     actions::save(&w.dir, &set).unwrap();
     let mut n = 0;

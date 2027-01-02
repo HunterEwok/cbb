@@ -286,10 +286,10 @@ enum Injector {
     }
 
     /// What this Mac's user allows a remote paste beyond putting text in,
-    /// as that user: cbb paste-receive writes it in the user's settings
-    /// (Go's actions.ConsentFile), so that the service's account cannot
+    /// as that user: cbb paste-receive and this app write it in the user's
+    /// settings (Go's actions.ConsentFile), so that the service's account cannot
     /// have the app press Return on its own word.
-    struct PasteConsent: Decodable, Equatable {
+    struct PasteConsent: Codable, Equatable {
         var enter = false
         var noLockCheck = false
 
@@ -323,6 +323,13 @@ enum Injector {
             return FileManager.default.fileExists(atPath: file.path) ? nil : PasteConsent()
         }
         return try? JSONDecoder().decode(PasteConsent.self, from: data)
+    }
+
+    /// Keeps the consent that the user gives in this app, as cbb does.
+    static func allow(_ consent: PasteConsent, at file: URL = consentFile) throws {
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try JSONEncoder().encode(consent).write(to: file, options: .atomic)
+        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path)
     }
 
     /// Why a remote paste may not go in as the service asks: Return, after

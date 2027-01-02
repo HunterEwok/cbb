@@ -876,8 +876,6 @@ export namespace cbb {
                 name: string;
                 on: boolean;
                 preset: boolean;
-                by: Uint8Array[];
-                anyDevice: boolean;
                 command: string;
                 static encode(message: cbb.api.v1.ActionInfo.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
                 static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ActionInfo & cbb.api.v1.ActionInfo.$Shape;
@@ -889,8 +887,6 @@ export namespace cbb {
                     name?: (string|null);
                     on?: (boolean|null);
                     preset?: (boolean|null);
-                    by?: (Uint8Array[]|null);
-                    anyDevice?: (boolean|null);
                     command?: (string|null);
                     $unknowns?: Uint8Array[];
                 }

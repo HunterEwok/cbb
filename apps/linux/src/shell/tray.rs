@@ -19,7 +19,7 @@ use cbb_desk::model::tray::{self, Face, Line};
 use gtk::prelude::*;
 use gtk::{gdk, gio, glib};
 use ksni::blocking::TrayMethods;
-use ksni::menu::{CheckmarkItem, StandardItem, Submenu};
+use ksni::menu::{CheckmarkItem, StandardItem, SubMenu};
 use ksni::{Icon, MenuItem, ToolTip};
 
 use super::ID;
@@ -81,15 +81,15 @@ impl ksni::Tray for Item {
         ToolTip { title: "CBB".to_owned(), description: self.shown.state.clone(), ..ToolTip::default() }
     }
 
-    fn activate(&mut self, _: i32, _: i32, token: Option<String>) {
-        (self.tells)(Did::Open, token);
+    fn activate(&mut self, _: i32, _: i32) {
+        (self.tells)(Did::Open, ksni::current_xdg_activation_token());
     }
 
     fn menu(&self) -> Vec<MenuItem<Item>> {
         entries(&self.shown.menu, &[])
     }
 
-    fn tray_unavailable(&self, _: ksni::Error) -> bool {
+    fn watcher_offline(&self, _: ksni::OfflineReason) -> bool {
         // A panel may come later, as one that starts again.
         true
     }
@@ -104,9 +104,9 @@ fn entries(all: &[Entry], above: &[usize]) -> Vec<MenuItem<Item>> {
             return MenuItem::Separator;
         }
         if !entry.lines.is_empty() {
-            return Submenu { label, enabled, submenu: entries(&entry.lines, &at), ..Default::default() }.into();
+            return SubMenu { label, enabled, submenu: entries(&entry.lines, &at), ..Default::default() }.into();
         }
-        let press = move |item: &mut Item, token: Option<String>| (item.tells)(Did::Press(at.clone()), token);
+        let press = move |item: &mut Item| (item.tells)(Did::Press(at.clone()), ksni::current_xdg_activation_token());
         match entry.on {
             Some(checked) => {
                 CheckmarkItem { label, enabled, checked, activate: Box::new(press), ..Default::default() }.into()

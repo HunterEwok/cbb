@@ -441,9 +441,8 @@ fn request_of(op: &Op) -> Ans<Option<(Header, Vec<u8>)>> {
         }
         Op::ActionsSet(s) => {
             let a = s.action.as_ref().ok_or_else(|| need("Say which action."))?;
-            let by: Vec<String> = a.by.iter().map(|d| hex(d)).collect();
-            let action = json!({ "name": if a.id.is_empty() { &a.name } else { &a.id }, "on": a.on, "by": by,
-                "any_key": a.any_device, "command": if a.command.is_empty() { Vec::new() } else { vec![a.command.clone()] } });
+            let action = json!({ "name": if a.id.is_empty() { &a.name } else { &a.id }, "on": a.on,
+                "command": if a.command.is_empty() { Vec::new() } else { vec![a.command.clone()] } });
             (header("action_set", json!({ "actions": [action] }))?, none())
         }
         Op::ActionsRemove(r) => (header("action_remove", json!({ "name": r.id }))?, none()),
@@ -952,14 +951,6 @@ fn action(a: &Value) -> api::ActionInfo {
         preset: command.is_empty(),
         name,
         on: a.at("on").as_bool().unwrap_or(false),
-        by: a
-            .at("by")
-            .as_array()
-            .map(|b| {
-                b.iter().map(|d| crate::releases::unhex(d.as_str().unwrap_or_default()).unwrap_or_default()).collect()
-            })
-            .unwrap_or_default(),
-        any_device: a.at("any_key").as_bool().unwrap_or(false),
         command: command.join(" "),
     }
 }

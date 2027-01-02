@@ -24,6 +24,7 @@ use cbb_desk::api::{
 use cbb_desk::engine::service::ServiceEngine;
 use cbb_desk::engine::{Engine, Failure};
 use cbb_desk::model::devices::Reads;
+use cbb_desktop::inside;
 use cbb_desktop::inside::alone::{Alone, Around, Item};
 use cbb_desktop::inside::core::Core;
 use cbb_screens::{Screens, names};
@@ -181,19 +182,28 @@ async fn the_window_on_the_real_service() {
     let app = group(&desk).await;
     add(&app, &other).await;
 
-    // A file goes to it over the service.
+    send_a_file(&app).await;
+    the_file_came(&app, &other).await;
+}
+
+/// The window sends a file to the laptop.
+async fn send_a_file(app: &Shown) {
     let file = app.system.folder.join("report.txt");
     fs::write(&file, "what the report says").expect("the file");
     let to = app.app.devices().iter().find(|d| d.shown() == "Laptop").expect("Laptop").id_hex();
     app.app.send(vec![file], to).await;
     assert_eq!(app.app.message(), None);
+}
+
+/// The file waits in the service of the laptop.
+async fn the_file_came(app: &Shown, laptop: &dyn Engine) {
     let end = Instant::now() + Duration::from_secs(30);
     let came = loop {
-        let Ok(R::ClipFiles(came)) = ask(&other, Op::ClipFiles(ClipFiles::default())).await else { panic!("no files") };
+        let Ok(R::ClipFiles(came)) = ask(laptop, Op::ClipFiles(ClipFiles::default())).await else { panic!("no files") };
         if !came.files.is_empty() {
             break came;
         }
-        assert!(Instant::now() < end, "the file did not come");
+        assert!(Instant::now() < end, "the file did not come: {}", app.text());
         glib::timeout_future(Duration::from_millis(50)).await;
     };
     assert_eq!(came.files[0].parts[0].path, "report.txt");
@@ -239,27 +249,27 @@ impl Around for Laptop {
 }
 
 /// A computer with the engine inside the app, as in a sandbox, joins the
-/// group and shares its clipboard.
+/// group, saves a file that comes to it and shares its clipboard.
 #[gtk::test]
 async fn an_app_with_the_engine_in_it_joins_the_group() {
     let desk = Service::start("Desk").await;
     let app = group(&desk).await;
     let folder = Folder::new();
     let config = EngineConfig {
-        dir: folder.to_string_lossy().into_owned(),
         name: "Laptop".into(),
-        os: "linux".into(),
-        version: "dev".into(),
-        host: vec!["media.receive".into()],
         folder_key: vec![7; 32],
-        keys_in_file: true,
-        ..EngineConfig::default()
+        ..inside::config(&folder, &app.settings, &app.app.log)
     };
     let core = Core::new(Box::new(move || config.clone()), Box::new(|line| eprintln!("the engine: {line}")));
     let around = Rc::new(Laptop::default());
     let laptop = Alone::new(Rc::new(core), around.clone(), app.app.log.clone());
-    laptop.start(Box::new(|_| {}));
+    let sandboxed = Shown::new(Rc::new(laptop.clone()), Box::new(Screens::default()), "en");
+    sandboxed.app.start();
     add(&app, &laptop).await;
+    send_a_file(&app).await;
+    sandboxed.says("Files from Desk").await;
+    let saved = sandboxed.system.folder.join("downloads/report.txt");
+    assert_eq!(fs::read_to_string(saved).expect("the file"), "what the report says");
 
     let desk = ServiceEngine::new(desk.admin());
     ask(&desk, Op::ClipSend(ClipSend { text: "from the desk".into(), ..ClipSend::default() })).await.expect("it goes");

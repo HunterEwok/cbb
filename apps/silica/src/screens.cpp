@@ -21,6 +21,22 @@ const QString nameKey = QStringLiteral("name");
 const QString screenKey = QStringLiteral("screen");
 const QString problemKey = QStringLiteral("problem");
 
+// What a screen shows as not done, by the number of the files that did not go;
+// 0 has why its last step did not work.
+typedef QMap<qulonglong, QVariantMap> Problems;
+
+Problems problems(const QVariantMap &screen)
+{
+    Problems all;
+    const QVariantList going = screen.value(QStringLiteral("files")).toMap().value(QStringLiteral("going")).toList();
+    for (const QVariant &g : going)
+        all.insert(g.toMap().value(QStringLiteral("number")).toULongLong(), g.toMap().value(problemKey).toMap());
+    all.insert(0, screen.value(problemKey).toMap());
+    for (Problems::iterator p = all.begin(); p != all.end();)
+        p = p->isEmpty() ? all.erase(p) : p + 1;
+    return all;
+}
+
 } // namespace
 
 Screens::Screens(const Send &send, QObject *parent) : QQmlPropertyMap(this, parent), m_send(send), m_logic(cbb_screens_new())
@@ -222,9 +238,11 @@ QVariantList Screens::given(const QVariantMap &input)
     for (const QVariant &s : output.value(QStringLiteral("screens")).toList()) {
         const QVariantMap screen = s.toMap();
         const QString name = screen.value(nameKey).toString();
-        const QVariantMap problem = screen.value(problemKey).toMap();
-        if (!problem.isEmpty() && problem.value(QStringLiteral("code")) != m_open.value(name).value(problemKey).toMap().value(QStringLiteral("code")))
-            Errors::log(Words::failure(problem, name).details);
+        const Problems known = problems(m_open.value(name)), all = problems(screen);
+        for (Problems::const_iterator p = all.constBegin(); p != all.constEnd(); ++p) {
+            if (known.value(p.key()) != *p)
+                Errors::log(Words::failure(*p, name).details);
+        }
         m_open.insert(name, screen);
         show(name);
         if (changed)

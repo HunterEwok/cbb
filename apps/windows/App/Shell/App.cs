@@ -32,12 +32,10 @@ internal sealed partial class App : Application, IXamlMetadataProvider
     private TrayIcon? _icon;
     private Renewal? _renewal;
 
-    public App(AppActivationArguments start)
+    public App(AppActivationArguments start, Log log)
     {
-        _start = start;
-        string folder = Folders.Own;
-        _log = new Log(Path.Combine(folder, "log.txt"));
-        _settings = new AppSettings(Path.Combine(folder, "settings.json"), _log.Write);
+        (_start, _log) = (start, log);
+        _settings = new AppSettings(Path.Combine(Folders.Own, "settings.json"), _log.Write);
         UnhandledException += (_, args) =>
         {
             // The app goes on: the person sees what broke instead of a window that is gone.

@@ -1,6 +1,5 @@
 {
   "%@ asked for a quick action that is off here.": "طلب %@ إجراءً سريعًا متوقفًا هنا.",
-  "%@ asked for a quick action that runs here only for devices whose keys are in hardware.": "طلب %@ إجراءً سريعًا لا يُنفَّذ هنا إلا للأجهزة التي مفاتيحها في العتاد.",
   "%@ asks its user to allow pasting. Allow it there, then paste again.": "يطلب %@ من مستخدمه السماح باللصق. اسمح به هناك ثم الصق مرة أخرى.",
   "%@ asks to join the group. Forwarded by %@.": "يطلب %@ الانضمام إلى المجموعة. أعاد التوجيه %@.",
   "%@ did not answer in time. Try again.": "لم يُجب %@ في الوقت المناسب. حاول مرة أخرى.",
@@ -19,8 +18,6 @@
   "%@ of %@": "%1$@ من %2$@",
   "%@ refused it.": "رفض %@ ذلك.",
   "%@ refused the cancel: the change stays.": "رفض %@ الإلغاء: يبقى التغيير.",
-  "%@ runs this quick action only for devices whose keys are in hardware.": "ينفّذ %@ هذا الإجراء السريع فقط للأجهزة التي مفاتيحها في العتاد.",
-  "%@ runs this quick action only for other devices.": "ينفّذ %@ هذا الإجراء السريع لأجهزة أخرى فقط.",
   "%@ tried to paste here, and remote paste is off on this computer.": "حاول %@ اللصق هنا، واللصق عن بُعد متوقف على هذا الحاسوب.",
   "%@ tried to paste into a text console, and pasting into consoles is off on this computer.": "حاول %@ اللصق في وحدة تحكم نصية، واللصق في وحدات التحكم متوقف على هذا الحاسوب.",
   "%@ tried to paste with Enter or line breaks, which this computer does not take.": "حاول %@ اللصق مع Enter أو فواصل أسطر، وهذا الحاسوب لا يقبلها.",
@@ -139,6 +136,7 @@
   "Drag devices here, or add them with Move to collection in a device's menu.": "اسحب الأجهزة إلى هنا، أو أضفها بـ«نقل إلى تجميعة» في قائمة الجهاز.",
   "Drag to arrange. Drop a device on a collection to put it in. Alt and the arrow keys move the focused tile.": "اسحب للترتيب. أفلت جهازًا على تجميعة لوضعه فيها. ‏Alt ومفاتيح الأسهم تنقل المربع الذي عليه التركيز.",
   "Enter and line breaks": "Enter وفواصل الأسطر",
+  "Enter and line breaks stay off: this computer did not save your choice. Turn them on again in Settings.": "يبقى Enter وفواصل الأسطر متوقفة: لم يحفظ هذا الكمبيوتر اختيارك. فعّلها مرة أخرى في الإعدادات.",
   "Erase": "مسح",
   "Erase from the YubiKey": "المسح من YubiKey",
   "Erase the recovery key from the YubiKey?": "هل تريد مسح مفتاح الاسترداد من YubiKey؟",

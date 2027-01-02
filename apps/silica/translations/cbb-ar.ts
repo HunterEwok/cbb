@@ -395,8 +395,8 @@
         <translation>هذا الحاسوب على شبكة ليست من شبكات المجموعة. لا تستطيع الأجهزة الجديدة هناك العثور عليه.</translation>
     </message>
     <message id="computer_runs_only">
-        <source>The computer runs only the actions that its user turned on there, and only for the devices its user allowed.</source>
-        <translation>لا يشغّل الحاسوب إلا الإجراءات التي شغّلها مستخدمه عليه، وللأجهزة التي سمح لها مستخدمه فقط.</translation>
+        <source>The computer runs only the actions that its user turned on there.</source>
+        <translation>لا يشغّل الحاسوب إلا الإجراءات التي شغّلها مستخدمه عليه.</translation>
     </message>
     <message id="confirm_2">
         <source>Confirm %1 on %2.</source>
@@ -1998,17 +1998,9 @@
         <source>Write on a sheet</source>
         <translation>كتابته على ورقة</translation>
     </message>
-    <message id="refused_action_key_in_file">
-        <source>%1 runs this quick action only for devices whose keys are in hardware.</source>
-        <translation>ينفّذ %1 هذا الإجراء السريع فقط للأجهزة التي مفاتيحها في العتاد.</translation>
-    </message>
     <message id="refused_action_missing">
         <source>%1 has no such quick action.</source>
         <translation>ليس لدى %1 إجراء سريع كهذا.</translation>
-    </message>
-    <message id="refused_action_not_for_you">
-        <source>%1 runs this quick action only for other devices.</source>
-        <translation>ينفّذ %1 هذا الإجراء السريع لأجهزة أخرى فقط.</translation>
     </message>
     <message id="refused_action_off">
         <source>This quick action is off on %1. Its user turns it on there.</source>

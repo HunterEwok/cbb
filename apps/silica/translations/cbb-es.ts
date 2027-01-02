@@ -395,8 +395,8 @@
         <translation>Este ordenador está en una red que no es del grupo. Los dispositivos nuevos de esa red no pueden encontrarlo.</translation>
     </message>
     <message id="computer_runs_only">
-        <source>The computer runs only the actions that its user turned on there, and only for the devices its user allowed.</source>
-        <translation>El ordenador solo ejecuta las acciones que su usuario activó en él, y solo para los dispositivos que su usuario permitió.</translation>
+        <source>The computer runs only the actions that its user turned on there.</source>
+        <translation>El ordenador solo ejecuta las acciones que su usuario activó en él.</translation>
     </message>
     <message id="confirm_2">
         <source>Confirm %1 on %2.</source>
@@ -1998,17 +1998,9 @@
         <source>Write on a sheet</source>
         <translation>Escribir en una hoja</translation>
     </message>
-    <message id="refused_action_key_in_file">
-        <source>%1 runs this quick action only for devices whose keys are in hardware.</source>
-        <translation>%1 ejecuta esta acción rápida solo para dispositivos cuyas claves están en hardware.</translation>
-    </message>
     <message id="refused_action_missing">
         <source>%1 has no such quick action.</source>
         <translation>%1 no tiene esa acción rápida.</translation>
-    </message>
-    <message id="refused_action_not_for_you">
-        <source>%1 runs this quick action only for other devices.</source>
-        <translation>%1 ejecuta esta acción rápida solo para otros dispositivos.</translation>
     </message>
     <message id="refused_action_off">
         <source>This quick action is off on %1. Its user turns it on there.</source>

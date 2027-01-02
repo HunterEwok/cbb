@@ -41,7 +41,7 @@ public sealed class InsideEngineTests
 
     private EngineConfig Real() => new()
     {
-        Dir = _dir, Name = "Desk", Os = "windows", Version = "0.7.0", FolderKey = ByteString.CopyFrom(new byte[32]), NoMdns = true, Host = { "media.receive" },
+        Dir = _dir, Name = "Desk", Os = "windows", Version = "0.7.0", FolderKey = ByteString.CopyFrom(new byte[32]), NoMdns = true, Host = { InsideEngine.Host },
     };
 
     private static EngineConfig Fake(string scenario) => new() { Name = "Desk", Os = "windows", Fake = new EngineConfig.Types.Fake { Scenario = scenario } };
@@ -66,6 +66,16 @@ public sealed class InsideEngineTests
         Assert.AreEqual("rights/not_root", (await Assert.ThrowsExactlyAsync<EngineError>(() => engine.Call(new Request { AdminsAlone = new AdminsAlone { On = true } }))).Code.Replace("records/", "rights/"));
         await engine.Call(new Request { ClipSync = new ClipSync { On = false } });
         Assert.IsTrue(await Task.Run(() => said.GetConsumingEnumerable().OfType<EngineSays.Came>().First(c => c.Event.ClipStanding is not null).Event.ClipStanding.SyncOff));
+    }
+
+    /// <summary>Without the app's word the engine tells the group that this device takes no files.</summary>
+    [TestMethod]
+    public async Task TheGroupHearsThatThisDeviceTakesFiles()
+    {
+        await using var engine = new InsideEngine(Real, new FakeHost());
+        await Started(engine);
+        var hello = await engine.Ask(new Request { EngineHello = new EngineHello() }, r => r.EngineHello);
+        CollectionAssert.IsSubsetOf((string[])["media.receive", "recovery.card"], hello.Capabilities);
     }
 
     [TestMethod]

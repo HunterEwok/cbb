@@ -395,8 +395,8 @@
         <translation>यह कंप्यूटर ऐसे नेटवर्क पर है जो समूह का नहीं है। वहाँ नए डिवाइस इसे नहीं ढूँढ सकते।</translation>
     </message>
     <message id="computer_runs_only">
-        <source>The computer runs only the actions that its user turned on there, and only for the devices its user allowed.</source>
-        <translation>कंप्यूटर केवल वही क्रियाएँ चलाता है जिन्हें उसके उपयोगकर्ता ने वहाँ चालू किया है, और केवल उन्हीं डिवाइसों के लिए जिन्हें उसने अनुमति दी है।</translation>
+        <source>The computer runs only the actions that its user turned on there.</source>
+        <translation>कंप्यूटर केवल वही क्रियाएँ चलाता है जिन्हें उसके उपयोगकर्ता ने वहाँ चालू किया है।</translation>
     </message>
     <message id="confirm_2">
         <source>Confirm %1 on %2.</source>
@@ -1998,17 +1998,9 @@
         <source>Write on a sheet</source>
         <translation>काग़ज़ पर लिखें</translation>
     </message>
-    <message id="refused_action_key_in_file">
-        <source>%1 runs this quick action only for devices whose keys are in hardware.</source>
-        <translation>%1 यह त्वरित क्रिया केवल उन डिवाइसों के लिए चलाता है जिनकी कुंजियाँ हार्डवेयर में हैं।</translation>
-    </message>
     <message id="refused_action_missing">
         <source>%1 has no such quick action.</source>
         <translation>%1 पर ऐसी कोई त्वरित क्रिया नहीं है।</translation>
-    </message>
-    <message id="refused_action_not_for_you">
-        <source>%1 runs this quick action only for other devices.</source>
-        <translation>%1 यह त्वरित क्रिया केवल दूसरे डिवाइसों के लिए चलाता है।</translation>
     </message>
     <message id="refused_action_off">
         <source>This quick action is off on %1. Its user turns it on there.</source>
