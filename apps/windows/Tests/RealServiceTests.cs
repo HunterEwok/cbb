@@ -134,6 +134,7 @@ public sealed class RealServiceTests
             await app.Go(CR.KeysInFile);
         }
         await app.Until("CR.key");
+        Assert.IsTrue(app.Has("CR.qr"), "the key has no QR code: the service gives its text alone");
         await app.Go("CR.skip");
         await app.Yes("question.no");
         await app.Go("CR.done");
@@ -153,6 +154,8 @@ public sealed class RealServiceTests
             }
         }
 
+        await app.Go("add");
+        await app.Until("AD.qr");
         await Next(s => s.ShowCode?.Qr.Length > 0);
         await app.Model.OpenLink(state.ShowCode.Qr);
         await app.Go(AD.Add);

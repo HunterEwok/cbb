@@ -142,7 +142,7 @@ internal static class JoiningSheet
             double minutes = Math.Max(0, Math.Ceiling((Moment(code.ExpiresMs) - DateTimeOffset.Now).TotalMinutes));
             return
             [
-                Picture([.. code.Modules], T("QR code to join the group")),
+                Picture(Drawn(code.Qr), T("QR code to join the group")),
                 code.Digits.Length == 0 ? null : Centred(new Label(Grouped(code.Digits))
                 {
                     Id = screen.Name + ".digits", Size = 34, Bold = true, Mono = true, Selects = true, Name = string.Join(' ', code.Digits.ToCharArray()),
@@ -154,19 +154,24 @@ internal static class JoiningSheet
             ];
         }
 
+        /// <summary>The QR code of a text, made once for as long as the sheet shows it. The service gives the text alone.</summary>
+        private IReadOnlyList<string> Drawn(string text)
+        {
+            var made = ui.Of(sheet, () => new Held<(string Text, IReadOnlyList<string> Rows)>(("", [])));
+            if (made.Value.Text != text)
+            {
+                made.Value = (text, text.Length > 0 ? Qr.Make(text) : []);
+            }
+            return made.Value.Rows;
+        }
+
         /// <summary>The invitation that this device sends.</summary>
         private Node?[] Invitation()
         {
             var code = _at.Code ?? new();
-            // It is the same for as long as the sheet shows it.
-            var made = ui.Of(sheet, () => new Held<(string Text, IReadOnlyList<string> Rows)>(("", [])));
-            if (made.Value.Text != code.Invite)
-            {
-                made.Value = (code.Invite, code.Invite.Length > 0 ? Qr.Make(code.Invite) : []);
-            }
             return
             [
-                Picture(made.Value.Rows, T("The invitation's QR code")),
+                Picture(Drawn(code.Invite), T("The invitation's QR code")),
                 Hint(T("On the new device, open CBB, choose Join with an invitation and scan the code or paste its text. Show or send it only to the person who joins.")),
                 code.ExpiresMs == 0 ? null : Hint(T("It works once, until %@, while this screen is open.", Clock(Moment(code.ExpiresMs)))),
                 !_at.SecretPath ? null : Centred(new Label(T("The invitation holds the secret path of your group's own server too: whoever has it can use that server.")) { Id = "IN.secret" }),

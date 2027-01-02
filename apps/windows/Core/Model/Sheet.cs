@@ -2,6 +2,7 @@
 // Copyright (C) 2026 HunterEwok
 
 using Cbb.Api.V1;
+using Cbb.Engines;
 using Cbb.Screens;
 using static Cbb.Texts.Words;
 
@@ -116,7 +117,8 @@ public sealed class NewKey(ProcessState.Types.ShowRecovery key, bool moves)
 {
     public IReadOnlyList<string> Lines { get; } = [.. key.Text];
 
-    public IReadOnlyList<string> Modules { get; } = [.. key.Modules];
+    /// <summary>The rows of its QR code, of 1 and 0. The service gives the text of the code alone.</summary>
+    public IReadOnlyList<string> Modules { get; } = key.Qr.Length > 0 ? Qr.Make(key.Qr) : [];
 
     /// <summary>The group moves here with it.</summary>
     public bool Moves { get; } = moves;
