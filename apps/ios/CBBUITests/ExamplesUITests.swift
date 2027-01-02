@@ -42,8 +42,6 @@ final class ExamplesUITests: XCTestCase {
 
         func any(_ name: String) -> [any XCUIElementSnapshot] { all[name] ?? [] }
         func buttons(_ name: String) -> [any XCUIElementSnapshot] { any(name).filter { $0.elementType == .button } }
-        /// Where the elements lie, to see whether a screen moved.
-        var places: [String: [CGRect]] { all.mapValues { $0.map(\.frame) } }
     }
 
     override func setUp() { continueAfterFailure = false }
@@ -163,36 +161,23 @@ final class ExamplesUITests: XCTestCase {
                                    "-screenSteps", "YES", "-screenExamples", Self.paths(files)]
             app.launch()
             XCTAssertTrue(app.descendants(matching: .any)["example.at"].waitForExistence(timeout: 30), "no example")
+            var screen = try Look(app)
             for file in files {
-                var (i, count) = (1, 1)
-                while i <= count {
-                    let which = String(format: "large-%@-%@-%@-%02d", language, appearance, file, i)
-                    let screen = try Look(app), at = Self.at(screen)
-                    if i == 1 { count = try XCTUnwrap(Int(at.split(separator: "/").last ?? ""), at) }
-                    XCTAssertEqual(at, "\(file) \(i)/\(count)")
-                    var (page, pages) = (screen, 1)
-                    audit(app, page, which)
-                    // To the end: there the screen does not move any more.
-                    while pages < 12 {
-                        drag(app)
-                        let next = try Look(app)
-                        guard next.places != page.places else { break }
-                        (page, pages) = (next, pages + 1)
-                        audit(app, page, which + "-\(pages)")
-                    }
-                    press(app.buttons["example.next"])
-                    i += 1
+                let count = try XCTUnwrap(Int(Self.at(screen).split(separator: "/").last ?? ""), Self.at(screen))
+                for i in 1...count {
+                    let at = "\(file) \(i)/\(count)", which = String(format: "large-%@-%@-%@-%02d", language, appearance, file, i)
+                    XCTAssertEqual(Self.at(screen), at)
+                    var page = 1
+                    repeat {
+                        audit(app, screen, page > 1 ? "\(which)-\(page)" : which)
+                        press(app.buttons["example.next"])
+                        screen = try Look(app)
+                        page += 1
+                    } while Self.at(screen) == "\(at) page \(page)"
                 }
             }
             app.terminate()
         }
-    }
-
-    /// Moves the screen up by most of its height. The finger stops before it
-    /// leaves: after a swipe the screen rolls on, and the test waits seconds for it.
-    private func drag(_ app: XCUIApplication) {
-        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
-        from.press(forDuration: 0, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)), withVelocity: .fast, thenHoldForDuration: 0.1)
     }
 
     private func audit(_ app: XCUIApplication, _ screen: Look, _ which: String) {
@@ -203,7 +188,7 @@ final class ExamplesUITests: XCTestCase {
         do {
             try app.performAccessibilityAudit(for: .textClipped) { issue in
                 // A row half out of view is looked at where it is in view.
-                guard let element = issue.element, element.isHittable, window.contains(element.frame) else { return true }
+                guard let element = issue.element, window.contains(element.frame), element.isHittable else { return true }
                 self.continueAfterFailure = true
                 XCTFail("\(which): \(issue.compactDescription): \(element.label)")
                 return true
@@ -350,7 +335,7 @@ final class ExamplesUITests: XCTestCase {
         XCTAssertEqual(other.isEnabled, can, "\(which): the other way can be chosen")
         guard can else { return }
         press(other)
-        XCTAssertTrue(app.buttons[name + ".card"].waitForExistence(timeout: 5), "\(which): \(name).card is there")
+        XCTAssertTrue(Self.comes(app.buttons[name + ".card"]), "\(which): \(name).card is there")
     }
 
     /// A form makes only what is on the screen.
@@ -358,8 +343,11 @@ final class ExamplesUITests: XCTestCase {
         #if !os(macOS)
         for _ in 0..<4 where !(element.exists && element.isHittable) { app.swipeUp() }
         #endif
-        XCTAssertTrue(element.waitForExistence(timeout: 5), "\(element) is missing in \(app.debugDescription)")
+        XCTAssertTrue(Self.comes(element), "\(element) is missing in \(app.debugDescription)")
     }
+
+    /// What is there already needs no wait, whose first look comes after a second.
+    private static func comes(_ element: XCUIElement) -> Bool { element.exists || element.waitForExistence(timeout: 5) }
 
     private func press(_ element: XCUIElement) {
         #if os(macOS)

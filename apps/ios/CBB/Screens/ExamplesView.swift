@@ -6,14 +6,17 @@ import CBBModel
 import CBBScreens
 import Foundation
 import SwiftUI
+#if os(iOS)
+import UIKit
+#endif
 
 #if DEBUG
 /// The screens of the shared logic's examples (screens/examples), one after
 /// the other, for the UI tests and for a look at every state (docs/screens.md),
 /// in debug builds only: the app starts with it when launched with
 /// -screenExamples and the files' paths, a colon between two, and with
-/// -screenSteps YES shows each step once, and once with an error. Nothing is
-/// behind the buttons.
+/// -screenSteps YES shows each step once, and once with an error, page by page
+/// where it is longer than the window. Nothing is behind the buttons.
 struct ExamplesView<NewKey: View>: View {
     /// The new recovery key of a screen, if this step has it.
     static func key(of screen: SharedScreen) -> Cbb_Api_V1_ProcessState.ShowRecovery? {
@@ -23,9 +26,11 @@ struct ExamplesView<NewKey: View>: View {
     private let screens: [SharedScreen]
     /// Each screen's file, and its place there: "mv 3/21".
     private let places: [String]
+    private let steps = UserDefaults.standard.bool(forKey: "screenSteps")
     private let why: (ApiFailure) -> String
     private let newKey: (SharedScreen) -> NewKey
     @State private var at = 0
+    @State private var page = 1
 
     /// Nil without the launch argument.
     init?(why: @escaping (ApiFailure) -> String, @ViewBuilder newKey: @escaping (SharedScreen) -> NewKey) {
@@ -34,7 +39,7 @@ struct ExamplesView<NewKey: View>: View {
         for path in paths.split(separator: ":").map(String.init) {
             do {
                 var shown = try Self.read(path), seen: Set<String> = []
-                if UserDefaults.standard.bool(forKey: "screenSteps") {
+                if steps {
                     shown = shown.filter { seen.insert(Self.step(of: $0) + ($0.hasProblem ? " with an error" : "")).inserted }
                 }
                 let file = URL(fileURLWithPath: path).deletingPathExtension().lastPathComponent
@@ -114,14 +119,41 @@ struct ExamplesView<NewKey: View>: View {
             }
             .id(at)
             HStack {
-                Text(verbatim: places[at]).accessibilityIdentifier("example.at")
+                Text(verbatim: places[at] + (page > 1 ? " page \(page)" : "")).accessibilityIdentifier("example.at")
                 Spacer()
-                Button { at = (at + 1) % screens.count } label: { Text(verbatim: "Next") }.accessibilityIdentifier("example.next")
+                Button { next() } label: { Text(verbatim: "Next") }.accessibilityIdentifier("example.next")
             }
+            // At the largest text too it leaves the window to the screen.
+            .dynamicTypeSize(.large)
             .padding(Tokens.spacingMedium)
         }
         .background(AppBackground())
         .environment(\.usesCamera, false)
+    }
+
+    private func next() {
+        if steps, Self.turn() { page += 1 } else { (at, page) = ((at + 1) % screens.count, 1) }
+    }
+
+    /// Brings the next page of the screen, with the end of this one at its top;
+    /// false where the screen ends. At once: a test waits for every movement.
+    private static func turn() -> Bool {
+        #if os(iOS)
+        func scrolls(in view: UIView) -> [UIScrollView] {
+            (view as? UIScrollView).map { [$0] } ?? view.subviews.flatMap(scrolls)
+        }
+        let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
+        guard let scroll = windows.flatMap(scrolls).max(by: { $0.bounds.height * $0.bounds.width < $1.bounds.height * $1.bounds.width }) else { return false }
+        let inset = scroll.adjustedContentInset, from = scroll.contentOffset
+        let end = scroll.contentSize.height + inset.bottom - scroll.bounds.height
+        let to = min(from.y + 0.7 * (scroll.bounds.height - inset.top - inset.bottom), end)
+        guard to > from.y + 1 else { return false }
+        scroll.setContentOffset(CGPoint(x: from.x, y: to), animated: false)
+        scroll.layoutIfNeeded()
+        return true
+        #else
+        return false
+        #endif
     }
 }
 
