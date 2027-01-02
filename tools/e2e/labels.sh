@@ -341,6 +341,52 @@ if grep -E '^(labels.sh|install): ' "$tmp/out"; then die "the update says more t
 until_ok cbb status >/dev/null 2>&1
 [ "$(sh "$labels" status)" = "$system: enforce" ] || die "status: $(sh "$labels" status)"
 asks refused api
+
+step "a change that the system does not take leaves the labels as they were"
+cp -r /usr/local/share/cbb "$tmp/broken"
+for f in "$tmp"/broken/apparmor/cbb "$tmp"/broken/selinux/cbb.cil; do echo '(nonsense' >>"$f"; done
+broken() { # MODE
+	if sh "$tmp/broken/labels.sh" "$1" >"$tmp/out" 2>&1; then die "labels.sh took broken profiles: $(cat "$tmp/out")"; fi
+	grep -q '^labels.sh: ' "$tmp/out" || die "labels.sh does not say what is wrong: $(cat "$tmp/out")"
+	until_ok cbb status >/dev/null 2>&1
+}
+broken observe
+grep -qx 'labels.sh: the labels stay as they were: enforce' "$tmp/out" || die "labels.sh does not say what is left: $(cat "$tmp/out")"
+[ "$(sh "$labels" status)" = "$system: enforce" ] || die "status: $(sh "$labels" status)"
+asks refused api
+offers taken cbb paste-helper tmux
+if [ "$system" = SELinux ]; then
+	# An update brings a new file, which the module of before lets run.
+	cp "$bin" /usr/local/bin/cbb.new
+	chmod 755 /usr/local/bin/cbb.new
+	mv -f /usr/local/bin/cbb.new /usr/local/bin/cbb
+	sh "$tmp/broken/labels.sh" setup >/dev/null 2>&1 || die "a broken module stopped the setup"
+	case $(stat -c %C /usr/local/bin/cbb) in *:cbb_exec_t:*) ;; *) die "the new cbb has no label" ;; esac
+fi
+# What was chosen comes with the next setup that works.
+sh "$labels" setup
+[ "$(sh "$labels" status)" = "$system: observe" ] || die "status: $(sh "$labels" status)"
+if [ "$system" = AppArmor ]; then
+	# The modes of the profiles as the system loads them at its start.
+	loaded() { grep '^cbb' /sys/kernel/security/apparmor/profiles | sort; }
+	for wanted in observe enforce; do
+		mode "$wanted"
+		before=$(loaded)
+		apparmor_parser -R /etc/apparmor.d/cbb
+		systemctl reload apparmor
+		if [ -z "$before" ] || [ "$(loaded)" != "$before" ]; then die "$wanted came back as: $(loaded), not $before"; fi
+	done
+	# The reload took the labels off what ran.
+	mode enforce
+else
+	step "labels.sh waits for another program that changes the policy"
+	flock /var/lib/selinux/targeted/semanage.trans.LOCK sleep 12 &
+	sleep 1
+	mode enforce
+	wait $!
+fi
+[ "$(sh "$labels" status)" = "$system: enforce" ] || die "status: $(sh "$labels" status)"
+asks refused api
 kept=$(denials)
 
 step "off: the group decides alone"
@@ -353,13 +399,10 @@ asks answered api
 offers taken python3 "$client" offer
 if says label; then die "the service speaks of labels without any"; fi
 
-step "what the system does not take is taken away again"
-cp -r /usr/local/share/cbb "$tmp/broken"
-for f in "$tmp"/broken/apparmor/cbb "$tmp"/broken/selinux/cbb.cil; do echo '(nonsense' >>"$f"; done
-if sh "$tmp/broken/labels.sh" enforce >"$tmp/out" 2>&1; then die "labels.sh took broken profiles: $(cat "$tmp/out")"; fi
-grep -q '^labels.sh: ' "$tmp/out" || die "labels.sh does not say what is wrong: $(cat "$tmp/out")"
+step "without labels, what the system does not take leaves none"
+broken enforce
+[ "$(sh "$labels" status)" = "$system: off" ] || die "status: $(sh "$labels" status)"
 [ ! -e /etc/apparmor.d/cbb ] || die "broken profiles stayed"
-until_ok cbb status >/dev/null 2>&1
 asks answered api
 
 [ -z "$kept" ] || die "the system kept CBB from:

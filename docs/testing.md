@@ -127,8 +127,9 @@ permanent vector.
 - **A server of one's own (`tools/e2e/server.sh`)**: `get.sh --server` on Linux, macOS, FreeBSD and OpenWrt in the
   installer jobs: an update keeps the link, wrong settings are told, and `uninstall.sh` leaves nothing.
 - **Labels (`tools/e2e/labels.sh`)**: On a kernel with AppArmor or SELinux: who the service answers while it observes,
-  enforces or is off, a program that gives itself the label, a second device, an update, and that the system keeps
-  `cbb` from nothing it needs. CI runs it on Ubuntu, and on Fedora in QEMU (`tools/e2e/labels-vm.sh`).
+  enforces or is off, a program that gives itself the label, a second device, an update, a change that fails or has to
+  wait, and that the system keeps `cbb` from nothing it needs. CI runs it on Ubuntu, and on Fedora in QEMU
+  (`tools/e2e/labels-vm.sh`).
 - **Installer jobs**: `packaging`, `windows installer`, `OpenWrt`, `test (freebsd)`,
   `cbb (Rust), the optimized builds and the installers`, and the
   macOS installer steps in `test and build (macOS), homebrew, Mac app` install, start, verify,
