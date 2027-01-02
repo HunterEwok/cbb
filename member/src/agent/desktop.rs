@@ -68,7 +68,7 @@ fn set(name: &str) -> bool {
     std::env::var_os(name).is_some_and(|v| !v.is_empty())
 }
 
-pub use system::{cache_dir, downloads, only, preset};
+pub use system::{cache_dir, downloads, login_screen, only, preset};
 
 /// Opens the session's clipboard: Wayland with data-control if the session is
 /// Wayland and the compositor has it, otherwise X11, which on GNOME is
@@ -336,6 +336,14 @@ impl Changes {
 /// Presses a paste's keys where the board's own way cannot: the RemoteDesktop
 /// portal, or the uinput helper.
 trait Keyboard: Send + Sync {
+    /// Whether the session has it.
+    fn there(&self) -> bool {
+        true
+    }
+    /// Stops once it is there, where that may take a while.
+    fn found(&self) -> Option<Stop> {
+        None
+    }
     /// Returns once the keys can be pressed, or why not.
     fn ready(&self) -> Result<(), Fail>;
     /// Presses Shift+Insert, under the service's grant of the paste.
@@ -347,14 +355,14 @@ trait Keyboard: Send + Sync {
 
 /// The way to press a paste's keys where the session offers no protocol for
 /// it: the uinput helper when the user installed it, since they chose it and
-/// it asks nothing on the screen, else the RemoteDesktop portal; None when
-/// neither is there.
+/// it asks nothing on the screen, else the RemoteDesktop portal, which may
+/// come later than the clipboard.
 #[cfg(target_os = "linux")]
 fn paste_keys(log: &Log) -> Option<Box<dyn Keyboard>> {
     if crate::uinput::socket().exists() {
         return Some(Box::new(KeysHelper));
     }
-    Some(Box::new(portal::Portal::open(log)?))
+    Some(Box::new(portal::Portal::open(log)))
 }
 
 /// FreeBSD has neither the uinput helper nor the portal, so remote paste works

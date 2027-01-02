@@ -13,14 +13,15 @@
 use std::os::fd::OwnedFd;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU32, Ordering};
-use std::sync::{Arc, Condvar, Mutex, MutexGuard};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, OnceLock};
 use std::time::{Duration, Instant};
 
 use cbb_core::refusal;
 
 use super::{Keyboard, ei};
 use crate::agent::Log;
-use crate::dbus::{Bus, Object, Value};
+use crate::agent::stop::Stop;
+use crate::dbus::{Bus, Object, Refused, Value};
 use crate::error::{Context, Error, Result};
 use crate::fail::{Fail, refuse_as};
 use crate::uinput::{Key, PASTE, RETURN};
@@ -47,6 +48,13 @@ const ALLOWED: Duration = Duration::from_secs(4);
 const END: Duration = Duration::from_secs(1);
 /// How long the portal has for a call, which should answer at once.
 const CALL: Duration = Duration::from_secs(25);
+/// How long the clipboard waits for the portal to say its version: at sign-in
+/// the desktop starts it beside the agent, and it may take minutes.
+const AT_ONCE: Duration = Duration::from_secs(1);
+/// How long until a portal that did not answer is asked again, twice as long
+/// each time.
+const AGAIN: Duration = Duration::from_secs(5);
+const AGAIN_MOST: Duration = Duration::from_secs(300);
 /// How long the user has in the dialog.
 const DIALOG: Duration = Duration::from_secs(600);
 /// How long the compositor has to give a keyboard.
@@ -54,20 +62,27 @@ const EI: Duration = Duration::from_secs(5);
 
 const TOKEN_FILE: &str = "portal-restore-token";
 
-/// A RemoteDesktop session's keyboard, set up at the first paste.
+/// A RemoteDesktop session's keyboard, set up at the first paste. Whether the
+/// desktop has such a portal shows only once it runs.
 pub struct Portal(Arc<Inner>);
 
 struct Inner {
     log: Log,
     /// The directory of the restore token.
     state: Option<PathBuf>,
-    bus: Arc<Bus>,
+    bus: OnceLock<Arc<Bus>>,
+    /// Stops once the portal is there, and hands out ei connections.
+    found: Stop,
+    /// Stops when the agent needs the portal no more.
+    over: Stop,
     now: Mutex<Now>,
     told: Condvar,
 }
 
 #[derive(Default)]
 struct Now {
+    /// The portal was asked once, whatever it said.
+    asked: bool,
     session: Option<Arc<Session>>,
     starting: bool,
     /// The user said no in the dialog.
@@ -81,6 +96,18 @@ struct Session {
     path: String,
     keyboard: ei::Keyboard,
 }
+
+/// A portal of before the version that hands out ei connections.
+#[derive(Debug)]
+struct Old(u32);
+
+impl std::fmt::Display for Old {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "version {}, not {WITH_EI}", self.0)
+    }
+}
+
+impl std::error::Error for Old {}
 
 /// How a start ended without a keyboard.
 enum No {
@@ -107,18 +134,31 @@ fn token() -> String {
 }
 
 impl Portal {
-    /// The portal's keyboard; None when the session has no RemoteDesktop
-    /// portal that hands out ei connections.
-    pub fn open(log: &Log) -> Option<Portal> {
-        let bus = Bus::session().ok()?;
-        let version =
-            bus.call(&PROPERTIES, "Get", &[Value::from(PORTAL.interface), Value::from("version")], CALL).ok()?;
-        if version.first()?.as_u32()? < WITH_EI {
-            return None;
+    /// The portal's keyboard, which is there once the session has a
+    /// RemoteDesktop portal that hands out ei connections.
+    pub fn open(log: &Log) -> Portal {
+        let inner = Arc::new(Inner {
+            log: Arc::clone(log),
+            state: state_dir(),
+            bus: OnceLock::new(),
+            found: Stop::new(),
+            over: Stop::new(),
+            now: Mutex::default(),
+            told: Condvar::new(),
+        });
+        let me = Arc::clone(&inner);
+        std::thread::spawn(move || me.look());
+        let until = Instant::now() + AT_ONCE;
+        let mut now = inner.lock();
+        while !now.asked {
+            let left = until.saturating_duration_since(Instant::now());
+            if left.is_zero() {
+                break;
+            }
+            now = inner.told.wait_timeout(now, left).unwrap_or_else(|e| e.into_inner()).0;
         }
-        let inner =
-            Inner { log: Arc::clone(log), state: state_dir(), bus, now: Mutex::default(), told: Condvar::new() };
-        Some(Portal(Arc::new(inner)))
+        drop(now);
+        Portal(inner)
     }
 
     /// Presses the keys on the session's keyboard, which ready made.
@@ -135,7 +175,21 @@ impl Portal {
     }
 }
 
+impl Drop for Portal {
+    fn drop(&mut self) {
+        self.close();
+    }
+}
+
 impl Keyboard for Portal {
+    fn there(&self) -> bool {
+        self.0.found.stopped()
+    }
+
+    fn found(&self) -> Option<Stop> {
+        Some(self.0.found.clone())
+    }
+
     /// Starts the session if none runs: the desktop ends it when the screen
     /// locks, which must not cost the next paste. When the start needs the user's answer
     /// in the portal's dialog, it refuses meanwhile, so that the sender knows
@@ -192,13 +246,100 @@ impl Keyboard for Portal {
         if let Some(s) = self.0.lock().session.take() {
             s.keyboard.close();
         }
-        self.0.bus.close();
+        self.0.over.stop();
+        if let Some(bus) = self.0.bus.get() {
+            bus.close();
+        }
     }
 }
 
 impl Inner {
     fn lock(&self) -> MutexGuard<'_, Now> {
         self.now.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// The session's bus, once look has it.
+    fn bus(&self) -> Result<&Arc<Bus>> {
+        self.bus.get().ok_or_else(|| Error::msg("the RemoteDesktop portal is not there yet"))
+    }
+
+    /// Looks for the portal until it is there, and says in the log why it is
+    /// not: without it the desktop takes no remote paste. It asks again when a
+    /// program takes the portal's name, and now and then unless the answer was that
+    /// there is none.
+    fn look(&self) {
+        let (mut said, mut again) = (String::new(), AGAIN);
+        while !self.over.stopped() {
+            // Listening first: the portal may come right after it is asked.
+            let (comes, got) = match self.connect().and_then(|bus| Ok((bus.owners(BUS)?, bus))) {
+                Ok((comes, bus)) => (Some(comes), Inner::version(bus)),
+                Err(e) => (None, Err(e)),
+            };
+            let Err(why) = got else {
+                if !said.is_empty() {
+                    (self.log)(&cbb_core::said!("cbb: the RemoteDesktop portal is there; remote paste works now"));
+                }
+                self.found.stop();
+                return self.was_asked();
+            };
+            if self.over.stopped() {
+                return;
+            }
+            let (line, none) =
+                (why.for_log(), why.find::<Refused>().is_some_and(Refused::none) || why.find::<Old>().is_some());
+            if line != said {
+                (self.log)(&cbb_core::said!("cbb: no remote paste here yet: the RemoteDesktop portal: {}", line));
+                said = line;
+            }
+            self.was_asked();
+            let wait = if none { Duration::MAX } else { again };
+            match comes {
+                Some(comes) => {
+                    let until = Instant::now().checked_add(wait);
+                    let left = || until.map_or(Duration::MAX, |u| u.saturating_duration_since(Instant::now()));
+                    // One that only goes gives an answer no better.
+                    while let Some(change) = comes.next(left()) {
+                        if change.get(2).and_then(Value::as_str).is_some_and(|owner| !owner.is_empty()) {
+                            break;
+                        }
+                    }
+                }
+                None => drop(self.over.wait(again)),
+            }
+            if self.bus.get().is_some_and(|b| b.ended()) {
+                return;
+            }
+            if !none {
+                again = (again * 2).min(AGAIN_MOST);
+            }
+        }
+    }
+
+    fn was_asked(&self) {
+        self.lock().asked = true;
+        self.told.notify_all();
+    }
+
+    fn connect(&self) -> Result<&Arc<Bus>> {
+        if self.bus.get().is_none() {
+            let _ = self.bus.set(Bus::session()?);
+            if self.over.stopped() {
+                self.bus()?.close();
+            }
+        }
+        self.bus()
+    }
+
+    /// Asks the portal for its version, which also starts it, and takes only
+    /// one that hands out ei connections.
+    fn version(bus: &Bus) -> Result<()> {
+        let of = [Value::from(PORTAL.interface), Value::from("version")];
+        let got = bus.call(&PROPERTIES, "Get", &of, CALL)?;
+        let version = got.first().and_then(Value::as_u32).unwrap_or_default();
+        if version < WITH_EI {
+            return Err(Error::with("it gives no keyboard", Old(version)));
+        }
+        Ok(())
     }
 
     /// Sets up a session and its keyboard, and tells those who wait.
@@ -228,7 +369,7 @@ impl Inner {
         if !s.keyboard.ended() {
             s.keyboard.close();
             let of = Object { bus: BUS, path: &s.path, interface: "org.freedesktop.portal.Session" };
-            if let Err(e) = self.bus.call(&of, "Close", &[], END) {
+            if let Err(e) = self.bus().and_then(|bus| bus.call(&of, "Close", &[], END)) {
                 (self.log)(&cbb_core::said!("cbb: the RemoteDesktop portal: {}", e.for_log()));
             }
         }
@@ -256,7 +397,7 @@ impl Inner {
             self.keep_token(t);
         }
         let got = self
-            .bus
+            .bus()?
             .call(&PORTAL, "ConnectToEIS", &[session, Value::options([])], CALL)
             .map_err(|e| e.context("ConnectToEIS"))?;
         let Some(Value::Fd(fd)) = got.into_iter().next() else {
@@ -275,14 +416,15 @@ impl Inner {
         mut options: Vec<(String, Value)>,
     ) -> std::result::Result<Value, No> {
         let token = token();
-        let me = self.bus.name().trim_start_matches(':').replace('.', "_");
+        let bus = self.bus()?;
+        let me = bus.name().trim_start_matches(':').replace('.', "_");
         let path = format!("/org/freedesktop/portal/desktop/request/{me}/{token}");
         let of = Object { bus: BUS, path: &path, interface: "org.freedesktop.portal.Request" };
         options.push(("handle_token".into(), Value::from(token)));
-        let answers = self.bus.listen(&of, "Response")?;
+        let answers = bus.listen(&of, "Response")?;
         let mut args = args.to_vec();
         args.push(Value::options(options));
-        self.bus.call(&PORTAL, method, &args, CALL).map_err(|e| e.context(method.to_string()))?;
+        bus.call(&PORTAL, method, &args, CALL).map_err(|e| e.context(method.to_string()))?;
         let Some(body) = answers.next(DIALOG) else {
             return Err(Error::msg(format!("{}: no answer", method)).into());
         };

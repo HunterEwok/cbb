@@ -256,7 +256,7 @@ fn refuses_while_the_session_is_locked() {
         s.locked(Some("no"));
     }
     f.holds("allowed allowed ");
-    assert!(s.logind_asked().starts_with("show-session auto -p LockedHint\n"), "{}", s.logind_asked());
+    assert!(s.logind_asked().contains("show-session auto -p LockedHint\n"), "{}", s.logind_asked());
     // The X server's own screen saver counts as a lock.
     c.screen_saver(true);
     refused(&w.inject(unchecked, "x"), "locked", "the screen saver is on");

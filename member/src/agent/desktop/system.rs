@@ -39,6 +39,14 @@ pub fn preset(_: &str) -> Result<(), Fail> {
     refuse("this session runs no presets: the service runs them")
 }
 
+/// Whether this is a login screen's session, as logind says: it has no user
+/// whose clipboard the agent could link, and its desktop starts the user units
+/// like every other (gdm-greeter).
+pub fn login_screen() -> bool {
+    let id = std::env::var("XDG_SESSION_ID").ok().filter(|id| !id.is_empty()).unwrap_or_else(|| "auto".into());
+    crate::lockcheck::show(&id, &["Class"]).get("Class").is_some_and(|c| c == "greeter")
+}
+
 /// What makes this the user's only agent: the user unit and the autostart
 /// entry may both start one. It lasts as long as the process; without a
 /// runtime directory, running twice beats not running.

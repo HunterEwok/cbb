@@ -702,7 +702,11 @@ impl Board for X11 {
     /// keys reach only X11 programs, so the keys go through the uinput helper
     /// or the RemoteDesktop portal there, as on GNOME.
     fn target(&self) -> Option<&dyn Target> {
-        (!on_wayland() || self.keys.is_some()).then_some(self)
+        (!on_wayland() || self.keys.as_ref().is_some_and(|k| k.there())).then_some(self)
+    }
+
+    fn target_found(&self) -> Option<Stop> {
+        self.keys.as_ref()?.found()
     }
 
     fn close(&self) {
