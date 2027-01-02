@@ -1258,9 +1258,9 @@ fn own_command_cli(args: &[String]) -> Result<()> {
 }
 
 /// Writes or removes the polkit rule for the actions a status says are on;
-/// a rootless install has none.
+/// a rootless install has none, nor has a system other than Linux.
 fn grant(m: &control::Message) -> Result<()> {
-    if rootless::is() {
+    if rootless::is() || !cfg!(target_os = "linux") {
         return Ok(());
     }
     let on = on_actions(m.header.status.as_ref());
