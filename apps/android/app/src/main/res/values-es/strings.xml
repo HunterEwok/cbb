@@ -532,6 +532,7 @@
     <string name="refused_action_missing">%1$s no tiene esa acción rápida.</string>
     <string name="refused_action_not_for_you">%1$s ejecuta esta acción rápida solo para otros dispositivos.</string>
     <string name="refused_action_off">Esta acción rápida está desactivada en %1$s. Su usuario la activa allí.</string>
+    <string name="refused_admin_window">La ventana activa en %1$s se ejecuta como administrador y CBB no puede pegar en ella. Elige otra ventana allí e inténtalo de nuevo.</string>
     <string name="refused_app_closed">Abre la app CBB en %1$s. En un Mac, permítela también en Ajustes del Sistema, Privacidad y seguridad, Accesibilidad.</string>
     <string name="refused_busy">%1$s no respondió a tiempo. Inténtalo de nuevo.</string>
     <string name="refused_cancel_change">%1$s rechazó la cancelación: el cambio se mantiene.</string>
@@ -542,10 +543,13 @@
     <string name="refused_locked">%1$s está bloqueado o no hay nadie en él. Desbloquéalo e inténtalo de nuevo.</string>
     <string name="refused_no_answer">%1$s no respondió. Puede que lo haya hecho: compruébalo antes de volver a intentarlo.</string>
     <string name="refused_no_command">%1$s no tiene este comando.</string>
+    <string name="refused_no_field">Nada en %1$s aceptó lo pegado. Haz clic allí en un campo de texto e inténtalo de nuevo.</string>
     <string name="refused_no_files">%1$s no acepta archivos.</string>
     <string name="refused_no_room">%1$s no tiene sitio para más archivos: los que llegaron antes aún no se han recogido.</string>
     <string name="refused_no_target">En %1$s nada puede pegar ahora: nadie ha iniciado sesión o CBB no se está ejecutando allí.</string>
     <string name="refused_other">%1$s lo rechazó.</string>
+    <string name="refused_paste_asked">%1$s pide permiso a su usuario para pegar. Permítelo allí y vuelve a pegar.</string>
+    <string name="refused_paste_declined">No se permitió pegar en %1$s. Para que se pregunte de nuevo, cierra la sesión allí y vuelve a iniciarla.</string>
     <string name="refused_paste_off">El pegado remoto está desactivado en %1$s. Actívalo allí: Ajustes, Avanzado, Pegar desde otros dispositivos.</string>
     <string name="refused_sync_off">La sincronización está desactivada en %1$s. Actívala allí e inténtalo de nuevo.</string>
     <string name="refused_too_large">Es más de lo que %1$s acepta de una vez. Envía menos.</string>

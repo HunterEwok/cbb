@@ -800,6 +800,13 @@ All notable changes to cbb are documented in this file. The format follows
   before.
 
 ### Fixed
+- On GNOME and KDE the first remote paste after the screen was locked goes in. It failed, and the second one went in.
+- The sender of a remote paste hears that the other device asks its user to allow pasting, that they did not allow it,
+  that nothing there took the paste, or that the window in front runs as administrator. It said only that the device did
+  not do it, with a code.
+- A program that is slow to take a remote paste gets the sent text on every system: on a busy computer it could paste what
+  the clipboard held before. On Linux and FreeBSD the clipboard tells when the text was read, on Windows and the Mac the
+  text field shows it where CBB can read the field.
 -- While the devices are arranged on Android, HarmonyOS and Aurora OS, the tile of this device stays where it is, and no
   other goes before it. The apps offered both, and the change was refused.
  Android's notifications about the group are in the language chosen in the app, not in the system's.

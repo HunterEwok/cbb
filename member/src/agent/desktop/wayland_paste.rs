@@ -21,7 +21,7 @@ use super::wayland::{Kind, Wayland};
 use super::wl::Request;
 use super::{KEY_PAUSE, keys_inject, keys_inject_media, refuse_locked};
 use crate::agent::connector::{Board, Gone, How, Target};
-use crate::agent::put_in::{Ways, paste_through, put_in};
+use crate::agent::put_in::{Took, Ways, paste_through, put_in};
 use crate::agent::stop::Stop;
 use crate::error::{Context, Error, Result};
 use crate::fail::{Fail, refuse};
@@ -103,9 +103,9 @@ impl Target for Wayland {
         if !matches!(how.method.as_str(), "paste" | "type") {
             return refuse(format!("this desktop pastes or types, not {:?}", how.method));
         }
-        let paste = || {
+        let paste = |took: &Took| {
             let press = || Ok(self.press(&mut keyboard.borrow_mut(), &["Insert".into()], SHIFT)?);
-            paste_through(self, text.as_bytes(), how.secret, &press, &self.log)
+            paste_through(self, text.as_bytes(), how.secret, &press, took, &self.log)
         };
         let typed = || {
             self.sync()?; // a compositor that hangs gets no keys to press later

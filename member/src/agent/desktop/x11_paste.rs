@@ -23,7 +23,7 @@ use x11rb::protocol::xtest::{self, ConnectionExt as _};
 use super::x11::{X11, x11};
 use super::{KEY_PAUSE, keys_inject, keys_inject_media, on_wayland, refuse_locked};
 use crate::agent::connector::{Board, How, Target};
-use crate::agent::put_in::{Ways, paste_through, put_in};
+use crate::agent::put_in::{Took, Ways, paste_through, put_in};
 use crate::agent::remote_apps::remote_app;
 use crate::agent::stop::Stop;
 use crate::error::{Context, Error, Result};
@@ -100,9 +100,9 @@ impl Target for X11 {
         if !matches!(how.method.as_str(), "paste" | "type") {
             return refuse(format!("this desktop pastes or types, not {:?}", how.method));
         }
-        let paste = || {
+        let paste = |took: &Took| {
             let press = || Ok(keys.borrow_mut().press(INSERT, true)?);
-            paste_through(self, text.as_bytes(), how.secret, &press, &self.log)
+            paste_through(self, text.as_bytes(), how.secret, &press, took, &self.log)
         };
         let typed = || {
             for c in text.chars() {

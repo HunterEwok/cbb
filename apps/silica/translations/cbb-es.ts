@@ -2014,6 +2014,10 @@
         <source>This quick action is off on %1. Its user turns it on there.</source>
         <translation>Esta acción rápida está desactivada en %1. Su usuario la activa allí.</translation>
     </message>
+    <message id="refused_admin_window">
+        <source>The window in front on %1 runs as administrator, and CBB cannot paste into it. Choose another window there, then try again.</source>
+        <translation>La ventana activa en %1 se ejecuta como administrador y CBB no puede pegar en ella. Elige otra ventana allí e inténtalo de nuevo.</translation>
+    </message>
     <message id="refused_app_closed">
         <source>Open the CBB app on %1. On a Mac, also allow it in System Settings, Privacy &amp; Security, Accessibility.</source>
         <translation>Abre la app CBB en %1. En un Mac, permítela también en Ajustes del Sistema, Privacidad y seguridad, Accesibilidad.</translation>
@@ -2054,6 +2058,10 @@
         <source>%1 does not have this command.</source>
         <translation>%1 no tiene este comando.</translation>
     </message>
+    <message id="refused_no_field">
+        <source>Nothing on %1 took the paste. Click in a text field there, then try again.</source>
+        <translation>Nada en %1 aceptó lo pegado. Haz clic allí en un campo de texto e inténtalo de nuevo.</translation>
+    </message>
     <message id="refused_no_files">
         <source>%1 does not take files.</source>
         <translation>%1 no acepta archivos.</translation>
@@ -2069,6 +2077,14 @@
     <message id="refused_other">
         <source>%1 refused it.</source>
         <translation>%1 lo rechazó.</translation>
+    </message>
+    <message id="refused_paste_asked">
+        <source>%1 asks its user to allow pasting. Allow it there, then paste again.</source>
+        <translation>%1 pide permiso a su usuario para pegar. Permítelo allí y vuelve a pegar.</translation>
+    </message>
+    <message id="refused_paste_declined">
+        <source>Pasting was not allowed on %1. To be asked again, sign out there and sign in.</source>
+        <translation>No se permitió pegar en %1. Para que se pregunte de nuevo, cierra la sesión allí y vuelve a iniciarla.</translation>
     </message>
     <message id="refused_paste_off">
         <source>Remote paste is off on %1. Turn it on there: Settings, Advanced, Paste from other devices.</source>

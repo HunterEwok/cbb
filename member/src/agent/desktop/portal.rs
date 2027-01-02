@@ -16,11 +16,13 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
+use cbb_core::refusal;
+
 use super::{Keyboard, ei};
 use crate::agent::Log;
 use crate::dbus::{Bus, Object, Value};
 use crate::error::{Context, Error, Result};
-use crate::fail::{Fail, refuse};
+use crate::fail::{Fail, refuse_as};
 use crate::uinput::{Key, PASTE, RETURN};
 
 const BUS: &str = "org.freedesktop.portal.Desktop";
@@ -37,8 +39,12 @@ const UNTIL_REVOKED: u32 = 2;
 const WITH_EI: u32 = 2;
 
 /// How long a paste waits for the session before it tells the sender that
-/// the device's user is asked.
+/// the device's user is asked; longer when the restore token stands for their
+/// yes, so that most likely nobody is asked.
 const ANSWER: Duration = Duration::from_secs(2);
+const ALLOWED: Duration = Duration::from_secs(4);
+/// How long the portal has to end a session.
+const END: Duration = Duration::from_secs(1);
 /// How long the portal has for a call, which should answer at once.
 const CALL: Duration = Duration::from_secs(25);
 /// How long the user has in the dialog.
@@ -62,12 +68,18 @@ struct Inner {
 
 #[derive(Default)]
 struct Now {
-    keyboard: Option<Arc<ei::Keyboard>>,
+    session: Option<Arc<Session>>,
     starting: bool,
     /// The user said no in the dialog.
     declined: bool,
     /// Why the last start failed.
     failed: Option<String>,
+}
+
+/// A session of the portal: its object, and its keyboard.
+struct Session {
+    path: String,
+    keyboard: ei::Keyboard,
 }
 
 /// How a start ended without a keyboard.
@@ -111,47 +123,56 @@ impl Portal {
 
     /// Presses the keys on the session's keyboard, which ready made.
     fn press(&self, keys: &[Key]) -> Result<(), Fail> {
-        let Some(k) = self.0.lock().keyboard.clone() else {
+        let Some(s) = self.0.lock().session.clone() else {
             return Err(Error::msg(cbb_core::en!("the RemoteDesktop session ended")).into());
         };
-        k.press(keys).inspect_err(|_| {
+        s.keyboard.press(keys).inspect_err(|e| {
             // The next paste starts a new session.
-            self.0.lock().keyboard.take_if(|now| Arc::ptr_eq(now, &k));
-            k.close();
+            self.0.lock().session.take_if(|now| Arc::ptr_eq(now, &s));
+            self.0.end(&s, &e.for_log());
         })?;
         Ok(())
     }
 }
 
 impl Keyboard for Portal {
-    /// Starts the session if none runs. When the start needs the user's answer
+    /// Starts the session if none runs: the desktop ends it when the screen
+    /// locks, which must not cost the next paste. When the start needs the user's answer
     /// in the portal's dialog, it refuses meanwhile, so that the sender knows
     /// to paste again once they allowed it.
     fn ready(&self) -> Result<(), Fail> {
         const DECLINED: &str = "the user of this desktop declined remote paste in the dialog";
         let mut now = self.0.lock();
         if now.declined {
-            return refuse(format!("{DECLINED}; it asks again after they sign in again"));
+            return refuse_as(refusal::PASTE_DECLINED, format!("{DECLINED}; it asks again after they sign in again"));
         }
-        if now.keyboard.is_none() && !now.starting {
+        let old = now.session.take_if(|s| s.keyboard.gone().is_some());
+        if now.session.is_none() && !now.starting {
             now.starting = true;
             let me = Arc::clone(&self.0);
-            std::thread::spawn(move || me.start());
+            std::thread::spawn(move || {
+                if let Some(old) = old {
+                    me.end(&old, &old.keyboard.gone().unwrap_or_default());
+                }
+                me.start();
+            });
         }
-        let until = Instant::now() + ANSWER;
+        let allowed = self.0.restore_token().is_some();
+        let until = Instant::now() + if allowed { ALLOWED } else { ANSWER };
         while now.starting {
             let left = until.saturating_duration_since(Instant::now());
             if left.is_zero() {
-                return refuse(
+                return refuse_as(
+                    refusal::PASTE_ASKED,
                     "this desktop asks its user once to allow remote paste, in a dialog on the device; paste again after they allow it",
                 );
             }
             now = self.0.told.wait_timeout(now, left).unwrap_or_else(|e| e.into_inner()).0;
         }
         if now.declined {
-            return refuse(DECLINED);
+            return refuse_as(refusal::PASTE_DECLINED, DECLINED);
         }
-        if now.keyboard.is_none() {
+        if now.session.is_none() {
             let why = now.failed.clone().unwrap_or_default();
             return Err(Error::msg(cbb_core::en!("starting the RemoteDesktop portal: {}", why)).into());
         }
@@ -168,8 +189,8 @@ impl Keyboard for Portal {
 
     /// Ends the keyboard's connection and the bus's, which ends the session.
     fn close(&self) {
-        if let Some(k) = self.0.lock().keyboard.take() {
-            k.close();
+        if let Some(s) = self.0.lock().session.take() {
+            s.keyboard.close();
         }
         self.0.bus.close();
     }
@@ -187,7 +208,7 @@ impl Inner {
         now.starting = false;
         now.failed = None;
         match got {
-            Ok(k) => now.keyboard = Some(Arc::new(k)),
+            Ok(s) => now.session = Some(Arc::new(s)),
             Err(No::Declined) => {
                 now.declined = true;
                 (self.log)(&cbb_core::said!("cbb: the RemoteDesktop portal: the user declined"));
@@ -200,17 +221,31 @@ impl Inner {
         self.told.notify_all();
     }
 
+    /// Ends a session whose keyboard is of no use any more, and says why in the
+    /// log. One that the desktop ended itself needs no word to the portal.
+    fn end(&self, s: &Session, why: &str) {
+        (self.log)(&cbb_core::said!("cbb: the RemoteDesktop session ended: {}", why));
+        if !s.keyboard.ended() {
+            s.keyboard.close();
+            let of = Object { bus: BUS, path: &s.path, interface: "org.freedesktop.portal.Session" };
+            if let Err(e) = self.bus.call(&of, "Close", &[], END) {
+                (self.log)(&cbb_core::said!("cbb: the RemoteDesktop portal: {}", e.for_log()));
+            }
+        }
+    }
+
     /// Runs the portal's requests: a session, the keyboard, the start (the
     /// dialog, unless the restore token stands for the user's yes), and the ei
     /// connection.
-    fn session(&self) -> std::result::Result<ei::Keyboard, No> {
+    fn session(&self) -> std::result::Result<Session, No> {
         let option = |k: &str, v: Value| (k.to_string(), v);
         let made = self.request("CreateSession", &[], vec![option("session_handle_token", Value::from(token()))])?;
         let handle = made.get("session_handle").and_then(Value::as_str).unwrap_or_default();
         if handle.is_empty() {
             return Err(Error::msg("CreateSession returned no session").into());
         }
-        let session = Value::Path(handle.into());
+        let path = handle.to_string();
+        let session = Value::Path(path.clone());
         let mut with = vec![option("types", Value::U32(KEYBOARD)), option("persist_mode", Value::U32(UNTIL_REVOKED))];
         if let Some(t) = self.restore_token() {
             with.push(option("restore_token", Value::from(t)));
@@ -228,7 +263,7 @@ impl Inner {
             return Err(Error::msg("ConnectToEIS returned no connection").into());
         };
         let fd: OwnedFd = fd.try_clone().context("ConnectToEIS returned no connection")?;
-        Ok(ei::Keyboard::on(fd, "CBB", EI)?)
+        Ok(Session { path, keyboard: ei::Keyboard::on(fd, "CBB", EI)? })
     }
 
     /// Calls a portal method that answers with a Request's Response signal, and

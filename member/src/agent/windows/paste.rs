@@ -34,7 +34,7 @@ use super::clipboard::Clipboard;
 use super::field;
 use super::keys::{self, Key};
 use crate::agent::connector::{How, Target};
-use crate::agent::put_in::{Ways, paste_through, put_in};
+use crate::agent::put_in::{Took, Ways, paste_through, put_in};
 use crate::agent::remote_apps::remote_app;
 use crate::agent::stop::Stop;
 use crate::agent::watch::Watch;
@@ -64,7 +64,8 @@ impl Target for Watch<Clipboard> {
             return refuse(format!("this desktop pastes or types, not {:?}", how.method));
         }
         reachable()?;
-        let paste = || paste_through(self, text.as_bytes(), how.secret, &|| Ok(send(&keys::paste(), stop)?), &self.log);
+        let press = || Ok(send(&keys::paste(), stop)?);
+        let paste = |took: &Took| paste_through(self, text.as_bytes(), how.secret, &press, took, &self.log);
         let typed = || Ok(send(&keys::typing(text), stop)?);
         let ways =
             Ways { paste: &paste, typed: Some(&typed), remote: Some(&remote_in_front), field: Some(&field::focused) };
@@ -92,11 +93,14 @@ fn reachable() -> Result<(), Fail> {
     if !input_desktop().is_some_and(|name| name.eq_ignore_ascii_case("Default")) {
         return refuse_as(refusal::LOCKED, "the secure desktop shows (the lock screen or an administrator prompt)");
     }
-    let Some(pid) = process_in_front() else { return refuse("no window has the focus") };
+    let Some(pid) = process_in_front() else { return refuse_as(refusal::NO_FIELD, "no window has the focus") };
     // SAFETY: the pseudo-handle of this process needs no closing.
     let Some(mine) = integrity(unsafe { GetCurrentProcess() }) else { return Ok(()) };
     if Process::open(pid).and_then(|p| integrity(p.0)).is_none_or(|theirs| theirs > mine) {
-        return refuse("the window with the focus runs as administrator, and Windows drops keys sent to it");
+        return refuse_as(
+            refusal::ADMIN_WINDOW,
+            "the window with the focus runs as administrator, and Windows drops keys sent to it",
+        );
     }
     Ok(())
 }

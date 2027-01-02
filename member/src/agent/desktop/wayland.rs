@@ -81,6 +81,8 @@ struct State {
     /// What each source not yet destroyed gives.
     sources: HashMap<u32, Arc<Given>>,
     held: Held,
+    /// How many times programs asked for what the latest write put there.
+    reads: u32,
 }
 
 /// See the module.
@@ -182,7 +184,13 @@ impl Wayland {
             }
             (Kind::Source, SOURCE_SEND) => {
                 let (typ, fd) = (a.string()?, a.fd()?);
-                let given = self.lock().sources.get(&id).cloned();
+                let given = {
+                    let mut s = self.lock();
+                    if [s.own, s.own_primary].contains(&id) && typ != SECRET_TYPE {
+                        s.reads = s.reads.wrapping_add(1);
+                    }
+                    s.sources.get(&id).cloned()
+                };
                 if let Some(given) = given {
                     std::thread::spawn(move || give(&given, &typ, &fd));
                 }
@@ -420,6 +428,10 @@ impl Board for Wayland {
     fn holds(&self, text: &[u8]) -> bool {
         let s = self.lock();
         s.own != 0 && matches!(&s.held, Held::Item(it) if it.text == text)
+    }
+
+    fn reads(&self) -> Option<u32> {
+        Some(self.lock().reads)
     }
 
     fn takes(&self) -> Takes {

@@ -875,7 +875,7 @@
 				],
 				"result": "refused",
 				"reason": "the field with the focus did not take the paste, and the text is too long to type key by key (at most 4 KB)",
-				"why": "",
+				"why": "no_field",
 				"read": true
 			}
 		},
@@ -902,7 +902,7 @@
 				],
 				"result": "refused",
 				"reason": "the field with the focus did not take the paste, and this desktop does not type key by key",
-				"why": "",
+				"why": "no_field",
 				"read": true
 			}
 		},

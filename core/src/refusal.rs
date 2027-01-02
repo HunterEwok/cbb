@@ -18,6 +18,15 @@ pub const CONSOLE_OFF: &str = "console_off";
 pub const APP_CLOSED: &str = "app_closed";
 /// Nothing on the device can paste.
 pub const NO_TARGET: &str = "no_target";
+/// The device's user is asked there, in a dialog, to allow remote paste.
+pub const PASTE_ASKED: &str = "paste_asked";
+/// The device's user said no in that dialog.
+pub const PASTE_DECLINED: &str = "paste_declined";
+/// What has the focus on the device took no paste.
+pub const NO_FIELD: &str = "no_field";
+/// The window in front runs as administrator, which Windows lets CBB send no
+/// keys to.
+pub const ADMIN_WINDOW: &str = "admin_window";
 /// The session is locked, or no one is at the screen.
 pub const LOCKED: &str = "locked";
 /// The place to paste did not answer or is busy: try again.
@@ -54,12 +63,16 @@ pub const LATE: &str = "late";
 /// no device sends.
 pub const NO_ANSWER: &str = "no_answer";
 /// Every word; a receiver takes another as none.
-pub const ALL: [&str; 21] = [
+pub const ALL: [&str; 25] = [
     PASTE_OFF,
     ENTER_OFF,
     CONSOLE_OFF,
     APP_CLOSED,
     NO_TARGET,
+    PASTE_ASKED,
+    PASTE_DECLINED,
+    NO_FIELD,
+    ADMIN_WINDOW,
     LOCKED,
     BUSY,
     TOO_MANY,
@@ -98,6 +111,12 @@ pub fn advice(word: &str) -> Option<&'static str> {
             "Open the CBB app on that computer. On a Mac, also allow it in System Settings, Privacy & Security, Accessibility."
         }
         NO_TARGET => "Nothing on that device can paste now: no one is signed in, or CBB does not run there.",
+        PASTE_ASKED => "That device asks its user to allow pasting. Allow it there, then paste again.",
+        PASTE_DECLINED => "Pasting was not allowed on that device. To be asked again, sign out there and sign in.",
+        NO_FIELD => "Nothing on that device took the paste. Click in a text field there, then try again.",
+        ADMIN_WINDOW => {
+            "The window in front on that device runs as administrator, and CBB cannot paste into it. Choose another window there, then try again."
+        }
         LOCKED => "That device is locked, or no one is at it. Unlock it and try again.",
         BUSY => "That device did not answer in time. Try again.",
         TOO_MANY => "Too many at once. Wait a moment and try again.",

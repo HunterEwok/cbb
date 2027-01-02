@@ -2014,6 +2014,10 @@
         <source>This quick action is off on %1. Its user turns it on there.</source>
         <translation>%1 पर यह त्वरित क्रिया बंद है। उसका उपयोगकर्ता उसे वहाँ चालू करता है।</translation>
     </message>
+    <message id="refused_admin_window">
+        <source>The window in front on %1 runs as administrator, and CBB cannot paste into it. Choose another window there, then try again.</source>
+        <translation>%1 पर सामने की विंडो व्यवस्थापक के रूप में चल रही है, और CBB उसमें पेस्ट नहीं कर सकता। वहाँ कोई दूसरी विंडो चुनें और फिर कोशिश करें।</translation>
+    </message>
     <message id="refused_app_closed">
         <source>Open the CBB app on %1. On a Mac, also allow it in System Settings, Privacy &amp; Security, Accessibility.</source>
         <translation>%1 पर CBB ऐप खोलें। Mac पर उसे सिस्टम सेटिंग्स, गोपनीयता और सुरक्षा, एक्सेसिबिलिटी में अनुमति भी दें।</translation>
@@ -2054,6 +2058,10 @@
         <source>%1 does not have this command.</source>
         <translation>%1 के पास यह कमांड नहीं है।</translation>
     </message>
+    <message id="refused_no_field">
+        <source>Nothing on %1 took the paste. Click in a text field there, then try again.</source>
+        <translation>%1 पर किसी ने पेस्ट स्वीकार नहीं किया। वहाँ किसी टेक्स्ट फ़ील्ड में क्लिक करें और फिर कोशिश करें।</translation>
+    </message>
     <message id="refused_no_files">
         <source>%1 does not take files.</source>
         <translation>%1 फ़ाइलें नहीं लेता।</translation>
@@ -2069,6 +2077,14 @@
     <message id="refused_other">
         <source>%1 refused it.</source>
         <translation>%1 ने इसे मना कर दिया।</translation>
+    </message>
+    <message id="refused_paste_asked">
+        <source>%1 asks its user to allow pasting. Allow it there, then paste again.</source>
+        <translation>%1 अपने उपयोगकर्ता से पेस्ट करने की अनुमति माँग रहा है। वहाँ अनुमति दें, फिर दोबारा पेस्ट करें।</translation>
+    </message>
+    <message id="refused_paste_declined">
+        <source>Pasting was not allowed on %1. To be asked again, sign out there and sign in.</source>
+        <translation>%1 पर पेस्ट करने की अनुमति नहीं दी गई। दोबारा पूछे जाने के लिए, वहाँ साइन आउट करके फिर साइन इन करें।</translation>
     </message>
     <message id="refused_paste_off">
         <source>Remote paste is off on %1. Turn it on there: Settings, Advanced, Paste from other devices.</source>

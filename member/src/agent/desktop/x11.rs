@@ -88,6 +88,8 @@ struct State {
     /// The selections whose types another program asked for since the last
     /// write.
     asked: Vec<Atom>,
+    /// How many times programs asked for the data of the latest write.
+    reads: u32,
     /// What the event thread has to do.
     work: Vec<Work>,
 }
@@ -547,14 +549,20 @@ impl Events<'_> {
             property: if done { property } else { NONE },
         };
         self.b.x.send_event(false, e.requestor, EventMask::NO_EVENT, told).map_err(x11)?;
-        if done && e.target == self.b.atom("TARGETS") {
-            self.b.x.flush().map_err(x11)?;
-            let mut s = self.b.lock();
-            // Not the types of a write before the last.
-            if given.is_some_and(|g| s.given.as_ref().is_some_and(|now| Arc::ptr_eq(&g, now))) {
-                s.asked.push(e.selection);
-                self.b.told.notify_all();
-            }
+        if !done || e.target == self.b.atom(SECRET_TYPE) {
+            return Ok(());
+        }
+        self.b.x.flush().map_err(x11)?;
+        let mut s = self.b.lock();
+        // Not of a write before the last.
+        if !given.is_some_and(|g| s.given.as_ref().is_some_and(|now| Arc::ptr_eq(&g, now))) {
+            return Ok(());
+        }
+        if e.target == self.b.atom("TARGETS") {
+            s.asked.push(e.selection);
+            self.b.told.notify_all();
+        } else {
+            s.reads = s.reads.wrapping_add(1);
         }
         Ok(())
     }
@@ -667,6 +675,10 @@ impl Board for X11 {
     fn holds(&self, text: &[u8]) -> bool {
         let s = self.lock();
         s.owned && s.given.as_ref().is_some_and(|g| *g.text == text)
+    }
+
+    fn reads(&self) -> Option<u32> {
+        Some(self.lock().reads)
     }
 
     fn takes(&self) -> Takes {

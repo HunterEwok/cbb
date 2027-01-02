@@ -35,6 +35,13 @@ pub fn command(why: &str, device: &str) -> String {
         "no_target" | "no_user" => {
             t!("Nothing on %@ can paste now: no one is signed in, or CBB does not run there.", d)
         }
+        "paste_asked" => t!("%@ asks its user to allow pasting. Allow it there, then paste again.", d),
+        "paste_declined" => t!("Pasting was not allowed on %@. To be asked again, sign out there and sign in.", d),
+        "no_field" => t!("Nothing on %@ took the paste. Click in a text field there, then try again.", d),
+        "admin_window" => t!(
+            "The window in front on %@ runs as administrator, and CBB cannot paste into it. Choose another window there, then try again.",
+            d
+        ),
         "locked" => t!("%@ is locked, or no one is at it. Unlock it and try again.", d),
         "busy" | "late" => t!("%@ did not answer in time. Try again.", d),
         "too_many" => t!("Too many at once for %@. Wait a moment and try again.", d),

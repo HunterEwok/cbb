@@ -532,6 +532,7 @@
     <string name="refused_action_missing">%1$s haina kitendo cha haraka kama hicho.</string>
     <string name="refused_action_not_for_you">%1$s huendesha kitendo hiki cha haraka kwa vifaa vingine tu.</string>
     <string name="refused_action_off">Kitendo hiki cha haraka kimezimwa kwenye %1$s. Mtumiaji wake hukiwasha huko.</string>
+    <string name="refused_admin_window">Dirisha la mbele kwenye %1$s linaendeshwa kama msimamizi wa mfumo, na CBB haiwezi kubandika ndani yake. Chagua dirisha lingine huko, kisha ujaribu tena.</string>
     <string name="refused_app_closed">Fungua programu ya CBB kwenye %1$s. Kwenye Mac, iruhusu pia katika Mipangilio ya Mfumo, Faragha na Usalama, Ufikivu.</string>
     <string name="refused_busy">%1$s haikujibu kwa wakati. Jaribu tena.</string>
     <string name="refused_cancel_change">%1$s kilikataa kughairi: mabadiliko yanabaki.</string>
@@ -542,10 +543,13 @@
     <string name="refused_locked">%1$s imefungwa, au hakuna mtu kwake. Ifungue kisha jaribu tena.</string>
     <string name="refused_no_answer">Hakuna jibu kutoka %1$s. Huenda ilifanya hivyo: angalia kabla ya kujaribu tena.</string>
     <string name="refused_no_command">%1$s haina amri hii.</string>
+    <string name="refused_no_field">Hakuna kitu kwenye %1$s kilichopokea ulichobandika. Bofya kwenye sehemu ya maandishi huko, kisha ujaribu tena.</string>
     <string name="refused_no_files">%1$s haipokei faili.</string>
     <string name="refused_no_room">%1$s haina nafasi ya faili zaidi: zilizofika awali bado hazijachukuliwa.</string>
     <string name="refused_no_target">Hakuna kitu kwenye %1$s kinachoweza kubandika sasa: hakuna aliyeingia, au CBB haifanyi kazi huko.</string>
     <string name="refused_other">%1$s imekataa.</string>
+    <string name="refused_paste_asked">%1$s inamwomba mtumiaji wake aruhusu kubandika. Ruhusu huko, kisha ubandike tena.</string>
+    <string name="refused_paste_declined">Kubandika hakukuruhusiwa kwenye %1$s. Ili swali lionekane tena, toka kwenye akaunti huko kisha uingie tena.</string>
     <string name="refused_paste_off">Kubandika kwa mbali kumezimwa kwenye %1$s. Kuwashe huko: Mipangilio, Ya kina, Bandika kutoka vifaa vingine.</string>
     <string name="refused_sync_off">Usawazishaji umezimwa kwenye %1$s. Uwashe huko kisha ujaribu tena.</string>
     <string name="refused_too_large">Hii ni zaidi ya kile %1$s hupokea kwa mara moja. Tuma kidogo.</string>

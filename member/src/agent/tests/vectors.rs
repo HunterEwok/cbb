@@ -14,7 +14,7 @@ use serde_json::{Value, json};
 use super::{Scratch, examples, flag, picture, raw, seen, text};
 use crate::agent::connector::{How, Item, report};
 use crate::agent::media::{Image, image_forms};
-use crate::agent::put_in::{Ways, put_in};
+use crate::agent::put_in::{Took, Ways, put_in};
 use crate::agent::remote_apps::remote_app;
 use crate::control::Part;
 use crate::error::Error;
@@ -61,7 +61,7 @@ fn puts_a_text_in() {
             was_read.set(true);
             (flag(&f["ok"]) && !flag(&f["secure"])).then(|| held.borrow().clone())
         };
-        let paste = || {
+        let paste = |_: &Took| {
             did.borrow_mut().push("paste");
             if !f.is_null() && flag(&f["takes"]) {
                 held.borrow_mut().push_str("pasted");

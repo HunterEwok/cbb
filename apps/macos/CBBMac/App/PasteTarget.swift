@@ -456,13 +456,17 @@ enum Injector {
             failure = press(strokes(for: text))
         } else {
             let before = secret ? nil : focusedField()
-            if let pasted = paste(text, secret: secret, press: { press([.paste]) }) {
+            // The field is read while the text is still on the pasteboard: an
+            // app that is slow to paste would take what comes back to it.
+            var took = true
+            let wait = { if let before { took = fieldChanged(from: before) } }
+            if let pasted = paste(text, secret: secret, press: { press([.paste]) }, wait: wait) {
                 failure = secret && typable && !pasted.refused ? press(strokes(for: text)) : pasted
-            } else if let before, !fieldChanged(from: before) {
+            } else if !took {
                 if lines {
                     failure = Failure(reason: "the field with the focus did not take the paste, and typing these lines would press Return, which this Mac's user did not allow", why: "enter_off")
                 } else if !typable {
-                    failure = Failure(reason: "the field with the focus did not take the paste, and the text is too long to type key by key (at most 4 KB)")
+                    failure = Failure(reason: "the field with the focus did not take the paste, and the text is too long to type key by key (at most 4 KB)", why: "no_field")
                 } else {
                     failure = press(strokes(for: text))
                 }
@@ -534,10 +538,11 @@ enum Injector {
     }
 
     /// Puts text in the pasteboard, lets press paste it, and gives the
-    /// pasteboard its items back after restoreAfter, unless the user copied
-    /// meanwhile. Both writes carry the transient marker, so the agent
-    /// syncs neither; a secret also carries the concealed one.
-    private static func paste(_ text: String, secret: Bool, press: () -> Failure?) -> Failure? {
+    /// pasteboard its items back after restoreAfter and, when the keys went,
+    /// after wait, unless the user copied meanwhile. Both writes carry the
+    /// transient marker, so the agent syncs neither; a secret also carries
+    /// the concealed one.
+    private static func paste(_ text: String, secret: Bool, press: () -> Failure?, wait: () -> Void) -> Failure? {
         let pb = NSPasteboard.general
         let (saved, ours) = onMain { () -> ([[(NSPasteboard.PasteboardType, Data)]], Int) in
             // What Universal Clipboard put here from another Apple device
@@ -557,6 +562,7 @@ enum Injector {
         }
         let failure = press()
         Thread.sleep(forTimeInterval: restoreAfter)
+        if failure == nil { wait() }
         onMain {
             guard pb.changeCount == ours else { return } // the user copied meanwhile
             pb.clearContents()
