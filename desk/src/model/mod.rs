@@ -11,6 +11,7 @@
 
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
+use std::os::unix::fs::DirBuilderExt;
 use std::path::PathBuf;
 use std::rc::{Rc, Weak};
 
@@ -795,10 +796,12 @@ impl App {
 
     async fn save(&self, came: &api::files_screen::Came, folder: PathBuf) -> Result<Vec<String>, Failure> {
         let not_saved = |e: String| Failure::new("clip/save", error::Kind::Failed, "The files did not save.", e);
-        let into = folder.clone();
-        aside(move || std::fs::create_dir_all(into)).await.map_err(|e| not_saved(e.to_string()))?;
-        let to =
-            api::ClipMedia { copy: came.id.clone(), into: folder.to_string_lossy().into_owned(), ..Default::default() };
+        // The engine makes the folder for the files itself, in this one, which
+        // no other user of the computer opens.
+        let into = folder.join("files").to_string_lossy().into_owned();
+        let made = aside(move || std::fs::DirBuilder::new().recursive(true).mode(0o700).create(folder)).await;
+        made.map_err(|e| not_saved(e.to_string()))?;
+        let to = api::ClipMedia { copy: came.id.clone(), into, ..Default::default() };
         self.press(names::FL, names::fl::OPEN, Some(screen_press::With::Media(to))).await;
         let screen = self.screen(names::FL);
         let opened = content!(screen.as_deref(), Files).and_then(|f: &FilesScreen| f.opened.clone());

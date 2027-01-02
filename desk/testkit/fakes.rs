@@ -231,6 +231,9 @@ impl FakeEngine {
 impl Engine for FakeEngine {
     fn call(&self, request: Request) -> Later<Result<Response, Failure>> {
         let op = request.op.expect("an operation");
+        if let Op::ClipMedia(media) = &op {
+            assert!(!Path::new(&media.into).exists(), "the engine makes the folder {} itself", media.into);
+        }
         self.asked.borrow_mut().push(op.clone());
         let own = self.answers.borrow().as_ref().and_then(|answers| answers(&op));
         let result = own.unwrap_or_else(|| Ok(self.usual(&op)));

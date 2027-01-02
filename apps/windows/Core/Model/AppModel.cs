@@ -595,7 +595,8 @@ public sealed partial class AppModel
         try
         {
             Directory.CreateDirectory(folder);
-            await Press(FL.Screen, FL.Open, p => p.Media = new ClipMedia { Copy = came.Id, Into = folder });
+            // The engine makes the folder for the files itself.
+            await Press(FL.Screen, FL.Open, p => p.Media = new ClipMedia { Copy = came.Id, Into = Path.Combine(folder, "files") });
             if (Screen(FL.Screen)?.Files?.Opened is not { } opened || opened.Id != came.Id)
             {
                 throw new EngineError("clip/save", Error.Types.Kind.Failed, "The files did not open.", ProblemOf(Screen(FL.Screen)) ?? "");

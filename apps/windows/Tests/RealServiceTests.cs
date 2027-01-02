@@ -106,6 +106,40 @@ public sealed class RealServiceTests
         }
     });
 
+    /// <summary>A computer with the engine inside the app, as the version for a store has it, joins the group and saves a file that comes to it.</summary>
+    [TestMethod]
+    public Task TheAppWithTheEngineInIt() => Desk.Run(async () =>
+    {
+        using var desk = new RealService("Desk");
+        await desk.Listens();
+        string dir = Scratch.Folder();
+        var config = new EngineConfig { Dir = dir, Name = "Laptop", Os = "windows", Version = "0.7.0", FolderKey = ByteString.CopyFrom(new byte[32]), NoMdns = true, Host = { InsideEngine.Host } };
+        try
+        {
+            await using var engine = new ServiceEngine(desk.Admin, new FakeConfirm());
+            await using var alone = new AloneEngine(new InsideEngine(() => config, new FakeHost()), new FakeSurroundings(Scratch.Folder()), _ => { });
+            using var screens = new ScreenLibrary();
+            using var others = new ScreenLibrary();
+            // The window of the tests shows the one that came last: what the laptop says is read from its model.
+            using var laptop = new Shown(alone, others);
+            using var app = new Shown(engine, screens);
+            await MakesAGroup(app);
+            laptop.Model.Start();
+            await laptop.Until(() => laptop.Model.State is not null, "the state of the laptop");
+            await Adds(app, alone);
+            await SendsAFile(app);
+            await laptop.Until(() => laptop.Model.Message is not null, "the word of the laptop");
+            Assert.AreEqual("Files from Desk\nreport.txt", laptop.Model.Message);
+            Assert.AreEqual(Report, await File.ReadAllTextAsync(Path.Combine(laptop.System.Downloads, "report.txt")));
+        }
+        catch (Exception e) when (e is not AssertInconclusiveException)
+        {
+            throw new AssertFailedException($"{e.Message}\n{e.StackTrace}\nDesk:\n{Last(desk)}", e);
+        }
+    });
+
+    private const string Report = "what the report says";
+
     private static MediaPart Part(string file) => new() { Path = Path.GetFileName(file), File = file, Size = (ulong)new FileInfo(file).Length };
 
     private static string Last(RealService service)
@@ -122,6 +156,20 @@ public sealed class RealServiceTests
         await using var other = new ServiceEngine(laptop.Admin, new FakeConfirm());
         using var screens = new ScreenLibrary();
         using var app = new Shown(engine, screens);
+        await MakesAGroup(app);
+        await Adds(app, other);
+        await SendsAFile(app);
+        ClipFilesResult came = new();
+        for (var waits = Stopwatch.StartNew(); came.Files.Count == 0; await Task.Delay(50))
+        {
+            Assert.IsLessThan(TimeSpan.FromSeconds(30), waits.Elapsed, "the file did not come");
+            came = (await other.Call(new Request { ClipFiles = new ClipFiles() })).ClipFiles;
+        }
+        Assert.AreEqual("report.txt", came.Files[0].Parts[0].Path);
+    }
+
+    private static async Task MakesAGroup(Shown app)
+    {
         app.Model.Tell.Details = false;
         app.Model.Start();
         await app.Until(() => app.Model.State is not null, "the state");
@@ -141,8 +189,11 @@ public sealed class RealServiceTests
         await app.Yes("kept");
         await app.Says("The group is made");
         await app.IsRoot();
+    }
 
-        // The code that the other computer shows, as the camera or a link gives it.
+    /// <summary>The window adds another computer by the code that it shows, as the camera or a link gives it.</summary>
+    private static async Task Adds(Shown app, IEngine other)
+    {
         var opened = (await other.Call(new Request { ProcessOpen = new ProcessOpen { Join = new ProcessOpen.Types.Join { OwnCode = new() } } })).ProcessOpen;
         var state = opened.State;
         async Task Next(Func<ProcessState, bool> so)
@@ -162,19 +213,14 @@ public sealed class RealServiceTests
         await Next(s => s.Done is not null);
         await app.Says("Laptop joined the group.");
         await app.Until(() => app.Model.Devices.Any(d => d.Shown() == "Laptop" && d.Online), "Laptop online");
+    }
 
-        // A file goes to it over the service.
+    private static async Task SendsAFile(Shown app)
+    {
         string file = Path.Combine(Scratch.Folder(), "report.txt");
-        await File.WriteAllTextAsync(file, "what the report says");
+        await File.WriteAllTextAsync(file, Report);
         await app.Model.Send([file], app.Model.Devices.First(d => d.Shown() == "Laptop").Key());
         Assert.IsNull(app.Model.Message);
-        ClipFilesResult came = new();
-        for (var waits = Stopwatch.StartNew(); came.Files.Count == 0; await Task.Delay(50))
-        {
-            Assert.IsLessThan(TimeSpan.FromSeconds(30), waits.Elapsed, "the file did not come");
-            came = (await other.Call(new Request { ClipFiles = new ClipFiles() })).ClipFiles;
-        }
-        Assert.AreEqual("report.txt", came.Files[0].Parts[0].Path);
         Directory.Delete(Path.GetDirectoryName(file)!, recursive: true);
     }
 

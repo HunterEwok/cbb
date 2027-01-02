@@ -112,6 +112,10 @@ public sealed class FakeEngine : IEngine
 
     public Task<Response> Call(Request request)
     {
+        if (request.ClipMedia is { } media && Path.Exists(media.Into))
+        {
+            throw new AssertFailedException("the engine makes the folder " + media.Into + " itself");
+        }
         Asked.Add(request.Clone());
         var answer = Answer(request) ?? request.OpCase switch
         {

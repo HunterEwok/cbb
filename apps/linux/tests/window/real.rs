@@ -182,16 +182,21 @@ async fn the_window_on_the_real_service() {
     let app = group(&desk).await;
     add(&app, &other).await;
 
-    send_a_file(&app, &other).await;
+    send_a_file(&app).await;
+    the_file_came(&app, &other).await;
 }
 
-/// A file goes to the laptop over the service.
-async fn send_a_file(app: &Shown, laptop: &dyn Engine) {
+/// The window sends a file to the laptop.
+async fn send_a_file(app: &Shown) {
     let file = app.system.folder.join("report.txt");
     fs::write(&file, "what the report says").expect("the file");
     let to = app.app.devices().iter().find(|d| d.shown() == "Laptop").expect("Laptop").id_hex();
     app.app.send(vec![file], to).await;
     assert_eq!(app.app.message(), None);
+}
+
+/// The file waits in the service of the laptop.
+async fn the_file_came(app: &Shown, laptop: &dyn Engine) {
     let end = Instant::now() + Duration::from_secs(30);
     let came = loop {
         let Ok(R::ClipFiles(came)) = ask(laptop, Op::ClipFiles(ClipFiles::default())).await else { panic!("no files") };
@@ -244,7 +249,7 @@ impl Around for Laptop {
 }
 
 /// A computer with the engine inside the app, as in a sandbox, joins the
-/// group and shares its clipboard.
+/// group, saves a file that comes to it and shares its clipboard.
 #[gtk::test]
 async fn an_app_with_the_engine_in_it_joins_the_group() {
     let desk = Service::start("Desk").await;
@@ -258,9 +263,13 @@ async fn an_app_with_the_engine_in_it_joins_the_group() {
     let core = Core::new(Box::new(move || config.clone()), Box::new(|line| eprintln!("the engine: {line}")));
     let around = Rc::new(Laptop::default());
     let laptop = Alone::new(Rc::new(core), around.clone(), app.app.log.clone());
-    laptop.start(Box::new(|_| {}));
+    let sandboxed = Shown::new(Rc::new(laptop.clone()), Box::new(Screens::default()), "en");
+    sandboxed.app.start();
     add(&app, &laptop).await;
-    send_a_file(&app, &laptop).await;
+    send_a_file(&app).await;
+    sandboxed.says("Files from Desk").await;
+    let saved = sandboxed.system.folder.join("downloads/report.txt");
+    assert_eq!(fs::read_to_string(saved).expect("the file"), "what the report says");
 
     let desk = ServiceEngine::new(desk.admin());
     ask(&desk, Op::ClipSend(ClipSend { text: "from the desk".into(), ..ClipSend::default() })).await.expect("it goes");
