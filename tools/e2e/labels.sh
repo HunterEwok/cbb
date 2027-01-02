@@ -5,7 +5,8 @@
 # CBB's labels (docs/design.md, "Labels on Linux") on the kernel of this
 # computer, with AppArmor or SELinux's targeted policy. It installs cbb as its
 # users do, asks the service as a program without the label, with it and with
-# one it gave itself, in each mode of labels.sh, and removes everything:
+# one it gave itself, in each mode of labels.sh, and removes everything. In place
+# of the app's window, which needs GTK and a desktop, runs a program in its file:
 #
 #   sudo sh tools/e2e/labels.sh path/to/cbb    # cbb-helper beside it
 #
@@ -17,6 +18,8 @@ cd "$(dirname "$0")/../.."
 bin=$1
 user=cbb-labels
 client=/usr/local/libexec/cbb-labels-client.py
+window=/usr/local/bin/cbb-desktop
+by=python3
 labels=/usr/local/share/cbb/labels.sh
 rule=/etc/polkit-1/rules.d/10-cbb-labels-test.rules
 tmp=$(mktemp -d)
@@ -53,7 +56,7 @@ cleanup() {
 	ip link del cbb-labels 2>/dev/null || true
 	ip netns del cbb-labels 2>/dev/null || true
 	[ ! -f /usr/local/share/cbb/uninstall.sh ] || sh /usr/local/share/cbb/uninstall.sh --purge >/dev/null 2>&1 || true
-	rm -rf "$tmp" "$client" "$rule" /etc/apparmor.d/local/cbb-service
+	rm -rf "$tmp" "$client" "$window" "$rule" /etc/apparmor.d/local/cbb-service
 	userdel -rf "$user" >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
@@ -63,12 +66,12 @@ trap cleanup EXIT
 as() {
 	runuser -u "$user" -- env HOME="$tmp/home" XDG_RUNTIME_DIR="$tmp/home" TMUX="$tmp/none,1,0" "$@"
 }
-# asks wants the last line that the client prints to be this.
+# asks wants the last line that the client, which $by runs, prints to be this.
 asks() { # ANSWER ARGS...
 	want=$1
 	shift
-	out=$(as python3 "$client" "$@" </dev/null 2>&1) || true
-	case $(echo "$out" | tail -n 1) in "$want"*) ;; *) die "a program that asks $*: $(echo "$out" | tr '\n' ' '), not $want" ;; esac
+	out=$(as "$by" "$client" "$@" </dev/null 2>&1) || true
+	case $(echo "$out" | tail -n 1) in "$want"*) ;; *) die "a program that asks $* ($by): $(echo "$out" | tr '\n' ' '), not $want" ;; esac
 }
 # until_ok waits for a command to succeed.
 until_ok() {
@@ -109,14 +112,20 @@ offers() { # taken|refused COMMAND...
 	rm "$tmp/stop"
 	until_ok may_not_paste
 }
-# lives keeps a program of CBB's running while "$@" changes the labels under
-# it and under the service, which leaves no process that nobody may end.
+# lives keeps programs of CBB's running while "$@" changes the labels under
+# them and under the service, which leaves no process that nobody may end.
 lives() {
 	mkfifo "$tmp/live"
 	(as cbb paste-helper tmux <"$tmp/live" >/dev/null 2>&1 || true) &
+	(as "$window" "$client" offer <"$tmp/live" >/dev/null 2>&1 || true) &
 	exec 8>"$tmp/live"
 	until_ok may_paste
+	until_ok pgrep -x cbb-desktop >/dev/null
 	"$@" 8>&-
+	case $* in
+	update) pgrep -x cbb-desktop >/dev/null || die "an update that changed no label ended the window" ;;
+	*) if pgrep -x cbb-desktop >/dev/null; then die "the window kept its label through $*"; fi ;;
+	esac
 	left=$(ps -eo label=,pid=,args= | awk '$1 ~ /:unlabeled_t:/')
 	[ -z "$left" ] || die "processes that nobody may end stayed after $*: $left"
 	exec 8>&-
@@ -198,7 +207,7 @@ denials() {
 		grep -E 'apparmor="(DENIED|ALLOWED)".*profile="cbb'
 	else
 		# Not what the test's own runcon asks for.
-		grep -E 'avc: +denied.*(scontext=[^ ]*:cbb_(t|client_t|label_t):|scontext=[^ ]*:init_t:[^ ]* tcontext=[^ ]*:cbb_)' |
+		grep -E 'avc: +denied.*(scontext=[^ ]*:cbb_(t|client_t|desktop_t|label_t):|scontext=[^ ]*:init_t:[^ ]* tcontext=[^ ]*:cbb_)' |
 			grep -v 'comm="runcon"'
 	fi | sort -u || true
 }
@@ -212,6 +221,9 @@ if grep -q '^labels.sh: ' "$tmp/out"; then die "$(cat "$tmp/out")"; fi
 useradd -M -G cbb "$user"
 install -d -o "$user" -m 700 "$tmp/home"
 install -D -m 755 tools/e2e/labels-client.py "$client"
+cp "$(python3 -c 'import os, sys; print(os.path.realpath(sys.executable))')" "$window"
+chmod 755 "$window"
+install -o "$user" -m 755 "$window" "$tmp/home/cbb-desktop"
 until_ok cbb status >/dev/null
 case $(runs_as) in *"$service_label"*) ;; *) die "the service runs as $(runs_as)" ;; esac
 echo "the service runs as $(runs_as)"
@@ -231,6 +243,12 @@ asks refused api
 until_ok says 'api/client (REFUSED)'
 offers refused python3 "$client" offer
 offers taken cbb paste-helper tmux
+by=$window
+asks answered api
+offers taken "$window" "$client" offer
+by=$tmp/home/cbb-desktop
+asks refused api
+by=python3
 [ "$(echo ours | as cbb copy && as cbb paste)" = ours ] || die "cbb copy and cbb paste as a user"
 [ "$(python3 "$client" api | tail -n 1)" = answered ] || die "root was refused"
 confirms
@@ -263,12 +281,14 @@ if [ "$system" = AppArmor ]; then
 		step "a label that a program gave itself"
 		echo 0 >"$knob"
 		asks answered --become cbb api
+		asks answered --become cbb-desktop api
 		echo 1 >"$knob"
 		# With it the service starts under two labels too, its own and systemd's.
 		mode enforce >/dev/null
 		mark
 		asks refused api
 		asks refused --become cbb api
+		asks refused --become cbb-desktop api
 		until_ok says 'has the label cbb//&unconfined (enforce)'
 		offers refused python3 "$client" --become cbb offer
 		echo "$was" >"$knob"
@@ -277,20 +297,30 @@ if [ "$system" = AppArmor ]; then
 	sed 's/^profile cbb .*flags=(/&complain,/' packaging/linux/apparmor/cbb | apparmor_parser -r -K
 	offers refused cbb paste-helper tmux
 	says 'has the label cbb (complain)' || die "the refused label is another one"
+	sed 's/^profile cbb-desktop .*flags=(/&complain,/' packaging/linux/apparmor/cbb | apparmor_parser -r -K
+	offers refused "$window" "$client" offer
+	says 'has the label cbb-desktop (complain)' || die "the refused label is another one"
+	offers taken cbb paste-helper tmux
 	apparmor_parser -r -K packaging/linux/apparmor/cbb
 else
 	step "nobody takes the label or its program file"
-	if as runcon -t cbb_client_t python3 "$client" api >"$tmp/log" 2>&1; then die "a program took the label: $(cat "$tmp/log")"; fi
+	for domain in cbb_client_t cbb_desktop_t; do
+		if as runcon -t "$domain" python3 "$client" api >"$tmp/log" 2>&1; then die "a program took $domain: $(cat "$tmp/log")"; fi
+	done
 	for who in as env; do
-		cp "$bin" "$tmp/home/mine"
-		chown "$user" "$tmp/home/mine"
-		if $who chcon -t cbb_exec_t "$tmp/home/mine" 2>/dev/null; then die "a program put CBB's type on a file of its own"; fi
+		for type in cbb_exec_t cbb_desktop_exec_t; do
+			cp "$bin" "$tmp/home/mine"
+			chown "$user" "$tmp/home/mine"
+			if $who chcon -t "$type" "$tmp/home/mine" 2>/dev/null; then die "a program put $type on a file of its own"; fi
+		done
 	done
 	debugged=refused
 	offers taken cbb paste-helper tmux
+	offers taken "$window" "$client" offer
 	debugged=
 	restorecon -RF /usr/local/bin
 	case $(stat -c %C /usr/local/bin/cbb) in *:cbb_exec_t:*) ;; *) die "restorecon took the label off cbb" ;; esac
+	case $(stat -c %C "$window") in *:cbb_desktop_exec_t:*) ;; *) die "restorecon took the label off the window" ;; esac
 	step "a permissive SELinux keeps nobody out, so the service refuses nobody"
 	setenforce 0
 	asks answered api

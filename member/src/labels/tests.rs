@@ -10,10 +10,11 @@ const ENFORCING: &str = "cbb-service (enforce)";
 const COMPLAINING: &str = "cbb-service (complain)";
 const SERVICE: &str = "system_u:system_r:cbb_t:s0";
 const CLIENT: &str = "unconfined_u:unconfined_r:cbb_client_t:s0-s0:c0.c1023";
+const WINDOW: &str = "unconfined_u:unconfined_r:cbb_desktop_t:s0-s0:c0.c1023";
 const USER: &str = "unconfined_u:unconfined_r:unconfined_t:s0-s0:c0.c1023";
 
 /// Labels that are not CBB's own, whatever part of the name they have.
-const OTHERS: [&str; 14] = [
+const OTHERS: [&str; 20] = [
     "unconfined",
     "cbb//&unconfined (enforce)",
     "unconfined//&cbb (enforce)",
@@ -23,6 +24,12 @@ const OTHERS: [&str; 14] = [
     ":other:cbb (enforce)",
     "cbb-service (enforce)",
     "cbb2 (enforce)",
+    "cbb-desktop",
+    "cbb-desktop2 (enforce)",
+    "acbb-desktop (enforce)",
+    "cbb-desktop//&unconfined (enforce)",
+    "cbb//&cbb-desktop (enforce)",
+    "/usr/local/bin/cbb-desktop (enforce)",
     "acbb (enforce)",
     "CBB (enforce)",
     "/usr/local/bin/cbb (enforce)",
@@ -58,9 +65,15 @@ fn a_kernel_that_does_not_say_the_other_label_refuses_nobody() {
 }
 
 #[test]
-fn an_enforcing_service_takes_only_the_enforced_label() {
-    assert_eq!(judge(ENFORCING, false, Some("cbb (enforce)")), Verdict::Own);
-    for l in OTHERS.into_iter().chain(["cbb (complain)", "cbb (kill)", "cbb (unconfined)", "cbb (mixed)", ""]) {
+fn an_enforcing_service_takes_only_the_enforced_labels() {
+    for own in ["cbb", "cbb-desktop"] {
+        assert_eq!(judge(ENFORCING, false, Some(&format!("{own} (enforce)"))), Verdict::Own, "{own}");
+        for mode in ["complain", "kill", "unconfined", "mixed"] {
+            let l = format!("{own} ({mode})");
+            assert_eq!(judge(ENFORCING, false, Some(&l)), Verdict::Refused(l.clone()));
+        }
+    }
+    for l in OTHERS.into_iter().chain([""]) {
         assert_eq!(judge(ENFORCING, false, Some(l)), Verdict::Refused(l.into()));
     }
 }
@@ -81,7 +94,7 @@ fn the_service_goes_by_its_profile_also_beside_none() {
 
 #[test]
 fn a_complaining_service_only_logs_the_others() {
-    for l in ["cbb (complain)", "cbb (enforce)"] {
+    for l in ["cbb (complain)", "cbb (enforce)", "cbb-desktop (complain)", "cbb-desktop (enforce)"] {
         assert_eq!(judge(COMPLAINING, false, Some(l)), Verdict::Own, "{l}");
     }
     for l in OTHERS {
@@ -97,7 +110,13 @@ fn the_switch_of_selinux_is_not_asked_under_apparmor() {
 
 #[test]
 fn selinux_goes_by_the_domain_alone() {
-    for l in [CLIENT, "staff_u:staff_r:cbb_client_t:s0", "system_u:system_r:cbb_client_t:s0"] {
+    for l in [
+        CLIENT,
+        WINDOW,
+        "staff_u:staff_r:cbb_client_t:s0",
+        "system_u:system_r:cbb_client_t:s0",
+        "system_u:system_r:cbb_desktop_t:s0",
+    ] {
         assert_eq!(judge(SERVICE, true, Some(l)), Verdict::Own, "{l}");
         assert_eq!(judge(SERVICE, false, Some(l)), Verdict::Own, "{l}");
     }
@@ -106,6 +125,8 @@ fn selinux_goes_by_the_domain_alone() {
         SERVICE,
         "system_u:system_r:cbb_label_t:s0",
         "unconfined_u:unconfined_r:cbb_client_t2:s0",
+        "unconfined_u:unconfined_r:cbb_desktop_t2:s0",
+        "unconfined_u:object_r:cbb_desktop_exec_t:s0",
         "unconfined_u:unconfined_r:xcbb_client_t:s0",
         // The name in another place of the context says nothing.
         "cbb_client_t:unconfined_r:unconfined_t:s0",
