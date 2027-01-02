@@ -159,9 +159,15 @@ fn the_screens_do_what_the_examples_say() {
                     assert_eq!(also, step.also, "{at}: the other screen");
                 }
                 let kept = format!("{screens:?}");
-                for secret in &file.secrets {
-                    assert!(!kept.contains(secret), "{at}: {secret} shows in what the screens have");
-                }
+                // By its place in the file: a log does not repeat a key, not even a made-up one.
+                let shows = file.secrets.iter().position(|s| kept.contains(s));
+                assert_eq!(
+                    shows,
+                    None,
+                    "{}, step {}: this one of `secrets` shows in what the screens have",
+                    x.name,
+                    i + 1
+                );
             }
         }
         if write {

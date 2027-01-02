@@ -86,7 +86,7 @@ answer `engine/unavailable`.
 | Function | What it does |
 |---|---|
 | `cbb_engine_open(config, len, host, answer, answer_len)` | Starts the engine `config` (an encoded `EngineConfig`) asks for, writes an encoded `Response` (`done` or the error) to `answer`, and returns the engine, `NULL` when it did not start. |
-| `cbb_engine_call(e, request, len, answer_len)` | Answers an encoded `Request` with an encoded `Response`. An operation that waits for the network or a person blocks, so the app calls it off its main thread. |
+| `cbb_engine_call(e, request, len, answer_len)` | Answers an encoded `Request` with an encoded `Response`. An operation that waits for the network or a person blocks, so the app calls it off its main thread. It may be a thread with little stack, as those of Swift's tasks are: the engine answers on one of its own, and calls the host's callbacks there. |
 | `cbb_engine_close(e)` | Stops the engine. The pointer stays valid for the rest of the process, so a call on another thread still gets an answer (`engine/closed`). |
 
 Every answer goes back with `cbb_free`. The host (`cbb_host`) gives the engine its callbacks,

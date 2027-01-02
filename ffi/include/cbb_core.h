@@ -150,7 +150,8 @@ void cbb_chip_signed(uint64_t request, int32_t outcome, const uint8_t *bytes, si
  * cbb_engine_open writes a Response (done, or the error) to answer and
  * answer_len and returns the engine, NULL when it did not start.
  * cbb_engine_call answers an encoded Request; an operation that waits for
- * the network or a person blocks, so the app calls it off its main thread.
+ * the network or a person blocks, so the app calls it off its main thread,
+ * also from one with little stack: the engine answers on a thread of its own.
  * cbb_engine_close stops the engine; the pointer stays valid for the rest
  * of the process, so a call on another thread still gets an answer.
  */

@@ -13,6 +13,8 @@ use cbb_api::v1 as api;
 use cbb_engine::{Dispatcher, Events, Log, error};
 use prost::Message;
 
+use crate::room;
+
 mod chip;
 mod host;
 mod near;
@@ -106,10 +108,19 @@ pub fn panicked() -> Vec<u8> {
     refused(error::bug("engine/panic", "a panic outside the engine's dispatcher"))
 }
 
+/// The answer when the system makes no thread for a call.
+fn no_thread(e: &std::io::Error) -> Vec<u8> {
+    refused(error::bug("engine/thread", format!("no thread for a call: {e}")))
+}
+
 impl Engine {
     /// Starts the engine `config` (an encoded `EngineConfig`) asks for; the
     /// answer is a `Response` with `done` or the error.
     pub fn open(config: &[u8], host: Host) -> (Option<Engine>, Vec<u8>) {
+        room::with(|| Engine::start(config, host)).unwrap_or_else(|e| (None, no_thread(&e)))
+    }
+
+    fn start(config: &[u8], host: Host) -> (Option<Engine>, Vec<u8>) {
         let cfg = match api::EngineConfig::decode(config) {
             Ok(c) => c,
             Err(e) => {
@@ -133,13 +144,19 @@ impl Engine {
     }
 
     pub fn call(&self, request: &[u8]) -> Vec<u8> {
-        self.d.call_bytes(request)
+        room::with(|| self.d.call_bytes(request)).unwrap_or_else(|e| no_thread(&e))
     }
 
     pub fn close(&self) {
-        self.d.close();
-        if let Some(chip) = &self.chip {
-            chip.close();
+        let close = || {
+            self.d.close();
+            if let Some(chip) = &self.chip {
+                chip.close();
+            }
+        };
+        // An end cannot be refused: without a thread it takes the caller's.
+        if room::with(close).is_err() {
+            close();
         }
     }
 }
