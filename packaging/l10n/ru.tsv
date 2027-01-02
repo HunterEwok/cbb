@@ -266,6 +266,9 @@ this system's AppArmor does not take CBB's profiles: %s	AppArmor этой сис
 AppArmor did not load CBB's profiles: %s	AppArmor не загрузил профили CBB: %s
 this system's SELinux does not take CBB's module: %s	SELinux этой системы не принимает модуль CBB: %s
 SELinux did not label CBB's program: %s	SELinux не поставил метку на программу CBB: %s
+Another program is changing SELinux's policy; waiting for it.	Политику SELinux сейчас меняет другая программа; ждём её.
+SELinux did not remove CBB's module: %s	SELinux не удалил модуль CBB: %s
+the labels stay as they were: %s	метки остаются как были: %s
 The service no longer checks the labels of programs: any program of a user in the cbb group counts as CBB's.	Служба больше не проверяет метки программ: любая программа пользователя из группы cbb считается программой CBB.
 no labels here: the rights of the service's socket decide	меток здесь нет: решают права на сокет службы
 %s now labels CBB's programs, and the service refuses others the app API, remote pastes and quick actions.	Теперь %s метит программы CBB, и другим программам служба отказывает в API приложений, удалённой вставке и быстрых действиях.

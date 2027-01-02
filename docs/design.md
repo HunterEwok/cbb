@@ -307,7 +307,11 @@ label on by themselves), and SELinux's module has the switch `cbb_check_labels`.
 `enforce` the service takes the AppArmor labels `cbb (enforce)` and `cbb-desktop (enforce)` alone. A profile that only complains has the same name but
 keeps nobody out, and a program that gave itself the name may have a second label beside it.
 
-Nothing is refused for want of a label system. Where the system has neither, where its tools do not take
+`labels.sh` waits up to two minutes for another program that changes SELinux's policy, such as an update of the system. Where
+the system still does not take the profile or the module, the labels and the mode of before stay, so that a failure never
+turns the check off; `labels.sh status` says the mode that the system has.
+
+Nothing is refused for want of a label system. Where the system has neither, where its tools never took
 the profile, or where the kernel does not say the label, the socket's group decides, and the service logs
 the last. AppArmor says it from Linux 6.17 on, and on Ubuntu before that. SteamOS and rootless installs
 have no labels. What a label does not stop is in the [threat model](threat-model.md), "Residual risks".

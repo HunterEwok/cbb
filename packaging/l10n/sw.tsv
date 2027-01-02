@@ -266,6 +266,9 @@ this system's AppArmor does not take CBB's profiles: %s	AppArmor ya mfumo huu ha
 AppArmor did not load CBB's profiles: %s	AppArmor haikupakia wasifu wa CBB: %s
 this system's SELinux does not take CBB's module: %s	SELinux ya mfumo huu haikubali moduli ya CBB: %s
 SELinux did not label CBB's program: %s	SELinux haikuweka lebo kwenye programu ya CBB: %s
+Another program is changing SELinux's policy; waiting for it.	Programu nyingine inabadilisha sera ya SELinux; inasubiriwa.
+SELinux did not remove CBB's module: %s	SELinux haikuondoa moduli ya CBB: %s
+the labels stay as they were: %s	lebo zinabaki kama zilivyokuwa: %s
 The service no longer checks the labels of programs: any program of a user in the cbb group counts as CBB's.	Huduma haikagui tena lebo za programu: programu yoyote ya mtumiaji aliye katika kikundi cha cbb huhesabiwa kuwa ya CBB.
 no labels here: the rights of the service's socket decide	hakuna lebo hapa: ruhusa za soketi ya huduma ndizo zinazoamua
 %s now labels CBB's programs, and the service refuses others the app API, remote pastes and quick actions.	%s sasa inaweka lebo kwenye programu za CBB, na huduma inazinyima nyingine API ya programu, ubandikaji wa mbali na vitendo vya haraka.

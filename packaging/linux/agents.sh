@@ -48,16 +48,22 @@ window_users() {
 	done | sort -u
 }
 
-# restart_window WINDOW USERS starts the window again for these users, whom
-# window_users named, as at their login: only the icon shows.
-restart_window() { # window users
-	[ -n "$2" ] || return 0
+# stop_window ends the windows and waits until they are gone: one that still
+# ends would take a new one's place.
+stop_window() {
+	command -v pkill >/dev/null 2>&1 || return 0
 	pkill -x cbb-desktop >/dev/null 2>&1 || true
-	# A window that still ends would take the new one's place.
 	for _ in 1 2 3 4 5; do
 		pgrep -x cbb-desktop >/dev/null 2>&1 || break
 		sleep 1
 	done
+}
+
+# restart_window WINDOW USERS starts the window again for these users, whom
+# window_users named, as at their login: only the icon shows.
+restart_window() { # window users
+	[ -n "$2" ] || return 0
+	stop_window
 	for user in $2; do
 		if ! systemctl --user -M "$user@" is-active -q graphical-session.target 2>/dev/null ||
 			! systemd-run --user -M "$user@" --quiet --collect --slice=app.slice \

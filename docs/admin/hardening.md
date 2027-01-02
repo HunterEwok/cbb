@@ -74,7 +74,8 @@ sudo sh /usr/local/share/cbb/labels.sh enforce
 ```
 
 `labels.sh status` names the system and the mode. `labels.sh observe` goes back to the log alone, and
-`labels.sh off` takes the profiles away, also for later updates. Each closes the window of the app and starts it again in
+`labels.sh off` takes the profiles away, also for later updates. A mode that the system does not take leaves the one of
+before, and `labels.sh` says so. Each closes the window of the app and starts it again in
 the tray.
 
 - **What `cbb` may no longer do.** It still reads and writes every file the user may. Under AppArmor in `enforce`

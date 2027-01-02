@@ -441,6 +441,7 @@ All notable changes to cbb are documented in this file. The format follows
 - On Linux the service tells `cbb` and the app's window from a user's other programs by the label of AppArmor or SELinux
   ([docs/admin/hardening.md](docs/admin/hardening.md#label-cbbs-programs-on-linux)). The installer only logs the others;
   `labels.sh enforce` refuses them the app API, remote pastes and quick actions. Without labels the `cbb` group decides.
+  Where the system does not take a change of the labels, the ones of before stay.
 
 ### Changed
 - The log names each copy by its number ([docs/bus-exchange.md](docs/bus-exchange.md)): which device did not answer

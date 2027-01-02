@@ -67,13 +67,22 @@ chosen() {
 	esac
 }
 
-# Both say what is there, which everybody may ask: a step that did not work took
-# the profiles away.
+# present says the mode that the system has, which everybody may ask: after a
+# step that did not work it is another than the chosen one.
+present() {
+	if has_apparmor; then
+		if [ ! -f "$profile" ]; then echo off; elif [ -L "$complain" ]; then echo observe; else echo enforce; fi
+	elif has_selinux; then
+		case $(cat "$switch" 2>/dev/null) in 1*) echo enforce ;; 0*) echo observe ;; *) echo off ;; esac
+	else
+		echo off
+	fi
+}
 if [ "$1" = status ]; then
 	if has_apparmor; then
-		if [ -f "$profile" ]; then echo "AppArmor: $(chosen)"; else echo "AppArmor: off"; fi
+		echo "AppArmor: $(present)"
 	elif has_selinux; then
-		if [ -e "$switch" ]; then echo "SELinux: $(chosen)"; else echo "SELinux: off"; fi
+		echo "SELinux: $(present)"
 	else
 		echo "none"
 	fi
@@ -84,31 +93,35 @@ if [ "$(id -u)" -ne 0 ]; then
 	exit 1
 fi
 
-# Where a step does not work, the service goes by its socket's rights, as
-# without labels.
+# Where a step does not work, the labels stay as they were; without any the
+# service goes by its socket's rights.
 apparmor_off() {
 	if [ -f "$profile" ]; then
+		# A window that outlives its profile gets no signals from the panel.
+		stop_window
 		apparmor_parser -R "$profile" >/dev/null 2>&1 || true
 	fi
 	rm -f "$profile" "$complain"
 }
 apparmor_on() { # observe|enforce
 	if ! out=$(apparmor_parser -Q -T -K "$here/apparmor/cbb" 2>&1); then
-		apparmor_off
 		note labels.sh "this system's AppArmor does not take CBB's profiles: %s" "$out"
 		return 1
 	fi
+	if [ "$1" = observe ]; then set -- "$1" -C; fi
+	mode=$1
+	shift
+	if ! out=$(apparmor_parser -r -T -K "$@" "$here/apparmor/cbb" 2>&1); then
+		note labels.sh "AppArmor did not load CBB's profiles: %s" "$out"
+		return 1
+	fi
+	# The system loads these as it starts.
 	install -m 0644 "$here/apparmor/cbb" "$profile"
-	if [ "$1" = observe ]; then
+	if [ "$mode" = observe ]; then
 		install -d -m 0755 "${complain%/*}"
 		ln -sf "$profile" "$complain"
 	else
 		rm -f "$complain"
-	fi
-	if ! out=$(apparmor_parser -r -T "$profile" 2>&1); then
-		apparmor_off
-		note labels.sh "AppArmor did not load CBB's profiles: %s" "$out"
-		return 1
 	fi
 }
 
@@ -143,36 +156,72 @@ stop_labelled() {
 		sleep 1
 	done
 }
-selinux_off() {
-	stop_labelled
-	for m in cbb_observe cbb; do
-		if semodule -l 2>/dev/null | grep -qx "$m"; then
-			semodule -r "$m" >/dev/null 2>&1 || true
-		fi
+# policy runs a command that reads or changes SELinux's policy, and keeps what
+# it says in out. One program at a time may, such as an update of the system,
+# and the command itself waits for five seconds, or from libsemanage 3.12 on
+# for as long as it takes: here it gets about two minutes. Each try begins with
+# the command in before.
+before=:
+policy() { # command...
+	tries=0
+	until $before && out=$("$@" 2>&1); do
+		case $out in *"Could not get direct "*) ;; *) return 1 ;; esac
+		tries=$((tries + 1))
+		[ "$tries" -lt 20 ] || return 1
+		[ "$tries" -gt 1 ] || say "Another program is changing SELinux's policy; waiting for it."
+		sleep 1
 	done
+}
+selinux_off() {
+	if policy semodule -l; then
+		set --
+		for m in cbb_observe cbb; do
+			if printf '%s\n' "$out" | grep -qx "$m"; then set -- "$@" -r "$m"; fi
+		done
+		# At each try: a program may have started during the wait.
+		before=stop_labelled
+		[ $# -eq 0 ] || policy semodule "$@" || set -- failed
+		before=:
+	else
+		set -- failed
+	fi
+	if [ "${1:-}" = failed ]; then
+		note labels.sh "SELinux did not remove CBB's module: %s" "$out"
+		return 1
+	fi
 	restorecon -RF "$cbb" "$window" /var/lib/cbb /run/cbb >/dev/null 2>&1 || true
 }
-selinux_on() { # observe|enforce
+# selinux_module puts the module in place, all of it or nothing, and turns its
+# switch.
+selinux_module() { # observe|enforce
+	policy semodule -l || return 1
 	if [ "$1" = observe ]; then
-		set -- "$1" -i "$here/selinux/cbb_observe.cil"
-	elif semodule -l | grep -qx cbb_observe; then
-		set -- "$1" -r cbb_observe
+		set -- off -i "$here/selinux/cbb_observe.cil"
+	elif printf '%s\n' "$out" | grep -qx cbb_observe; then
+		set -- on -r cbb_observe
+	else
+		set -- on
 	fi
-	mode=$1
+	on=$1
 	shift
-	if ! out=$(semodule -i "$here/selinux/cbb.cil" "$@" 2>&1); then
-		selinux_off
+	policy semodule -i "$here/selinux/cbb.cil" "$@" && policy setsebool -P cbb_check_labels "$on"
+}
+selinux_on() { # observe|enforce
+	taken=yes
+	if ! selinux_module "$1"; then
 		note labels.sh "this system's SELinux does not take CBB's module: %s" "$out"
-		return 1
+		[ -e "$switch" ] || return 1
+		# The module of before needs the labels below on a new program too.
+		taken=no
 	fi
-	if [ "$mode" = enforce ]; then on=on; else on=off; fi
-	setsebool -P cbb_check_labels "$on"
 	restorecon -R /var/lib/cbb /run/cbb >/dev/null 2>&1 || true
+	# Without it the service would refuse CBB's own programs.
 	if ! label "$cbb" cbb_exec_t || ! label "$window" cbb_desktop_exec_t; then
-		selinux_off
 		note labels.sh "SELinux did not label CBB's program: %s" "$out"
+		selinux_off || true
 		return 1
 	fi
+	[ "$taken" = yes ]
 }
 # label gives a program file its type, where the file is there. Only systemd
 # may start the domain that does (selinux/cbb.cil).
@@ -206,10 +255,15 @@ if has_apparmor; then
 	fi
 elif has_selinux; then
 	if [ "$mode" = off ]; then
-		selinux_off
+		selinux_off || true
 	elif selinux_on "$mode"; then
 		done=SELinux
 	fi
+fi
+
+is=$(present)
+if [ "$done" = no ] && [ "$mode" != off ] && [ "$is" != off ]; then
+	note labels.sh "the labels stay as they were: %s" "$is"
 fi
 
 # install.sh and uninstall.sh start and stop everything themselves.
@@ -223,8 +277,10 @@ if command -v systemctl >/dev/null 2>&1; then
 	restart_window "$window" "$open"
 fi
 if [ "$mode" = off ]; then
+	[ "$is" = off ] || exit 1
 	say "The service no longer checks the labels of programs: any program of a user in the cbb group counts as CBB's."
 elif [ "$done" = no ]; then
+	[ "$is" = off ] || exit 1
 	note labels.sh "no labels here: the rights of the service's socket decide"
 	exit 1
 elif [ "$mode" = enforce ]; then

@@ -266,6 +266,9 @@ this system's AppArmor does not take CBB's profiles: %s	इस सिस्ट�
 AppArmor did not load CBB's profiles: %s	AppArmor ने CBB की प्रोफ़ाइलें लोड नहीं कीं: %s
 this system's SELinux does not take CBB's module: %s	इस सिस्टम का SELinux CBB का मॉड्यूल नहीं लेता: %s
 SELinux did not label CBB's program: %s	SELinux ने CBB के प्रोग्राम पर लेबल नहीं लगाया: %s
+Another program is changing SELinux's policy; waiting for it.	कोई दूसरा प्रोग्राम SELinux की नीति बदल रहा है; उसका इंतज़ार हो रहा है।
+SELinux did not remove CBB's module: %s	SELinux ने CBB का मॉड्यूल नहीं हटाया: %s
+the labels stay as they were: %s	लेबल पहले जैसे ही हैं: %s
 The service no longer checks the labels of programs: any program of a user in the cbb group counts as CBB's.	सेवा अब प्रोग्रामों के लेबल नहीं जाँचती: cbb समूह के उपयोगकर्ता का हर प्रोग्राम CBB का माना जाता है।
 no labels here: the rights of the service's socket decide	यहाँ लेबल नहीं हैं: सेवा के सॉकेट की अनुमतियाँ तय करती हैं
 %s now labels CBB's programs, and the service refuses others the app API, remote pastes and quick actions.	%s अब CBB के प्रोग्रामों पर लेबल लगाता है, और सेवा दूसरे प्रोग्रामों को ऐप API, रिमोट पेस्ट और त्वरित कार्रवाइयाँ नहीं देती।
