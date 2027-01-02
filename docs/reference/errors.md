@@ -63,6 +63,10 @@ API a refusal is the error `command/<word>` ([the app API](../api.md)).
 | `console_off` | Only a text console is open, and pasting into consoles is off. | On it: `cbb paste-receive on -console`. |
 | `app_closed` | No app that pastes runs on the device (on a Mac, also one not allowed in Accessibility). | Open the CBB app there; on a Mac, allow it in System Settings, Privacy & Security, Accessibility. |
 | `no_target` | No one is signed in, or nothing that pastes runs. | Sign in there, or start CBB. |
+| `paste_asked` | A desktop of GNOME or KDE asks its user, in a dialog, to allow remote paste. | Allow it there, then paste again. |
+| `paste_declined` | The user of that desktop declined in the dialog. It asks again after they sign in again. | Sign out there and sign in, then paste again. |
+| `no_field` | What has the focus took no paste, and CBB could not type the text there instead, or no window has the focus. | Click in a text field there. |
+| `admin_window` | The window in front runs as administrator, and Windows lets CBB send no keys to it. | Choose another window there. |
 | `locked` | The device is locked, or no one is at it. | Unlock it and try again. |
 | `busy` | The device did not answer in time. | Try again. |
 | `too_many` | Too many commands at once. | Wait a moment and try again. |

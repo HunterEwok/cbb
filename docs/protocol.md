@@ -350,7 +350,7 @@ A desktop connector or the Mac's pasteboard agent keeps a `watch` connection ope
   answers `injected` with the same `seq`: no `error` when it did, or `error` (and `detail`),
   with `refused` when it would not (a locked session, an administrator's window, a missing
   permission) rather than could not, and then `why`, the word of the catalogue the refusal
-  is (`locked`, `no_target`, `enter_off`, `app_closed`; [error reference](reference/errors.md),
+  is (`locked`, `paste_asked`, `no_field`, `enter_off`; [error reference](reference/errors.md),
   "Refused commands"), which the service passes on to the sender, or none when no word fits. An `inject` of `kind` `media` goes only to a `desktop`
   watcher whose watch request set `images`, `files` (or `html`) for what the copy holds; its
   payload is the copy's event ID, which the watcher fetches with `paste_media` and `value`

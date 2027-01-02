@@ -330,7 +330,7 @@ fn keys_inject(kb: &dyn Keyboard, b: &dyn Board, text: &str, how: &How, log: &Lo
     }
     refuse_locked(lockcheck::reason(how.no_lock_check))?;
     kb.ready()?;
-    paste_through(b, text.as_bytes(), how.secret, &|| kb.paste(&how.grant), log)?;
+    paste_through(b, text.as_bytes(), how.secret, &|| kb.paste(&how.grant), &|| None, log)?;
     if how.enter { kb.enter(&how.grant) } else { Ok(()) }
 }
 

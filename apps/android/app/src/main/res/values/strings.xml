@@ -535,6 +535,7 @@
     <string name="refused_action_missing">%1$s has no such quick action.</string>
     <string name="refused_action_not_for_you">%1$s runs this quick action only for other devices.</string>
     <string name="refused_action_off">This quick action is off on %1$s. Its user turns it on there.</string>
+    <string name="refused_admin_window">The window in front on %1$s runs as administrator, and CBB cannot paste into it. Choose another window there, then try again.</string>
     <string name="refused_app_closed">Open the CBB app on %1$s. On a Mac, also allow it in System Settings, Privacy &amp; Security, Accessibility.</string>
     <string name="refused_busy">%1$s did not answer in time. Try again.</string>
     <string name="refused_cancel_change">%1$s refused the cancel: the change stays.</string>
@@ -545,10 +546,13 @@
     <string name="refused_locked">%1$s is locked, or no one is at it. Unlock it and try again.</string>
     <string name="refused_no_answer">No answer from %1$s. It may have done it: look before you try again.</string>
     <string name="refused_no_command">%1$s does not have this command.</string>
+    <string name="refused_no_field">Nothing on %1$s took the paste. Click in a text field there, then try again.</string>
     <string name="refused_no_files">%1$s does not take files.</string>
     <string name="refused_no_room">%1$s has no room for more files: those that came before are not taken yet.</string>
     <string name="refused_no_target">Nothing on %1$s can paste now: no one is signed in, or CBB does not run there.</string>
     <string name="refused_other">%1$s refused it.</string>
+    <string name="refused_paste_asked">%1$s asks its user to allow pasting. Allow it there, then paste again.</string>
+    <string name="refused_paste_declined">Pasting was not allowed on %1$s. To be asked again, sign out there and sign in.</string>
     <string name="refused_paste_off">Remote paste is off on %1$s. Turn it on there: Settings, Advanced, Paste from other devices.</string>
     <string name="refused_sync_off">Sync is off on %1$s. Turn it on there and try again.</string>
     <string name="refused_too_large">That is more than %1$s takes at once. Send less.</string>

@@ -532,6 +532,7 @@
     <string name="refused_action_missing">ليس لدى %1$s إجراء سريع كهذا.</string>
     <string name="refused_action_not_for_you">ينفّذ %1$s هذا الإجراء السريع لأجهزة أخرى فقط.</string>
     <string name="refused_action_off">هذا الإجراء السريع متوقف على %1$s. يشغّله مستخدمه هناك.</string>
+    <string name="refused_admin_window">النافذة النشطة على %1$s تعمل بصلاحية المسؤول، ولا يستطيع CBB اللصق فيها. اختر نافذة أخرى هناك ثم حاول مرة أخرى.</string>
     <string name="refused_app_closed">افتح تطبيق CBB على %1$s. وعلى Mac، اسمح له أيضًا في إعدادات النظام، الخصوصية والأمن، تسهيلات الاستخدام.</string>
     <string name="refused_busy">لم يُجب %1$s في الوقت المناسب. حاول مرة أخرى.</string>
     <string name="refused_cancel_change">رفض %1$s الإلغاء: يبقى التغيير.</string>
@@ -542,10 +543,13 @@
     <string name="refused_locked">%1$s مقفل، أو لا أحد يستخدمه. افتح قفله وحاول مرة أخرى.</string>
     <string name="refused_no_answer">لا رد من %1$s. ربما نفّذ الأمر: تحقق قبل المحاولة من جديد.</string>
     <string name="refused_no_command">ليس لدى %1$s هذا الأمر.</string>
+    <string name="refused_no_field">لم يقبل أي شيء على %1$s اللصق. انقر هناك داخل حقل نص ثم حاول مرة أخرى.</string>
     <string name="refused_no_files">لا يستقبل %1$s الملفات.</string>
     <string name="refused_no_room">لا توجد مساحة لملفات أخرى على %1$s: الملفات السابقة لم تؤخذ بعد.</string>
     <string name="refused_no_target">لا شيء على %1$s يستطيع اللصق الآن: لم يسجّل أحد الدخول، أو أن CBB لا يعمل هناك.</string>
     <string name="refused_other">رفض %1$s ذلك.</string>
+    <string name="refused_paste_asked">يطلب %1$s من مستخدمه السماح باللصق. اسمح به هناك ثم الصق مرة أخرى.</string>
+    <string name="refused_paste_declined">لم يُسمح باللصق على %1$s. ليظهر السؤال مجددًا، سجّل الخروج هناك ثم سجّل الدخول.</string>
     <string name="refused_paste_off">اللصق عن بُعد متوقف على %1$s. شغّله هناك: الإعدادات، متقدم، لصق من أجهزة أخرى.</string>
     <string name="refused_sync_off">المزامنة متوقفة على %1$s. شغّلها هناك وحاول مرة أخرى.</string>
     <string name="refused_too_large">هذا أكثر مما يستقبله %1$s دفعة واحدة. أرسل أقل.</string>

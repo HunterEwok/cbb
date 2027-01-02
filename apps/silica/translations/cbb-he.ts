@@ -2014,6 +2014,10 @@
         <source>This quick action is off on %1. Its user turns it on there.</source>
         <translation>הפעולה המהירה הזו כבויה ב־%1. המשתמש שלו מפעיל אותה שם.</translation>
     </message>
+    <message id="refused_admin_window">
+        <source>The window in front on %1 runs as administrator, and CBB cannot paste into it. Choose another window there, then try again.</source>
+        <translation>החלון הפעיל ב־%1 פועל כמנהל המערכת, ו־CBB לא יכול להדביק בו. בחרו שם חלון אחר ונסו שוב.</translation>
+    </message>
     <message id="refused_app_closed">
         <source>Open the CBB app on %1. On a Mac, also allow it in System Settings, Privacy &amp; Security, Accessibility.</source>
         <translation>פתחו את אפליקציית CBB ב־%1. ב־Mac, התירו אותה גם בהגדרות המערכת, פרטיות ואבטחה, נגישות.</translation>
@@ -2054,6 +2058,10 @@
         <source>%1 does not have this command.</source>
         <translation>ל־%1 אין את הפקודה הזו.</translation>
     </message>
+    <message id="refused_no_field">
+        <source>Nothing on %1 took the paste. Click in a text field there, then try again.</source>
+        <translation>שום דבר ב־%1 לא קיבל את ההדבקה. לחצו שם בתוך שדה טקסט ונסו שוב.</translation>
+    </message>
     <message id="refused_no_files">
         <source>%1 does not take files.</source>
         <translation>%1 לא מקבל קבצים.</translation>
@@ -2069,6 +2077,14 @@
     <message id="refused_other">
         <source>%1 refused it.</source>
         <translation>%1 סירב.</translation>
+    </message>
+    <message id="refused_paste_asked">
+        <source>%1 asks its user to allow pasting. Allow it there, then paste again.</source>
+        <translation>%1 מבקש מהמשתמש שלו לאשר הדבקה. אשרו אותה שם והדביקו שוב.</translation>
+    </message>
+    <message id="refused_paste_declined">
+        <source>Pasting was not allowed on %1. To be asked again, sign out there and sign in.</source>
+        <translation>ההדבקה לא אושרה ב־%1. כדי שהשאלה תופיע שוב, התנתקו שם והתחברו מחדש.</translation>
     </message>
     <message id="refused_paste_off">
         <source>Remote paste is off on %1. Turn it on there: Settings, Advanced, Paste from other devices.</source>

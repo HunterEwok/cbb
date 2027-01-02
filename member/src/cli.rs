@@ -54,6 +54,14 @@ pub(crate) fn refusal(why: &str) -> Option<&'static str> {
             "Open the CBB app on that computer. On a Mac, also allow it in System Settings, Privacy & Security, Accessibility."
         ),
         w::NO_TARGET => tr!("Nothing on that device can paste now: no one is signed in, or CBB does not run there."),
+        w::PASTE_ASKED => tr!("That device asks its user to allow pasting. Allow it there, then paste again."),
+        w::PASTE_DECLINED => {
+            tr!("Pasting was not allowed on that device. To be asked again, sign out there and sign in.")
+        }
+        w::NO_FIELD => tr!("Nothing on that device took the paste. Click in a text field there, then try again."),
+        w::ADMIN_WINDOW => tr!(
+            "The window in front on that device runs as administrator, and CBB cannot paste into it. Choose another window there, then try again."
+        ),
         w::LOCKED => tr!("That device is locked, or no one is at it. Unlock it and try again."),
         w::BUSY => tr!("That device did not answer in time. Try again."),
         w::TOO_MANY => tr!("Too many at once. Wait a moment and try again."),

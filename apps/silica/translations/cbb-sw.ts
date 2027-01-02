@@ -2014,6 +2014,10 @@
         <source>This quick action is off on %1. Its user turns it on there.</source>
         <translation>Kitendo hiki cha haraka kimezimwa kwenye %1. Mtumiaji wake hukiwasha huko.</translation>
     </message>
+    <message id="refused_admin_window">
+        <source>The window in front on %1 runs as administrator, and CBB cannot paste into it. Choose another window there, then try again.</source>
+        <translation>Dirisha la mbele kwenye %1 linaendeshwa kama msimamizi wa mfumo, na CBB haiwezi kubandika ndani yake. Chagua dirisha lingine huko, kisha ujaribu tena.</translation>
+    </message>
     <message id="refused_app_closed">
         <source>Open the CBB app on %1. On a Mac, also allow it in System Settings, Privacy &amp; Security, Accessibility.</source>
         <translation>Fungua programu ya CBB kwenye %1. Kwenye Mac, iruhusu pia katika Mipangilio ya Mfumo, Faragha na Usalama, Ufikivu.</translation>
@@ -2054,6 +2058,10 @@
         <source>%1 does not have this command.</source>
         <translation>%1 haina amri hii.</translation>
     </message>
+    <message id="refused_no_field">
+        <source>Nothing on %1 took the paste. Click in a text field there, then try again.</source>
+        <translation>Hakuna kitu kwenye %1 kilichopokea ulichobandika. Bofya kwenye sehemu ya maandishi huko, kisha ujaribu tena.</translation>
+    </message>
     <message id="refused_no_files">
         <source>%1 does not take files.</source>
         <translation>%1 haipokei faili.</translation>
@@ -2069,6 +2077,14 @@
     <message id="refused_other">
         <source>%1 refused it.</source>
         <translation>%1 imekataa.</translation>
+    </message>
+    <message id="refused_paste_asked">
+        <source>%1 asks its user to allow pasting. Allow it there, then paste again.</source>
+        <translation>%1 inamwomba mtumiaji wake aruhusu kubandika. Ruhusu huko, kisha ubandike tena.</translation>
+    </message>
+    <message id="refused_paste_declined">
+        <source>Pasting was not allowed on %1. To be asked again, sign out there and sign in.</source>
+        <translation>Kubandika hakukuruhusiwa kwenye %1. Ili swali lionekane tena, toka kwenye akaunti huko kisha uingie tena.</translation>
     </message>
     <message id="refused_paste_off">
         <source>Remote paste is off on %1. Turn it on there: Settings, Advanced, Paste from other devices.</source>

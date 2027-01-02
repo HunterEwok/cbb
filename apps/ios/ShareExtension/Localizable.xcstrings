@@ -3,692 +3,167 @@
   "strings": {
     "A secret leaves no trace in the computers' clipboard history.": {
       "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "السرّ لا يترك أثرًا في سجل حافظة الحواسيب."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Un secreto no deja rastro en el historial del portapapeles de los ordenadores."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "סוד לא משאיר עקבות בהיסטוריית הלוח של המחשבים."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "सीक्रेट कंप्यूटरों के क्लिपबोर्ड इतिहास में कोई निशान नहीं छोड़ता।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Секрет не остаётся в истории буфера обмена на компьютерах."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Siri haiachi alama kwenye historia ya ubao wa kunakili wa kompyuta."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "机密不会在电脑的剪贴板历史中留下痕迹。"
-          }
-        }
+        "ar": {"stringUnit": {"state": "translated", "value": "السرّ لا يترك أثرًا في سجل حافظة الحواسيب."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Un secreto no deja rastro en el historial del portapapeles de los ordenadores."}},
+        "he": {"stringUnit": {"state": "translated", "value": "סוד לא משאיר עקבות בהיסטוריית הלוח של המחשבים."}},
+        "hi": {"stringUnit": {"state": "translated", "value": "सीक्रेट कंप्यूटरों के क्लिपबोर्ड इतिहास में कोई निशान नहीं छोड़ता।"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Секрет не остаётся в истории буфера обмена на компьютерах."}},
+        "sw": {"stringUnit": {"state": "translated", "value": "Siri haiachi alama kwenye historia ya ubao wa kunakili wa kompyuta."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "机密不会在电脑的剪贴板历史中留下痕迹。"}}
       }
     },
     "CBB sends it to your devices the next time you open it.": {
       "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "سيرسله CBB إلى أجهزتك في المرة القادمة التي تفتحه فيها."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CBB lo enviará a tus dispositivos la próxima vez que lo abras."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CBB ישלח את זה למכשירים שלכם בפעם הבאה שתפתחו אותו."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "अगली बार जब आप CBB खोलेंगे, यह इसे आपके डिवाइसों पर भेज देगा।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CBB отправит это на ваши устройства, когда вы в следующий раз его откроете."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CBB itakituma kwenye vifaa vyako utakapoifungua tena."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "下次打开 CBB 时，它会把这些内容发送到你的设备。"
-          }
-        }
+        "ar": {"stringUnit": {"state": "translated", "value": "سيرسله CBB إلى أجهزتك في المرة القادمة التي تفتحه فيها."}},
+        "es": {"stringUnit": {"state": "translated", "value": "CBB lo enviará a tus dispositivos la próxima vez que lo abras."}},
+        "he": {"stringUnit": {"state": "translated", "value": "CBB ישלח את זה למכשירים שלכם בפעם הבאה שתפתחו אותו."}},
+        "hi": {"stringUnit": {"state": "translated", "value": "अगली बार जब आप CBB खोलेंगे, यह इसे आपके डिवाइसों पर भेज देगा।"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "CBB отправит это на ваши устройства, когда вы в следующий раз его откроете."}},
+        "sw": {"stringUnit": {"state": "translated", "value": "CBB itakituma kwenye vifaa vyako utakapoifungua tena."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "下次打开 CBB 时，它会把这些内容发送到你的设备。"}}
       }
     },
     "Cancel": {
       "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "إلغاء"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cancelar"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ביטול"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "रद्द करें"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Отмена"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ghairi"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "取消"
-          }
-        }
+        "ar": {"stringUnit": {"state": "translated", "value": "إلغاء"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Cancelar"}},
+        "he": {"stringUnit": {"state": "translated", "value": "ביטול"}},
+        "hi": {"stringUnit": {"state": "translated", "value": "रद्द करें"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Отмена"}},
+        "sw": {"stringUnit": {"state": "translated", "value": "Ghairi"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "取消"}}
       }
     },
     "Done": {
       "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "تم"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hecho"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "סיום"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "हो गया"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Готово"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Imekamilika"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "完成"
-          }
-        }
+        "ar": {"stringUnit": {"state": "translated", "value": "تم"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Hecho"}},
+        "he": {"stringUnit": {"state": "translated", "value": "סיום"}},
+        "hi": {"stringUnit": {"state": "translated", "value": "हो गया"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Готово"}},
+        "sw": {"stringUnit": {"state": "translated", "value": "Imekamilika"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "完成"}}
       }
     },
     "Open CBB and choose the device that gets the files. They wait there for a day.": {
       "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "افتح CBB واختر الجهاز الذي يستقبل الملفات. تنتظر هناك يومًا واحدًا."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Abre CBB y elige el dispositivo que recibe los archivos. Esperan ahí un día."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "פתחו את CBB ובחרו את המכשיר שיקבל את הקבצים. הם מחכים שם יום אחד."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CBB खोलें और वह डिवाइस चुनें जिस पर फ़ाइलें जाएँगी। वे वहाँ एक दिन तक रहती हैं।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Откройте CBB и выберите устройство, на которое отправить файлы. Там они ждут сутки."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fungua CBB na uchague kifaa kitakachopokea faili. Zinasubiri hapo kwa siku moja."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "请打开 CBB 并选择接收文件的设备。文件会在那里保留一天。"
-          }
-        }
+        "ar": {"stringUnit": {"state": "translated", "value": "افتح CBB واختر الجهاز الذي يستقبل الملفات. تنتظر هناك يومًا واحدًا."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Abre CBB y elige el dispositivo que recibe los archivos. Esperan ahí un día."}},
+        "he": {"stringUnit": {"state": "translated", "value": "פתחו את CBB ובחרו את המכשיר שיקבל את הקבצים. הם מחכים שם יום אחד."}},
+        "hi": {"stringUnit": {"state": "translated", "value": "CBB खोलें और वह डिवाइस चुनें जिस पर फ़ाइलें जाएँगी। वे वहाँ एक दिन तक रहती हैं।"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Откройте CBB и выберите устройство, на которое отправить файлы. Там они ждут сутки."}},
+        "sw": {"stringUnit": {"state": "translated", "value": "Fungua CBB na uchague kifaa kitakachopokea faili. Zinasubiri hapo kwa siku moja."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "请打开 CBB 并选择接收文件的设备。文件会在那里保留一天。"}}
       }
     },
     "Send": {
       "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "إرسال"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enviar"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "שליחה"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "भेजें"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Отправить"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tuma"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "发送"
-          }
-        }
+        "ar": {"stringUnit": {"state": "translated", "value": "إرسال"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Enviar"}},
+        "he": {"stringUnit": {"state": "translated", "value": "שליחה"}},
+        "hi": {"stringUnit": {"state": "translated", "value": "भेजें"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Отправить"}},
+        "sw": {"stringUnit": {"state": "translated", "value": "Tuma"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "发送"}}
       }
     },
     "Send as a secret": {
       "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "إرسال كسرّ"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enviar como secreto"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "שליחה כסוד"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "सीक्रेट के रूप में भेजें"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Отправить как секрет"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tuma kama siri"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "作为机密发送"
-          }
-        }
+        "ar": {"stringUnit": {"state": "translated", "value": "إرسال كسرّ"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Enviar como secreto"}},
+        "he": {"stringUnit": {"state": "translated", "value": "שליחה כסוד"}},
+        "hi": {"stringUnit": {"state": "translated", "value": "सीक्रेट के रूप में भेजें"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Отправить как секрет"}},
+        "sw": {"stringUnit": {"state": "translated", "value": "Tuma kama siri"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "作为机密发送"}}
       }
     },
     "Sending failed.": {
       "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "فشل الإرسال."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No se pudo enviar."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "השליחה נכשלה."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "भेजना विफल रहा।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Отправить не удалось."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kutuma kumeshindwa."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "发送失败。"
-          }
-        }
+        "ar": {"stringUnit": {"state": "translated", "value": "فشل الإرسال."}},
+        "es": {"stringUnit": {"state": "translated", "value": "No se pudo enviar."}},
+        "he": {"stringUnit": {"state": "translated", "value": "השליחה נכשלה."}},
+        "hi": {"stringUnit": {"state": "translated", "value": "भेजना विफल रहा।"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Отправить не удалось."}},
+        "sw": {"stringUnit": {"state": "translated", "value": "Kutuma kumeshindwa."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "发送失败。"}}
       }
     },
     "The files are larger than 1 GB together.": {
       "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "حجم الملفات معًا أكبر من 1 غيغابايت."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Los archivos pesan más de 1 GB en total."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הקבצים יחד גדולים מ־1 GB."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "फ़ाइलें मिलाकर 1 GB से बड़ी हैं।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Файлы вместе больше 1 ГБ."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Faili kwa pamoja ni kubwa kuliko GB 1."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "这些文件合计大于 1 GB。"
-          }
-        }
+        "ar": {"stringUnit": {"state": "translated", "value": "حجم الملفات معًا أكبر من 1 غيغابايت."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Los archivos pesan más de 1 GB en total."}},
+        "he": {"stringUnit": {"state": "translated", "value": "הקבצים יחד גדולים מ־1 GB."}},
+        "hi": {"stringUnit": {"state": "translated", "value": "फ़ाइलें मिलाकर 1 GB से बड़ी हैं।"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Файлы вместе больше 1 ГБ."}},
+        "sw": {"stringUnit": {"state": "translated", "value": "Faili kwa pamoja ni kubwa kuliko GB 1."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "这些文件合计大于 1 GB。"}}
       }
     },
     "The files could not be read. Try again.": {
       "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "تعذّرت قراءة الملفات. حاول مرة أخرى."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No se pudieron leer los archivos. Inténtalo de nuevo."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "לא ניתן לקרוא את הקבצים. נסו שוב."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "फ़ाइलें पढ़ी नहीं जा सकीं। फिर से कोशिश करें।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Не удалось прочитать файлы. Попробуйте снова."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Faili hazikuweza kusomwa. Jaribu tena."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "无法读取文件。请重试。"
-          }
-        }
+        "ar": {"stringUnit": {"state": "translated", "value": "تعذّرت قراءة الملفات. حاول مرة أخرى."}},
+        "es": {"stringUnit": {"state": "translated", "value": "No se pudieron leer los archivos. Inténtalo de nuevo."}},
+        "he": {"stringUnit": {"state": "translated", "value": "לא ניתן לקרוא את הקבצים. נסו שוב."}},
+        "hi": {"stringUnit": {"state": "translated", "value": "फ़ाइलें पढ़ी नहीं जा सकीं। फिर से कोशिश करें।"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Не удалось прочитать файлы. Попробуйте снова."}},
+        "sw": {"stringUnit": {"state": "translated", "value": "Faili hazikuweza kusomwa. Jaribu tena."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "无法读取文件。请重试。"}}
       }
     },
     "The names of the files and folders are too long.": {
       "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "أسماء الملفات والمجلدات طويلة جدًا."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Los nombres de los archivos y las carpetas son demasiado largos."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "שמות הקבצים והתיקיות ארוכים מדי."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "फ़ाइलों और फ़ोल्डरों के नाम बहुत लंबे हैं।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Имена файлов и папок слишком длинные."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Majina ya faili na folda ni marefu mno."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "文件和文件夹的名称太长。"
-          }
-        }
+        "ar": {"stringUnit": {"state": "translated", "value": "أسماء الملفات والمجلدات طويلة جدًا."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Los nombres de los archivos y las carpetas son demasiado largos."}},
+        "he": {"stringUnit": {"state": "translated", "value": "שמות הקבצים והתיקיות ארוכים מדי."}},
+        "hi": {"stringUnit": {"state": "translated", "value": "फ़ाइलों और फ़ोल्डरों के नाम बहुत लंबे हैं।"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Имена файлов и папок слишком длинные."}},
+        "sw": {"stringUnit": {"state": "translated", "value": "Majina ya faili na folda ni marefu mno."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "文件和文件夹的名称太长。"}}
       }
     },
     "There are no files to send.": {
       "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "لا توجد ملفات لإرسالها."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No hay archivos que enviar."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "אין קבצים לשליחה."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "भेजने के लिए कोई फ़ाइल नहीं है।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Нет файлов для отправки."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hakuna faili za kutuma."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "没有要发送的文件。"
-          }
-        }
+        "ar": {"stringUnit": {"state": "translated", "value": "لا توجد ملفات لإرسالها."}},
+        "es": {"stringUnit": {"state": "translated", "value": "No hay archivos que enviar."}},
+        "he": {"stringUnit": {"state": "translated", "value": "אין קבצים לשליחה."}},
+        "hi": {"stringUnit": {"state": "translated", "value": "भेजने के लिए कोई फ़ाइल नहीं है।"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Нет файлов для отправки."}},
+        "sw": {"stringUnit": {"state": "translated", "value": "Hakuna faili za kutuma."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "没有要发送的文件。"}}
       }
     },
     "There is no text to send.": {
       "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "لا يوجد نص للإرسال."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No hay texto que enviar."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "אין טקסט לשליחה."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "भेजने के लिए कोई टेक्स्ट नहीं है।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Нечего отправлять: нет текста."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hakuna maandishi ya kutuma."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "没有要发送的文本。"
-          }
-        }
+        "ar": {"stringUnit": {"state": "translated", "value": "لا يوجد نص للإرسال."}},
+        "es": {"stringUnit": {"state": "translated", "value": "No hay texto que enviar."}},
+        "he": {"stringUnit": {"state": "translated", "value": "אין טקסט לשליחה."}},
+        "hi": {"stringUnit": {"state": "translated", "value": "भेजने के लिए कोई टेक्स्ट नहीं है।"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Нечего отправлять: нет текста."}},
+        "sw": {"stringUnit": {"state": "translated", "value": "Hakuna maandishi ya kutuma."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "没有要发送的文本。"}}
       }
     },
     "These are more than 10,000 files. Send fewer at once.": {
       "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "هذه أكثر من 10,000 ملف. أرسل عددًا أقل في المرة الواحدة."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Son más de 10 000 archivos. Envía menos a la vez."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "יש כאן יותר מ־10,000 קבצים. שלחו פחות בבת אחת."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ये 10,000 से ज़्यादा फ़ाइलें हैं। एक बार में कम भेजें।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Здесь больше 10 000 файлов. Отправьте за один раз меньше."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hizi ni zaidi ya faili 10,000. Tuma chache kwa mara moja."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "文件超过 10,000 个。请一次少发一些。"
-          }
-        }
+        "ar": {"stringUnit": {"state": "translated", "value": "هذه أكثر من 10,000 ملف. أرسل عددًا أقل في المرة الواحدة."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Son más de 10 000 archivos. Envía menos a la vez."}},
+        "he": {"stringUnit": {"state": "translated", "value": "יש כאן יותר מ־10,000 קבצים. שלחו פחות בבת אחת."}},
+        "hi": {"stringUnit": {"state": "translated", "value": "ये 10,000 से ज़्यादा फ़ाइलें हैं। एक बार में कम भेजें।"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Здесь больше 10 000 файлов. Отправьте за один раз меньше."}},
+        "sw": {"stringUnit": {"state": "translated", "value": "Hizi ni zaidi ya faili 10,000. Tuma chache kwa mara moja."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "文件超过 10,000 个。请一次少发一些。"}}
       }
     },
     "This device is in no group yet: open CBB to make one or join one.": {
       "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "هذا الجهاز ليس في أي مجموعة بعد: افتح CBB لإنشاء مجموعة أو الانضمام إليها."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Este dispositivo aún no está en ningún grupo: abre CBB para crear uno o unirte a uno."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "המכשיר הזה עדיין לא בשום קבוצה: פתחו את CBB כדי ליצור קבוצה או להצטרף לאחת."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "यह डिवाइस अभी किसी समूह में नहीं है: समूह बनाने या उससे जुड़ने के लिए CBB खोलें।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Это устройство ещё не в группе: откройте CBB, чтобы создать группу или вступить в неё."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kifaa hiki bado hakiko kwenye kikundi chochote: fungua CBB ili kuunda au kujiunga na kikundi."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "此设备还不在任何群组中：打开 CBB 创建或加入群组。"
-          }
-        }
+        "ar": {"stringUnit": {"state": "translated", "value": "هذا الجهاز ليس في أي مجموعة بعد: افتح CBB لإنشاء مجموعة أو الانضمام إليها."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Este dispositivo aún no está en ningún grupo: abre CBB para crear uno o unirte a uno."}},
+        "he": {"stringUnit": {"state": "translated", "value": "המכשיר הזה עדיין לא בשום קבוצה: פתחו את CBB כדי ליצור קבוצה או להצטרף לאחת."}},
+        "hi": {"stringUnit": {"state": "translated", "value": "यह डिवाइस अभी किसी समूह में नहीं है: समूह बनाने या उससे जुड़ने के लिए CBB खोलें।"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Это устройство ещё не в группе: откройте CBB, чтобы создать группу или вступить в неё."}},
+        "sw": {"stringUnit": {"state": "translated", "value": "Kifaa hiki bado hakiko kwenye kikundi chochote: fungua CBB ili kuunda au kujiunga na kikundi."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "此设备还不在任何群组中：打开 CBB 创建或加入群组。"}}
       }
     }
   },

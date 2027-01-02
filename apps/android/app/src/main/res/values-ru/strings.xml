@@ -532,6 +532,7 @@
     <string name="refused_action_missing">На %1$s нет такого быстрого действия.</string>
     <string name="refused_action_not_for_you">%1$s выполняет это быстрое действие только для других устройств.</string>
     <string name="refused_action_off">На %1$s это быстрое действие выключено. Включить его можно только там.</string>
+    <string name="refused_admin_window">Активное окно на %1$s запущено от имени администратора, и CBB не может в него вставить. Выберите там другое окно и попробуйте снова.</string>
     <string name="refused_app_closed">Откройте приложение CBB на %1$s. На Mac также разрешите его в Системных настройках, раздел «Конфиденциальность и безопасность», «Универсальный доступ».</string>
     <string name="refused_busy">%1$s не ответил вовремя. Попробуйте снова.</string>
     <string name="refused_cancel_change">%1$s отказал в отмене: изменение осталось.</string>
@@ -542,10 +543,13 @@
     <string name="refused_locked">%1$s заблокирован или за ним никого нет. Разблокируйте его и попробуйте снова.</string>
     <string name="refused_no_answer">Нет ответа от %1$s. Возможно, действие выполнено: проверьте, прежде чем повторять.</string>
     <string name="refused_no_command">У %1$s нет такой команды.</string>
+    <string name="refused_no_field">На %1$s ничто не приняло вставку. Щёлкните там в текстовом поле и попробуйте снова.</string>
     <string name="refused_no_files">%1$s не принимает файлы.</string>
     <string name="refused_no_room">На %1$s нет места для новых файлов: прежние ещё не забрали.</string>
     <string name="refused_no_target">На %1$s сейчас нечему вставить: никто не вошёл в систему или CBB там не запущен.</string>
     <string name="refused_other">%1$s отказался это выполнить.</string>
+    <string name="refused_paste_asked">%1$s спрашивает своего пользователя, разрешить ли вставку. Разрешите её там и вставьте снова.</string>
+    <string name="refused_paste_declined">На %1$s вставку не разрешили. Чтобы вопрос появился снова, выйдите там из системы и войдите опять.</string>
     <string name="refused_paste_off">На %1$s выключена удалённая вставка. Включите её там: Настройки, Расширенные, Вставка с других устройств.</string>
     <string name="refused_sync_off">На %1$s выключена синхронизация. Включите её там и повторите попытку.</string>
     <string name="refused_too_large">Это больше, чем %1$s принимает за один раз. Отправьте меньше.</string>

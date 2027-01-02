@@ -149,6 +149,11 @@ pub trait Board: Send + Sync {
     fn clear_if_unchanged(&self) -> Result<()>;
     /// Whether the clipboard still holds text from the board's own write.
     fn holds(&self, text: &[u8]) -> bool;
+    /// How many times programs asked for what the board's own writes put
+    /// there; None where the system does not tell.
+    fn reads(&self) -> Option<u32> {
+        None
+    }
     /// What it takes and gives besides text.
     fn takes(&self) -> Takes;
     /// Where the board pastes; None offers nothing, as an X11 board in a

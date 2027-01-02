@@ -2014,6 +2014,10 @@
         <source>This quick action is off on %1. Its user turns it on there.</source>
         <translation>هذا الإجراء السريع متوقف على %1. يشغّله مستخدمه هناك.</translation>
     </message>
+    <message id="refused_admin_window">
+        <source>The window in front on %1 runs as administrator, and CBB cannot paste into it. Choose another window there, then try again.</source>
+        <translation>النافذة النشطة على %1 تعمل بصلاحية المسؤول، ولا يستطيع CBB اللصق فيها. اختر نافذة أخرى هناك ثم حاول مرة أخرى.</translation>
+    </message>
     <message id="refused_app_closed">
         <source>Open the CBB app on %1. On a Mac, also allow it in System Settings, Privacy &amp; Security, Accessibility.</source>
         <translation>افتح تطبيق CBB على %1. وعلى Mac، اسمح له أيضًا في إعدادات النظام، الخصوصية والأمن، تسهيلات الاستخدام.</translation>
@@ -2054,6 +2058,10 @@
         <source>%1 does not have this command.</source>
         <translation>ليس لدى %1 هذا الأمر.</translation>
     </message>
+    <message id="refused_no_field">
+        <source>Nothing on %1 took the paste. Click in a text field there, then try again.</source>
+        <translation>لم يقبل أي شيء على %1 اللصق. انقر هناك داخل حقل نص ثم حاول مرة أخرى.</translation>
+    </message>
     <message id="refused_no_files">
         <source>%1 does not take files.</source>
         <translation>لا يستقبل %1 الملفات.</translation>
@@ -2069,6 +2077,14 @@
     <message id="refused_other">
         <source>%1 refused it.</source>
         <translation>رفض %1 ذلك.</translation>
+    </message>
+    <message id="refused_paste_asked">
+        <source>%1 asks its user to allow pasting. Allow it there, then paste again.</source>
+        <translation>يطلب %1 من مستخدمه السماح باللصق. اسمح به هناك ثم الصق مرة أخرى.</translation>
+    </message>
+    <message id="refused_paste_declined">
+        <source>Pasting was not allowed on %1. To be asked again, sign out there and sign in.</source>
+        <translation>لم يُسمح باللصق على %1. ليظهر السؤال مجددًا، سجّل الخروج هناك ثم سجّل الدخول.</translation>
     </message>
     <message id="refused_paste_off">
         <source>Remote paste is off on %1. Turn it on there: Settings, Advanced, Paste from other devices.</source>

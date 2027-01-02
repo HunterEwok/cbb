@@ -82,10 +82,10 @@ pub(crate) const NEXT: &str = "next";
 const INJECT_WAIT: Duration = Duration::from_secs(5);
 const TYPE_WAIT: Duration = Duration::from_millis(5);
 /// A paste may be typed out, up to PASTE_TYPED bytes, where the field with
-/// the focus did not take it, after the watcher read the field for up to
-/// FIELD_WAIT (Go's connector.MaxTypedFallback, RestoreAfter and FieldWait).
+/// the focus did not take it, after the watcher waited for it for up to
+/// FIELD_WAIT (member/src/agent/put_in.rs).
 const PASTE_TYPED: usize = 4 << 10;
-const FIELD_WAIT: Duration = Duration::from_secs(2);
+const FIELD_WAIT: Duration = Duration::from_secs(3);
 
 /// How long a watcher may take to put a text of len bytes in by mode:
 /// typing it, or pasting it and typing it out where the paste did not go

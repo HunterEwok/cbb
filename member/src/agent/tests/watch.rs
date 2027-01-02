@@ -275,7 +275,7 @@ fn pastes_over(held: &Option<Item>, secret: bool, presses: bool) {
         assert_eq!(w.board.lock().item, Some(Item::text(b"pasted", secret)), "it is there before the keys");
         if presses { Ok(()) } else { refuse("locked") }
     };
-    let got = paste_through(&*w, b"pasted", secret, &press, &w.log);
+    let got = paste_through(&*w, b"pasted", secret, &press, &|| None, &w.log);
     assert_eq!(got.is_ok(), presses);
     assert_eq!(w.board.lock().item, *held);
     assert_eq!(*lines.lock().unwrap(), [] as [String; 0]);
@@ -289,7 +289,7 @@ fn a_paste_keeps_what_was_copied_meanwhile() {
         w.board.changes(copy("copied meanwhile"));
         Ok(())
     };
-    paste_through(&*w, b"pasted", true, &press, &w.log).unwrap();
+    paste_through(&*w, b"pasted", true, &press, &|| None, &w.log).unwrap();
     assert_eq!(told(&w), copy("copied meanwhile"));
 }
 
@@ -305,7 +305,7 @@ fn a_paste_says_when_nothing_comes_back() {
                 w.board.lock().refuses = !unreadable;
                 Ok(())
             };
-            paste_through(&*w, b"pasted", secret, &press, &w.log).unwrap();
+            paste_through(&*w, b"pasted", secret, &press, &|| None, &w.log).unwrap();
             let want = (!secret).then(|| Item::text(b"pasted", false));
             // A write that failed may have left nothing of what was there.
             assert_eq!(w.board.lock().item, want, "secret: {secret}, unreadable: {unreadable}");
@@ -316,6 +316,6 @@ fn a_paste_says_when_nothing_comes_back() {
     let (w, _) = watch::<false>(copy("before"));
     w.board.lock().refuses = true;
     let press = || panic!("the keys were pressed");
-    assert!(matches!(paste_through(&*w, b"pasted", false, &press, &w.log), Err(Fail::Failed(_))));
+    assert!(matches!(paste_through(&*w, b"pasted", false, &press, &|| None, &w.log), Err(Fail::Failed(_))));
     assert_eq!(w.board.lock().item, copy("before"));
 }

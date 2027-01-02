@@ -532,6 +532,7 @@
     <string name="refused_action_missing">%1$s पर ऐसी कोई त्वरित क्रिया नहीं है।</string>
     <string name="refused_action_not_for_you">%1$s यह त्वरित क्रिया केवल दूसरे डिवाइसों के लिए चलाता है।</string>
     <string name="refused_action_off">%1$s पर यह त्वरित क्रिया बंद है। उसका उपयोगकर्ता उसे वहाँ चालू करता है।</string>
+    <string name="refused_admin_window">%1$s पर सामने की विंडो व्यवस्थापक के रूप में चल रही है, और CBB उसमें पेस्ट नहीं कर सकता। वहाँ कोई दूसरी विंडो चुनें और फिर कोशिश करें।</string>
     <string name="refused_app_closed">%1$s पर CBB ऐप खोलें। Mac पर उसे सिस्टम सेटिंग्स, गोपनीयता और सुरक्षा, एक्सेसिबिलिटी में अनुमति भी दें।</string>
     <string name="refused_busy">%1$s ने समय पर जवाब नहीं दिया। फिर से कोशिश करें।</string>
     <string name="refused_cancel_change">%1$s ने रद्द करना अस्वीकार किया: बदलाव बना रहेगा।</string>
@@ -542,10 +543,13 @@
     <string name="refused_locked">%1$s लॉक है, या उस पर कोई नहीं है। उसे अनलॉक करके फिर से कोशिश करें।</string>
     <string name="refused_no_answer">%1$s से कोई जवाब नहीं आया। हो सकता है यह हो गया हो: फिर से कोशिश करने से पहले देख लें।</string>
     <string name="refused_no_command">%1$s के पास यह कमांड नहीं है।</string>
+    <string name="refused_no_field">%1$s पर किसी ने पेस्ट स्वीकार नहीं किया। वहाँ किसी टेक्स्ट फ़ील्ड में क्लिक करें और फिर कोशिश करें।</string>
     <string name="refused_no_files">%1$s फ़ाइलें नहीं लेता।</string>
     <string name="refused_no_room">%1$s पर और फ़ाइलों की जगह नहीं है: पहले आई फ़ाइलें अभी ली नहीं गई हैं।</string>
     <string name="refused_no_target">%1$s पर अभी कुछ भी पेस्ट नहीं कर सकता: कोई साइन इन नहीं है, या वहाँ CBB नहीं चल रहा।</string>
     <string name="refused_other">%1$s ने इसे मना कर दिया।</string>
+    <string name="refused_paste_asked">%1$s अपने उपयोगकर्ता से पेस्ट करने की अनुमति माँग रहा है। वहाँ अनुमति दें, फिर दोबारा पेस्ट करें।</string>
+    <string name="refused_paste_declined">%1$s पर पेस्ट करने की अनुमति नहीं दी गई। दोबारा पूछे जाने के लिए, वहाँ साइन आउट करके फिर साइन इन करें।</string>
     <string name="refused_paste_off">%1$s पर रिमोट पेस्ट बंद है। उसे वहाँ चालू करें: सेटिंग्स, उन्नत, दूसरे डिवाइसों से पेस्ट।</string>
     <string name="refused_sync_off">%1$s पर सिंक बंद है। उसे वहाँ चालू करें और फिर कोशिश करें।</string>
     <string name="refused_too_large">यह उससे ज़्यादा है जितना %1$s एक बार में लेता है। कम भेजें।</string>

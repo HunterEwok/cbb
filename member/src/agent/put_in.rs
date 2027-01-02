@@ -5,6 +5,7 @@
 //! clipboard and the paste keys, or key by key (docs/design.md, "Remote
 //! paste").
 
+use std::cell::Cell;
 use std::time::{Duration, Instant};
 
 use cbb_core::refusal;
@@ -22,14 +23,25 @@ pub(crate) const MAX_TYPED_FALLBACK: usize = 4 << 10;
 pub(crate) const RESTORE_AFTER: Duration = Duration::from_millis(500);
 
 /// How long after that the field with the focus has to show the text before it
-/// counts as one that took no paste, and how often it is read meanwhile.
+/// counts as one that took no paste.
 const FIELD_WAIT: Duration = Duration::from_millis(700);
-const FIELD_POLL: Duration = Duration::from_millis(50);
+/// The same for a program to ask for the text, where the clipboard tells that:
+/// on a busy computer the keys may reach it late.
+const READ_WAIT: Duration = Duration::from_millis(2500);
+/// How often that is looked at.
+const POLL: Duration = Duration::from_millis(20);
+/// How long a program that took the text late has for the rest, such as
+/// another type of it.
+const LATE_READ: Duration = Duration::from_millis(200);
+
+/// Whether the field with the focus took the text that was pasted; None where
+/// nothing tells.
+pub(crate) type Took<'a> = dyn Fn() -> Option<bool> + 'a;
 
 /// How a desktop puts a text in.
 pub(crate) struct Ways<'a> {
     /// Through the clipboard and the paste keys.
-    pub paste: &'a dyn Fn() -> Result<(), Fail>,
+    pub paste: &'a dyn Fn(&Took) -> Result<(), Fail>,
     /// Key by key; None where the desktop cannot.
     pub typed: Option<&'a dyn Fn() -> Result<(), Fail>>,
     /// Whether the window with the focus shows another computer's screen or a
@@ -46,8 +58,8 @@ pub(crate) struct Ways<'a> {
 /// method "type" types it; "paste" types it at once into a remote screen or
 /// a virtual machine, else pastes it, and types it into a field that it can
 /// read and that did not change. A secret reads no field: it is typed where it
-/// could not be pasted. Never both ways: a text that went in would go in twice, and typed
-/// lines would run in a terminal.
+/// could not be pasted. Never both ways: a text that went in would go in
+/// twice, and typed lines would run in a terminal.
 pub(crate) fn put_in(w: &Ways, text: &str, how: &How) -> Result<(), Fail> {
     if how.method == "type" {
         return match w.typed {
@@ -66,63 +78,67 @@ pub(crate) fn put_in(w: &Ways, text: &str, how: &How) -> Result<(), Fail> {
     }
     let field = w.field.filter(|_| !how.secret);
     let before = field.and_then(|read| read());
-    match ((w.paste)(), typed) {
+    // A field that reads no more, as the focus moved or the field went, took
+    // the paste too. Once it did, it did, whatever it shows then.
+    let changed = Cell::new(false);
+    let took = || {
+        let (read, before) = (field?, before.as_ref()?);
+        if !changed.get() {
+            changed.set(read().as_ref() != Some(before));
+        }
+        Some(changed.get())
+    };
+    match ((w.paste)(&took), typed) {
         (Err(Fail::Failed(_)), Some(typed)) if how.secret => return typed(),
         (Err(e), _) => return Err(e),
         (Ok(()), _) => {}
     }
-    let (Some(read), Some(before)) = (field, before) else { return Ok(()) };
-    if took(read, &before) {
+    if took() != Some(false) {
         return Ok(());
     }
     match typed {
         Some(typed) => typed(),
-        None if w.typed.is_none() => {
-            refuse("the field with the focus did not take the paste, and this desktop does not type key by key")
-        }
+        None if w.typed.is_none() => refuse_as(
+            refusal::NO_FIELD,
+            "the field with the focus did not take the paste, and this desktop does not type key by key",
+        ),
         None if lines => refuse_as(
             refusal::ENTER_OFF,
             "the field with the focus did not take the paste, and typing these lines would press Enter, \
              which this session's user did not allow",
         ),
-        None => refuse(
+        None => refuse_as(
+            refusal::NO_FIELD,
             "the field with the focus did not take the paste, and the text is too long to type key by key \
              (at most 4 KB)",
         ),
     }
 }
 
-/// Whether the field that held before changes within FIELD_WAIT. One that
-/// reads no more, as the focus moved or the field went, took the paste too.
-fn took(read: &dyn Fn() -> Option<String>, before: &str) -> bool {
-    let until = Instant::now() + FIELD_WAIT;
-    loop {
-        if read().is_none_or(|now| now != before) {
-            return true;
-        }
-        if Instant::now() >= until {
-            return false;
-        }
-        std::thread::sleep(FIELD_POLL);
-    }
-}
-
 /// Puts text into the clipboard, lets press press the paste keys once it is
-/// there, and gives
-/// the clipboard back what it held, whole, after RESTORE_AFTER, unless the
-/// user copied meanwhile. Where that cannot be, log hears why, and the pasted
-/// text stays; but a secret leaves no copy behind.
+/// there, and gives the clipboard back what it held, whole, after
+/// RESTORE_AFTER, or once a slow program took the text, unless the user copied
+/// meanwhile. Where that cannot be, log hears why, and the pasted text stays;
+/// but a secret leaves no copy behind.
 pub(crate) fn paste_through(
     b: &dyn Board,
     text: &[u8],
     secret: bool,
     press: &dyn Fn() -> Result<(), Fail>,
+    took: &Took,
     log: &Log,
 ) -> Result<(), Fail> {
     let before = b.current();
     b.write(&Item::text(text, secret))?;
-    let pressed = b.settled().map_err(Fail::from).and_then(|()| press());
+    let settled = b.settled();
+    // What reads the clipboard by itself at each change, as a clipboard
+    // manager does, mostly did so by now.
+    let reads = b.reads();
+    let pressed = settled.map_err(Fail::from).and_then(|()| press());
     std::thread::sleep(RESTORE_AFTER);
+    if pressed.is_ok() {
+        wait_for_slow(b, text, reads, took, log);
+    }
     if !b.holds(text) {
         return pressed; // the user copied meanwhile
     }
@@ -140,4 +156,27 @@ pub(crate) fn paste_through(
         }
     }
     pressed
+}
+
+/// Keeps a pasted text in the clipboard for a program that has yet to take it:
+/// it would paste what the clipboard held before. The field tells, where it can
+/// be read, else the board by its reads since the keys.
+fn wait_for_slow(b: &dyn Board, text: &[u8], reads: Option<u32>, took: &Took, log: &Log) {
+    let done = || took().or_else(|| Some(b.reads()? != reads?)).unwrap_or(true);
+    if done() {
+        return;
+    }
+    let most = if took().is_some() { FIELD_WAIT } else { READ_WAIT };
+    let until = Instant::now() + most;
+    while !done() {
+        if !b.holds(text) {
+            return; // the user copied meanwhile
+        }
+        if Instant::now() >= until {
+            log(&cbb_core::said!("cbb: nothing took a pasted text within {:?}", RESTORE_AFTER + most));
+            return;
+        }
+        std::thread::sleep(POLL);
+    }
+    std::thread::sleep(LATE_READ);
 }

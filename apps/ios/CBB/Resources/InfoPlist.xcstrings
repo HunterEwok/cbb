@@ -6,278 +6,68 @@
     },
     "NFCReaderUsageDescription": {
       "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "يضع CBB مفتاح استرداد مجموعتك على YubiKey، ويستعيد المجموعة به."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CBB guarda la clave de recuperación de tu grupo en una YubiKey y restaura el grupo con ella."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CBB שומר את מפתח השחזור של הקבוצה שלכם ב-YubiKey, ומשחזר איתו את הקבוצה."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CBB आपके समूह की रिकवरी कुंजी को YubiKey पर रखता है, और उससे समूह को बहाल करता है।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CBB записывает ключ восстановления вашей группы на YubiKey и восстанавливает группу с ним."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CBB huweka ufunguo wa urejeshaji wa kikundi chako kwenye YubiKey, na hurejesha kikundi kwa ufunguo huo."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CBB 将群组的恢复密钥存入 YubiKey，并用它恢复群组。"
-          }
-        }
+        "ar": {"stringUnit": {"state": "translated", "value": "يضع CBB مفتاح استرداد مجموعتك على YubiKey، ويستعيد المجموعة به."}},
+        "es": {"stringUnit": {"state": "translated", "value": "CBB guarda la clave de recuperación de tu grupo en una YubiKey y restaura el grupo con ella."}},
+        "he": {"stringUnit": {"state": "translated", "value": "CBB שומר את מפתח השחזור של הקבוצה שלכם ב-YubiKey, ומשחזר איתו את הקבוצה."}},
+        "hi": {"stringUnit": {"state": "translated", "value": "CBB आपके समूह की रिकवरी कुंजी को YubiKey पर रखता है, और उससे समूह को बहाल करता है।"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "CBB записывает ключ восстановления вашей группы на YubiKey и восстанавливает группу с ним."}},
+        "sw": {"stringUnit": {"state": "translated", "value": "CBB huweka ufunguo wa urejeshaji wa kikundi chako kwenye YubiKey, na hurejesha kikundi kwa ufunguo huo."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "CBB 将群组的恢复密钥存入 YubiKey，并用它恢复群组。"}}
       }
     },
     "NSCameraUsageDescription": {
       "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "يمسح CBB رمز QR الذي يعرضه الحاسوب، لإضافته إلى مجموعتك."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CBB escanea el código QR que muestra un ordenador para añadirlo a tu grupo."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CBB סורק את קוד ה-QR שמחשב מציג, כדי להוסיף אותו לקבוצה שלכם."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CBB किसी कंप्यूटर का दिखाया QR कोड स्कैन करता है, ताकि उसे आपके समूह में जोड़ सके।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CBB сканирует QR-код, который показывает компьютер, чтобы добавить его в вашу группу."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CBB huchanganua msimbo wa QR unaoonyeshwa na kompyuta, ili kuiongeza kwenye kikundi chako."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CBB 扫描电脑显示的二维码，以将其添加到你的群组。"
-          }
-        }
+        "ar": {"stringUnit": {"state": "translated", "value": "يمسح CBB رمز QR الذي يعرضه الحاسوب، لإضافته إلى مجموعتك."}},
+        "es": {"stringUnit": {"state": "translated", "value": "CBB escanea el código QR que muestra un ordenador para añadirlo a tu grupo."}},
+        "he": {"stringUnit": {"state": "translated", "value": "CBB סורק את קוד ה-QR שמחשב מציג, כדי להוסיף אותו לקבוצה שלכם."}},
+        "hi": {"stringUnit": {"state": "translated", "value": "CBB किसी कंप्यूटर का दिखाया QR कोड स्कैन करता है, ताकि उसे आपके समूह में जोड़ सके।"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "CBB сканирует QR-код, который показывает компьютер, чтобы добавить его в вашу группу."}},
+        "sw": {"stringUnit": {"state": "translated", "value": "CBB huchanganua msimbo wa QR unaoonyeshwa na kompyuta, ili kuiongeza kwenye kikundi chako."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "CBB 扫描电脑显示的二维码，以将其添加到你的群组。"}}
       }
     },
     "NSFaceIDUsageDescription": {
       "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "يطلب CBB استخدام Face ID قبل التوقيع بمفتاح مجموعتك، لإضافة جهاز أو إزالته."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CBB pide Face ID antes de firmar con la clave de tu grupo, para añadir o quitar un dispositivo."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CBB מבקש Face ID לפני שהוא חותם עם המפתח של הקבוצה שלכם, כדי להוסיף או להסיר מכשיר."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "किसी डिवाइस को जोड़ने या हटाने के लिए आपके समूह की कुंजी से हस्ताक्षर करने से पहले CBB Face ID माँगता है।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CBB спрашивает Face ID перед подписью ключом вашей группы: чтобы добавить или удалить устройство."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CBB huomba Face ID kabla ya kutia sahihi kwa ufunguo wa kikundi chako, ili kuongeza au kuondoa kifaa."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CBB 在用群组密钥签名前会请求面容 ID，用于添加或移除设备。"
-          }
-        }
+        "ar": {"stringUnit": {"state": "translated", "value": "يطلب CBB استخدام Face ID قبل التوقيع بمفتاح مجموعتك، لإضافة جهاز أو إزالته."}},
+        "es": {"stringUnit": {"state": "translated", "value": "CBB pide Face ID antes de firmar con la clave de tu grupo, para añadir o quitar un dispositivo."}},
+        "he": {"stringUnit": {"state": "translated", "value": "CBB מבקש Face ID לפני שהוא חותם עם המפתח של הקבוצה שלכם, כדי להוסיף או להסיר מכשיר."}},
+        "hi": {"stringUnit": {"state": "translated", "value": "किसी डिवाइस को जोड़ने या हटाने के लिए आपके समूह की कुंजी से हस्ताक्षर करने से पहले CBB Face ID माँगता है।"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "CBB спрашивает Face ID перед подписью ключом вашей группы: чтобы добавить или удалить устройство."}},
+        "sw": {"stringUnit": {"state": "translated", "value": "CBB huomba Face ID kabla ya kutia sahihi kwa ufunguo wa kikundi chako, ili kuongeza au kuondoa kifaa."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "CBB 在用群组密钥签名前会请求面容 ID，用于添加或移除设备。"}}
       }
     },
     "NSLocalNetworkUsageDescription": {
       "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "يعثر CBB على حواسيبك في الشبكة المحلية ويبقي حافظتها متزامنة مع هذا الجهاز."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CBB encuentra tus ordenadores en la red local y mantiene su portapapeles sincronizado con este dispositivo."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CBB מוצא את המחשבים שלכם ברשת המקומית ושומר את הלוח שלהם מסונכרן עם המכשיר הזה."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CBB लोकल नेटवर्क पर आपके कंप्यूटर ढूँढता है और उनके क्लिपबोर्ड को इस डिवाइस के साथ सिंक में रखता है।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CBB находит ваши компьютеры в локальной сети и синхронизирует их буфер обмена с этим устройством."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CBB hupata kompyuta zako kwenye mtandao wa karibu na huweka ubao wao wa kunakili sawa na kifaa hiki."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CBB 在本地网络中查找你的电脑，并让它们的剪贴板与此设备保持同步。"
-          }
-        }
+        "ar": {"stringUnit": {"state": "translated", "value": "يعثر CBB على حواسيبك في الشبكة المحلية ويبقي حافظتها متزامنة مع هذا الجهاز."}},
+        "es": {"stringUnit": {"state": "translated", "value": "CBB encuentra tus ordenadores en la red local y mantiene su portapapeles sincronizado con este dispositivo."}},
+        "he": {"stringUnit": {"state": "translated", "value": "CBB מוצא את המחשבים שלכם ברשת המקומית ושומר את הלוח שלהם מסונכרן עם המכשיר הזה."}},
+        "hi": {"stringUnit": {"state": "translated", "value": "CBB लोकल नेटवर्क पर आपके कंप्यूटर ढूँढता है और उनके क्लिपबोर्ड को इस डिवाइस के साथ सिंक में रखता है।"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "CBB находит ваши компьютеры в локальной сети и синхронизирует их буфер обмена с этим устройством."}},
+        "sw": {"stringUnit": {"state": "translated", "value": "CBB hupata kompyuta zako kwenye mtandao wa karibu na huweka ubao wao wa kunakili sawa na kifaa hiki."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "CBB 在本地网络中查找你的电脑，并让它们的剪贴板与此设备保持同步。"}}
       }
     },
     "NSPhotoLibraryAddUsageDescription": {
       "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "يحفظ CBB في الصور الصور والفيديوهات الواردة من أجهزتك الأخرى."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CBB guarda en Fotos las imágenes y los vídeos de tus otros dispositivos."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CBB שומר ב״תמונות״ תמונות וסרטונים מהמכשירים האחרים שלכם."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CBB आपके दूसरे डिवाइसों की इमेज और वीडियो Photos में सहेजता है।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CBB сохраняет в «Фото» изображения и видео с ваших других устройств."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CBB huhifadhi kwenye Picha picha na video kutoka vifaa vyako vingine."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CBB 会将来自你其他设备的图片和视频存储到“照片”。"
-          }
-        }
+        "ar": {"stringUnit": {"state": "translated", "value": "يحفظ CBB في الصور الصور والفيديوهات الواردة من أجهزتك الأخرى."}},
+        "es": {"stringUnit": {"state": "translated", "value": "CBB guarda en Fotos las imágenes y los vídeos de tus otros dispositivos."}},
+        "he": {"stringUnit": {"state": "translated", "value": "CBB שומר ב״תמונות״ תמונות וסרטונים מהמכשירים האחרים שלכם."}},
+        "hi": {"stringUnit": {"state": "translated", "value": "CBB आपके दूसरे डिवाइसों की इमेज और वीडियो Photos में सहेजता है।"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "CBB сохраняет в «Фото» изображения и видео с ваших других устройств."}},
+        "sw": {"stringUnit": {"state": "translated", "value": "CBB huhifadhi kwenye Picha picha na video kutoka vifaa vyako vingine."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "CBB 会将来自你其他设备的图片和视频存储到“照片”。"}}
       }
     },
     "Send as a secret": {
       "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "إرسال كسرّ"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enviar como secreto"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "שליחה כסוד"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "सीक्रेट के रूप में भेजें"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Отправить как секрет"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tuma kama siri"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "作为机密发送"
-          }
-        }
+        "ar": {"stringUnit": {"state": "translated", "value": "إرسال كسرّ"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Enviar como secreto"}},
+        "he": {"stringUnit": {"state": "translated", "value": "שליחה כסוד"}},
+        "hi": {"stringUnit": {"state": "translated", "value": "सीक्रेट के रूप में भेजें"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Отправить как секрет"}},
+        "sw": {"stringUnit": {"state": "translated", "value": "Tuma kama siri"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "作为机密发送"}}
       }
     }
   },

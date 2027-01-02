@@ -503,6 +503,19 @@ mod win {
 mod tests {
     use super::*;
 
+    #[test]
+    fn the_app_lies_in_a_folder_of_its_own_beside_the_service() {
+        use std::path::Path;
+        let own = Path::new("/programs/cbb/cbb");
+        let is = |p: &str, app| beside(Path::new(p), own, app);
+        assert!(is("/programs/cbb/cbb-helper", false));
+        assert!(is("/programs/cbb/app/cbb-desktop", true));
+        assert!(!is("/programs/cbb/app/cbb-desktop", false));
+        assert!(!is("/programs/cbb/app/more/cbb-desktop", true));
+        assert!(!is("/programs/cbb/other/cbb-desktop", true));
+        assert!(!is("/home/app/cbb-desktop", true));
+    }
+
     /// A program without the label may connect again and again: its label is
     /// logged once in ten minutes, and not put off by what came between.
     #[cfg(target_os = "linux")]
@@ -541,19 +554,6 @@ mod tests {
         assert_eq!(logged(0, 0), 64);
         assert_eq!(logged(100, 599), 0);
         assert_eq!(logged(200, 600), 64);
-    }
-
-    #[test]
-    fn the_app_lies_in_a_folder_of_its_own_beside_the_service() {
-        use std::path::Path;
-        let own = Path::new("/programs/cbb/cbb");
-        let is = |p: &str, app| beside(Path::new(p), own, app);
-        assert!(is("/programs/cbb/cbb-helper", false));
-        assert!(is("/programs/cbb/app/cbb-desktop", true));
-        assert!(!is("/programs/cbb/app/cbb-desktop", false));
-        assert!(!is("/programs/cbb/app/more/cbb-desktop", true));
-        assert!(!is("/programs/cbb/other/cbb-desktop", true));
-        assert!(!is("/home/app/cbb-desktop", true));
     }
 
     #[cfg(target_os = "macos")]

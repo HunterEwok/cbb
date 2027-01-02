@@ -55,6 +55,8 @@ const KEYBOARD_KEY: u32 = 1;
 /// This client sends input, and takes none.
 const SENDER: u32 = 2;
 
+const PAUSED: &str = "ei: the keyboard is paused";
+
 /// The longest message that this client takes: more than any it knows.
 const MAX_MESSAGE: usize = 64 << 10;
 
@@ -212,7 +214,7 @@ impl Keyboard {
                 return Err(Error::msg(why.clone()));
             }
             let Some((device, keyboard)) = s.keyboard else {
-                return Err(Error::msg("ei: the keyboard is paused"));
+                return Err(Error::msg(PAUSED));
             };
             s.sequence += 1;
             (device, keyboard, s.serial, s.sequence)
@@ -223,6 +225,18 @@ impl Keyboard {
             Out::default().u32(serial).u64(now()).send(&self.sock, device, DEVICE_FRAME)?;
         }
         Out::default().u32(serial).send(&self.sock, device, DEVICE_STOP)
+    }
+
+    /// Why its keys reach nothing now: the server ended the connection or
+    /// paused the keyboard.
+    pub fn gone(&self) -> Option<String> {
+        let s = self.shared.lock();
+        s.ended.clone().or_else(|| s.keyboard.is_none().then(|| PAUSED.into()))
+    }
+
+    /// Whether the server ended the connection.
+    pub fn ended(&self) -> bool {
+        self.shared.lock().ended.is_some()
     }
 
     pub fn close(&self) {
