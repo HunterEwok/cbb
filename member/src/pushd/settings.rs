@@ -38,6 +38,7 @@ pub struct Settings {
     pub apns: Option<ApnsKey>,
     pub apns_sandbox: Option<ApnsKey>,
     pub fcm_account: Option<PathBuf>,
+    pub push_kit_account: Option<PathBuf>,
     /// The key and the contact.
     pub vapid: Option<(PathBuf, String)>,
 }
@@ -60,13 +61,14 @@ impl Default for Settings {
             apns: None,
             apns_sandbox: None,
             fcm_account: None,
+            push_kit_account: None,
             vapid: None,
         }
     }
 }
 
 /// The settings that are text, by their names.
-const TEXTS: [&str; 9] = [
+const TEXTS: [&str; 10] = [
     "folder",
     "apns-team",
     "apns-key",
@@ -74,6 +76,7 @@ const TEXTS: [&str; 9] = [
     "apns-sandbox-key",
     "apns-sandbox-key-id",
     "fcm-account",
+    "push-kit-account",
     "vapid-key",
     "vapid-contact",
 ];
@@ -140,7 +143,7 @@ impl Settings {
                 return Err(bad(format!("there is no setting {name}")));
             }
         }
-        let [folder, team, key, id, sandbox, sandbox_id, fcm, vapid, contact] = texts;
+        let [folder, team, key, id, sandbox, sandbox_id, fcm, push_kit, vapid, contact] = texts;
         let apns = |key: Option<String>, id, names: &str| match (key, id) {
             (None, None) => Ok(None),
             (Some(file), Some(id)) if team.is_some() => Ok(Some(ApnsKey { file: file.into(), id })),
@@ -153,7 +156,8 @@ impl Settings {
             (Some(key), Some(contact)) => Some((key.into(), contact)),
             _ => return Err(": vapid-key and vapid-contact go together".into()),
         };
-        (s.folder, s.apns_team, s.fcm_account) = (folder.map(Into::into), team, fcm.map(Into::into));
+        (s.folder, s.apns_team) = (folder.map(Into::into), team);
+        (s.fcm_account, s.push_kit_account) = (fcm.map(Into::into), push_kit.map(Into::into));
         Ok(s)
     }
 }
@@ -185,7 +189,8 @@ mod tests {
             .map(|l| l.trim_start_matches('#').to_string() + "\n")
             .collect();
         let s = Settings::parse(&all).unwrap();
-        assert!(s.apns.is_some() && s.apns_sandbox.is_some() && s.fcm_account.is_some() && s.vapid.is_some());
+        assert!(s.apns.is_some() && s.apns_sandbox.is_some() && s.vapid.is_some());
+        assert!(s.fcm_account == Some("fcm.json".into()) && s.push_kit_account == Some("push-kit.json".into()));
     }
 
     /// nginx passes the requests to the port of the defaults, whole.

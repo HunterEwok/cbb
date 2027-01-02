@@ -11,7 +11,7 @@ use std::sync::Arc;
 
 use super::serve::{Service, Ways};
 use super::settings::{ApnsKey, EXAMPLE, Settings};
-use super::{Platform, apns, fcm, unifiedpush};
+use super::{Platform, apns, fcm, pushkit, unifiedpush};
 use crate::error::{Context as _, Result};
 
 /// Where the settings are unless the command line says it.
@@ -20,8 +20,8 @@ const SETTINGS: &str = "/etc/cbb-wake.conf";
 const FOLDER: &str = "/var/lib/cbb-wake";
 
 const USAGE: &str = "\
-cbb-wake wakes the closed phones of cbb's groups through Apple's, Google's and
-UnifiedPush's push services.
+cbb-wake wakes the closed phones of cbb's groups through the push services of
+Apple, Google, Huawei and UnifiedPush.
 
   cbb-wake [-settings FILE]    serve
   cbb-wake example             print a settings file with every setting, its
@@ -29,9 +29,9 @@ UnifiedPush's push services.
   cbb-wake version
 
 The settings are in /etc/cbb-wake.conf unless -settings names another file;
-without that file the defaults hold, which know no key of Apple or Google. The
-service reads them when it starts, and does not start with a line that it does
-not take.
+without that file the defaults hold, which know no key of Apple, Google or
+Huawei. The service reads them when it starts, and does not start with a line
+that it does not take.
 CBB_DEBUG=1 puts the cause of an error into the answer too; 0 does not. The log
 always has it.
 ";
@@ -141,6 +141,11 @@ fn ways(s: &Settings, credentials: Option<&Path>) -> Result<Ways> {
             .map_err(|e| e.context(format!("the account {}", file.display())))?;
         ways.push((Platform::Google, Box::new(fcm::Fcm::new(account, roots.clone())?)));
     }
+    if let Some(file) = &s.push_kit_account {
+        let account = pushkit::Account::from_json(&text(file, credentials)?)
+            .map_err(|e| e.context(format!("the account {}", file.display())))?;
+        ways.push((Platform::Huawei, Box::new(pushkit::PushKit::new(account, roots.clone())?)));
+    }
     let vapid = match &s.vapid {
         Some((file, contact)) => Some(
             unifiedpush::Vapid::from_pem(&text(file, credentials)?, contact)
@@ -198,6 +203,11 @@ mod tests {
         assert!(e.contains("the key bad"), "{e}");
         let e = of(&Settings { fcm_account: Some("/none/fcm.json".into()), ..s.clone() }).unwrap_err().for_log();
         assert!(e.contains("cannot read /none/fcm.json") && e.contains("os error"), "{e}");
+        std::fs::write(dir.0.join("push-kit.json"), pushkit::tests::json()).unwrap();
+        let s = Settings { push_kit_account: Some("push-kit.json".into()), ..s };
+        assert_eq!(of(&s).unwrap(), [Platform::AppleSandbox, Platform::Huawei, Platform::UnifiedPush]);
+        let e = of(&Settings { push_kit_account: Some("bad".into()), ..s.clone() }).unwrap_err().for_log();
+        assert!(e.contains("the account bad") && e.contains("not JSON"), "{e}");
         // It starts with them, in the folder that systemd gives.
         let env = Env { state: Some(dir.0.join("state")), credentials: Some(dir.0.clone()), debug: false };
         let (_, on) = start(s, &env).unwrap();

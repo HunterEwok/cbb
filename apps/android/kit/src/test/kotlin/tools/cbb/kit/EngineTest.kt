@@ -153,6 +153,20 @@ class EngineTest {
         }
     }
 
+    @Test
+    fun aPhoneTakesFiles() {
+        val dir = Files.createTempDirectory("cbb-kit-files").toFile()
+        try {
+            val config = EngineConfig(dir = dir.path, name = "Pixel", os = "android", version = "0.7.0", host = Engine.PHONE, no_mdns = true)
+            fun abilities(c: EngineConfig) =
+                Engine.open(c, Quiet()).use { it.call(Request(engine_hello = EngineHello())).engine_hello!!.capabilities }
+            assertTrue("media.receive" in abilities(config))
+            assertFalse("media.receive" in abilities(config.copy(host = emptyList())), "an app that has no screen for files")
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
     /**
      * A phone makes a group: its keys are sealed by the app's key, and the
      * phone is in it once its person kept the recovery key, not before.

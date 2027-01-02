@@ -4,6 +4,7 @@
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import "arrange.js" as Arrange
+import "text.js" as T
 
 // A collection's page (docs/apps.md, "Collections and the order of the
 // tiles"): its devices, a long press arranging each, and its name and
@@ -11,11 +12,15 @@ import "arrange.js" as Arrange
 Page {
     id: page
     property string collection // its ID
-    readonly property var view: app.arranged(app.member.devices, app.arrangement)
+    readonly property var view: app.member.tiles
     readonly property var entry: Arrange.find(view, collection)
 
     // Ungrouped, or its last device left: back to the main page.
-    onEntryChanged: if (entry === null && status === PageStatus.Active) pageStack.pop()
+    onEntryChanged: if (entry === null) closer.close()
+    Closer {
+        id: closer
+        page: page
+    }
 
     SilicaFlickable {
         anchors.fill: parent
@@ -24,11 +29,13 @@ Page {
         PullDownMenu {
             visible: page.entry !== null
             MenuItem {
-                text: qsTr("Ungroup")
-                onClicked: app.arrange({ op: "ungroup", collection: page.collection })
+                objectName: "ungroup"
+                text: T.t("arrange_ungroup")
+                onClicked: app.member.arrange({ ungroup: { collection: page.collection } })
             }
             MenuItem {
-                text: qsTr("Rename collection…")
+                objectName: "rename"
+                text: T.t("arrange_rename")
                 onClicked: pageStack.push(Qt.resolvedUrl("CollectionNameDialog.qml"),
                                           { collection: page.collection, name: page.entry.name })
             }
@@ -42,7 +49,7 @@ Page {
             PageHeader {
                 title: page.entry !== null ? page.entry.name : ""
                 description: page.entry !== null
-                             ? qsTr("%1 of %2 online").arg(Arrange.online(page.entry.devices)).arg(page.entry.devices.length)
+                             ? T.t("collection_online", Arrange.online(page.entry.devices), page.entry.devices.length)
                              : ""
             }
             DeviceItems {
@@ -55,7 +62,7 @@ Page {
                 visible: page.entry !== null && page.entry.devices.length === 0
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * x
-                text: qsTr("No devices in this collection yet. Hold a device's tile on the main page to move it here.")
+                text: T.t("collection_no_devices")
                 wrapMode: Text.Wrap
                 color: Theme.highlightColor
             }

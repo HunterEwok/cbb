@@ -3,259 +3,214 @@
 
 import QtQuick 2.6
 import Sailfish.Silica 1.0
+import "logic.js" as Logic
+import "screens.js" as S
+import "text.js" as T
 
-// The recovery key of the group this phone is making (docs/bus-owner.md, "On
-// a phone"): the page offers to save it on a sheet (shown here, saved as a
-// PDF in Documents), on a YubiKey plugged into the USB-C port (app.sealCard,
-// through the system's pcscd), or both; leaving without either asks first.
-// The group is made as the page is left or the YubiKey is written, and the
-// page stays until it is; then the app forgets the sheet. Later the page only
-// says that the key was made with the group.
-Page {
+// The recovery key that a new group has or a move made, shown once
+// (docs/apps.md, "Recovery key"). It first offers where to save it: "Write on
+// a sheet" shows the sheet, its QR code and text, which saves as a PDF in
+// Documents; "Write to YubiKey" asks the YubiKey's PIN, and the core seals the
+// key into the card in the phone's USB port (docs/protocol.md, "The recovery
+// key on a YubiKey"). Both are allowed. Leaving without either asks first.
+// Afterwards the phone has no copy.
+OverPage {
     id: page
-    readonly property bool shown: app.recoveryModules.length > 0
-    // What the person looks at: the choice, the sheet, or the YubiKey.
-    property string step: "choice"
+    // The screen that it is part of, CR or MV.
+    property string name
+    property var screen: app.screens[name] || { name: name }
+    property var key: moves ? app.flows.movedKey : app.flows.newKey
+    readonly property bool moves: name === S.MV.screen
+    readonly property bool idle: !busy && !screen.wait
+    property bool onSheet: false
     property bool sheetSeen: false
-    property string savedAt: ""
+    property string savedAt
     property bool sealed: false
-    readonly property bool saved: page.sealed || page.savedAt !== ""
+    property bool busy: false
 
-    // The sheet leaves only through Done, which asks when nothing was saved.
-    backNavigation: !page.shown
-    showNavigationIndicator: !page.shown
+    // The page goes by its buttons, which ask when nothing was saved.
+    stays: true
+    title: T.t("recovery_save_title")
+
+    function close(kept) {
+        if (!idle)
+            return
+        if (moves)
+            app.flows.movedKeyDone(kept)
+        else
+            app.flows.newKeyDone(kept)
+    }
+    // The person goes on, and is asked first unless the key is surely kept.
+    function leave() {
+        if (!idle)
+            return
+        if (sealed || savedAt !== "")
+            close(true)
+        else
+            pageStack.push(sheetSeen ? kept : unsaved)
+    }
 
     Connections {
-        target: app
-        onCardSealed: if (ok) page.sealed = true
-        onRecoveryDone: {
-            pageStack.completeAnimation()
-            pageStack.pop(pageStack.previousPage(page))
+        target: app.flows
+        onSealed: {
+            page.busy = false
+            if (ok)
+                page.sealed = true
         }
     }
-
-    // The app ends: a group not made by then is none.
-    Component.onDestruction: app.dropRecovery()
 
     Component {
-        id: unsaved
-        Dialog {
-            onAccepted: app.finishGroup(false)
-            Column {
-                width: parent.width
-                spacing: Theme.paddingLarge
-                DialogHeader { acceptText: qsTr("Leave without saving") }
-                Label {
-                    textFormat: Text.PlainText
-                    x: Theme.horizontalPageMargin
-                    width: parent.width - 2 * Theme.horizontalPageMargin
-                    wrapMode: Text.Wrap
-                    color: Theme.highlightColor
-                    font.pixelSize: Theme.fontSizeLarge
-                    text: qsTr("Leave without saving the recovery key?")
-                }
-                Label {
-                    textFormat: Text.PlainText
-                    x: Theme.horizontalPageMargin
-                    width: parent.width - 2 * Theme.horizontalPageMargin
-                    wrapMode: Text.Wrap
-                    color: Theme.secondaryHighlightColor
-                    text: qsTr("Without it, losing this device means making a new group and joining every device to it again.")
-                }
+        id: pinAsked
+        AskDialog {
+            objectName: page.name + ".seal"
+            title: T.t("yubikey_write")
+            body: T.t("yubikey_plug_in")
+            yes: T.t("join_notice_go")
+            able: pin.fits
+            onAccepted: {
+                var text = pin.text
+                pin.text = ""
+                page.busy = true
+                if (page.moves)
+                    app.flows.sealMovedKey(text)
+                else
+                    app.flows.sealNewKey(text)
+            }
+            PinField {
+                id: pin
+                objectName: page.name + ".pin"
+                focus: true
             }
         }
     }
-
-    SilicaFlickable {
-        anchors.fill: parent
-        contentHeight: column.height + Theme.paddingLarge
-
-        Column {
-            id: column
-            width: parent.width
-            spacing: Theme.paddingMedium
-
-            PageHeader {
-                title: page.shown ? qsTr("Save the group's recovery key") : qsTr("Recovery key")
-                wrapMode: Text.Wrap
-            }
-
-            Label {
-                textFormat: Text.PlainText
-                x: Theme.horizontalPageMargin
-                width: parent.width - 2 * Theme.horizontalPageMargin
-                wrapMode: Text.Wrap
-                color: Theme.highlightColor
-                visible: text !== ""
-                text: !page.shown
-                      ? qsTr("Made with the group, and its sheet was shown once. Without the sheet the group's main device cannot change: if the sheet is lost, make a new group.")
-                      : page.step === "choice"
-                        ? qsTr("Save it on a sheet, on a YubiKey, or both. Only with it can the group move to another main device if this device is lost. It is shown only now.")
-                        : page.step === "sheet"
-                          ? qsTr("Write the key down or save this page, and keep it safe.")
-                          : page.sealed ? "" : qsTr("Insert your YubiKey into the USB-C port and type its PIN.")
-            }
-
-            // The choice: both are allowed, one after the other.
-            Button {
-                visible: page.shown && page.step === "choice"
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: qsTr("Write on a sheet")
-                onClicked: { page.step = "sheet"; page.sheetSeen = true }
-            }
-            Button {
-                visible: page.shown && page.step === "choice"
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: qsTr("Write to YubiKey")
-                enabled: !app.busy && !page.sealed
-                onClicked: page.step = "yubikey"
-            }
-            Label {
-                textFormat: Text.PlainText
-                visible: page.shown && page.step === "choice" && (page.saved || page.sheetSeen)
-                x: Theme.horizontalPageMargin
-                width: parent.width - 2 * Theme.horizontalPageMargin
-                wrapMode: Text.Wrap
-                color: Theme.secondaryHighlightColor
-                text: [page.savedAt !== "" ? qsTr("The sheet is saved in Documents.") : "",
-                       page.sealed ? qsTr("The recovery key is on the YubiKey. The YubiKey and the sheet hold the same key: keep both, in different places.") : ""]
-                      .filter(function(s) { return s !== "" }).join("\n")
-            }
-
-            // The sheet.
-            Rectangle {
-                visible: page.shown && page.step === "sheet"
-                anchors.horizontalCenter: parent.horizontalCenter
-                color: "white"
-                property int count: app.recoveryModules.length
-                property real cell: Math.floor((page.width - 2 * Theme.horizontalPageMargin) / Math.max(count + 8, 1))
-                width: cell * (count + 8)
-                height: width
-
-                Grid {
-                    x: parent.cell * 4
-                    y: parent.cell * 4
-                    columns: parent.count
-                    Repeater {
-                        model: parent.parent.count * parent.parent.count
-                        Rectangle {
-                            property int row: Math.floor(index / parent.columns)
-                            property int col: index % parent.columns
-                            width: parent.parent.cell
-                            height: width
-                            color: app.recoveryModules[row].charAt(col) === "1" ? "black" : "white"
-                        }
-                    }
-                }
-            }
-            Label {
-                textFormat: Text.PlainText
-                visible: page.shown && page.step === "sheet"
-                x: Theme.horizontalPageMargin
-                width: parent.width - 2 * Theme.horizontalPageMargin
-                horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.Wrap
-                font.family: "monospace"
-                font.pixelSize: Theme.fontSizeLarge
-                text: app.recoveryText
-            }
-            Button {
-                visible: page.shown && page.step === "sheet"
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: qsTr("Save as PDF")
-                onClicked: { var at = app.saveSheet(); if (at !== "") page.savedAt = at }
-            }
-            Label {
-                textFormat: Text.PlainText
-                visible: page.shown && page.step === "sheet"
-                x: Theme.horizontalPageMargin
-                width: parent.width - 2 * Theme.horizontalPageMargin
-                wrapMode: Text.Wrap
-                color: Theme.secondaryHighlightColor
-                text: page.savedAt !== ""
-                      ? qsTr("Saved as %1. This file is the group's key: copy it off the phone to paper or a drive kept safe, then delete it here.").arg(page.savedAt)
-                      : qsTr("A saved file is the group's key: copy it off this device to paper or a drive kept safe, then delete it here.")
-            }
-
-            // The YubiKey: plugged in, its PIN, then a touch.
-            PasswordField {
-                id: pin
-                visible: page.shown && page.step === "yubikey" && !page.sealed
-                width: parent.width
-                label: qsTr("The YubiKey's PIN")
-                placeholderText: label
-                maximumLength: 8
-                inputMethodHints: Qt.ImhDigitsOnly
-                EnterKey.enabled: text.length >= 6 && !app.busy
-                EnterKey.onClicked: go.clicked(null)
-            }
-            Button {
-                id: go
-                visible: page.shown && page.step === "yubikey" && !page.sealed
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: qsTr("Continue")
-                enabled: !app.busy && pin.text.length >= 6
-                onClicked: { var p = pin.text; pin.text = ""; app.sealCard(p) }
-            }
-            Label {
-                textFormat: Text.PlainText
-                visible: page.shown && page.step === "yubikey" && app.busy
-                x: Theme.horizontalPageMargin
-                width: parent.width - 2 * Theme.horizontalPageMargin
-                wrapMode: Text.Wrap
-                color: Theme.highlightColor
-                text: qsTr("Writing to the YubiKey. Keep it plugged in until it is done.")
-            }
-            Label {
-                textFormat: Text.PlainText
-                visible: page.shown && page.step === "yubikey" && page.sealed
-                x: Theme.horizontalPageMargin
-                width: parent.width - 2 * Theme.horizontalPageMargin
-                wrapMode: Text.Wrap
-                color: Theme.secondaryHighlightColor
-                text: qsTr("The recovery key is on the YubiKey. The YubiKey and the sheet hold the same key: keep both, in different places.")
-            }
-
-            Label {
-                textFormat: Text.PlainText
-                visible: app.error !== ""
-                x: Theme.horizontalPageMargin
-                width: parent.width - 2 * Theme.horizontalPageMargin
-                wrapMode: Text.Wrap
-                color: Theme.errorColor
-                text: app.error
-            }
-
-            BusyIndicator {
-                anchors.horizontalCenter: parent.horizontalCenter
-                running: app.busy
-                visible: running
-                size: BusyIndicatorSize.Medium
-            }
-
-            Button {
-                visible: page.shown && page.step !== "choice"
-                anchors.horizontalCenter: parent.horizontalCenter
-                // Once the key is on the YubiKey the work is done: straight out.
-                text: page.step === "yubikey" && page.sealed ? qsTr("Done") : qsTr("Back")
-                enabled: !app.busy
-                onClicked: page.step === "yubikey" && page.sealed ? app.finishGroup(true) : page.step = "choice"
-            }
-            // Done: straight out once something is saved; after only looking
-            // at the sheet it means it was written down; else it asks.
-            Button {
-                visible: page.shown && page.step === "choice"
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: page.saved ? qsTr("Done") : page.sheetSeen ? qsTr("I wrote it down") : qsTr("Done")
-                enabled: !app.busy
-                onClicked: {
-                    if (page.saved || page.sheetSeen)
-                        app.finishGroup(true)
-                    else
-                        pageStack.push(unsaved)
-                }
-            }
+    Component {
+        id: kept
+        AskDialog {
+            objectName: page.name + ".kept"
+            title: T.t("recovery_done_title")
+            body: T.t("recovery_done_body")
+            yes: T.t("recovery_kept")
+            no: T.t("back")
+            onAccepted: page.close(true)
         }
-        VerticalScrollDecorator {}
+    }
+    Component {
+        id: unsaved
+        AskDialog {
+            objectName: page.name + ".unsaved"
+            title: T.t("recovery_unsaved_title")
+            body: T.t("recovery_unsaved_body")
+            yes: T.t("recovery_leave_unsaved")
+            no: T.t("back")
+            onAccepted: page.close(false)
+        }
+    }
+
+    // Where to keep it.
+    Para {
+        visible: !page.onSheet && page.moves && !page.sealed
+        text: T.t("groups_new_recovery")
+    }
+    Para {
+        kind: "hint"
+        visible: !page.onSheet
+        text: T.t("recovery_save_body")
+    }
+    WideButton {
+        objectName: page.name + ".sheet"
+        visible: !page.onSheet
+        text: T.t("recovery_write_sheet")
+        onClicked: {
+            page.onSheet = true
+            page.sheetSeen = true
+        }
+    }
+    WideButton {
+        objectName: page.name + ".yubikey"
+        visible: !page.onSheet
+        enabled: page.idle && !page.sealed
+        text: T.t("yubikey_write")
+        onClicked: pageStack.push(pinAsked)
+    }
+    Waits {
+        screen: page.screen
+        visible: !page.onSheet && text !== ""
+    }
+    Problem {
+        screen: page.screen
+        visible: !page.onSheet && !page.screen.wait && text !== ""
+    }
+    Para {
+        visible: !page.onSheet && page.sealed
+        text: T.t("yubikey_sealed")
+    }
+    WideButton {
+        objectName: page.name + ".done"
+        visible: !page.onSheet
+        enabled: page.idle
+        text: T.t("done")
+        onClicked: page.leave()
+    }
+    LogicButton {
+        visible: !page.onSheet && page.moves
+        screen: page.screen
+        name: S.MV.cancel
+        text: T.t("cancel")
+        onClicked: app.flows.leaveMove()
+    }
+
+    // The sheet.
+    Para {
+        kind: "hint"
+        visible: page.onSheet
+        text: T.t("recovery_write_down")
+    }
+    QrCode {
+        visible: page.onSheet && count > 0
+        modules: page.key.modules || []
+        what: T.t("recovery_qr")
+    }
+    Para {
+        objectName: page.name + ".text"
+        visible: page.onSheet
+        middle: true
+        font.family: "monospace"
+        text: (page.key.text || []).join("\n")
+    }
+    Para {
+        kind: "hint"
+        visible: page.onSheet
+        text: T.t("recovery_page_keep")
+    }
+    Para {
+        kind: "hint"
+        visible: page.onSheet
+        text: T.t("recovery_page_how")
+    }
+    WideButton {
+        objectName: page.name + ".file"
+        visible: page.onSheet
+        text: T.t("sheet_save_pdf")
+        onClicked: {
+            var at = app.saveSheet(page.key)
+            if (at !== "")
+                page.savedAt = at
+        }
+    }
+    Para {
+        visible: page.onSheet && page.savedAt !== ""
+        text: T.t("sheet_saved_as", page.savedAt)
+    }
+    Para {
+        kind: "hint"
+        visible: page.onSheet
+        text: T.t("recovery_file_warning")
+    }
+    Note { visible: page.onSheet && app.failed }
+    WideButton {
+        objectName: page.name + ".back"
+        visible: page.onSheet
+        text: T.t("back")
+        onClicked: page.onSheet = false
     }
 }

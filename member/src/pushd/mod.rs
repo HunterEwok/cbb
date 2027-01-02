@@ -5,23 +5,26 @@
 //! behind nginx. A phone gives it the token of its push platform and gets a sealed
 //! address ([`address`]); who has the address asks to wake the phone once, and the
 //! service asks the platform: APNs for the iPhone and the iPad, FCM for Android
-//! with Play services, UnifiedPush for Android without. A push carries nothing but
-//! whether it is loud.
+//! with Play services, UnifiedPush for Android without, Push Kit for HarmonyOS. A push
+//! carries nothing but whether it is loud, and to Push Kit one phrase, always the same.
 //!
 //! - [`serve`] takes the requests, [`settings`] is its file, [`command`] the program;
 //! - [`budget`] says who asks too often, [`voids`] which addresses are over;
-//! - [`apns`], [`fcm`] and [`unifiedpush`] are the ways to the platforms.
+//! - [`apns`], [`fcm`], [`unifiedpush`] and [`pushkit`] are the ways to the platforms.
 
 pub mod address;
 pub mod apns;
 pub mod budget;
 pub mod command;
 pub mod fcm;
+mod h1;
 pub mod h2;
+pub mod pushkit;
 pub mod serve;
 pub mod settings;
 mod shares;
 mod target;
+mod tls12;
 pub mod unifiedpush;
 pub mod voids;
 
@@ -31,7 +34,7 @@ mod tests;
 use std::time::Duration;
 
 pub use cbb_core::wake::Platform;
-pub use target::UnifiedPush;
+pub use target::{Huawei, UnifiedPush};
 
 /// What a platform did with a push.
 #[derive(Debug, Clone, PartialEq, Eq)]

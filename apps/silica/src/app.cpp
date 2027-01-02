@@ -7,15 +7,16 @@
 #include "errors.h"
 #include "pinrule.h"
 #include "platform/keystore.h"
+#include "screennames.h"
+#include "text.h"
+#include "words.h"
 
-#include <QClipboard>
 #include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QDir>
 #include <QFile>
 #include <QGuiApplication>
-#include <QHash>
-#include <QJsonArray>
+#include <QImage>
 #include <QLocale>
 #include <QPageSize>
 #include <QPainter>
@@ -24,7 +25,7 @@
 #include <QStandardPaths>
 #include <QSysInfo>
 #include <QThread>
-#include <QUrl>
+#include <QTimer>
 
 #include <cstring>
 
@@ -120,183 +121,141 @@ protected:
     void run() override { ok = KeyStore::forget(&failure); }
 };
 
-// A refusal of a YubiKey step in the user's words (member/src/piv.rs and
-// piv/recovery.rs, through the engine's card transport pcsc); the engine's
-// own words go to the details (shown in debug, logged always), so that a
-// refusal names its step and status word.
-Failure cardFailure(const Failure &f)
+// What the person said once, which the screens of the shared logic open with,
+// since the logic has no disk.
+const QString agreedKey = QStringLiteral("ui/internet_agreed");
+const QString closedKey = QStringLiteral("ui/closed_notices");
+// After so many defects of the logic the screens that are always open stay
+// closed.
+const int maxDefects = 10;
+// A frame of the camera is made smaller than this to read its codes.
+const int maxFrameSide = 1280;
+
+// What the PIN confirms, by the button that asks for it: the name of the line
+// that its dialog shows.
+struct Reason
 {
-    const QString d = f.message + QLatin1Char(' ') + f.details;
-    QString m;
-    if (d.contains(QStringLiteral("PIN is blocked")))
-        m = QCoreApplication::translate("Errors", "The YubiKey's PIN is blocked. Unblock it with its PUK in Yubico Authenticator, then try again.");
-    else if (d.contains(QStringLiteral("wrong PIN")) || d.contains(QStringLiteral("PIN has 6 to 8")))
-        m = QCoreApplication::translate("Errors", "Wrong PIN. After three wrong tries the YubiKey blocks its PIN.");
-    else if (d.contains(QStringLiteral("firmware 5.3")))
-        m = QCoreApplication::translate("Errors", "This YubiKey is older than firmware 5.3, which the recovery key needs. Use the printed sheet instead.");
-    else if (d.contains(QStringLiteral("holds no recovery key")))
-        m = QCoreApplication::translate("Errors", "This YubiKey holds no recovery key.");
-    else if (d.contains(QStringLiteral("already holds this group's recovery key")))
-        m = QCoreApplication::translate("Errors", "This YubiKey holds this group's recovery key already.");
-    else if (d.contains(QStringLiteral("retired PIV slot")))
-        m = QCoreApplication::translate("Errors", "Every place for keys on this YubiKey is in use. Use another YubiKey or the sheet.");
-    else if (d.contains(QStringLiteral("two recovery keys for this group")) || d.contains(QStringLiteral("several recovery keys")))
-        m = QCoreApplication::translate("Errors", "This YubiKey holds two recovery keys for this group. Use the sheet instead.");
-    else if (d.contains(QStringLiteral("management key")))
-        m = QCoreApplication::translate("Errors", "The app cannot use this YubiKey's management key. Use the printed sheet instead.");
-    else if (d.contains(QStringLiteral("two YubiKeys")))
-        m = QCoreApplication::translate("Errors", "Two YubiKeys are plugged in. Leave only one and try again.");
-    else if (d.contains(QStringLiteral("no YubiKey found")))
-        m = QCoreApplication::translate("Errors", "No YubiKey is plugged in. Plug it into the USB-C port and try again.");
-    else
-        m = QCoreApplication::translate("Errors", "The YubiKey did not answer as expected. Plug it in again and try again.");
-    return {m, f.details.isEmpty() ? f.message : f.message + QStringLiteral(": ") + f.details};
+    const char *button, *text;
+};
+const Reason reasons[] = {
+    {Screen::AD::add, QT_TRID_NOOP("reason_add_device")},
+    {Screen::IN::accept, QT_TRID_NOOP("reason_add_device")},
+    {Screen::AD::send, QT_TRID_NOOP("send_new_devices")},
+    {Screen::CR::create, QT_TRID_NOOP("start_new_group")},
+    {Screen::LV::close, QT_TRID_NOOP("close_group")},
+    {Screen::LV::leaveOpen, QT_TRID_NOOP("leave_behind")},
+    {Screen::DC::rename, QT_TRID_NOOP("reason_rename")},
+    {Screen::DC::makeAdmin, QT_TRID_NOOP("reason_make_admin")},
+    {Screen::DC::takeAdmin, QT_TRID_NOOP("reason_take_admin")},
+    {Screen::DC::askAgain, QT_TRID_NOOP("change_whether_admins")},
+    {Screen::DC::remove, QT_TRID_NOOP("reason_remove")},
+    {Screen::GC::keep, QT_TRID_NOOP("change_which_devices")},
+    {Screen::GC::drop, QT_TRID_NOOP("change_which_devices")},
+    {Screen::SV::change, QT_TRID_NOOP("change_groups_server")},
+    {Screen::DC::mute, QT_TRID_NOOP("mute_unmute_device")},
+    {Screen::DC::unmute, QT_TRID_NOOP("mute_unmute_device")},
+    {Screen::HM::mute, QT_TRID_NOOP("mute_unmute_device")},
+    {Screen::DC::action, QT_TRID_NOOP("reason_action")},
+    {Screen::DC::actionsOff, QT_TRID_NOOP("reason_action")},
+    {Screen::PS::paste, QT_TRID_NOOP("reason_paste")},
+    {Screen::PS::files, QT_TRID_NOOP("reason_paste")},
+};
+
+QString reasonOf(const QString &button)
+{
+    for (const Reason &r : reasons) {
+        if (button == QLatin1String(r.button))
+            return Text::of(r.text);
+    }
+    return Text::of("reason_change_root");
 }
 
-// The error of a failed state of a process.
-Failure failureOf(const cbb_api_v1_ProcessState &st)
+// The name of the device that a screen is about; empty for a screen about none.
+QString about(const QVariantMap &screen)
 {
-    if (st.state.failed.has_error)
-        return Api::failure(st.state.failed.error);
-    return {QCoreApplication::translate("Errors", "This build of CBB is broken."), QStringLiteral("process: failed with no error")};
+    const QVariantMap d = screen.value(QStringLiteral("device")).toMap().value(QStringLiteral("device")).toMap();
+    const QString shown = d.value(QStringLiteral("displayName")).toString();
+    if (!d.isEmpty())
+        return shown.isEmpty() ? d.value(QStringLiteral("name")).toString() : shown;
+    return screen.value(QStringLiteral("paste")).toMap().value(QStringLiteral("device")).toMap().value(QStringLiteral("name")).toString();
 }
 
-// A card answer of a process: the PIN, through the system's pcscd.
-void cardAnswer(cbb_api_v1_Request &r, const QString &pin, Api::Arena &a)
+QVariantMap request(const char *op, const QVariantMap &args)
 {
-    r.op.process_answer.which_answer = cbb_api_v1_ProcessAnswer_card_tag;
-    r.op.process_answer.answer.card.pin = a.str(pin);
-    r.op.process_answer.answer.card.transport = a.str(QStringLiteral("pcsc"));
+    return QVariantMap{{QString::fromLatin1(op), args}};
+}
+
+// The folders whose files are the app's own, which it sends to nobody.
+QStringList ownFolders()
+{
+    return {Membership::directory(), QStandardPaths::writableLocation(QStandardPaths::CacheLocation),
+            QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/tools.cbb")};
 }
 
 } // namespace
 
 App::App(QObject *parent)
-    : QObject(parent), m_os(OsInfo::current()), m_invite(&m_node), m_startLanguage(language())
+    : QObject(parent), m_os(OsInfo::current()),
+      m_screens([this](const QVariantMap &r, const std::function<void(const QVariantMap &)> &done) { m_member.send(r, done); }),
+      m_flows(&m_screens, Flows::Host{[this]() { return m_member.running(); }, [this]() { return m_member.admin(); }, [this]() { return m_camera; },
+                                      [this]() { m_member.joined(); }, [this]() { m_member.refresh(); },
+                                      [this](const Screens::Done &done) {
+                                          Errors::log(QStringLiteral("group: left"));
+                                          forgetGroup(done);
+                                      },
+                                      [this](const QString &text) { say(text); }, [this](const Failure &why) { fail(why); }}),
+      m_files(&m_screens, Outbox(Membership::directory() + QStringLiteral("/outbox"), ownFolders()),
+              QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + QStringLiteral("/opened")),
+      m_startLanguage(language())
 {
-    // A change asked of a device waits for its answer, whatever it is.
-    connect(this, &App::managed, this, [this](const QString &, const QString &device, bool) {
-        if (m_waitingFor == device) {
-            m_waitingFor.clear();
-            emit waitingChanged();
-        }
-    });
     Failure failure;
     m_core = Core::versionLine(&failure);
     if (!failure.isNull())
-        show(Errors::shown(failure));
+        fail(failure);
     Errors::log(QStringLiteral("start: CBB %1, %2, %3").arg(version(), m_core.isEmpty() ? QStringLiteral("no core") : m_core, system()));
-    // The made-up group of the screenshots is not the phone's to remember.
-    connect(&m_node, &Member::devicesChanged, this, [this]() {
-        if (!m_showcase)
-            m_events.observe(m_node.devices());
-    });
-    connect(&m_node, &Member::groupChanged, this, &App::groupChanged);
-    // The keys the phone has now are a group's, so a group the engine erased
-    // takes them with it at the next start too.
-    connect(&m_node, &Member::groupChanged, this, [this]() {
-        if (!m_showcase && m_node.running())
-            QSettings().setValue(memberKey, true);
-    });
-    connect(&m_node, &Member::groupOver, this, &App::groupOver);
-    // The admin token stays logged in only while the app is on the screen,
-    // and is logged out once unused for five minutes, which adminPinHeld
-    // checks.
+    hear();
+    // The PIN's login lasts only while the app is on the screen, and ends once
+    // unused for half a minute, which adminPinHeld checks.
     auto *pinCheck = new QTimer(this);
     connect(pinCheck, &QTimer::timeout, this, [] { KeyStore::adminPinHeld(); });
     pinCheck->start(30 * 1000);
     connect(qGuiApp, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState state) {
         if (state != Qt::ApplicationActive)
-            KeyStore::dropAdminPin();
-        else if (m_startFailed)
-            setUpKey(); // the key store may answer now, when it did not at the start
+            return KeyStore::dropAdminPin();
+        if (m_startFailed)
+            return setUpKey(); // the key store may answer now, when it did not at the start
+        if (m_member.engine())
+            m_files.start(m_member.running());
     });
     // Reports that waited for the network go now, and one that waits for
     // the person's answer is asked about.
     Engine::setTools(phoneOs(), m_os.version);
     QTimer::singleShot(0, this, [this]() { m_bugs.send(); });
-    // Something in the engine broke; it starts its member again by itself.
-    // The user sees what broke, the details only in debug mode
-    // (Errors::showDetails).
-    connect(&m_node, &Member::panicked, this, [this](const QString &details) {
-        show(Errors::shown({QCoreApplication::translate("Errors", "Something in CBB broke. It starts again."), details}));
-        // In release mode the app asks to send a report (Bugs); in debug
-        // mode the error shows whole and nothing is asked.
-        if (!Errors::showDetails()) {
-            QJsonArray names;
-            for (const QVariant &d : m_node.devices())
-                names.append(d.toMap().value(QStringLiteral("name")).toString());
-            m_bugs.file(QJsonObject{{QStringLiteral("kind"), QStringLiteral("panic")},
-                                    {QStringLiteral("name"), QStringLiteral("panic")},
-                                    {QStringLiteral("message"), QStringLiteral("Something in CBB broke, and it started again.")},
-                                    {QStringLiteral("details"), details},
-                                    {QStringLiteral("model"), QSysInfo::prettyProductName()},
-                                    {QStringLiteral("arch"), QSysInfo::currentCpuArchitecture()},
-                                    {QStringLiteral("names"), names}});
-        }
-    });
-    // A phone that joined, on the local network or from afar: the engine runs the group.
-    connect(&m_joining, &Joining::joined, &m_node, &Member::joined);
-    connect(&m_join, &Join::joined, &m_node, &Member::joined);
-    connect(&m_joining, &Joining::added, &m_node, &Member::pollDevices);
-    connect(&m_joining, &Joining::pinNeeded, this, &App::confirmJoining);
-    connect(&m_invite, &Invite::pinNeeded, this, [this](bool answering) {
-        if (answering)
-            askPin([this]() { m_invite.answer(true); }, [this]() { m_invite.answer(false); });
-        else
-            askPin([this]() { startInvite(m_inviteSeconds); });
-    });
-    connect(&m_create, &Process::state, this, &App::onCreated);
-    connect(&m_create, &Process::refused, this, [this](const Failure &f, bool pinNeeded) {
-        m_busy = false;
-        emit keyChanged();
-        if (f.code == QLatin1String("process/unknown")) {
-            // The engine started again meanwhile: the key on the sheet is no
-            // group's.
-            m_sealing = m_finishing = false;
-            dropRecovery();
-            show(Errors::shown(f));
-            emit recoveryDone();
-            return;
-        }
-        if (m_finishing) {
-            // No group yet: the sheet stays, to answer again.
-            m_finishing = false;
-            show(Errors::shown(f));
-            return;
-        }
-        if (m_sealing) {
-            m_sealing = false;
-            show(Errors::shown(cardFailure(f)));
-            emit cardSealed(false);
-            return;
-        }
-        if (pinNeeded && askPin([this]() { makeGroup(); }))
-            return;
-        show(Errors::shown(f));
-    });
-    connect(&m_change, &Process::state, this, &App::onChange);
-    connect(&m_change, &Process::refused, this, [this](const Failure &f, bool pinNeeded) {
-        m_busy = false;
-        emit keyChanged();
-        if (m_changeConfirming) {
-            m_changeConfirming = false;
-            const QVariantMap recovery = m_changeRecovery;
-            const QStringList leaveOut = m_changeLeaveOut;
-            if (pinNeeded && askPin([this, recovery, leaveOut]() { changeRoot(recovery, leaveOut); },
-                                    [this]() { emit rootChangedHere(false); }))
-                return;
-            show(Errors::shown(f));
-            emit rootChangedHere(false);
-            return;
-        }
-        const bool card = m_changeRecovery.contains(QStringLiteral("card"));
-        show(Errors::shown(card ? cardFailure(f) : f));
-        if (card)
-            emit cardOpened(false);
-        emit changePreviewed(false, QVariantList());
-        m_change.close();
-    });
+}
+
+App::~App()
+{
+    m_member.stop();
+}
+
+void App::hear()
+{
+    m_screens.confirming = [this](const QString &button, const std::function<void(const Screens::Done &)> &work,
+                                  const std::function<void(const Failure &)> &refused) { confirming(button, work, refused); };
+    m_screens.said = [this](const QVariantMap &screen) { return problem(screen); };
+    m_screens.changed = [this](const QVariantMap &screen) { screenChanged(screen); };
+    m_screens.broke = [this](const Failure &why) { broke(why); };
+    m_screens.refused = [this](const QString &screen, const Failure &why) { m_flows.refused(screen, why); };
+    m_files.failed = [this](const Failure &why) { fail(why); };
+    m_files.waits = [this](const QStringList &ids) { m_events.filesWait(ids); };
+    connect(&m_files, &FileDesk::saved, this, [this](bool gallery) { say(Text::of(gallery ? "saved_to_gallery" : "files_saved")); });
+    m_member.onEvent = [this](const QVariantMap &e) { m_screens.event(e); };
+    m_member.onGone = [this]() { m_screens.engineGone(); };
+    m_member.onBack = [this]() { m_screens.engineBack(); };
+    connect(&m_member, &Member::stateChanged, this, &App::stateCame);
+    connect(&m_member, &Member::filesArrived, &m_events, &Events::filesCame);
+    connect(&m_member, &Member::groupOver, this, &App::groupOver);
+    connect(&m_member, &Member::panicked, this, &App::panicked);
 }
 
 QString App::version() const
@@ -311,12 +270,147 @@ QString App::system() const
     return QStringLiteral("%1 %2").arg(m_os.name.isEmpty() ? m_os.id : m_os.name, m_os.version);
 }
 
+void App::setBusy(bool on)
+{
+    m_busy = on;
+    emit keyChanged();
+}
+
+// The line about the last action.
+
+void App::say(const QString &text)
+{
+    m_failed = false;
+    m_message = text;
+    m_messageIn.clear();
+    emit messageChanged();
+}
+
+void App::fail(const Failure &why)
+{
+    say(Errors::shown(why));
+    m_failed = true;
+    emit messageChanged();
+}
+
+// Something in the engine broke; it starts its member again by itself. The
+// user sees what broke, the details only in debug mode (Errors::showDetails).
+// In release mode the app asks to send a report (Bugs); in debug mode the
+// error shows whole and nothing is asked.
+void App::panicked(const QString &details)
+{
+    fail({Text::of("bug_broke_restarted"), details});
+    if (Errors::showDetails())
+        return;
+    QStringList names;
+    for (const QVariant &d : m_member.devices())
+        names << d.toMap().value(QStringLiteral("name")).toString();
+    m_bugs.file(QVariantMap{{QStringLiteral("kind"), QStringLiteral("panic")},
+                            {QStringLiteral("error"), QVariantMap{{QStringLiteral("code"), QStringLiteral("panic")},
+                                                                  {QStringLiteral("message"), QStringLiteral("Something in CBB broke, and it started again.")},
+                                                                  {QStringLiteral("details"), details}}},
+                            {QStringLiteral("model"), QSysInfo::prettyProductName()},
+                            {QStringLiteral("arch"), QSysInfo::currentCpuArchitecture()},
+                            {QStringLiteral("names"), names}});
+}
+
+// The group.
+
+void App::stateCame()
+{
+    // The made-up group of the screenshots is not the phone's to remember.
+    if (m_showcase)
+        return;
+    if (m_member.running()) {
+        // The keys the phone has now are a group's, so a group the engine
+        // erased takes them with it at the next start too.
+        QSettings().setValue(memberKey, true);
+        m_events.observe(m_member.devices());
+    }
+    const QString now = m_member.awayStatus();
+    if (!m_message.isEmpty()) {
+        if (m_messageIn.isEmpty())
+            m_messageIn = now;
+        else if (m_messageIn != now)
+            say(QString());
+    }
+    stay();
+}
+
+void App::stay()
+{
+    for (const char *screen : {Screen::HM::name, Screen::NT::name}) {
+        const QString name = QString::fromLatin1(screen);
+        if (!m_member.running()) {
+            if (m_screens.isOpen(name))
+                m_screens.close(name);
+        } else if (!m_screens.isOpen(name) && !m_screens.opens(name) && m_screens.defects() < maxDefects) {
+            m_screens.open(QVariantMap{{QStringLiteral("screen"), name},
+                                       {QStringLiteral("agreed"), QSettings().value(agreedKey).toBool()},
+                                       {QStringLiteral("closed"), QSettings().value(closedKey).toStringList()}});
+        }
+    }
+}
+
+void App::groupOver()
+{
+    // The key store is at work: its thread ends first.
+    if (m_busy) {
+        QTimer::singleShot(200, this, &App::groupOver);
+        return;
+    }
+    const QString over = m_member.over();
+    Errors::log(QStringLiteral("group: over for this phone (%1)").arg(over));
+    say(QString());
+    forgetGroup([this, over]() {
+        // Start says why.
+        if (!m_member.running())
+            m_member.setOver(over);
+    });
+    m_flows.setHome(false);
+}
+
+void App::forgetGroup(const Screens::Done &done)
+{
+    m_events.forget();
+    QSettings().remove(closedKey);
+    // The keys go too: a phone that joined again with its old member
+    // key would share it with its old device record, and removing that
+    // record revokes the key, so the new one would go with it. The next key
+    // is made right after, for the next join, and the engine starts again
+    // with it.
+    m_member.stop();
+    stay();
+    m_publicKey.clear();
+    m_keyFingerprint.clear();
+    m_forgotten = done;
+    setBusy(true);
+    auto *thread = new ForgetThread;
+    connect(thread, &QThread::finished, this, [this, thread]() {
+        const Failure failure = thread->failure;
+        const bool ok = thread->ok;
+        thread->deleteLater();
+        setBusy(false);
+        if (ok) {
+            Errors::log(QStringLiteral("key: deleted the phone's keys"));
+            QSettings().remove(memberKey);
+            return setUpKey();
+        }
+        fail(failure);
+        m_startFailed = true;
+        const Screens::Done then = m_forgotten;
+        m_forgotten = nullptr;
+        if (then)
+            then();
+    });
+    thread->start();
+}
+
 void App::setUpKey()
 {
     if (m_busy)
         return;
-    m_busy = true;
-    emit keyChanged();
+    setBusy(true);
     auto *thread = new KeyThread;
     connect(thread, &QThread::finished, this, [this, thread]() {
         const KeyStore::Key key = thread->key;
@@ -333,7 +427,6 @@ void App::setUpKey()
             m_publicKey = key.publicKey;
             m_keyFingerprint = QString::fromLatin1(QCryptographicHash::hash(key.publicKey, QCryptographicHash::Sha256).left(8).toHex());
             Errors::log(QStringLiteral("key: %1 %2 key %3").arg(key.created ? QStringLiteral("made") : QStringLiteral("found"), m_keyLevel, m_keyFingerprint));
-            show(QString());
             startMember();
             refreshAdminPin();
         } else {
@@ -342,478 +435,272 @@ void App::setUpKey()
             m_keyLevel = QStringLiteral("none");
             m_keyFingerprint.clear();
             m_startFailed = true;
-            show(Errors::shown(key.failure));
+            fail(key.failure);
         }
+        m_ready = true;
         emit keyChanged();
+        const Screens::Done then = m_forgotten;
+        m_forgotten = nullptr;
+        if (then)
+            then();
+        follow();
     });
     thread->start();
 }
 
-void App::stopJoin()
+void App::startMember()
 {
-    m_join.stop();
-}
-
-void App::startInvite(int seconds)
-{
-    if (!m_node.isRoot()) {
-        m_invite.fail({QCoreApplication::translate("Errors", "Send the invitation from the group's main device."),
-                       QStringLiteral("invite: not the main device")});
+    if (m_publicKey.isEmpty() || m_member.engine())
         return;
-    }
-    m_inviteSeconds = seconds;
-    if (askPin([this, seconds]() { startInvite(seconds); }))
-        return;
-    m_invite.open(seconds);
-}
-
-void App::startJoinByInvite(const QString &text)
-{
-    if (!m_node.engine()) {
-        show(Errors::shown({QCoreApplication::translate("Errors", "The phone has no key yet."), QStringLiteral("join: no key")}));
-        return;
-    }
-    if (m_node.running()) {
-        show(Errors::shown({QCoreApplication::translate("Errors", "This device is in a group already. Leave it first to join another."),
-                            QStringLiteral("join: in a group")}));
-        return;
-    }
-    m_join.startInvite(m_node.engine(), text, phoneName());
-}
-
-void App::manage(const QString &action, const QString &device, const QString &name, int forMinutes)
-{
-    const uint64_t forMs = uint64_t(qMax(0, forMinutes)) * 60 * 1000;
-    std::function<void(cbb_api_v1_Request &, Api::Arena &)> build;
-    if (action == QStringLiteral("remove")) {
-        build = [device](cbb_api_v1_Request &r, Api::Arena &a) {
-            r.which_op = cbb_api_v1_Request_members_remove_tag;
-            r.op.members_remove.device = a.id(device);
-        };
-    } else if (action == QStringLiteral("rename")) {
-        build = [device, name](cbb_api_v1_Request &r, Api::Arena &a) {
-            r.which_op = cbb_api_v1_Request_devices_display_name_tag;
-            r.op.devices_display_name.device = a.id(device);
-            r.op.devices_display_name.name = a.str(name);
-        };
-    } else if (action == QStringLiteral("make_admin")) {
-        build = [device](cbb_api_v1_Request &r, Api::Arena &a) {
-            r.which_op = cbb_api_v1_Request_admins_make_tag;
-            r.op.admins_make.device = a.id(device);
-        };
-    } else if (action == QStringLiteral("take_admin")) {
-        build = [device](cbb_api_v1_Request &r, Api::Arena &a) {
-            r.which_op = cbb_api_v1_Request_admins_take_tag;
-            r.op.admins_take.device = a.id(device);
-        };
-    } else if (action == QStringLiteral("mute") || action == QStringLiteral("unmute") || action == QStringLiteral("sync_off")
-               || action == QStringLiteral("sync_on")) {
-        build = [device, action, forMs](cbb_api_v1_Request &r, Api::Arena &a) {
-            r.which_op = cbb_api_v1_Request_command_send_tag;
-            cbb_api_v1_CommandSend &c = r.op.command_send;
-            c.device = a.id(device);
-            if (action == QStringLiteral("mute")) {
-                c.which_command = cbb_api_v1_CommandSend_mute_tag;
-                c.command.mute.for_ms = forMs;
-            } else if (action == QStringLiteral("unmute")) {
-                c.which_command = cbb_api_v1_CommandSend_unmute_tag;
-            } else if (action == QStringLiteral("sync_off")) {
-                c.which_command = cbb_api_v1_CommandSend_sync_off_tag;
-                c.command.sync_off.for_ms = forMs;
-            } else {
-                c.which_command = cbb_api_v1_CommandSend_sync_on_tag;
-            }
-        };
-    } else {
-        show(Errors::shown({QCoreApplication::translate("Errors", "This build of CBB is broken."), QStringLiteral("manage: no action %1").arg(action)}));
-        emit managed(action, device, false);
-        return;
-    }
-    static const QStringList waits = {QStringLiteral("rename"), QStringLiteral("make_admin"), QStringLiteral("take_admin")};
-    if (waits.contains(action)) {
-        // Nothing goes twice while the device has not answered.
-        if (m_waitingFor == device)
-            return;
-        m_waitingFor = device;
-        emit waitingChanged();
-    }
-    runAdmin(action, device, build, nullptr);
-}
-
-// What to do about a command a device refused, by the catalogue's word
-// (docs/reference/errors.md, "Refused commands"), with the device by name.
-static QString refusal(const QString &why, const QString &name)
-{
-    const QString d = name.isEmpty() ? QCoreApplication::translate("Errors", "The device") : name;
-    const auto tr = [](const char *text) { return QCoreApplication::translate("Errors", text); };
-    if (why == QLatin1String("paste_off"))
-        return tr("Remote paste is off on %1. Turn it on there: Settings, Advanced, Paste from other devices.").arg(d);
-    if (why == QLatin1String("enter_off"))
-        return tr("%1 does not take Enter or line breaks. Send one line, or allow Enter there: Settings, Advanced, Paste from other devices.").arg(d);
-    if (why == QLatin1String("console_off"))
-        return tr("Only a text console is open on %1, and pasting into consoles is off there.").arg(d);
-    if (why == QLatin1String("app_closed"))
-        return tr("Open the CBB app on %1. On a Mac, also allow it in System Settings, Privacy & Security, Accessibility.").arg(d);
-    if (why == QLatin1String("no_target") || why == QLatin1String("no_user"))
-        return tr("Nothing on %1 can paste now: no one is signed in, or CBB does not run there.").arg(d);
-    if (why == QLatin1String("locked"))
-        return tr("%1 is locked, or no one is at it. Unlock it and try again.").arg(d);
-    if (why == QLatin1String("busy") || why == QLatin1String("late"))
-        return tr("%1 did not answer in time. Try again.").arg(d);
-    if (why == QLatin1String("too_many"))
-        return tr("Too many at once for %1. Wait a moment and try again.").arg(d);
-    if (why == QLatin1String("copy_missing"))
-        return tr("The images or files did not reach %1. Try again.").arg(d);
-    if (why == QLatin1String("action_off"))
-        return tr("This quick action is off on %1. Its user turns it on there.").arg(d);
-    if (why == QLatin1String("action_missing"))
-        return tr("%1 has no such quick action.").arg(d);
-    if (why == QLatin1String("action_not_for_you"))
-        return tr("%1 runs this quick action only for other devices.").arg(d);
-    if (why == QLatin1String("action_key_in_file"))
-        return tr("%1 runs this quick action only for devices whose keys are in hardware.").arg(d);
-    if (why == QLatin1String("no_files"))
-        return tr("%1 does not take files.").arg(d);
-    if (why == QLatin1String("too_large"))
-        return tr("That is more than %1 takes at once. Send less.").arg(d);
-    if (why == QLatin1String("no_room"))
-        return tr("%1 has no room for more files: those that came before are not taken yet.").arg(d);
-    if (why == QLatin1String("sync_off"))
-        return tr("Sync is off on %1. Turn it on there and try again.").arg(d);
-    if (why == QLatin1String("no_command"))
-        return tr("%1 does not have this command.").arg(d);
-    if (why == QLatin1String("no_answer"))
-        return tr("No answer from %1. It may have done it: look before you try again.").arg(d);
-    return tr("%1 refused it.").arg(d);
-}
-
-void App::runAdmin(const QString &action, const QString &device, std::function<void(cbb_api_v1_Request &, Api::Arena &)> build,
-                   std::function<void(const Api::Response &)> done)
-{
-    if (!m_node.running()) {
-        show(Errors::shown({QCoreApplication::translate("Errors", "This device is in no group."), QStringLiteral("manage: no group")}));
-        emit managed(action, device, false);
-        return;
-    }
-    // A command to another device, which any device may send; the rest
-    // changes the group.
-    static const QStringList commands = {QStringLiteral("mute"), QStringLiteral("unmute"), QStringLiteral("sync_off"), QStringLiteral("sync_on"),
-                                         QStringLiteral("paste")};
-    if (!m_node.admin() && !commands.contains(action)) {
-        show(Errors::shown({QCoreApplication::translate("Errors", "Only the main device or an admin can do this."),
-                            QStringLiteral("manage: not an admin or no group")}));
-        emit managed(action, device, false);
-        return;
-    }
-    if (m_busy)
-        return;
-    const auto again = [this, action, device, build, done]() { runAdmin(action, device, build, done); };
-    const auto cancel = [this, action, device]() { emit managed(action, device, false); };
-    if (m_node.isRoot() && askPin(again, cancel))
-        return;
-    m_busy = true;
-    emit keyChanged();
-    Api::Arena a;
-    cbb_api_v1_Request r = Api::request(0);
-    build(r, a);
-    EngineThread::launch(m_node.engine(), r, this, [this, action, device, again, cancel, done](EngineThread &t) {
-        m_busy = false;
-        emit keyChanged();
-        Failure failure = t.failure;
-        if (!failure.isNull() && t.pinNeeded && askPin(again, cancel))
-            return;
-        // A command the device refused: the engine's code command/<word>.
-        if (!failure.isNull() && failure.code.startsWith(QStringLiteral("command/"))) {
-            const QString word = failure.code.mid(int(sizeof("command/")) - 1);
-            failure.message = refusal(word, m_node.deviceName(device));
-        }
-        if (!failure.isNull()) {
-            show(Errors::shown(failure));
-            emit managed(action, device, false);
-            return;
-        }
-        Errors::log(QStringLiteral("manage: %1 %2").arg(action, device));
-        show(QString());
-        if (done)
-            done(t.response);
-        m_node.pollDevices();
-        emit managed(action, device, true);
-    }, m_node.changeKey());
-}
-
-void App::changePreview(const QVariantMap &recovery, const QStringList &leaveOut)
-{
-    if (m_node.isRoot() || !m_node.running())
-        return;
-    m_changeLeaveOut = leaveOut;
-    m_changeLeaveSent = false;
-    if (m_change.active()) {
-        // Who stays, again: the engine writes the list anew.
-        Api::Arena a;
-        cbb_api_v1_Request r = Api::request(cbb_api_v1_Request_process_answer_tag);
-        r.op.process_answer.which_answer = cbb_api_v1_ProcessAnswer_leave_out_tag;
-        cbb_api_v1_ProcessAnswer_LeaveOut &l = r.op.process_answer.answer.leave_out;
-        l.devices_count = pb_size_t(leaveOut.size());
-        l.devices = static_cast<pb_bytes_array_t **>(a.array(size_t(leaveOut.size()), sizeof(pb_bytes_array_t *)));
-        for (int i = 0; i < leaveOut.size(); ++i)
-            l.devices[i] = a.id(leaveOut.at(i));
-        m_changeLeaveSent = true;
-        m_busy = true;
-        emit keyChanged();
-        m_change.answer(r);
-        return;
-    }
-    m_changeRecovery = recovery;
-    m_busy = true;
-    emit keyChanged();
-    cbb_api_v1_Request r = Api::request(cbb_api_v1_Request_process_open_tag);
-    r.op.process_open.which_kind = cbb_api_v1_ProcessOpen_change_root_tag;
-    m_change.open(m_node.engine(), r);
-}
-
-void App::openCard(const QString &pin, const QStringList &leaveOut)
-{
-    if (m_busy)
-        return;
-    m_change.close();
-    changePreview(QVariantMap{{QStringLiteral("card"), pin}}, leaveOut);
-}
-
-void App::answerRecovery()
-{
-    Api::Arena a;
-    cbb_api_v1_Request r = Api::request(cbb_api_v1_Request_process_answer_tag);
-    if (m_changeRecovery.contains(QStringLiteral("card"))) {
-        cardAnswer(r, m_changeRecovery.value(QStringLiteral("card")).toString(), a);
-        // The PIN goes to the card once.
-        m_changeRecovery.insert(QStringLiteral("card"), QString());
-    } else {
-        r.op.process_answer.which_answer = cbb_api_v1_ProcessAnswer_sheet_tag;
-        cbb_api_v1_ProcessAnswer_Sheet &sh = r.op.process_answer.answer.sheet;
-        if (m_changeRecovery.contains(QStringLiteral("qr"))) {
-            sh.which_sheet = cbb_api_v1_ProcessAnswer_Sheet_qr_tag;
-            sh.sheet.qr = a.str(m_changeRecovery.value(QStringLiteral("qr")).toString());
-        } else {
-            sh.which_sheet = cbb_api_v1_ProcessAnswer_Sheet_text_tag;
-            sh.sheet.text = a.str(m_changeRecovery.value(QStringLiteral("text")).toString());
-        }
-    }
-    m_change.answer(r);
-}
-
-void App::onChange(const cbb_api_v1_ProcessState &st)
-{
-    switch (st.which_state) {
-    case cbb_api_v1_ProcessState_need_key_tag:
-        answerRecovery();
-        return;
-    case cbb_api_v1_ProcessState_preview_tag: {
-        if (!m_changeLeaveSent && !m_changeLeaveOut.isEmpty()) {
-            // The devices the page leaves out from the start.
-            const QStringList leaveOut = m_changeLeaveOut;
-            changePreview(m_changeRecovery, leaveOut);
-            return;
-        }
-        m_busy = false;
-        emit keyChanged();
-        if (m_changeRecovery.contains(QStringLiteral("card")) && !m_changeLeaveSent)
-            emit cardOpened(true);
-        const cbb_api_v1_ProcessState_Preview &p = st.state.preview;
-        QVariantList rows;
-        for (pb_size_t i = 0; i < p.rows_count; ++i) {
-            const cbb_api_v1_ProcessState_Preview_Row &row = p.rows[i];
-            rows << QVariantMap{
-                {QStringLiteral("device"), row.has_device ? Api::hex(row.device.id) : QString()},
-                {QStringLiteral("name"), row.has_device ? Api::text(row.device.name) : QString()},
-                {QStringLiteral("os"), Api::text(row.os)},
-                {QStringLiteral("outcome"), Api::text(row.outcome)},
-            };
-        }
-        show(QString());
-        emit changePreviewed(true, rows);
-        return;
-    }
-    case cbb_api_v1_ProcessState_done_tag:
-        m_busy = false;
-        m_changeConfirming = false;
-        m_changeRecovery.clear();
-        emit keyChanged();
-        Errors::log(QStringLiteral("change root: this phone is the group's root now, by the recovery key"));
-        show(QString());
-        m_node.joined();
-        emit groupChanged();
-        emit rootChangedHere(true);
-        return;
-    case cbb_api_v1_ProcessState_failed_tag: {
-        if (st.state.failed.retry)
-            return;
-        m_busy = false;
-        emit keyChanged();
-        const bool confirming = m_changeConfirming;
-        const bool card = m_changeRecovery.contains(QStringLiteral("card"));
-        m_changeConfirming = false;
-        show(Errors::shown(card && !confirming ? cardFailure(failureOf(st)) : failureOf(st)));
-        if (confirming) {
-            emit rootChangedHere(false);
-        } else {
-            if (card)
-                emit cardOpened(false);
-            emit changePreviewed(false, QVariantList());
-        }
-        return;
-    }
-    case cbb_api_v1_ProcessState_show_recovery_tag:
-        // The group's new recovery key, which no page here shows yet: the
-        // group has not moved.
-        cancelChangeRoot();
-        show(Errors::shown({QCoreApplication::translate("Errors", "CBB cannot do this yet."),
-                            QStringLiteral("change_root: this app has no screen for the new recovery key yet"),
-                            QStringLiteral("bus/not_built")}));
-        emit rootChangedHere(false);
-        return;
-    case cbb_api_v1_ProcessState_closed_tag:
-        m_busy = false;
-        emit keyChanged();
-        return;
-    default:
-        return;
-    }
-}
-
-void App::changeRoot(const QVariantMap &recovery, const QStringList &leaveOut)
-{
-    Q_UNUSED(recovery);
-    Q_UNUSED(leaveOut);
-    if (m_node.isRoot() || !m_change.active() || m_busy)
-        return;
-    // The new key in the TEE that keeps the owner's keys is behind the PIN.
-    if (askPin([this, recovery, leaveOut]() { changeRoot(recovery, leaveOut); },
-               [this]() { emit rootChangedHere(false); }))
-        return;
-    m_busy = true;
-    m_changeConfirming = true;
-    emit keyChanged();
-    cbb_api_v1_Request r = Api::request(cbb_api_v1_Request_process_answer_tag);
-    r.op.process_answer.which_answer = cbb_api_v1_ProcessAnswer_confirm_tag;
-    r.op.process_answer.answer.confirm = true;
-    m_change.answer(r, EngineThread::Key::Owner);
-}
-
-void App::cancelChangeRoot()
-{
-    m_change.close();
-    m_changeRecovery.clear();
-    m_changeLeaveOut.clear();
-    m_changeConfirming = false;
-    if (m_busy) {
-        m_busy = false;
-        emit keyChanged();
-    }
-}
-
-void App::paste(const QString &device, const QString &text, bool enter, bool secret)
-{
-    // An empty field sends what the phone's clipboard holds.
-    const QString out = text.isEmpty() ? QGuiApplication::clipboard()->text() : text;
-    if (out.isEmpty()) {
-        show(Errors::shown({tr("The clipboard holds no text."), QStringLiteral("paste: the clipboard is empty")}));
-        emit managed(QStringLiteral("paste"), device, false);
-        return;
-    }
-    runAdmin(QStringLiteral("paste"), device,
-             [device, out, enter, secret](cbb_api_v1_Request &r, Api::Arena &a) {
-                 r.which_op = cbb_api_v1_Request_command_send_tag;
-                 cbb_api_v1_CommandSend &c = r.op.command_send;
-                 c.device = a.id(device);
-                 c.which_command = cbb_api_v1_CommandSend_paste_tag;
-                 c.command.paste.which_what = cbb_api_v1_CommandSend_Paste_text_tag;
-                 c.command.paste.what.text = a.str(out);
-                 c.command.paste.secret = secret;
-                 c.command.paste.enter = enter;
-             },
-             nullptr);
-}
-
-void App::pasteFiles(const QString &device, const QStringList &files, bool enter)
-{
-    if (m_busy || files.isEmpty())
-        return;
-    QStringList paths;
-    for (const QString &f : files) {
-        const QUrl url(f);
-        paths.append(url.isLocalFile() ? url.toLocalFile() : f);
-    }
+    Engine::Config cfg;
+    cfg.dir = Membership::engineDirectory();
+    cfg.name = phoneName();
+    cfg.os = phoneOs();
+    cfg.osVersion = system();
+    cfg.version = version();
+    cfg.folderKey = m_folderKey;
+    cfg.keysInFile = KeyStore::store() == QStringLiteral("file");
+    // The recovery key on a YubiKey, through the system's pcscd; and files for
+    // this phone wait here, and the person opens them.
+    cfg.host << QStringLiteral("recovery.card") << QStringLiteral("media.receive");
     Failure failure;
-    const QString copy = m_node.copyFiles(paths, &failure);
-    if (copy.isEmpty()) {
-        if (failure.isNull())
-            failure = Failure{tr("There is nothing to send: no file could be read."), QStringLiteral("paste: no copy")};
-        show(Errors::shown(failure));
-        emit managed(QStringLiteral("paste"), device, false);
+    m_startFailed = !m_member.start(cfg, &failure);
+    if (m_startFailed)
+        return fail(failure);
+    if (!m_member.over().isEmpty() && QSettings().contains(memberKey))
+        return groupOver();
+    m_flows.setHome(m_member.running());
+    m_files.start(m_member.running());
+}
+
+QString App::phoneOs() const
+{
+    return m_os.isAurora() ? QStringLiteral("aurora") : QStringLiteral("sailfish");
+}
+
+QString App::phoneName() const
+{
+    QString name = QSysInfo::machineHostName();
+    if (name.isEmpty() || name.toUtf8().size() > 64)
+        name = m_os.isAurora() ? QStringLiteral("Aurora OS phone") : QStringLiteral("Sailfish OS phone");
+    return name;
+}
+
+void App::linked(const QString &link)
+{
+    m_link = link;
+    follow();
+}
+
+void App::follow()
+{
+    if (m_link.isEmpty() || m_busy || !m_member.engine())
         return;
+    const QString link = m_link;
+    m_link.clear();
+    m_flows.open(link);
+}
+
+// The screens of the shared logic.
+
+void App::screenChanged(const QVariantMap &screen)
+{
+    m_flows.screenChanged(screen);
+    if (screen.value(QStringLiteral("home")).toMap().value(QStringLiteral("agreed")).toBool())
+        QSettings().setValue(agreedKey, true);
+    if (screen.contains(QStringLiteral("notices")))
+        QSettings().setValue(closedKey, screen.value(QStringLiteral("notices")).toMap().value(QStringLiteral("closed")).toStringList());
+    m_files.screenChanged(screen);
+}
+
+// A defect of the shared logic closed its screens: what shows them goes, and
+// the person reads why. They open again after it, off this call of the logic.
+void App::broke(const Failure &why)
+{
+    m_flows.broke(why);
+    m_files.broke();
+    say(Errors::said({Text::of("something_cbb_broke"), why.details}));
+    m_failed = true;
+    emit messageChanged();
+    QTimer::singleShot(0, this, [this]() {
+        if (m_screens.defects() < maxDefects)
+            m_files.start(m_member.running());
+        stay();
+    });
+}
+
+QString App::problem(const QVariantMap &screen) const
+{
+    const QVariantMap e = screen.value(QStringLiteral("problem")).toMap();
+    if (e.isEmpty())
+        return QString();
+    const QString name = screen.value(QStringLiteral("name")).toString(), code = e.value(QStringLiteral("code")).toString();
+    Failure f = Words::failure(e, name, about(screen));
+    if (name == QLatin1String(Screen::DC::name) && code == QLatin1String("api/args"))
+        f.message = Text::of("rename_invalid");
+    else if (code.startsWith(QLatin1String("command/")) && screen.value(QStringLiteral("device")).toMap().value(QStringLiteral("stays")).toBool())
+        f.message = Words::refused(QStringLiteral("stays"), about(screen));
+    else if (name == QLatin1String(Screen::FL::name) && code == QLatin1String("clip/files"))
+        f.message = Text::of("files_not_saved");
+    return Errors::said(f);
+}
+
+QStringList App::scan(const QVariant &frame) const
+{
+    QImage img = frame.value<QImage>();
+    if (img.isNull() || !m_member.engine())
+        return QStringList();
+    if (img.width() > maxFrameSide || img.height() > maxFrameSide)
+        img = img.scaled(maxFrameSide, maxFrameSide, Qt::KeepAspectRatio, Qt::FastTransformation);
+    img = img.convertToFormat(QImage::Format_Grayscale8);
+    const QByteArray gray = QByteArray::fromRawData(reinterpret_cast<const char *>(img.constBits()), img.bytesPerLine() * img.height());
+    const QVariantMap r = m_member.engine()->send(request("hostQrRead", QVariantMap{{QStringLiteral("gray"), QString::fromLatin1(gray.toHex())},
+                                                                                     {QStringLiteral("width"), img.width()},
+                                                                                     {QStringLiteral("height"), img.height()},
+                                                                                     {QStringLiteral("stride"), img.bytesPerLine()}}));
+    QStringList codes;
+    for (const QVariant &t : r.value(QStringLiteral("hostQrRead")).toMap().value(QStringLiteral("texts")).toList())
+        codes << t.toString().trimmed();
+    return codes;
+}
+
+void App::mute(const QString &device, bool on, double forMs)
+{
+    say(QString());
+    m_screens.press(QString::fromLatin1(Screen::HM::mute), QString::fromLatin1(Screen::HM::name),
+                    request("mute", QVariantMap{{QStringLiteral("device"), device}, {QStringLiteral("on"), on}, {QStringLiteral("forMs"), forMs}}));
+}
+
+// Files.
+
+void App::pasteFiles(const QStringList &files, bool enter)
+{
+    say(QString());
+    setBusy(true);
+    m_files.copy(files, [this, enter](const Lot &lot, const Failure &failure) {
+        if (!failure.isNull()) {
+            setBusy(false);
+            return fail(failure);
+        }
+        m_screens.pressed(QString::fromLatin1(Screen::PS::files), QString::fromLatin1(Screen::PS::name),
+                          request("paste", QVariantMap{{QStringLiteral("parts"), lot.parts}, {QStringLiteral("enter"), enter}}), [this, lot]() {
+                              m_files.remove(lot);
+                              setBusy(false);
+                          });
+    });
+}
+
+void App::sendFiles(const QString &to, const QStringList &files)
+{
+    say(QString());
+    m_files.send(to, files);
+}
+
+void App::shareFiles(const QStringList &files)
+{
+    say(QString());
+    m_files.shared(files, m_member.running());
+}
+
+QString App::readInvitation(const QString &path)
+{
+    // An invitation is one short line: a larger file is none.
+    const qint64 most = 4096;
+    const QUrl url(path);
+    QFile file(url.isLocalFile() ? url.toLocalFile() : path);
+    if (!file.open(QIODevice::ReadOnly)) {
+        fail(Failure(Text::of("cbb_could_not_read"), file.errorString()));
+        return QString();
     }
-    // The device waits for the copy, then pastes it with its paste keys.
-    runAdmin(QStringLiteral("paste"), device,
-             [device, copy, enter](cbb_api_v1_Request &r, Api::Arena &a) {
-                 r.which_op = cbb_api_v1_Request_command_send_tag;
-                 cbb_api_v1_CommandSend &c = r.op.command_send;
-                 c.device = a.id(device);
-                 c.which_command = cbb_api_v1_CommandSend_paste_tag;
-                 c.command.paste.which_what = cbb_api_v1_CommandSend_Paste_copy_tag;
-                 c.command.paste.what.copy = a.id(copy);
-                 c.command.paste.enter = enter;
-             },
-             nullptr);
+    const QByteArray text = file.read(most + 1);
+    if (text.trimmed().isEmpty() || text.size() > most) {
+        fail(Failure(Text::of("cbb_could_not_read"), QStringLiteral("%1 bytes").arg(file.size())));
+        return QString();
+    }
+    return QString::fromUtf8(text).trimmed();
 }
 
-void App::setGroupKeyLevel(const QString &level)
+QString App::errorWords(const QVariantMap &error, const QString &device) const
 {
-    if (!m_node.isRoot())
+    return Errors::said(Words::failure(error, QStringLiteral("files"), device));
+}
+
+QString App::refusedWords(const QString &why, const QString &device) const
+{
+    return Words::refused(why, device);
+}
+
+// The settings of the group and of this phone that no screen has.
+
+void App::manage(const QString &reason, const QVariantMap &request, bool says)
+{
+    if (m_busy)
         return;
-    cbb_api_v1_KeyLevel l = cbb_api_v1_KeyLevel_KEY_HARDWARE;
-    if (level == QStringLiteral("proven"))
-        l = cbb_api_v1_KeyLevel_KEY_PROVEN;
-    runAdmin(QStringLiteral("key_level"), QString(),
-             [l](cbb_api_v1_Request &r, Api::Arena &) {
-                 r.which_op = cbb_api_v1_Request_group_key_level_tag;
-                 r.op.group_key_level.level = l;
-             },
-             nullptr);
+    say(QString());
+    confirmed(
+        reason,
+        [this, request, says](const Screens::Done &worked) {
+            setBusy(true);
+            m_member.later(request, QStringLiteral("settings"), [this, worked, says](const QVariantMap &, const Failure &failure) {
+                setBusy(false);
+                worked();
+                if (!failure.isNull())
+                    fail(failure);
+                else if (says)
+                    say(Text::of("key_level_saved"));
+                m_member.refresh();
+            });
+        },
+        [this](const Failure &why) {
+            fail(why);
+            m_member.refresh();
+        });
 }
 
-void App::setGroupTtl(double ttlMs, double secretTtlMs)
+void App::setKeyLevel(const QString &level)
 {
-    runAdmin(QStringLiteral("ttl"), QString(),
-             [ttlMs, secretTtlMs](cbb_api_v1_Request &r, Api::Arena &) {
-                 r.which_op = cbb_api_v1_Request_group_lifetimes_tag;
-                 cbb_api_v1_GroupLifetimes &l = r.op.group_lifetimes;
-                 l.has_copy_ms = ttlMs > 0;
-                 l.copy_ms = ttlMs > 0 ? uint64_t(ttlMs) : 0;
-                 l.has_secret_ms = secretTtlMs > 0;
-                 l.secret_ms = secretTtlMs > 0 ? uint64_t(secretTtlMs) : 0;
-             },
-             nullptr);
+    manage(Text::of("reason_key_level"),
+           request("groupKeyLevel", QVariantMap{{QStringLiteral("level"), level == QLatin1String("proven") ? QStringLiteral("KEY_PROVEN") : QStringLiteral("KEY_HARDWARE")}}), true);
 }
 
-void App::sealCard(const QString &pin)
+void App::setTtl(double copyMs, double secretMs)
 {
-    if (!m_create.active() || m_recoveryText.isEmpty() || m_busy)
-        return;
-    m_busy = true;
-    m_sealing = true;
-    emit keyChanged();
-    Api::Arena a;
-    cbb_api_v1_Request r = Api::request(cbb_api_v1_Request_process_answer_tag);
-    cardAnswer(r, pin, a);
-    m_create.answer(r);
+    QVariantMap l;
+    if (copyMs > 0)
+        l.insert(QStringLiteral("copyMs"), copyMs);
+    if (secretMs > 0)
+        l.insert(QStringLiteral("secretMs"), secretMs);
+    manage(Text::of("reason_ttl"), request("groupLifetimes", l), true);
 }
 
-QString App::saveSheet()
+void App::setAdminsAlone(bool on)
 {
-    if (m_recoveryText.isEmpty() || m_recoveryModules.isEmpty())
+    manage(Text::of("change_whether_admins"), request("adminsAlone", QVariantMap{{QStringLiteral("on"), on}}), false);
+}
+
+void App::readLimits()
+{
+    setLimits(QVariantMap());
+}
+
+void App::setLimits(const QVariantMap &limits)
+{
+    m_member.later(request(limits.isEmpty() ? "settingsGet" : "settingsSet", limits), QStringLiteral("settings"), [this](const QVariantMap &answer, const Failure &failure) {
+        if (!failure.isNull())
+            return fail(failure);
+        m_limits = answer.value(QStringLiteral("settings")).toMap();
+        emit limitsChanged();
+    });
+}
+
+QString App::saveSheet(const QVariantMap &key)
+{
+    const QString words = key.value(QStringLiteral("text")).toStringList().join(QLatin1Char('\n'));
+    const QStringList modules = key.value(QStringLiteral("modules")).toStringList();
+    if (words.isEmpty() || modules.isEmpty())
         return QString();
     const QString dir = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
-    const QString name = QCoreApplication::translate("RecoveryPage", "CBB recovery key");
+    const QString name = Text::of("recovery_page_title");
     QString path = dir + QLatin1Char('/') + name + QStringLiteral(".pdf");
     for (int n = 2; QFile::exists(path); ++n)
         path = dir + QLatin1Char('/') + name + QStringLiteral(" (%1).pdf").arg(n);
@@ -823,7 +710,7 @@ QString App::saveSheet()
     pdf.setTitle(name);
     QPainter p;
     if (!QDir().mkpath(dir) || !p.begin(&pdf)) {
-        show(Errors::shown(Failure{QCoreApplication::translate("Errors", "The phone could not save the sheet."), QStringLiteral("recovery: cannot write %1").arg(path)}));
+        fail({Text::of("sheet_not_saved"), QStringLiteral("recovery: cannot write %1").arg(path)});
         return QString();
     }
     const int width = pdf.width();
@@ -842,260 +729,54 @@ QString App::saveSheet()
     p.setPen(Qt::black);
     text(name, 20, true, false);
     // The QR code, from the core's modules, on white with its quiet zone.
-    const int count = m_recoveryModules.size();
+    const int count = modules.size();
     const int side = qMin(width - 2 * margin, 1100);
     const int cell = side / (count + 8);
     const int left = (width - cell * (count + 8)) / 2;
     for (int row = 0; row < count; ++row)
-        for (int col = 0; col < m_recoveryModules.at(row).size(); ++col)
-            if (m_recoveryModules.at(row).at(col) == QLatin1Char('1'))
+        for (int col = 0; col < modules.at(row).size(); ++col)
+            if (modules.at(row).at(col) == QLatin1Char('1'))
                 p.fillRect(left + (col + 4) * cell, y + (row + 4) * cell, cell, cell, Qt::black);
     y += cell * (count + 8) + 60;
-    text(m_recoveryText, 14, true, true);
-    text(QCoreApplication::translate("RecoveryPage", "Keep this sheet somewhere safe, away from your phones. Anyone who has it and a device of the group can move your group to that device."), 11, false, false);
+    text(words, 14, true, true);
+    text(Text::of("recovery_page_keep"), 11, false, false);
     p.end();
     Errors::log(QStringLiteral("recovery: the sheet saved as a PDF in Documents"));
     return path;
 }
 
-void App::finishGroup(bool kept)
+// The person's confirmation.
+
+void App::confirming(const QString &button, const std::function<void(const Screens::Done &)> &work, const std::function<void(const Failure &)> &refused)
 {
-    if (m_busy)
-        return;
-    if (!m_create.active()) {
-        // On a YubiKey already: the group runs.
-        dropRecovery();
-        emit recoveryDone();
-        return;
-    }
-    m_busy = true;
-    m_finishing = true;
-    emit keyChanged();
-    cbb_api_v1_Request r = Api::request(cbb_api_v1_Request_process_answer_tag);
-    if (kept) {
-        r.op.process_answer.which_answer = cbb_api_v1_ProcessAnswer_saved_tag;
-        r.op.process_answer.answer.saved = true;
-    } else {
-        r.op.process_answer.which_answer = cbb_api_v1_ProcessAnswer_skip_tag;
-        r.op.process_answer.answer.skip = true;
-    }
-    m_create.answer(r);
+    // The keys of a group that is made or moves here need a confirmation of
+    // their own.
+    if (button.startsWith(QLatin1String(Screen::CR::name)) || button.startsWith(QLatin1String(Screen::MV::name)))
+        KeyStore::dropAdminPin();
+    // Where no PIN opens the owner's key any more, none is asked to leave: the
+    // engine finds that out itself and says so (records/key_lost).
+    const QString pin = knownAdminPin();
+    if (button.startsWith(QLatin1String(Screen::LV::name)) && (pin == QLatin1String("locked") || pin == QLatin1String("not_set")))
+        return work([]() {});
+    confirmed(reasonOf(button), work, refused);
 }
 
-void App::dropRecovery()
+void App::confirmed(const QString &reason, const std::function<void(const Screens::Done &)> &work, const std::function<void(const Failure &)> &refused)
 {
-    m_recoveryText.fill(QLatin1Char('0'));
-    m_recoveryText.clear();
-    for (QString &row : m_recoveryModules)
-        row.fill(QLatin1Char('0'));
-    m_recoveryModules.clear();
-    emit recoveryChanged();
-    // An answer under way makes the group.
-    if (!m_finishing && !m_sealing)
-        m_create.close();
-}
-
-void App::makeGroup()
-{
-    if (m_busy || m_node.running())
-        return;
-    if (!m_node.engine()) {
-        show(Errors::shown({QCoreApplication::translate("Errors", "The phone has no key yet."), QStringLiteral("group: no key")}));
-        return;
-    }
-    if (askPin([this]() { makeGroup(); }))
-        return;
-    m_busy = true;
-    emit keyChanged();
-    Api::Arena a;
-    cbb_api_v1_Request r = Api::request(cbb_api_v1_Request_process_open_tag);
-    r.op.process_open.which_kind = cbb_api_v1_ProcessOpen_create_group_tag;
-    r.op.process_open.kind.create_group.name = a.str(phoneName());
-    m_create.open(m_node.engine(), r, EngineThread::Key::Owner);
-}
-
-void App::onCreated(const cbb_api_v1_ProcessState &st)
-{
-    switch (st.which_state) {
-    case cbb_api_v1_ProcessState_show_recovery_tag: {
-        // The same sheet again, after an answer that failed.
-        if (!m_recoveryModules.isEmpty())
-            return;
-        m_busy = false;
-        emit keyChanged();
-        // The recovery sheet, shown once and then forgotten (RecoveryPage).
-        const cbb_api_v1_ProcessState_ShowRecovery &sheet = st.state.show_recovery;
-        QStringList lines;
-        for (pb_size_t i = 0; i < sheet.text_count; ++i)
-            lines << Api::text(sheet.text[i]);
-        m_recoveryText = lines.join(QLatin1Char('\n'));
-        m_recoveryModules.clear();
-        for (pb_size_t i = 0; i < sheet.modules_count; ++i)
-            m_recoveryModules << Api::text(sheet.modules[i]);
-        show(QString());
-        emit recoveryChanged();
-        emit recoveryReady();
-        return;
-    }
-    case cbb_api_v1_ProcessState_done_tag: {
-        const bool sealed = m_sealing;
-        m_busy = m_sealing = m_finishing = false;
-        emit keyChanged();
-        m_node.joined();
-        Errors::log(QStringLiteral("group: made %1 as its root").arg(m_node.group().left(16)));
-        show(QString());
-        emit groupChanged();
-        if (sealed) {
-            // The sheet stays until the page goes: it can be kept too.
-            Errors::log(QStringLiteral("yubikey: sealed the recovery key"));
-            emit cardSealed(true);
-        } else {
-            dropRecovery();
-            emit recoveryDone();
-        }
-        return;
-    }
-    case cbb_api_v1_ProcessState_failed_tag:
-        if (st.state.failed.retry)
-            return;
-        m_busy = false;
-        emit keyChanged();
-        if (m_sealing) {
-            m_sealing = false;
-            show(Errors::shown(cardFailure(failureOf(st))));
-            emit cardSealed(false);
-            return;
-        }
-        m_finishing = false;
-        show(Errors::shown(failureOf(st)));
-        return;
-    default:
-        return;
-    }
-}
-
-void App::beginJoining(const QString &text)
-{
-    m_joining.begin(m_node.engine(), m_node.running(), text);
-}
-
-void App::confirmJoining()
-{
-    if (askPin([this]() { confirmJoining(); },
-               [this]() { m_joining.refused({QCoreApplication::translate("Errors", "Adding a device needs the admin PIN."), QStringLiteral("joining: no PIN")}); }))
-        return;
-    m_joining.confirm();
-}
-
-void App::leave(bool closing)
-{
-    leaveAs(closing ? Member::Leaving::Close : Member::Leaving::Leave);
-}
-
-void App::leaveWithoutClosing()
-{
-    leaveAs(Member::Leaving::WithoutClosing);
-}
-
-void App::leaveAs(Member::Leaving how)
-{
-    if (m_busy)
-        return;
-    // Where no PIN opens the owner's key any more, none is asked: the engine
-    // finds that out itself and says so (records/key_lost).
-    if (how != Member::Leaving::Leave) {
-        const QString pin = knownAdminPin();
-        if (pin != QStringLiteral("locked") && pin != QStringLiteral("not_set") && askPin([this, how]() { leaveAs(how); }))
-            return;
-    }
-    if (!m_covering.isEmpty())
-        return;
-    // The cover goes up first and paints before the engine's call, which
-    // holds this thread while the phone tells its group.
-    m_covering = how == Member::Leaving::Close ? QCoreApplication::translate("App", "Closing the group…") : QCoreApplication::translate("App", "Leaving the group…");
-    emit coveringChanged();
-    QTimer::singleShot(50, this, [this, how]() {
-        leaveHere(how);
-        m_covering.clear();
-        emit coveringChanged();
-    });
-}
-
-void App::leaveHere(Member::Leaving how)
-{
-    m_closesFor.clear();
-    emit closesForChanged();
-    m_keysGone = false;
-    emit keysGoneChanged();
-    Failure failure;
-    QStringList others;
-    bool closed = false;
-    if (!m_node.leave(how, &others, &closed, &failure)) {
-        if (!others.isEmpty()) {
-            m_closesFor = others;
-            emit closesForChanged();
-            return;
-        }
-        if (how == Member::Leaving::Close && failure.code == QLatin1String("records/key_lost")) {
-            Errors::log(QStringLiteral("group: not closed, the key is gone: %1").arg(failure.details));
-            m_keysGone = true;
-            emit keysGoneChanged();
-            return;
-        }
-        show(Errors::shown(failure));
-        return;
-    }
-    show(QString());
-    if (closed) {
-        Errors::log(QStringLiteral("group: closed; the phone stays in it to tell the others"));
-        return;
-    }
-    Errors::log(QStringLiteral("group: left"));
-    emit groupChanged();
-    forgetGroup();
-}
-
-void App::groupOver()
-{
-    // The key store is at work: its thread ends first.
-    if (m_busy) {
-        QTimer::singleShot(200, this, &App::groupOver);
-        return;
-    }
-    Errors::log(QStringLiteral("group: over for this phone (%1)").arg(m_node.over()));
-    show(QString());
-    forgetGroup();
-}
-
-void App::forgetGroup()
-{
-    m_events.forget();
-    // The keys go too: a phone that joined again with its old member
-    // key would share it with its old device record, and removing that
-    // record revokes the key, so the new one would go with it. The next key
-    // is made right after, for the next join, and the engine starts again
-    // with it.
-    m_node.stop();
-    m_publicKey.clear();
-    m_keyFingerprint.clear();
-    m_busy = true;
-    emit keyChanged();
-    auto *thread = new ForgetThread;
-    connect(thread, &QThread::finished, this, [this, thread]() {
-        const Failure failure = thread->failure;
-        const bool ok = thread->ok;
-        thread->deleteLater();
-        m_busy = false;
-        if (!ok) {
-            emit keyChanged();
-            show(Errors::shown(failure));
-            return;
-        }
-        Errors::log(QStringLiteral("key: deleted the phone's keys"));
-        QSettings().remove(memberKey);
-        setUpKey();
-    });
-    thread->start();
+    // The engine has all it signs once the work is done: until then the login
+    // does not run out.
+    const std::function<void()> run = [work]() {
+        KeyStore::keepAdminPin(true);
+        work([]() { KeyStore::keepAdminPin(false); });
+    };
+    if (knownAdminPin() == QLatin1String("none") || KeyStore::adminPinHeld())
+        return run();
+    if (m_adminPin == QLatin1String("locked"))
+        return refused({Text::of("pin_locked"), QStringLiteral("pin: locked")});
+    cancelPin();
+    m_pinRun = run;
+    m_pinCancel = [refused]() { refused({Text::of("error_not_confirmed_here"), QStringLiteral("pin: not entered")}); };
+    emit pinNeeded(m_adminPin == QLatin1String("not_set"), reason);
 }
 
 QString App::knownAdminPin()
@@ -1106,25 +787,6 @@ QString App::knownAdminPin()
             setAdminPin(pinStateName(status.state));
     }
     return m_adminPin;
-}
-
-bool App::askPin(std::function<void()> run, std::function<void()> cancel, const QString &reason)
-{
-    if (knownAdminPin() == QStringLiteral("none") || KeyStore::adminPinHeld())
-        return false;
-    if (m_adminPin == QStringLiteral("locked")) {
-        show(Errors::shown({QCoreApplication::translate("Errors", "Seven wrong PINs locked the group's key for good: this phone cannot change the group any more."),
-                            QStringLiteral("pin: locked")}));
-        if (cancel)
-            cancel();
-        return true;
-    }
-    if (m_pinCancel)
-        m_pinCancel();
-    m_pinRun = std::move(run);
-    m_pinCancel = std::move(cancel);
-    emit pinNeeded(m_adminPin == QStringLiteral("not_set"), reason);
-    return true;
 }
 
 void App::setAdminPin(const QString &state)
@@ -1178,15 +840,14 @@ void App::enterPin(const QString &pin)
         case KeyStore::PinResult::Locked:
             emit pinRefused(true, 0);
             cancelPin();
-            show(Errors::shown({QCoreApplication::translate("Errors", "Seven wrong PINs locked the group's key for good: this phone cannot change the group any more."),
-                                QStringLiteral("pin: locked")}));
+            fail({Text::of("pin_locked"), QStringLiteral("pin: locked")});
             return;
         case KeyStore::PinResult::Failed:
             break;
         }
         emit pinRefused(false, -1);
         cancelPin();
-        show(Errors::shown(failure));
+        fail(failure);
     });
     thread->start();
 }
@@ -1224,7 +885,7 @@ void App::changePin(const QString &old, const QString &pin)
         if (status.state != KeyStore::PinState::Failed)
             setAdminPin(pinStateName(status.state));
         if (result == KeyStore::PinResult::Failed)
-            show(Errors::shown(failure));
+            fail(failure);
         if (result == KeyStore::PinResult::Right)
             Errors::log(QStringLiteral("pin: changed"));
         emit pinChanged(result == KeyStore::PinResult::Right, result == KeyStore::PinResult::Locked,
@@ -1236,84 +897,48 @@ void App::changePin(const QString &old, const QString &pin)
 void App::showcase()
 {
     m_showcase = true;
-    const QString self = QStringLiteral("5e1f0c2a9d4b7e31");
+    m_ready = true;
     m_keyLevel = QStringLiteral("hardware");
     m_keyFingerprint = QStringLiteral("69b17d43c0a85e12");
     Errors::log(QStringLiteral("showcase: the made-up group"));
     emit keyChanged();
     // The App Store's group (apps/ios/CBB/App/Showcase.swift), this phone first.
-    const auto device = [](const QString &id, const QString &name, const QString &role, const QString &os, bool online,
-                           const QVariantMap &more) {
-        QVariantMap d{{QStringLiteral("id"), id},           {QStringLiteral("name"), name},
-                      {QStringLiteral("role"), role},       {QStringLiteral("os"), os},
-                      {QStringLiteral("online"), online},   {QStringLiteral("listed"), true},
-                      {QStringLiteral("mode"), QStringLiteral("shared")}};
-        for (auto i = more.begin(); i != more.end(); ++i)
-            d.insert(i.key(), i.value());
-        return QVariant(d);
+    const auto device = [this](const char *id, const char *name, const char *kind, const char *os, const char *osVersion, bool online, bool admin) {
+        return QVariantMap{{QStringLiteral("id"), QString::fromLatin1(id)},
+                           {QStringLiteral("name"), QString::fromLatin1(name)},
+                           {QStringLiteral("kind"), QString::fromLatin1(kind)},
+                           {QStringLiteral("os"), QString::fromLatin1(os)},
+                           {QStringLiteral("osVersion"), QString::fromLatin1(osVersion)},
+                           {QStringLiteral("version"), version()},
+                           {QStringLiteral("online"), online},
+                           {QStringLiteral("admin"), admin},
+                           {QStringLiteral("mode"), QStringLiteral("shared")}};
     };
-    const QString member = QStringLiteral("member");
-    m_node.showcase(self, QStringLiteral("b7fe60c5a3d2f9e8"), {
-        device(self, QStringLiteral("ewok-aurora"), QStringLiteral("phone"), QStringLiteral("aurora"), true,
-               {{QStringLiteral("self"), true}, {QStringLiteral("admin"), true}, {QStringLiteral("root"), true},
-                {QStringLiteral("os_version"), QStringLiteral("5.1.5")}, {QStringLiteral("version"), version()}}),
-        device(QStringLiteral("a41c9e07d25b6f83"), QStringLiteral("studio-mac"), member, QStringLiteral("macos"), true,
-               {{QStringLiteral("admin"), true},
-                {QStringLiteral("os_version"), QStringLiteral("26.1")}, {QStringLiteral("version"), version()}}),
-        device(QStringLiteral("0d93b2f6e81c4a57"), QStringLiteral("thinkpad"), member, QStringLiteral("linux"), true,
-               {{QStringLiteral("os_version"), QStringLiteral("Ubuntu 26.04")}, {QStringLiteral("version"), version()}}),
-        device(QStringLiteral("c7e2058a1f9d3b64"), QStringLiteral("win-desk"), member, QStringLiteral("windows"), false,
-               {{QStringLiteral("os_version"), QStringLiteral("11")}}),
-        device(QStringLiteral("39fa6d1e0b72c845"), QStringLiteral("iphone"), QStringLiteral("phone"), QStringLiteral("ios"), true,
-               {{QStringLiteral("admin"), true}}),
-        device(QStringLiteral("e58b14c3a6f0d927"), QStringLiteral("steamdeck"), member, QStringLiteral("linux"), false,
-               {{QStringLiteral("admin"), true}, {QStringLiteral("os_version"), QStringLiteral("SteamOS 3.8")}}),
-        device(QStringLiteral("72d0c94be3a15f68"), QStringLiteral("pi4"), member, QStringLiteral("linux"), true,
-               {{QStringLiteral("os_version"), QStringLiteral("Raspberry Pi OS 13")}, {QStringLiteral("version"), version()}}),
+    QVariantMap self = device("5e1f0c2a9d4b7e31", "ewok-aurora", "PHONE", "aurora", "5.1.5", true, true);
+    self.insert(QStringLiteral("self"), true);
+    self.insert(QStringLiteral("root"), true);
+    m_member.showcase(QVariantMap{
+        {QStringLiteral("revision"), 1},
+        {QStringLiteral("group"), QVariantMap{{QStringLiteral("group"), QStringLiteral("b7fe60c5a3d2f9e8")}, {QStringLiteral("role"), QStringLiteral("ROOT")}}},
+        {QStringLiteral("devices"), QVariantList{
+                                        self,
+                                        device("a41c9e07d25b6f83", "studio-mac", "COMPUTER", "macos", "26.1", true, true),
+                                        device("0d93b2f6e81c4a57", "thinkpad", "COMPUTER", "linux", "Ubuntu 26.04", true, false),
+                                        device("c7e2058a1f9d3b64", "win-desk", "COMPUTER", "windows", "11", false, false),
+                                        device("39fa6d1e0b72c845", "iphone", "PHONE", "ios", "", true, true),
+                                        device("e58b14c3a6f0d927", "steamdeck", "COMPUTER", "linux", "SteamOS 3.8", false, true),
+                                        device("72d0c94be3a15f68", "pi4", "COMPUTER", "linux", "Raspberry Pi OS 13", true, false),
+                                    }},
     });
+    m_flows.setHome(true);
 }
 
-void App::startMember()
+void App::setCamera(bool on)
 {
-    if (m_publicKey.isEmpty() || m_node.engine())
+    if (on == m_camera)
         return;
-    Engine::Config cfg;
-    cfg.dir = Membership::engineDirectory();
-    cfg.name = phoneName();
-    cfg.os = phoneOs();
-    cfg.osVersion = system();
-    cfg.version = version();
-    cfg.folderKey = m_folderKey;
-    cfg.keysInFile = KeyStore::store() == QStringLiteral("file");
-    // The recovery key on a YubiKey, through the system's pcscd.
-    cfg.host << QStringLiteral("recovery.card");
-    Failure failure;
-    m_startFailed = !m_node.start(cfg, &failure);
-    if (m_startFailed)
-        show(Errors::shown(failure));
-    else if (!m_node.over().isEmpty() && QSettings().contains(memberKey))
-        groupOver();
-}
-
-QString App::phoneOs() const
-{
-    return m_os.isAurora() ? QStringLiteral("aurora") : QStringLiteral("sailfish");
-}
-
-QString App::phoneName() const
-{
-    QString name = QSysInfo::machineHostName();
-    if (name.isEmpty() || name.toUtf8().size() > 64)
-        name = m_os.isAurora() ? QStringLiteral("Aurora OS phone") : QStringLiteral("Sailfish OS phone");
-    return name;
-}
-
-void App::show(const QString &error)
-{
-    if (m_error == error)
-        return;
-    m_error = error;
-    emit errorChanged();
+    m_camera = on;
+    emit settingsChanged();
 }
 
 bool App::errorDetails() const
@@ -1387,69 +1012,4 @@ QString App::languageName(const QString &code) const
 {
     const QString name = QLocale(code).nativeLanguageName();
     return name.isEmpty() ? code : name.left(1).toUpper() + name.mid(1);
-}
-
-QVariantMap App::view(Failure *failure) const
-{
-    const QVariantMap v = m_node.view(failure);
-    const QString why = failure->isNull() || !m_node.running() ? QString() : failure->message + QStringLiteral(" | ") + failure->details;
-    if (!why.isEmpty() && why != m_viewRefused)
-        Errors::log(QStringLiteral("view: %1").arg(why));
-    m_viewRefused = why;
-    return v;
-}
-
-bool App::hasArrangement() const
-{
-    Failure failure;
-    return view(&failure).value(QStringLiteral("custom")).toBool();
-}
-
-QVariantList App::arranged(const QVariantList &devices, int)
-{
-    QHash<QString, QVariant> byId;
-    for (const QVariant &d : devices)
-        byId.insert(d.toMap().value(QStringLiteral("id")).toString(), d);
-    Failure failure;
-    const QVariantMap shown = view(&failure);
-    if (!failure.isNull()) {
-        // The group's order, so the devices still show.
-        QVariantList flat;
-        for (const QVariant &d : devices)
-            flat << QVariantMap{{QStringLiteral("kind"), QStringLiteral("device")}, {QStringLiteral("device"), d}};
-        return flat;
-    }
-    // Each device as Member::devices lists it, else by its ID alone.
-    const auto device = [&byId](const QString &id) {
-        return byId.value(id, QVariantMap{{QStringLiteral("id"), id}, {QStringLiteral("name"), id}});
-    };
-    QVariantList out;
-    for (const QVariant &tile : shown.value(QStringLiteral("tiles")).toList()) {
-        const QVariantMap o = tile.toMap();
-        if (o.contains(QStringLiteral("device"))) {
-            out << QVariantMap{{QStringLiteral("kind"), QStringLiteral("device")},
-                               {QStringLiteral("device"), device(o.value(QStringLiteral("device")).toString())}};
-            continue;
-        }
-        const QVariantMap c = o.value(QStringLiteral("collection")).toMap();
-        QVariantList inside;
-        for (const QString &id : c.value(QStringLiteral("devices")).toStringList())
-            inside << device(id);
-        out << QVariantMap{{QStringLiteral("kind"), QStringLiteral("collection")},
-                           {QStringLiteral("id"), c.value(QStringLiteral("id")).toString()},
-                           {QStringLiteral("name"), c.value(QStringLiteral("name")).toString()},
-                           {QStringLiteral("devices"), inside}};
-    }
-    return out;
-}
-
-bool App::arrange(const QVariantMap &op)
-{
-    Failure failure;
-    m_node.arrange(op, &failure);
-    if (!failure.isNull())
-        show(Errors::shown(failure));
-    ++m_arrangement;
-    emit arrangementChanged();
-    return failure.isNull();
 }

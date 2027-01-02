@@ -71,6 +71,11 @@ export class Errors {
   // The text a page shows for f, logged with its details.
   static shown(f: Failure): string {
     Errors.log(`shown: ${f.message} | ${f.details}`);
+    return Errors.said(f);
+  }
+
+  // The same for a failure that is in the log already.
+  static said(f: Failure): string {
     if (Errors.showDetails() && f.details.length > 0) {
       return `${f.message}\n\n${f.details}`;
     }

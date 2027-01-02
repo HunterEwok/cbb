@@ -43,6 +43,10 @@ go.work.sum
 # The tray app's program, from go build in its folder
 /apps/desktop/desktop
 
+# The Windows app's build output
+/apps/windows/**/bin/
+/apps/windows/**/obj/
+
 # The Android app's build output
 /apps/android/**/build/
 # The ZX Spectrum Next's dot command
@@ -59,6 +63,7 @@ go.work.sum
 # The Rust workspace and the ESP32 firmware
 /target/
 /esp32/target/
+/apps/linux/target/
 # What cargo-fuzz builds and finds
 /core/fuzz/artifacts/
 /core/fuzz/corpus/

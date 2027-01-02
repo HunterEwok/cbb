@@ -10,6 +10,7 @@ import cbb from 'libcbb_napi.so';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { userAuth } from '@kit.UserAuthenticationKit';
 import { read, Result } from './Core';
+import { buffer } from './Engine';
 import { Errors } from './Errors';
 
 export interface Key {
@@ -52,37 +53,70 @@ const DECLINED: number[] = [
   userAuth.UserAuthResultCode.LOCKED, userAuth.UserAuthResultCode.CANCELED_FROM_WIDGET
 ];
 
-// Hands the native module the prompt for the key of the group owner: title is the line
-// the system's dialog shows.
-export function setPrompt(title: string): void {
-  cbb.setAuth((challenge: ArrayBuffer): Promise<ArrayBuffer> => {
-    return new Promise<ArrayBuffer>((resolve, reject) => {
-      const param: userAuth.AuthParam = {
-        challenge: new Uint8Array(challenge),
-        authType: [userAuth.UserAuthType.FACE, userAuth.UserAuthType.FINGERPRINT, userAuth.UserAuthType.PIN],
-        authTrustLevel: userAuth.AuthTrustLevel.ATL3
-      };
-      const widget: userAuth.WidgetParam = { title: title };
-      try {
-        const auth = userAuth.getUserAuthInstance(param, widget);
-        auth.on('result', {
-          onResult(result: userAuth.UserAuthResult): void {
-            if (result.result === userAuth.UserAuthResultCode.SUCCESS && result.token !== undefined) {
-              resolve(result.token.buffer.slice(result.token.byteOffset, result.token.byteOffset + result.token.byteLength) as ArrayBuffer);
-            } else {
-              // keys.cpp tells the two apart by the first words.
-              const why = DECLINED.includes(result.result) ? 'the user did not confirm' : 'the phone could not ask the user';
-              reject(`auth: ${why} (${result.result})`);
-            }
+// Nobody confirmed: the person declined, or the phone could not ask.
+export class Unconfirmed extends Error {
+  // The person was asked, and did not confirm.
+  readonly declined: boolean;
+
+  constructor(declined: boolean, details: string) {
+    super(details);
+    this.declined = declined;
+  }
+}
+
+// Asks for the person's face, finger or PIN with the system's dialog, whose
+// line is title, and answers the token of their consent. Throws Unconfirmed.
+export function askUser(title: string): Promise<Uint8Array> {
+  return new Promise<Uint8Array>((resolve, reject) => {
+    const param: userAuth.AuthParam = {
+      challenge: new Uint8Array(0),
+      authType: [userAuth.UserAuthType.FACE, userAuth.UserAuthType.FINGERPRINT, userAuth.UserAuthType.PIN],
+      authTrustLevel: userAuth.AuthTrustLevel.ATL3
+    };
+    const widget: userAuth.WidgetParam = { title: title };
+    try {
+      const auth = userAuth.getUserAuthInstance(param, widget);
+      auth.on('result', {
+        onResult(result: userAuth.UserAuthResult): void {
+          if (result.result === userAuth.UserAuthResultCode.SUCCESS && result.token !== undefined) {
+            resolve(result.token);
+          } else {
+            reject(new Unconfirmed(DECLINED.includes(result.result), `the result of the question is ${result.result}`));
           }
-        });
-        auth.start();
-      } catch (e) {
-        Errors.log(`auth: could not ask the user: ${String(e)}`);
-        reject(`auth: ${String(e)}`);
-      }
-    });
+        }
+      });
+      auth.start();
+    } catch (e) {
+      reject(new Unconfirmed(false, String(e)));
+    }
   });
+}
+
+// Hands the native module what gives it the token of the person's consent for
+// the key of the group owner.
+export function setOwnerConsent(consent: () => Promise<Uint8Array>): void {
+  // keys.cpp asks for no challenge: the consent is by time.
+  cbb.setAuth((_: ArrayBuffer): Promise<ArrayBuffer> => new Promise<ArrayBuffer>((resolve, reject) => {
+    consent().then((token: Uint8Array) => {
+      resolve(buffer(token));
+    }).catch((e: Error) => {
+      // keys.cpp tells the two apart by the first words.
+      const why = e instanceof Unconfirmed && e.declined ? 'the user did not confirm' : 'the phone could not ask the user';
+      reject(`auth: ${why} (${e.message})`);
+    });
+  }));
+}
+
+// Whether the device has a PIN, without which the system has nothing to ask
+// the person with.
+export function hasScreenLock(): boolean {
+  try {
+    userAuth.getAvailableStatus(userAuth.UserAuthType.PIN, userAuth.AuthTrustLevel.ATL3);
+    return true;
+  } catch (e) {
+    Errors.log(`auth: no PIN: ${String(e)}`);
+    return false;
+  }
 }
 
 // Whether this device guards its keys as a phone does (docs/apps.md, "Big

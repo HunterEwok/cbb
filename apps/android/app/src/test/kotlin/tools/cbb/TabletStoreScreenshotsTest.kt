@@ -8,6 +8,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.core.content.edit
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.RoborazziOptions
@@ -53,7 +54,7 @@ class TabletStoreScreenshotsTest(private val locale: String) {
         /** The phone's made-up group with this tablet in the phone's place. */
         val group = listOf(
             LiveGroup.Device(
-                "me", "ewok-tab", online = true, role = "phone", os = "android", isSelf = true, admin = true, isRoot = true,
+                "01", "ewok-tab", online = true, role = "phone", os = "android", isSelf = true, admin = true, isRoot = true,
                 device = Member.DeviceInfo(form = "tablet", osVersion = "17"),
             ),
         ) + StoreScreenshotsTest.group.drop(1)
@@ -78,7 +79,7 @@ class TabletStoreScreenshotsTest(private val locale: String) {
     private fun screens(night: Boolean, shots: List<Pair<Int, () -> Unit>>) {
         RuntimeEnvironment.setQualifiers("+$lang-${if (night) "night" else "notnight"}")
         val model = AppModel(context)
-        model.showcase(group)
+        model.showcase(group, also = listOf(StoreScreenshotsTest.card))
         compose.setContent { Root(model) }
         compose.waitForIdle()
         for ((n, before) in shots) {

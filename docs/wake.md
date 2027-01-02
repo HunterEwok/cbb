@@ -5,9 +5,9 @@ For engineers who work on the service `cbb-wake` or on what asks it. This page i
 what the service writes down and sees.
 
 A closed app on a phone hears nothing until the push service of its system wakes it. Only the developer of an app
-can ask Apple and Google for that, so the project runs `cbb-wake` at `cbb.tools` for every group, with a server of its
-own or without. A push carries no text and names nobody: it says only whether the person sees a notification (a
-**loud** push) or the app alone wakes (a **silent** one). The app then connects to its group and takes what waits.
+can ask Apple, Google and Huawei for that, so the project runs `cbb-wake` at `cbb.tools` for every group, with a server of
+its own or without. A push names nobody and says only whether the person sees a notification (a **loud** push) or
+the app alone wakes (a **silent** one). The app then connects to its group and takes what waits.
 
 The service asks the platform once for each request. It repeats nothing: whoever asked hears what became of it.
 
@@ -22,14 +22,17 @@ bytes. The server's certificate is checked against the public CAs. Every key of 
 
 | Key | Field | Meaning |
 |---|---|---|
-| 1 | platform | 1 Apple, 2 Apple for the builds of developers, 3 Google (Firebase Cloud Messaging), 4 UnifiedPush. |
-| 2 | token | What the platform gave the app: 1 to 474 bytes. Apple's as its bytes, Google's as its text, UnifiedPush's as the map below. |
+| 1 | platform | 1 Apple, 2 Apple for the builds of developers, 3 Google (Firebase Cloud Messaging), 4 UnifiedPush, 5 Huawei (Push Kit, for HarmonyOS). |
+| 2 | token | What the platform gave the app: 1 to 474 bytes. Apple's as its bytes, Google's as its text, UnifiedPush's and Huawei's as the maps below. |
 | 3 | voids | 1 when no address that this phone got before may work any more, else 0. |
 
 The answer is 200 with the map `{1: address}`, an address of at most 512 bytes.
 
 The token of UnifiedPush is a map: 1 the endpoint that the distributor gave, 2 the phone's public key (65 bytes) and
 3 its secret (16 bytes) of RFC 8291. The endpoint is an `https://` URL with a host name, on port 443.
+
+The token of Huawei is a map: 1 what Push Kit gave the app, 2 the language that the app shows itself in, such as
+`zh`. Huawei shows a text as the service sends it, so the service has to know the language.
 
 ### A device wakes a phone
 
@@ -50,6 +53,11 @@ What the phone gets:
 | Apple | An alert with the key of one phrase, which the phone shows in its own language, and a sound. Several show as one. | A background push. Apple delivers it when it likes, and only a few an hour. |
 | Google | A data message with `loud` `1`, of high priority | The same with `0` |
 | UnifiedPush | One byte, 1, encrypted for the phone (RFC 8291) | The byte 0 |
+| Huawei | A notification with one phrase, always the same, in the phone's language. The next one takes its place. | None: `wake/no_way` |
+
+**On HarmonyOS only the person starts a closed app**, with a tap on the notification: Push Kit gives a background message
+to an app that runs, and to no other. Whoever asked for a silent push sends the loud one that follows it, as
+[always](bus-exchange.md#waking-a-device).
 
 ## Errors
 
@@ -69,7 +77,7 @@ An error is a map, with a status of HTTP that fits it. Who asks goes by the code
 | `wake/unknown` | 404 | unavailable | No such path, method or version. |
 | `wake/gone` | 410 | refused | The address wakes nobody: the phone has others since, it is too old, the app is gone, or the service never gave it. |
 | `wake/often` | 429 | failed | The phone was woken, or this source asked, as often as the settings allow. |
-| `wake/no_way` | 404 | unavailable | The service has no way to this phone's platform. |
+| `wake/no_way` | 404 | unavailable | The service has no way to this phone's platform, or the platform has none for this push. |
 | `wake/not_taken` | 503 | failed | The platform did not take the push. |
 | `wake/busy` | 503 | failed | All connections are taken. |
 | `wake/broken` | 500 | bug | An error that nobody expected, such as a disk that failed. |
@@ -109,5 +117,8 @@ installed: [`site/README.md`](../site/README.md), "The server".
 | **Log** | Start, and the cause of each error. Never a token, an address of a phone, or the network address of who asked. |
 
 It sees the token of a phone and its platform, from which network address somebody asks to wake it, when, and whether
-loud. It does not know the group, the devices, who asks, or why. Apple, Google or the distributor of UnifiedPush sees
-that a push of this app went to the phone, and when.
+loud. Of a phone with HarmonyOS it sees the language too. It does not know the group, the devices, who asks, or why. Apple,
+Google, Huawei or the distributor of UnifiedPush sees that a push of this app went to the phone, and when.
+
+Huawei's server speaks no TLS 1.3. The service reaches it alone over TLS 1.2, with an ephemeral key exchange and
+AES-GCM (`member/src/pushd/tls12.rs`), and goes on to 1.3 once the server takes it.

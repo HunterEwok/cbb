@@ -15,7 +15,7 @@ use alloc::vec::Vec;
 use ml_kem::kem::Decapsulate as _;
 use ml_kem::{Ciphertext, EncapsulationKey, Key, KeyExport as _, MlKem768};
 use rustls::crypto::{ActiveKeyExchange, CompletedKeyExchange, SharedSecret, SupportedKxGroup};
-use rustls::{Error, NamedGroup, PeerMisbehaved};
+use rustls::{Error, NamedGroup, PeerMisbehaved, ProtocolVersion};
 
 const GROUP: NamedGroup = NamedGroup::X25519MLKEM768;
 /// The encapsulation key's length.
@@ -79,6 +79,11 @@ impl SupportedKxGroup for X25519MlKem768 {
 
     fn name(&self) -> NamedGroup {
         GROUP
+    }
+
+    /// An earlier TLS has no room for its shares.
+    fn usable_for_version(&self, version: ProtocolVersion) -> bool {
+        version == ProtocolVersion::TLSv1_3
     }
 }
 

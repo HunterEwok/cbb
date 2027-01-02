@@ -104,7 +104,7 @@ this archive has no install-rootless.sh, so it cannot install without root	لا 
 systemd is required	يلزم systemd
 an account named cbb exists here and is not this service's (its comment is not "cbb service"); it would get the group's keys. Rename or remove it, then run install.sh again.	يوجد هنا حساب باسم cbb لا يخص هذه الخدمة (تعليقه ليس "cbb service")؛ وسيحصل على مفاتيح المجموعة. أعد تسميته أو احذفه، ثم شغّل install.sh مرة أخرى.
 a group named cbb exists here with members (%s), and no service account; they would reach the service. Rename or remove the group, then run install.sh again.	توجد هنا مجموعة مستخدمين باسم cbb فيها أعضاء (%s)، ولا يوجد حساب للخدمة؛ وسيصل أعضاؤها إلى الخدمة. أعد تسمية المجموعة أو احذفها، ثم شغّل install.sh مرة أخرى.
-Not installed: the tray app, which needs GTK 4 and WebKitGTK 6.0 (Debian and Ubuntu: %s; Fedora: %s). Install them and run this again to add it.	لم يُثبَّت: تطبيق شريط النظام، الذي يحتاج إلى GTK 4 وWebKitGTK 6.0 (Debian وUbuntu: %s؛ Fedora: %s). ثبّتها وشغّل هذا مرة أخرى لإضافته.
+Not installed: the CBB app, which needs GTK 4.14 and libadwaita 1.5 (Debian and Ubuntu: %s; Fedora: %s). Install them and run this again to add it.	لم يُثبَّت: تطبيق CBB، الذي يحتاج إلى GTK 4.14 وlibadwaita 1.5 (Debian وUbuntu: %s؛ Fedora: %s). ثبّتها وشغّل هذا مرة أخرى لإضافته.
 could not load the uinput module now; it loads at the next boot	تعذّر تحميل وحدة uinput الآن؛ ستُحمَّل عند الإقلاع التالي
 100.64.0.0/10 counts as the local network on this device (--home-cgnat on).	يُعدّ 100.64.0.0/10 شبكة محلية على هذا الجهاز (--home-cgnat on).
 This device's TPM keeps the key of its group.	يحفظ TPM في هذا الجهاز مفتاح مجموعته.

@@ -117,7 +117,8 @@ rm -f /etc/systemd/system/cbb.service /etc/systemd/system/cbb-console.service \
 	/etc/systemd/system/cbb-uinput.service /etc/modules-load.d/cbb-uinput.conf \
 	/etc/systemd/system/cbb-update.service /etc/systemd/system/cbb-update.timer \
 	/etc/xdg/autostart/cbb-desktop.desktop /etc/xdg/autostart/cbb-tray.desktop \
-	/usr/local/share/applications/cbb.desktop /usr/local/bin/cbb-desktop /usr/local/bin/cbb-helper /usr/local/bin/cbb-forward /usr/local/bin/cbb-relay \
+	/usr/local/share/applications/cbb.desktop /usr/local/share/applications/tools.cbb.App.desktop \
+	/usr/local/share/icons/hicolor/256x256/apps/tools.cbb.App.png /usr/local/bin/cbb-desktop /usr/local/bin/cbb-helper /usr/local/bin/cbb-forward /usr/local/bin/cbb-relay \
 	/etc/systemd/user/cbb-agent.service \
 	/etc/profile.d/cbb-console.sh /usr/lib/sysusers.d/cbb.conf /usr/local/bin/cbb \
 	/etc/profile.d/cbb-path.sh /etc/sysusers.d/cbb.conf /etc/atomic-update.conf.d/cbb.conf \
@@ -125,6 +126,9 @@ rm -f /etc/systemd/system/cbb.service /etc/systemd/system/cbb-console.service \
 	/usr/share/polkit-1/actions/tools.cbb.admin.policy
 if command -v systemctl >/dev/null 2>&1; then
 	systemctl daemon-reload || true
+fi
+if [ -d /usr/local/share/applications ] && command -v update-desktop-database >/dev/null 2>&1; then
+	update-desktop-database -q /usr/local/share/applications || true
 fi
 if [ -f /etc/tmux.conf ]; then
 	line="source-file -q $share/tmux.conf"
@@ -140,7 +144,11 @@ if [ -f "$share/created" ]; then
 		/etc/tmux.conf) [ ! -f "$p" ] || grep -q '[^[:space:]]' "$p" || rm -f "$p" ;;
 		# They are polkit's own once its daemon has come after CBB.
 		/etc/polkit-1*) command -v pkaction >/dev/null 2>&1 || rmdir "$p" 2>/dev/null || true ;;
-		/etc/* | /usr/local/share/applications) rmdir "$p" 2>/dev/null || true ;;
+		/usr/local/share/applications/mimeinfo.cache)
+			# The links that other programs open stay.
+			grep -q = "$p" 2>/dev/null || rm -f "$p"
+			;;
+		/etc/* | /usr/local/share/applications | /usr/local/share/icons*) rmdir "$p" 2>/dev/null || true ;;
 		esac
 	done <"$share/created"
 fi

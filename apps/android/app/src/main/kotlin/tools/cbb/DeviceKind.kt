@@ -80,15 +80,10 @@ val LiveGroup.Device.systemWithVersion: String?
         }
     }
 
-/** Its place in the group, in a word; null for a plain member. */
+/** Its marks, in words: this device, and its role when it is above a plain member. */
 @get:StringRes
-val LiveGroup.Device.standing: Int?
-    get() = when {
-        isSelf -> if (admin) R.string.this_phone_admin else R.string.this_phone
-        isRoot -> R.string.root
-        admin -> R.string.admin
-        else -> null
-    }
+val LiveGroup.Device.marks: List<Int>
+    get() = listOfNotNull(if (isSelf) R.string.device else null, if (isRoot) R.string.root else if (admin) R.string.admin else null)
 
 /** A device's icon on a soft square, bright while it is online. */
 @Composable

@@ -3,6 +3,8 @@
 
 #include "events.h"
 
+#include "text.h"
+
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QSettings>
@@ -75,18 +77,18 @@ QList<Events::Event> Events::between(const QMap<QString, Seen> &old, const QMap<
     for (const Entry &e : byName(now)) {
         const QString &n = e.second.name;
         if (!old.contains(e.first)) {
-            events.append(Event(QStringLiteral("devices"), tr("%1 joined the group.").arg(n)));
+            events.append(Event(QStringLiteral("devices"), Text::of("event_joined", {n})));
             continue;
         }
         const Seen was = old.value(e.first);
         if (e.second.root && !was.root)
-            events.append(Event(QStringLiteral("takeover"), tr("%1 moved the group to itself: it is the group's main device now.").arg(n)));
+            events.append(Event(QStringLiteral("takeover"), Text::of("event_takeover", {n})));
         else if (e.second.admin && !was.admin)
-            events.append(Event(QStringLiteral("admins"), tr("%1 is an admin now.").arg(n)));
+            events.append(Event(QStringLiteral("admins"), Text::of("event_admin", {n})));
     }
     for (const Entry &e : byName(old))
         if (!now.contains(e.first))
-            events.append(Event(QStringLiteral("devices"), tr("%1 was removed from the group.").arg(e.second.name)));
+            events.append(Event(QStringLiteral("devices"), Text::of("event_removed", {e.second.name})));
     return events;
 }
 
@@ -121,6 +123,21 @@ void Events::observe(const QVariantList &devices)
         if (isOn(e.kind))
             emit posted(e.text, e.kind);
     }
+}
+
+void Events::filesCame(const QString &id, const QString &from)
+{
+    m_files << id;
+    emit filesPosted(id, Text::of("files", {from}));
+}
+
+void Events::filesWait(const QStringList &ids)
+{
+    for (const QString &id : m_files) {
+        if (!ids.contains(id))
+            emit filesGone(id);
+    }
+    m_files.erase(std::remove_if(m_files.begin(), m_files.end(), [&ids](const QString &id) { return !ids.contains(id); }), m_files.end());
 }
 
 void Events::forget()

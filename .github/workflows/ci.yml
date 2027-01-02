@@ -47,6 +47,8 @@ jobs:
       padkeys: ${{ steps.parts.outputs.padkeys }}
       macos: ${{ steps.parts.outputs.macos }}
       desktop: ${{ steps.parts.outputs.desktop }}
+      winapp: ${{ steps.parts.outputs.winapp }}
+      linuxapp: ${{ steps.parts.outputs.linuxapp }}
       android: ${{ steps.parts.outputs.android }}
       zxnext: ${{ steps.parts.outputs.zxnext }}
       silica: ${{ steps.parts.outputs.silica }}
@@ -274,7 +276,7 @@ jobs:
   # or a hard gate fails: a closed audit finding whose test is gone.
   coverage:
     name: coverage
-    needs: [changes, test, gocover, kit, buildmac, android, rust-coverage, service, trayapp, phonelogic]
+    needs: [changes, test, gocover, kit, buildmac, android, rust-coverage, service, trayapp, linuxapp, windowsviews, phonelogic]
     if: always() && needs.changes.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -299,12 +301,19 @@ jobs:
           if [ -f cov/cover-go-all.out ]; then
             for f in cov/cover-go*.out; do set -- "$@" -go "$f"; done
           fi
-          [ -f cov/coverage-rust.json ] && set -- "$@" -llvm rust-core=cov/coverage-rust.json -llvm rust-bus=cov/coverage-rust.json -llvm rust-mailbox=cov/coverage-rust.json -llvm rust-member=cov/coverage-rust.json
+          [ -f cov/coverage-rust.json ] && set -- "$@" -llvm rust-core=cov/coverage-rust.json -llvm rust-bus=cov/coverage-rust.json -llvm rust-mailbox=cov/coverage-rust.json -llvm rust-member=cov/coverage-rust.json -llvm rust-console=cov/coverage-rust.json
+          [ -f cov/coverage-rust-linux.json ] && set -- "$@" -llvm rust-linux=cov/coverage-rust-linux.json
+          # The console and the Linux app show desk's views, so it is measured when the tests of both ran.
+          if [ -f cov/coverage-rust.info ] && [ -f cov/coverage-rust-linux.info ]; then
+            cat cov/coverage-rust.info cov/coverage-rust-linux.info >cov/desk.info
+            set -- "$@" -lcov rust-desk=cov/desk.info
+          fi
           [ -f cov/coverage-rust-service.json ] && set -- "$@" -llvm rust-service=cov/coverage-rust-service.json
           [ -f cov/coverage-swift-kit.json ] && set -- "$@" -llvm swift-kit=cov/coverage-swift-kit.json
           [ -f cov/jacocoTestReport.xml ] && set -- "$@" -jacoco kotlin-kit=cov/jacocoTestReport.xml
           [ -f cov/coverage-kotlin-watch.xml ] && set -- "$@" -jacoco kotlin-watch=cov/coverage-kotlin-watch.xml
           [ -f cov/coverage-js-tray.info ] && set -- "$@" -lcov js-tray=cov/coverage-js-tray.info
+          [ -f cov/coverage-csharp-windows.xml ] && set -- "$@" -cobertura csharp-windows=cov/coverage-csharp-windows.xml
           [ -f cov/coverage-cpp-aurora.info ] && set -- "$@" -lcov cpp-aurora=cov/coverage-cpp-aurora.info
           [ -f cov/coverage-ets-harmony.info ] && set -- "$@" -lcov ets-harmony=cov/coverage-ets-harmony.info
           [ -f cov/coverage-ets-harmony-watch.info ] && set -- "$@" -lcov ets-harmony-watch=cov/coverage-ets-harmony-watch.info
@@ -1120,7 +1129,7 @@ jobs:
           cache: desktop-entry
       - name: desktop entry
         run: |
-          desktop-file-validate packaging/linux/cbb-desktop.desktop
+          desktop-file-validate packaging/linux/*.desktop
       - name: get.sh installs a release archive and refuses a changed one
         run: |
           # The archive as the release workflow makes it, with cbb-helper.
@@ -1416,7 +1425,7 @@ jobs:
 
   windows:
     name: windows installer
-    needs: [changes, build]
+    needs: [changes, build, windowsapp]
     if: needs.changes.outputs.core == 'true'
     runs-on: windows-latest
     timeout-minutes: 30
@@ -1431,6 +1440,12 @@ jobs:
         with:
           name: cbb-windows-amd64.zip
           path: ${{ runner.temp }}/release
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: windows-app-amd64
+          path: ${{ runner.temp }}/with-app/cbb/app
+      - name: the app goes into the archive, as at a release
+        run: Compress-Archive -Update -Path "$env:RUNNER_TEMP\with-app\cbb" -DestinationPath "$env:RUNNER_TEMP\release\cbb-windows-amd64.zip"
       - name: PSScriptAnalyzer
         run: |
           if (-not (Get-Module -ListAvailable PSScriptAnalyzer)) {
@@ -1438,6 +1453,7 @@ jobs:
           }
           # Write-Host is what an installer talks with.
           $found = Invoke-ScriptAnalyzer -Path packaging/windows -Recurse -ExcludeRule PSAvoidUsingWriteHost
+          $found = @($found) + @(Invoke-ScriptAnalyzer -Path apps/windows/build.ps1)
           $found | Format-Table -AutoSize -Wrap
           if ($found) { exit 1 }
       - name: the release's get.ps1 carries its translations
@@ -1487,11 +1503,12 @@ jobs:
             if (@($sids | Where-Object { $_ -notin @('S-1-5-18', 'S-1-5-32-544', $service) }).Count -ne 0) { throw "$dir lets in $($sids -join ', ')" }
           }
           $cbb = "$env:ProgramFiles\cbb\cbb.exe"
-          # The tray app, with its sign-in entry and Start menu shortcut.
-          if (-not (Test-Path "$env:ProgramFiles\cbb\cbb-desktop.exe")) { throw 'no tray app' }
+          # The app, with its sign-in entry and Start menu shortcut.
+          $app = "$env:ProgramFiles\cbb\app\cbb-desktop.exe"
+          if (-not (Test-Path $app)) { throw 'no app' }
           if (-not (Test-Path "$env:ProgramFiles\cbb\cbb-helper.exe")) { throw 'no cbb-helper.exe' }
           $trayRun = (Get-ItemProperty HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run -Name 'cbb tray').'cbb tray'
-          if ($trayRun -notmatch 'cbb-desktop\.exe"$') { throw "the tray app's sign-in entry: $trayRun" }
+          if ($trayRun -ne "`"$app`" --quiet") { throw "the tray app's sign-in entry: $trayRun" }
           if (-not (Test-Path "$env:ProgramData\Microsoft\Windows\Start Menu\Programs\CBB.lnk")) { throw 'no Start menu shortcut' }
           $status = & $cbb status | Out-String
           if ($status -notmatch 'Not in a group') { throw "cbb status: $status" }
@@ -2135,22 +2152,181 @@ jobs:
           else
             go build -o cbb-desktop .
           fi
-      - name: the Linux archive carries the tray app, as at a release
-        if: runner.os == 'Linux'
-        working-directory: .
+
+  linuxapp:
+    # The app on each architecture that a release builds it for; its tests run
+    # on amd64.
+    name: Linux app (${{ matrix.arch }})
+    needs: changes
+    if: needs.changes.outputs.linuxapp == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: amd64, runner: ubuntu-latest }
+          - { arch: arm64, runner: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    env:
+      LLVM_COV: 0.9.1
+      LLVM_COV_SHA256: b3f68e625481fed9b16444174f3fa5ebcdbde4a1878803a35eabe2dcefcdc41a
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: GTK 4 and libadwaita, which it builds on, and what its tests run on
+        uses: ./.github/actions/apt # zizmor: ignore[self-repository]
+        with:
+          packages: libgtk-4-dev libadwaita-1-dev desktop-file-utils xvfb dbus-daemon gstreamer1.0-plugins-base gstreamer1.0-plugins-good fonts-noto-core fonts-droid-fallback
+          cache: linux-app
+          no-recommends: "true"
+      - name: the Rust toolchain
         run: |
-          # Only the archive's layout is checked here: a stand-in for cbb,
-          # which the build job builds and packs.
-          printf '#!/bin/sh\n' >"$RUNNER_TEMP/cbb"
-          chmod 0755 "$RUNNER_TEMP/cbb"
-          cp apps/desktop/cbb-desktop "$RUNNER_TEMP/cbb-desktop"
-          sh packaging/archive.sh "$RUNNER_TEMP/cbb" linux amd64 "$RUNNER_TEMP/dist"
-          tar -tzf "$RUNNER_TEMP/dist/cbb-linux-amd64.tar.gz" >"$RUNNER_TEMP/list"
-          for f in cbb cbb-desktop packaging/linux/cbb.png packaging/linux/cbb.desktop packaging/linux/cbb-tray.desktop; do
-            grep -qx "cbb/$f" "$RUNNER_TEMP/list"
+          rustup toolchain install
+          rustup component add rustfmt clippy llvm-tools-preview
+      - name: cargo fmt and clippy, as it is installed and with the engine in it
+        if: matrix.arch == 'amd64'
+        working-directory: apps/linux
+        run: |
+          set -o pipefail
+          log="$RUNNER_TEMP/clippy.log"
+          cargo fmt --check
+          cargo clippy --locked --all-targets -- -D warnings 2>&1 | tee "$log"
+          cargo clippy --locked --all-targets --features inside -- -D warnings 2>&1 | tee -a "$log"
+          if grep '^warning' "$log"; then exit 1; fi
+      - name: cargo-llvm-cov, its release build (downloaded by hash)
+        if: matrix.arch == 'amd64'
+        run: |
+          curl -fsSL --retry 3 -o llvm-cov.tar.gz "https://github.com/taiki-e/cargo-llvm-cov/releases/download/v$LLVM_COV/cargo-llvm-cov-x86_64-unknown-linux-gnu.tar.gz"
+          echo "$LLVM_COV_SHA256  llvm-cov.tar.gz" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/tools"
+          tar -xzf llvm-cov.tar.gz -C "$RUNNER_TEMP/tools"
+          rm llvm-cov.tar.gz
+          echo "$RUNNER_TEMP/tools" >>"$GITHUB_PATH"
+      - name: every screen of the shared examples, and the app on both engines
+        if: matrix.arch == 'amd64'
+        run: |
+          cargo build --locked -p cbb-member
+          sh apps/linux/test.sh --coverage "$GITHUB_WORKSPACE/coverage-rust-linux.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: matrix.arch == 'amd64'
+        with:
+          name: coverage-rust-linux
+          path: |
+            coverage-rust-linux.json
+            coverage-rust-linux.info
+          retention-days: 7
+      - name: the app for the installer and the sandboxed one, as at a release
+        run: |
+          sh apps/linux/build.sh "$RUNNER_TEMP/app"
+          sh apps/linux/build.sh --inside "$RUNNER_TEMP/inside"
+      - name: the archive carries the app, and the installer adds and removes it
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          dir="$RUNNER_TEMP/app"
+          cargo build --locked -p cbb-member
+          cp target/debug/cbb "$dir/cbb"
+          CGO_ENABLED=0 go build -o "$dir/cbb-helper" ./cmd/cbb-helper
+          sh packaging/archive.sh "$dir/cbb" linux "$ARCH" "$RUNNER_TEMP/dist"
+          mkdir "$RUNNER_TEMP/unpacked"
+          tar -xzf "$RUNNER_TEMP/dist/cbb-linux-$ARCH.tar.gz" -C "$RUNNER_TEMP/unpacked"
+          cd "$RUNNER_TEMP/unpacked/cbb"
+          grep -q '^gtk4 ' THIRD_PARTY_NOTICES
+          desktop-file-validate packaging/linux/*.desktop
+          share=/usr/local/share
+          files="/usr/local/bin/cbb-desktop /etc/xdg/autostart/cbb-tray.desktop
+            $share/applications/tools.cbb.App.desktop $share/icons/hicolor/256x256/apps/tools.cbb.App.png"
+          sudo sh packaging/linux/install.sh --no-firewall --no-pair cbb
+          for f in $files; do
+            test -f "$f"
           done
-          # This runner has GTK 4 and WebKitGTK, which install.sh looks for.
-          ! ldd "$RUNNER_TEMP/cbb-desktop" | grep 'not found'
+          grep -q '^x-scheme-handler/cbb=tools.cbb.App.desktop' "$share/applications/mimeinfo.cache"
+          sudo sh packaging/linux/uninstall.sh --purge
+          for f in $files; do
+            if [ -e "$f" ]; then
+              echo "uninstall.sh left $f" >&2
+              exit 1
+            fi
+          done
+
+  windowsviews:
+    # The app's screens and everything under them on Linux, where Uno Platform
+    # draws the same controls: with the engine and a service beside them.
+    name: Windows app (screens and logic)
+    needs: changes
+    if: needs.changes.outputs.winapp == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Xvfb and the fonts
+        uses: ./.github/actions/apt # zizmor: ignore[self-repository]
+        with:
+          packages: xvfb fonts-noto-core fonts-droid-fallback
+          cache: windows-views
+          no-recommends: "true"
+      - name: the app's API messages are the schema's (apps/windows/api/gen.sh)
+        run: |
+          apps/windows/api/gen.sh
+          git status --porcelain -- apps/windows/Core/Api
+          test -z "$(git status --porcelain -- apps/windows/Core/Api)" || { echo "run apps/windows/api/gen.sh and commit apps/windows/Core/Api"; exit 1; }
+      - name: the library the app links, and cbb
+        run: cargo build --locked -p cbb-ffi -p cbb-member
+      - name: every screen of the shared examples, and the app on both engines
+        env:
+          CBB_NATIVE: ${{ github.workspace }}/target/debug
+        run: sh apps/windows/test.sh "$GITHUB_WORKSPACE/coverage-csharp-windows.xml"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-csharp-windows
+          path: coverage-csharp-windows.xml
+          retention-days: 7
+
+  windowsapp:
+    # The app itself needs Windows to be built.
+    name: Windows app (build and WinUI)
+    needs: changes
+    if: needs.changes.outputs.winapp == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: the tests, on WinUI
+        run: ./apps/windows/build.ps1 -Test
+      - name: the app for the installer
+        run: ./apps/windows/build.ps1 -Out "$env:RUNNER_TEMP\app"
+      - name: the app starts, and stays hidden with --quiet
+        run: |
+          $app = Start-Process "$env:RUNNER_TEMP\app\cbb-desktop.exe" -ArgumentList '--quiet' -PassThru
+          Start-Sleep -Seconds 10
+          $log = Join-Path $env:LOCALAPPDATA 'cbb\app\log.txt'
+          if (Test-Path $log) { Get-Content $log }
+          if ($app.HasExited) { throw "the app ended with $($app.ExitCode)" }
+          $app.Refresh()
+          if ($app.MainWindowHandle -ne 0) { throw 'the app opened its window' }
+          $app | Stop-Process -Force
+      - name: the package for the Microsoft Store
+        run: |
+          ./apps/windows/build.ps1 -Store -Out "$env:RUNNER_TEMP\store"
+          if (-not (Get-ChildItem "$env:RUNNER_TEMP\store" -Recurse -Include *.msix, *.msixupload)) { throw 'no package' }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-app-amd64
+          path: ${{ runner.temp }}/app
+          if-no-files-found: error
+          retention-days: 1
 
   android:
     name: Android app
@@ -3124,10 +3300,15 @@ jobs:
         run: |
           cargo llvm-cov report --nextest-archive-file "$RUNNER_TEMP/rust-tests/rust-tests.tar.zst" \
             --json --summary-only --output-path "$GITHUB_WORKSPACE/coverage-rust.json"
+          # By lines, to add what the Linux app's tests run of desk.
+          cargo llvm-cov report --nextest-archive-file "$RUNNER_TEMP/rust-tests/rust-tests.tar.zst" \
+            --lcov --output-path "$GITHUB_WORKSPACE/coverage-rust.info"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage-rust
-          path: coverage-rust.json
+          path: |
+            coverage-rust.json
+            coverage-rust.info
           retention-days: 7
   rustinstall:
     name: cbb (Rust), the optimized builds and the installers
@@ -3554,7 +3735,7 @@ jobs:
       - name: apt packages for the next steps
         uses: ./.github/actions/apt # zizmor: ignore[self-repository]
         with:
-          packages: qtbase5-dev gcovr
+          packages: qtbase5-dev qtdeclarative5-dev qttools5-dev-tools qml-module-qtquick2 qml-module-qtquick-window2 gcovr
           cache: phonelogic
       - name: the core for the computer, which both apps' tests call
         run: cargo build --locked -p cbb-ffi
@@ -3573,18 +3754,18 @@ jobs:
           git status --porcelain -- apps/silica/src/api
           test -z "$(git status --porcelain -- apps/silica/src/api)" || { echo "run apps/silica/api/gen.sh and commit apps/silica/src/api"; exit 1; }
       # apps/harmony/entry/src/main/ets/api is protobuf.js's generator's
-      # output for api/proto, committed: written again here, it must not
-      # differ.
+      # output for api/proto, committed with the part of protobuf.js that it
+      # runs on: written again here, they must not differ.
       - name: the HarmonyOS app's API messages are the schema's (apps/harmony/api/gen.sh)
         run: |
           (cd apps/harmony/api && npm ci --ignore-scripts --no-audit --no-fund)
           apps/harmony/api/gen.sh
-          git status --porcelain -- apps/harmony/entry/src/main/ets/api
-          test -z "$(git status --porcelain -- apps/harmony/entry/src/main/ets/api)" || { echo "run apps/harmony/api/gen.sh and commit apps/harmony/entry/src/main/ets/api"; exit 1; }
-      # The Aurora app's code that needs no screen (errors, where the group
-      # is kept, the device events, the engine inside the app with its fake
-      # and its processes, the calls into the core, the key in a file) on
-      # desktop Qt 5, with gcov.
+          cd apps/harmony/entry/src/main/ets
+          git status --porcelain -- api third_party/protobufjs
+          test -z "$(git status --porcelain -- api third_party/protobufjs)" || { echo "run apps/harmony/api/gen.sh and commit ets/api and ets/third_party/protobufjs of apps/harmony/entry"; exit 1; }
+      # The Aurora app on desktop Qt 5, with gcov: its C++, the phone as a
+      # Bluetooth keyboard, each example of the shared screens in its real QML
+      # over a stand-in for Silica, and walks through the whole app.
       - name: the Aurora app's tests (apps/silica/tests/qt)
         env:
           CBB_FFI_LIB: ${{ github.workspace }}/target/debug/libcbb_ffi.a
@@ -3715,24 +3896,27 @@ jobs:
           fi
       - name: OSV-Scanner
         # govulncheck checks the service's Go module in the check job; this checks the
-        # cbb's crates with their fuzz targets', the Android apps' libraries, the
-        # tray app's module and the npm packages of the website's checks, the check
+        # cbb's crates with their fuzz targets' and the Linux app's, the Android apps' libraries, the
+        # tray app's module, the Windows app's packages, and the npm packages of the website's checks, the check
         # job's tools and the HarmonyOS app's generator and tests.
         run: |
           go run github.com/google/osv-scanner/v2/cmd/osv-scanner@v2.6.0 scan source \
             -L Cargo.lock -L esp32/Cargo.lock -L core/fuzz/Cargo.lock -L member/fuzz/Cargo.lock \
+            -L apps/linux/Cargo.lock \
             -L apps/desktop/go.mod \
+            -L apps/windows/App/packages.lock.json -L apps/windows/Core/packages.lock.json \
             -L apps/android/app/gradle.lockfile -L apps/android/shared/gradle.lockfile \
             -L apps/android/wear/gradle.lockfile -L apps/android/kit/gradle.lockfile \
             -L site/package-lock.json -L .github/tools/package-lock.json \
             -L apps/harmony/api/package-lock.json -L apps/harmony/nodetest/package-lock.json
       - name: cargo-deny, the crates' licenses and sources
-        # Every crate of cbb and of the ESP32 firmware under a license
+        # Every crate of cbb, of the ESP32 firmware and of the Linux app under a license
         # deny.toml allows (all fit the AGPL-3.0), from crates.io only.
         run: |
           cargo install --locked cargo-deny@0.20.2
           cargo deny --locked check licenses bans sources
           (cd esp32/ && cargo deny --locked --config ../deny.toml check licenses bans sources)
+          (cd apps/linux && cargo deny --locked --config ../../deny.toml check licenses bans sources)
 
   docker:
     name: docker image
@@ -3851,7 +4035,7 @@ jobs:
   ci-ok:
     name: ci-ok
     if: always()
-    needs: [changes, check, website, test, gocover, coverage, build, buildmac, mips, freebsd, openwrt, labels, avahi, packaging, windows, kit, app, trayapp, android, mobsf, androidemu, fdroid, phonecore, hooks, service, rustcheck, rust-build, rust, rust-coverage, rustinstall, rustmips, esp32, zxnext, silica, harmony, phonelogic, advisories, docker, differential]
+    needs: [changes, check, website, test, gocover, coverage, build, buildmac, mips, freebsd, openwrt, labels, avahi, packaging, windows, kit, app, trayapp, linuxapp, windowsviews, windowsapp, android, mobsf, androidemu, fdroid, phonecore, hooks, service, rustcheck, rust-build, rust, rust-coverage, rustinstall, rustmips, esp32, zxnext, silica, harmony, phonelogic, advisories, docker, differential]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

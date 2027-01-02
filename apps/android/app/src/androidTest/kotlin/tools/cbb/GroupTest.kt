@@ -18,16 +18,21 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.printToString
-import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
+import cbb.api.v1.JoiningScreen
+import cbb.api.v1.Screen
+import cbb.api.v1.ScreenOpen
+import cbb.api.v1.ScreenPress
+import com.google.zxing.common.BitMatrix
+import com.google.zxing.qrcode.decoder.Decoder
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.FutureTask
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import okio.ByteString.Companion.decodeHex
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -38,6 +43,11 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.MethodSorters
+import tools.cbb.kit.Screens.AD
+import tools.cbb.kit.Screens.DC
+import tools.cbb.kit.Screens.FL
+import tools.cbb.kit.Screens.PS
+import tools.cbb.kit.can
 
 /**
  * The phone makes its own group and admits a computer of the bench's fleet
@@ -117,7 +127,7 @@ class GroupTest {
         assertEquals(AppModel.Phase.START, model.phase)
         compose.onNodeWithText(str(R.string.create_group)).performClick()
         until(60, "the recovery key; the app says ${model.message}") { model.newSheet != null }
-        runBlocking(Dispatchers.Main) { model.sheetDone(kept = true) }
+        runBlocking(Dispatchers.Main) { model.sheetKept(kept = true) }
         until(30, "the phone at Home; the app says ${model.message}") { model.phase == AppModel.Phase.HOME }
         admit(Bench.PC)
         until(30, "${Bench.PC} in the phone's devices: ${model.group.devices.map { it.name }}") {
@@ -170,6 +180,22 @@ class GroupTest {
         }
     }
 
+    /** Opens a screen of the shared logic about the device [id], presses [button] with [with] on it, and closes it; the screen as the press left it. */
+    private fun on(screen: String, id: String, button: String, with: ScreenPress = ScreenPress()): Screen {
+        runBlocking(Dispatchers.Main) { model.screens.open(ScreenOpen(screen = screen, device = id.decodeHex())) }
+        try {
+            until(20, "$button can be pressed: ${model.screens[screen]}") { model.screens[screen]?.can(button) == true }
+            runBlocking(Dispatchers.Main) { model.screens.press(button, screen, with) }
+            until(30, "the answer to $button: ${model.screens[screen]}") { model.screens[screen]?.wait == null }
+            return model.screens[screen]!!
+        } finally {
+            runBlocking(Dispatchers.Main) { model.screens.close(screen) }
+        }
+    }
+
+    /** What the app says of a press that did not work; null of one that did. */
+    private fun problem(screen: Screen): String? = model.problem(screen)?.let { "${str(it.text)} ${it.detail.orEmpty()}" }
+
     /** The computer's device ID in the phone's list. */
     private fun idOf(name: String): String = model.group.devices.firstOrNull { it.name == name }?.id
         ?: throw AssertionError("no $name in the phone's devices: ${model.group.devices.map { it.name }}")
@@ -210,7 +236,7 @@ class GroupTest {
         assertEquals("shared", model.group.syncMode)
     }
 
-    /** T16: "Paste on it…" types and pastes into the computer's tmux, with Enter and as a secret. */
+    /** T16: what the phone pastes on the computer goes into its tmux, with Enter and as a secret. */
     @Test
     fun a6_pasteOnComputer() {
         val pc = idOf(Bench.PC)
@@ -221,34 +247,31 @@ class GroupTest {
         until(10, "a tmux client on ${Bench.PC}") { Bench.run(Bench.PC, "tmux list-clients").isNotBlank() }
         val pane = { Bench.run(Bench.PC, "tmux capture-pane -p -J -t cbb") }
         settled(Bench.PC)
-        for ((method, secret) in listOf("type" to false, "paste" to false, "paste" to true)) {
-            val text = "cbbbench$method${if (secret) "secret" else ""}${System.currentTimeMillis()}"
+        for (secret in listOf(false, true)) {
+            val text = "cbbbench${if (secret) "secret" else "text"}${System.currentTimeMillis()}"
             // The receiver takes one paste a second from a sender.
             Thread.sleep(1_100)
-            val done = runBlocking { model.paste(pc, text, method, enter = true, secret = secret) }
-            assertTrue("$method${if (secret) " as a secret" else ""} refused: ${model.message}", done)
+            val pasted = on(PS.name, pc, PS.paste, ScreenPress(paste = ScreenPress.Paste(text = text, enter = true, secret = secret)))
+            assertTrue("${if (secret) "a secret" else "a text"} refused: ${problem(pasted)}", pasted.paste?.done == true)
             until(20, "the pane on ${Bench.PC} shows $text:\n${pane()}") { pane().contains(text) }
         }
     }
 
-    /**
-     * Q8: quick actions from the phone. On the records of 0.6 the core does
-     * not run them yet (0.7, plans): the phone asks, and the core answers
-     * that this build does not do it, which the note shows in a debug build,
-     * and the computer's service keeps running. Turning a computer's actions
-     * off is a command of 0.6 and works.
-     */
+    /** Q8: a quick action from the phone runs on the computer, whose service starts again; then the phone turns its actions off. */
     @Test
     fun a7_quickActions() {
         val pc = idOf(Bench.PC)
-        Bench.run(Bench.PC, "cbb action enable restart -any-key -yes")
-        val pid = { Bench.run(Bench.PC, "pgrep -o -f '^cbb service'").trim() }
+        Bench.run(Bench.PC, "cbb action enable restart -yes")
+        val pid = { runCatching { Bench.run(Bench.PC, "pgrep -o -f '^cbb service'").trim() }.getOrDefault("") }
         val before = pid()
-        val notYet = "does not work in this build yet"
-        assertFalse("restart ran on the records of 0.6", runBlocking { model.runAction(pc, "restart") })
-        assertTrue("the note names the core's answer: ${model.message}", model.message?.detail.orEmpty().contains(notYet))
-        assertTrue("turning all off was refused: ${model.message}", runBlocking { model.actionsOff(pc) })
-        assertEquals("the service on ${Bench.PC} restarted", before, pid())
+        settled(Bench.PC)
+        val ran = on(DC.name, pc, DC.action, ScreenPress(action = "restart"))
+        assertEquals("restart was refused", null, problem(ran))
+        until(30, "the service on ${Bench.PC} restarts") { pid().let { it.isNotEmpty() && it != before } }
+        settled(Bench.PC)
+        val off = on(DC.name, pc, DC.actionsOff)
+        assertEquals("turning all off was refused", null, problem(off))
+        until(30, "restart is off on ${Bench.PC}") { Bench.run(Bench.PC, "cbb action").lineSequence().none { it.contains("restart") && it.contains(": on") } }
     }
 
     /** A1: a second computer admitted, renamed and removed; the removed one says so. */
@@ -264,8 +287,7 @@ class GroupTest {
         }
         assertEquals("notifications of the join: ${notifications()}", 1, notifications().count { it == joined })
         val id = idOf(second)
-        runBlocking { model.rename(id, "bench-second") }
-        assertEquals("renaming says ${model.message}", R.string.renamed, model.message?.text)
+        assertEquals("renaming was refused", null, problem(on(DC.name, id, DC.rename, ScreenPress(name = "bench-second"))))
         until(30, "the new name on ${Bench.PC}") { Bench.run(Bench.PC, "cbb status").contains("bench-second") }
         // Only a connected device gets the record that removes it (docs/protocol.md, section 10,
         // revocation): afterwards every member refuses it. The phone's first dial to a
@@ -278,8 +300,7 @@ class GroupTest {
         // A6: with the switch for devices off, the removal notifies of nothing.
         model.notifier.set(GroupEvent.Kind.DEVICES, false)
         try {
-            runBlocking { model.remove(id) }
-            assertEquals("removing says ${model.message}", R.string.removed, model.message?.text)
+            assertEquals("removing was refused", null, problem(on(DC.name, id, DC.remove)))
             // A removed device need not learn of it (the owner, 2026-11-20): the group refuses it.
             until(60, "$second gone from the phone's devices: ${model.group.devices.map { it.name }}") {
                 runBlocking { model.refresh() }
@@ -302,22 +323,31 @@ class GroupTest {
         assertFalse("a notification shows a copy: ${notifications()}", notifications().any { it.contains("cbb-bench phone") })
     }
 
+    /** What the QR code that the phone shows says, read as a camera reads it. */
+    private fun textOf(modules: List<String>): String {
+        val bits = BitMatrix(modules.size)
+        modules.forEachIndexed { y, row -> row.forEachIndexed { x, c -> if (c == '1') bits.set(x, y) } }
+        return Decoder().decode(bits).text
+    }
+
     /**
      * Joins dev, a member in no group, by the code that the phone's Add a device
      * shows after Show QR Code (Bench.join), and adds it there. Fails with what
      * cbb pair printed and the app's state.
      */
     private fun joinShown(dev: String) {
-        if (model.joining.step == Joining.Step.Begins) compose.onNodeWithText(str(R.string.show_qr)).performClick()
+        val add = { model.screens[AD.name] }
         try {
-            until(60, "the phone's code") { model.joining.step == Joining.Step.Shows }
+            until(30, "Add a device: ${add()}") { add()?.can(AD.ownCode) == true || add()?.joining?.code != null }
+            if (add()?.joining?.code == null) compose.onNodeWithText(str(R.string.show_qr)).performClick()
+            until(60, "the phone's code") { add()?.joining?.code != null }
         } catch (e: AssertionError) {
             throw AssertionError("${e.message}\n${appState()}")
         }
-        val code = model.joining.qr
+        val code = textOf(add()!!.joining!!.code!!.modules)
         val joins = FutureTask { Bench.join(dev, code) }
         Thread(joins).start()
-        until(60, "$dev asks to join: ${model.joining}") { model.joining.step is Joining.Step.Asks }
+        until(60, "$dev asks to join: ${add()}") { add()?.joining?.step == JoiningScreen.Step.ASKS }
         compose.onNodeWithText(str(R.string.add)).performClick()
         val out = try {
             joins.get()
@@ -387,8 +417,8 @@ class GroupTest {
     }
 
     /**
-     * O11: a file the user picks on a computer's card goes to that computer, which keeps it until it is taken.
-     * A file goes to one device: Share says so, and a phone, which takes none yet, refuses the computer's.
+     * O11: a file the user picks on a computer's card goes to that computer, which keeps it until it is taken,
+     * and the computer's file comes onto Home of the phone.
      */
     @Test
     fun b1_files() {
@@ -407,13 +437,13 @@ class GroupTest {
         val nodeAtStart = model.group.nodeNumber
         val pc = model.group.devices.first { it.name == Bench.PC }.id
         try {
-            // No window has the focus on the bench's computer, so the answer may
-            // be a reason; the file is there all the same.
-            runBlocking { model.pasteShared(pc, listOf(sent), enter = false) }
+            runBlocking(Dispatchers.Main) { model.send(pc) { PickedFile.files(context, listOf(sent)) } }
+            until(60, "the phone sends the file: ${model.message}; ${model.screens[FL.name]}") {
+                model.files.copying == 0 && model.screens[FL.name]?.files?.going.orEmpty().isEmpty()
+            }
         } finally {
             context.contentResolver.delete(sent, null, null)
         }
-        assertEquals("Share takes files for one device alone", context.getString(R.string.error_media_one_device), context.getString(model.sharedMedia().text))
         var saved = ""
         try {
             until(60, "${Bench.PC} saves the phone's file") {
@@ -425,8 +455,12 @@ class GroupTest {
             throw AssertionError("${e.message}; cbb paste -o and the files give:\n$saved\n${phoneSide(nodeAtStart)}\n${pcSide()}")
         }
         val phone = model.group.devices.first { it.isSelf }.name
-        val refused = Bench.run(Bench.PC, "printf 'cbb-bench phone O11 from the computer $stamp' >/tmp/o11-back.txt && cbb send -on '$phone' /tmp/o11-back.txt 2>&1; echo exit=$?")
-        assertTrue("cbb send to a phone that takes no files said:\n$refused", refused.contains("exit=1"))
+        val back = "o11-back-$stamp.txt"
+        val said = Bench.run(Bench.PC, "printf 'cbb-bench phone O11 from the computer $stamp' >/tmp/$back && cbb send -on '$phone' /tmp/$back 2>&1; echo exit=$?")
+        assertTrue("cbb send to the phone said:\n$said", said.contains("exit=0"))
+        until(60, "$back on Home: ${model.screens[FL.name]}") {
+            model.screens[FL.name]?.files?.came.orEmpty().any { back in it.sum?.names.orEmpty() }
+        }
     }
 
     /**

@@ -56,11 +56,19 @@
             android:name=".MainActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
             android:exported="true"
+            android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+            <!-- The links of a device that joins, of an invitation and of a server (docs/scenario.md, ST7 and SV6). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="cbb" />
             </intent-filter>
             <!-- A long press on the Quick Settings tile opens the app. -->
             <intent-filter>
@@ -194,7 +202,7 @@
             </intent-filter>
         </receiver>
 
-        <!-- Shares the file of an open remote invitation (Invitations.kt). -->
+        <!-- Shares the file of an open invitation (InvitationFile.kt) and files that came (Files.share). -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.files"

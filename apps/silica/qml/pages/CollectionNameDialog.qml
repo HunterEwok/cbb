@@ -3,11 +3,13 @@
 
 import QtQuick 2.6
 import Sailfish.Silica 1.0
+import "text.js" as T
 
 // A collection's name: a new collection of devices, or a new name for
 // collection.
 Dialog {
     id: dialog
+    objectName: "collection.yes"
     property var devices: []
     property string collection: ""
     property string name: ""
@@ -17,15 +19,16 @@ Dialog {
     Column {
         width: parent.width
         DialogHeader {
-            acceptText: dialog.collection === "" ? qsTr("Make") : qsTr("Rename")
-            title: dialog.collection === "" ? qsTr("New collection") : qsTr("Rename collection")
+            acceptText: dialog.collection === "" ? T.t("done") : T.t("device_rename")
+            title: dialog.collection === "" ? T.t("collection_new") : T.t("arrange_rename")
         }
         TextField {
             id: field
+            objectName: "collection.name"
             width: parent.width
             focus: true
-            label: qsTr("Name")
-            placeholderText: qsTr("Office, Home, TVs…")
+            label: T.t("device_name")
+            placeholderText: T.t("collection_name_hint")
             text: dialog.name
             // A name has at most 64 bytes (docs/apps.md); the core refuses a longer one.
             maximumLength: 64
@@ -34,7 +37,7 @@ Dialog {
         }
     }
 
-    onAccepted: app.arrange(dialog.collection === ""
-                            ? { op: "new", name: field.text.trim(), devices: dialog.devices }
-                            : { op: "rename", collection: dialog.collection, name: field.text.trim() })
+    onAccepted: app.member.arrange(dialog.collection === ""
+                                   ? { "new": { name: field.text.trim(), devices: dialog.devices } }
+                                   : { rename: { collection: dialog.collection, name: field.text.trim() } })
 }

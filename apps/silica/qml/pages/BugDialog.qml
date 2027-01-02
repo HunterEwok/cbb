@@ -3,13 +3,18 @@
 
 import QtQuick 2.6
 import Sailfish.Silica 1.0
+import "text.js" as T
 
 // The bug report's question in release mode (docs/core-api.md, "Bug
 // reports"): "Oops, something broke", Allow and Cancel, "Always allow"
 // after the user allowed twice, and a small "Technical details" link that
 // shows the report as it would go.
 Dialog {
+    objectName: "bug.yes"
     property alias always: alwaysSwitch.checked
+
+    onAccepted: app.bugs.allow(always)
+    onRejected: app.bugs.cancel()
 
     SilicaFlickable {
         anchors.fill: parent
@@ -21,9 +26,9 @@ Dialog {
             spacing: Theme.paddingLarge
 
             DialogHeader {
-                title: qsTr("Oops, something broke")
-                acceptText: qsTr("Allow")
-                cancelText: qsTr("Cancel")
+                title: T.t("bug_title")
+                acceptText: T.t("bug_allow")
+                cancelText: T.t("cancel")
             }
             Label {
                 textFormat: Text.PlainText
@@ -31,7 +36,7 @@ Dialog {
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 wrapMode: Text.Wrap
                 color: Theme.highlightColor
-                text: qsTr("Sorry! Allow us to send a short report so that we can fix it? It holds only what broke, the versions of CBB and the system, the device's model and CBB's own records. Your texts, files, keys, device names and addresses are not in it. The report is anonymous.")
+                text: T.t("bug_text")
             }
             Label {
                 textFormat: Text.PlainText
@@ -39,15 +44,17 @@ Dialog {
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 wrapMode: Text.Wrap
-                text: qsTr("Version %1 fixes this: update CBB.").arg(app.bugs.fixedIn)
+                text: T.t("bug_fixed_in", app.bugs.fixedIn)
             }
             TextSwitch {
                 id: alwaysSwitch
+                objectName: "bug.always"
                 visible: app.bugs.offerAlways
-                text: qsTr("Always allow")
+                text: T.t("bug_always")
             }
             BackgroundItem {
                 id: detailsLink
+                objectName: "bug.details"
                 property bool open: false
                 width: parent.width
                 height: Theme.itemSizeExtraSmall
@@ -58,7 +65,7 @@ Dialog {
                     anchors.verticalCenter: parent.verticalCenter
                     font.pixelSize: Theme.fontSizeExtraSmall
                     color: Theme.secondaryHighlightColor
-                    text: qsTr("Technical details")
+                    text: T.t("bug_details")
                 }
             }
             Label {

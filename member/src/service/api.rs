@@ -284,10 +284,18 @@ fn header(op: &str, args: Value) -> Ans<Header> {
     serde_json::from_value(Value::Object(fields)).map_err(|e| error::bug("engine/request", e.to_string()))
 }
 
-/// The service's error as the API's: the engine's own keeps its code.
+/// The service's error as the API's: the engine's own keeps its code, and
+/// what came of the system's question has one of its own, since the app says
+/// nothing of a question that the person closed.
 fn service_error(e: &Error, kind: K) -> api::Error {
     match e.find::<EngineError>() {
         Some(e) => e.0.clone(),
+        None if e.message() == crate::confirm::CANCELLED => {
+            error::refused("owner/declined", "The person did not confirm it.").details(e.details())
+        }
+        None if e.message() == crate::confirm::UNAVAILABLE => {
+            error::refused("host/authorize", "This computer cannot ask the person to confirm it.").details(e.details())
+        }
         None => core_error(&json!({ "message": e.message(), "details": e.details() }), kind),
     }
 }

@@ -42,7 +42,7 @@ function script(answers) {
       const f = answers[op];
       if (f === undefined) return Result.failed(new Failure('unavailable', `${what}: engine/unavailable`, 'engine/unavailable'));
       const r = await f(request[op]);
-      return r instanceof Failure ? Result.failed(r) : Result.of(cbb.api.v1.Response.create(r));
+      return r instanceof Failure ? Result.failed(r) : Result.of(new cbb.api.v1.Response(r));
     },
     keys: () => {},
     close: async () => {},

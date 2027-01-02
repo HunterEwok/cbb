@@ -6,13 +6,18 @@
 // the model every two seconds, as the watch's state is.
 
 import { common } from '@kit.AbilityKit';
+import { cbb } from '../api/cbb';
 import { showOnWidgets, WidgetState } from '../common/Widgets';
 import { t } from '../core/Text';
+import { AD } from '../core/Screens';
 import { app } from './AppModel';
-import { Step } from './Joining';
 import { Live } from './Live';
 
 const EVERY_MS: number = 2000;
+
+// Where adding a device is over.
+const OVER: cbb.api.v1.JoiningScreen.Step[] = [cbb.api.v1.JoiningScreen.Step.DONE, cbb.api.v1.JoiningScreen.Step.OVER,
+  cbb.api.v1.JoiningScreen.Step.CLOSED];
 
 export class Glance {
   readonly live: Live = new Live();
@@ -20,6 +25,8 @@ export class Glance {
   private timer: number = -1;
   private shown: string = '';
   private admitSince: number = 0;
+  // How many devices were let in before.
+  private added: number = 0;
 
   start(context: common.UIAbilityContext): void {
     this.context = context;
@@ -80,13 +87,15 @@ export class Glance {
       showOnWidgets(this.context, state);
     }
     // Adding a device, until it is in the group or the person leaves.
-    const adding = app.joining.adds && app.joining.runs();
+    const step = app.flows.joins?.screen === AD.screen ? app.screens.get(AD.screen)?.joining?.step : undefined;
+    const adding = step !== undefined && step !== null && !OVER.includes(step);
     if (adding && this.admitSince === 0) {
       this.admitSince = Date.now();
+      this.added = app.flows.added;
       this.live.adding(this.admitSince);
     } else if (!adding && this.admitSince > 0) {
       this.admitSince = 0;
-      this.live.added(app.joining.step === Step.DONE, app.joining.error.split('\n')[0]);
+      this.live.added(app.flows.added > this.added, app.problem(app.screens.get(AD.screen)).split('\n')[0]);
     }
   }
 }

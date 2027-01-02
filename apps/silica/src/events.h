@@ -56,14 +56,20 @@ public:
     // Notifies of what changed since the last look; the first look only
     // remembers.
     void observe(const QVariantList &devices);
+    // Files for this phone wait here, which only the person opens; and the ones
+    // that wait now: the notifications about the others go.
+    void filesCame(const QString &id, const QString &from);
+    void filesWait(const QStringList &ids);
     // Forgets the group's devices, once the phone left it.
     void forget();
 
 signals:
     // An event to show, when its kind is on.
     void posted(const QString &text, const QString &kind);
+    void filesPosted(const QString &id, const QString &text);
+    void filesGone(const QString &id);
     void recentChanged();
 
 private:
-    QStringList m_recent;
+    QStringList m_recent, m_files;
 };

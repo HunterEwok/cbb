@@ -1,0 +1,37 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 HunterEwok
+
+# The app in a terminal, which `cbb ui` opens: the screens of desk/ laid out in
+# lines of text, and the keys (docs/apps.md, "The console app").
+[package]
+name = "cbb-console"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+license = "AGPL-3.0-only"
+description = "cbb's app in a terminal"
+publish = false
+
+[lib]
+name = "cbb_console"
+
+[dependencies]
+base64 = "0.23.1"
+cbb-desk = { path = "../desk" }
+cbb-screens = { path = "../screens" }
+futures-channel = { version = "0.3.34", default-features = false, features = ["std"] }
+# Of ratatui only the screen of cells, which writes what changed, and its way to
+# the terminal: the widgets are our own, from the views of desk/.
+ratatui-core = { version = "0.1.2", default-features = false, features = ["std", "portable-atomic"] }
+ratatui-crossterm = { version = "0.1.2", default-features = false, features = ["crossterm_0_29"] }
+# The version of crossterm: the terminal is given back also where the program is told to end.
+rustix = { version = "1", features = ["event"] }
+signal-hook = { version = "0.3", default-features = false }
+unicode-segmentation = "1"
+unicode-width = "0.2"
+
+[dev-dependencies]
+prost = { version = "0.14", default-features = false, features = ["derive", "std"] }
+prost-reflect = { version = "0.16", features = ["serde"] }
+protox = "0.10"
+serde_json = "1"

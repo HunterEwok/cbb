@@ -22,6 +22,21 @@ export struct ErrorText {
   }
 }
 
+// One line about the last action; why it failed, when it did.
+@ComponentV2
+export struct NoteLine {
+  @Param text: string = '';
+  @Param failed: boolean = false;
+
+  build() {
+    if (this.failed) {
+      ErrorText({ text: this.text })
+    } else if (this.text.length > 0) {
+      Text(this.text).id('note').fontSize(15).fontColor($r('app.color.secondary')).width('100%')
+    }
+  }
+}
+
 @ComponentV2
 export struct BusyLine {
   @Param busy: boolean = false;

@@ -29,7 +29,7 @@ and storage location. What passes between two devices is sealed by the
 | Use | Primitive | Standard | Where |
 |---|---|---|---|
 | The group and what passes between two devices | Suite `0x0003`: ML-DSA-65 for devices, ML-DSA-87 for the owner of the group, X-Wing, ChaCha20-Poly1305, SHA-256 | FIPS 204, FIPS 203, RFC 8439 | [On the bus](bus.md) |
-| Connections to servers and the push platforms | TLS 1.3 with public CA certificates; key exchange `X25519MLKEM768` first, then `X25519`, P-256 or P-384 where the server asks for them; ChaCha20-Poly1305, AES-128-GCM and AES-256-GCM; RSA, P-256 and P-384 verification | RFC 8446, draft-ietf-tls-ecdhe-mlkem | `core/src/tls` |
+| Connections to servers and the push platforms | TLS 1.3 with public CA certificates; key exchange `X25519MLKEM768` first, then `X25519`, P-256 or P-384 where the server asks for them; ChaCha20-Poly1305, AES-128-GCM and AES-256-GCM; RSA, P-256 and P-384 verification. Huawei's push server, which speaks no 1.3: TLS 1.2 with `X25519`, P-256 or P-384 and AES-128-GCM (`member/src/pushd/tls12.rs`) | RFC 8446, RFC 5246, RFC 5288, draft-ietf-tls-ecdhe-mlkem | `core/src/tls` |
 | Connections between two devices on the local network | TLS 1.3 with the key exchange `X25519MLKEM768` alone and certificates for one connection; who is of the group: HMAC-SHA256 under keys from HKDF-SHA256, bound to the TLS exporter | RFC 8446, RFC 2104, RFC 5869 | [On the bus](bus.md#the-local-secret) |
 | Release files (`keys.json`, `release.json`, `stable.json`, `zxnext.json`) | Dual signatures required from both halves of one key: ECDSA P-256 (ASN.1 DER) and SLH-DSA-SHA2-128s (pure, context `cbb release v1`) | FIPS 186-5, FIPS 205, RFC 9909 | [Protocol](protocol.md), section 16 |
 | The copy of the group for a device outside | The same HPKE as the bug reports; the associated data are `cbb group copy answer v1` and what the TLS exporter `EXPORTER-cbb-group-copy-v1` gives, so an answer opens on its own connection alone; the key pair is made of the recovery key with HKDF-SHA256 | RFC 9180, RFC 5869, RFC 8446 | `core/src/bus/group_copy.rs` |
@@ -41,7 +41,7 @@ and storage location. What passes between two devices is sealed by the
 | Secrets sealed by a Mac | Secure Enclave: P-256 ECDH, HKDF-SHA256, AES-256-GCM | NIST SP 800-56A, SP 800-38D | [Protocol](protocol.md), section 17 |
 | The key of the group owner's keys on Aurora OS | HMAC-SHA256 under a secret `K` of OP-TEE: `nonce ‖ s ‖ HMAC(K, "cbb owner check" ‖ nonce ‖ s)` with `s = key ⊕ HMAC(K, "cbb owner seal" ‖ nonce)`; the nonce is 32 random bytes, the key too | RFC 2104 | `apps/silica/src/ownerseal.h` |
 | Hardware key attestation | Android Key Attestation, TPM 2.0 quotes and credential activation | Android, TCG | [Protocol](protocol.md), section 17 |
-| The push platforms | ES256 JWT for APNs, RS256 OAuth assertion for FCM, RFC 8291 P-256 ECDH for UnifiedPush with a VAPID signature (ES256 JWT) | RFC 7515, RFC 8291, RFC 8292 | `member/src/pushd` |
+| The push platforms | ES256 JWT for APNs, RS256 OAuth assertion for FCM, PS256 JWT for Push Kit, RFC 8291 P-256 ECDH for UnifiedPush with a VAPID signature (ES256 JWT) | RFC 7515, RFC 8291, RFC 8292 | `member/src/pushd` |
 | The address at which a closed phone is woken | AES-256-GCM under a key from HKDF-SHA256 of the service's 32 random bytes; the version byte is the associated data | NIST SP 800-38D, RFC 5869 | [Waking a closed phone](wake.md#the-address) |
 | Copy and file identity, fingerprints | SHA-256 | FIPS 180-4 | [Protocol](protocol.md) |
 

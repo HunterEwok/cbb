@@ -43,12 +43,14 @@ pub enum Platform {
     Google = 3,
     /// Where the distributor on the phone has its server.
     UnifiedPush = 4,
+    /// Huawei's Push Kit, for HarmonyOS.
+    Huawei = 5,
 }
 
 impl Platform {
     pub fn of(n: u64) -> Option<Platform> {
-        use Platform::{Apple, AppleSandbox, Google, UnifiedPush};
-        [Apple, AppleSandbox, Google, UnifiedPush].into_iter().find(|p| *p as u64 == n)
+        use Platform::{Apple, AppleSandbox, Google, Huawei, UnifiedPush};
+        [Apple, AppleSandbox, Google, UnifiedPush, Huawei].into_iter().find(|p| *p as u64 == n)
     }
 }
 
@@ -76,6 +78,14 @@ pub struct Wake {
 pub fn unified_push(endpoint: &str, key: &[u8; 65], secret: &[u8; 16]) -> Vec<u8> {
     let mut e = Encoder::new();
     e.map(3).uint(1).text(endpoint).uint(2).bytes(key).uint(3).bytes(secret);
+    e.finish()
+}
+
+/// The token of Huawei: what its Push Kit gave, with the language that the phone shows its
+/// apps in, because Huawei shows a text as the service sends it.
+pub fn huawei(token: &str, language: &str) -> Vec<u8> {
+    let mut e = Encoder::new();
+    e.map(2).uint(1).text(token).uint(2).text(language);
     e.finish()
 }
 
@@ -159,7 +169,9 @@ mod tests {
 
     #[test]
     fn each_body_comes_back_as_it_was() {
-        for platform in [Platform::Apple, Platform::AppleSandbox, Platform::Google, Platform::UnifiedPush] {
+        for platform in
+            [Platform::Apple, Platform::AppleSandbox, Platform::Google, Platform::UnifiedPush, Platform::Huawei]
+        {
             for voids in [false, true] {
                 let r = Register { platform, token: vec![7; MAX_TOKEN], voids };
                 let body = r.write();
@@ -186,7 +198,7 @@ mod tests {
         let mut body = r.write();
         body.push(0);
         assert_eq!(Register::read(&body), None, "something behind it");
-        for (at, wrong) in [(2, 0), (2, 5), (6, 2)] {
+        for (at, wrong) in [(2, 0), (2, 6), (6, 2)] {
             let mut body = r.write();
             body[at] = wrong;
             assert_eq!(Register::read(&body), None, "byte {at}");

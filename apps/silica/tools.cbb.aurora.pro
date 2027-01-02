@@ -20,68 +20,19 @@ equals(CBB_TARGET, sailfish) {
 }
 DEFINES += CBB_APP_NAME=\\\"$$CBB_APP_NAME\\\"
 
-CONFIG += c++11
-QT += network dbus
-
 # The spec passes VERSION=%{version} to qmake.
 isEmpty(VERSION): VERSION = 0.0.0
 DEFINES += CBB_VERSION=\\\"$$VERSION\\\"
 
-INCLUDEPATH += $$PWD/src $$PWD/core/include $$PWD/src/api $$PWD/third_party/nanopb
-# The engine API's messages (src/api, written by api/gen.sh from
-# api/proto) are decoded with nanopb into memory it allocates.
-DEFINES += PB_ENABLE_MALLOC
+include(src/src.pri)
+SOURCES += src/main.cpp
+INCLUDEPATH += $$PWD/core/include
 # The SDK's spec gives the C files (nanopb and the messages) the C++ flag
 # -fvisibility-inlines-hidden, which gcc warns about for each; they keep
 # -fvisibility=hidden only.
 QMAKE_CFLAGS_HIDESYMS = -fvisibility=hidden
 QMAKE_CFLAGS -= -fvisibility-inlines-hidden
 LIBS += $$PWD/core/$$QT_ARCH/libcbb_ffi.a -ldl -lpthread -lm
-
-SOURCES += \
-    src/main.cpp \
-    src/invite.cpp \
-    src/blekeyboard.cpp \
-    src/app.cpp \
-    src/bugs.cpp \
-    src/core.cpp \
-    src/engine.cpp \
-    src/errors.cpp \
-    src/events.cpp \
-    src/join.cpp \
-    src/member.cpp \
-    src/membership.cpp \
-    src/joining.cpp \
-    src/platform/osinfo.cpp \
-    $$files(src/api/cbb/api/v1/*.pb.c) \
-    third_party/nanopb/pb_common.c \
-    third_party/nanopb/pb_decode.c \
-    third_party/nanopb/pb_encode.c
-HEADERS += \
-    src/invite.h \
-    src/blekeyboard.h \
-    src/boardorder.h \
-    src/app.h \
-    src/bugs.h \
-    src/core.h \
-    src/engine.h \
-    src/errors.h \
-    src/events.h \
-    src/imagefit.h \
-    src/join.h \
-    src/member.h \
-    src/membership.h \
-    src/joining.h \
-    src/platform/keystore.h \
-    src/ownerseal.h \
-    src/pinrule.h \
-    src/platform/osinfo.h \
-    src/platform/shell.h \
-    $$files(src/api/cbb/api/v1/*.pb.h) \
-    third_party/nanopb/pb.h \
-    third_party/nanopb/pb_common.h \
-    third_party/nanopb/pb_decode.h \
-    third_party/nanopb/pb_encode.h
 
 # Aurora 5: libauroraapp, and the key in OP-TEE through QCA and libckteec.
 equals(CBB_TARGET, aurora5) {
@@ -118,43 +69,8 @@ equals(CBB_TARGET, sailfish) {
 desktop.files = packaging/$$CBB_TARGET/$${TARGET}.desktop
 
 DISTFILES += \
-    qml/tools.cbb.aurora.qml \
-    qml/pages/MainPage.qml \
-    qml/pages/JoinPage.qml \
-    qml/pages/InvitationPage.qml \
-    qml/pages/InvitePage.qml \
-    qml/pages/NewGroupPage.qml \
-    qml/pages/JoiningPage.qml \
-    qml/pages/DevicePage.qml \
-    qml/pages/DeviceCard.qml \
-    qml/pages/GroupNotices.qml \
-    qml/pages/WhySection.qml \
-    qml/pages/RenameDevicePage.qml \
-    qml/pages/MutePage.qml \
-    qml/pages/PinDialog.qml \
-    qml/pages/ChangePinDialog.qml \
-    qml/pages/RecoveryPage.qml \
-    qml/pages/ChangeRootPage.qml \
-    qml/pages/DeviceTile.qml \
-    qml/pages/DeviceRow.qml \
-    qml/pages/DeviceItems.qml \
-    qml/pages/CollectionTile.qml \
-    qml/pages/CollectionPage.qml \
-    qml/pages/CollectionNameDialog.qml \
-    qml/pages/ArrangePage.qml \
-    qml/pages/SettingsPage.qml \
-    qml/pages/KeyboardPage.qml \
-    qml/pages/PastePage.qml \
-    qml/pages/PasteFilesDialog.qml \
-    qml/pages/SwitchFace.qml \
-    qml/pages/AwayDialog.qml \
-    qml/pages/JoinNoticeDialog.qml \
-    qml/pages/LeaveDialog.qml \
-    qml/pages/devices.js \
-    qml/pages/arrange.js \
-    qml/cover/CoverPage.qml \
-    qml/system/Notifier.qml \
-    qml/system/ShareTarget.qml \
+    $$files(qml/*.qml, true) \
+    $$files(qml/*.js, true) \
     packaging/$$CBB_TARGET/$${TARGET}.desktop \
     packaging/$$CBB_TARGET/$${TARGET}.spec
 
@@ -164,7 +80,7 @@ DISTFILES += \
 TRANSLATIONS = $$files(translations/cbb-*.ts)
 lrelease.input = TRANSLATIONS
 lrelease.output = ${QMAKE_FILE_BASE}.qm
-lrelease.commands = $$[QT_INSTALL_BINS]/lrelease -silent ${QMAKE_FILE_IN} -qm ${QMAKE_FILE_OUT}
+lrelease.commands = $$[QT_INSTALL_BINS]/lrelease -silent -idbased ${QMAKE_FILE_IN} -qm ${QMAKE_FILE_OUT}
 lrelease.CONFIG += no_link target_predeps
 QMAKE_EXTRA_COMPILERS += lrelease
 qm.files = $$OUT_PWD/cbb-*.qm

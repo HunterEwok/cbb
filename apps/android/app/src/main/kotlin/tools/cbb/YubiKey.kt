@@ -27,28 +27,25 @@ import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.maxLengthTrim
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.core.content.ContextCompat
+import java.io.IOException
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import tools.cbb.kit.CardLink
 import tools.cbb.kit.CcidBulk
 import tools.cbb.kit.SmartCard
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
-import java.io.IOException
-import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * A YubiKey for the core's PIV steps (the kit's RecoveryCard), held to the
@@ -293,17 +290,13 @@ internal object YubiKeyUsb {
 
 /**
  * Asks for the YubiKey's PIN before the phone waits for the card: title and
- * body say what follows; goLabel names the button that goes on, and other,
- * when given, a second way to go on. The PIN stays in memory only until the
- * card took it.
+ * body say what follows. The PIN stays in memory only until the card took it.
  */
 @Composable
 internal fun YubiKeyPinDialog(
     title: String,
     body: String,
     dismiss: () -> Unit,
-    goLabel: String = stringResource(R.string.yubikey_go),
-    other: Pair<String, (String) -> Unit>? = null,
     go: (String) -> Unit,
 ) {
     val palette = LocalPalette.current
@@ -326,38 +319,14 @@ internal fun YubiKeyPinDialog(
         },
         confirmButton = {
             val ok = pin.toByteArray().size in 6..8
-            Column(horizontalAlignment = Alignment.End) {
-                TextButton(onClick = {
-                    dismiss()
-                    go(pin)
-                }, enabled = ok) { Text(goLabel, color = palette.accent) }
-                other?.let { (label, act) ->
-                    TextButton(onClick = {
-                        dismiss()
-                        act(pin)
-                    }, enabled = ok) { Text(label, color = palette.accent) }
-                }
-            }
+            TextButton(onClick = {
+                dismiss()
+                go(pin)
+            }, enabled = ok) { Text(stringResource(R.string.yubikey_go), color = palette.accent) }
         },
         dismissButton = { TextButton(onClick = dismiss) { Text(stringResource(R.string.cancel)) } },
         containerColor = palette.surface,
         titleContentColor = palette.text,
         textContentColor = palette.textDim,
-    )
-}
-
-/** While the phone waits for the YubiKey: what to do with it, and a way to stop waiting. */
-@Composable
-internal fun YubiKeyPrompt(model: AppModel, cancel: () -> Unit) {
-    val prompt = model.cardPrompt ?: return
-    val palette = LocalPalette.current
-    AlertDialog(
-        onDismissRequest = {},
-        icon = { CircularProgressIndicator(color = palette.accent) },
-        text = { Text(stringResource(prompt), textAlign = TextAlign.Center) },
-        confirmButton = {},
-        dismissButton = { TextButton(onClick = cancel) { Text(stringResource(R.string.cancel)) } },
-        containerColor = palette.surface,
-        textContentColor = palette.text,
     )
 }

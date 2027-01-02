@@ -37,26 +37,44 @@ All notable changes to cbb are documented in this file. The format follows
   Images and files that somebody copies stay on that device.
 - An app hears how far files are that go to another device or come from it, and `cbb send -on` and `cbb paste -on`
   show it on a terminal ([docs/api.md](docs/api.md), "Files on a phone").
-- The iPhone and iPad take files of other devices, and send them, as the Mac does
-  ([docs/apps.md](docs/apps.md), "Files on the iPhone, iPad and Mac"): cards on the home screen show what came and how far
+- The iPhone, iPad, Android, HarmonyOS and Aurora OS take files of other devices, and send them, as the Mac does
+  ([docs/apps.md](docs/apps.md), "Files on phones and tablets"): cards on the home screen show what came and how far
   what goes is, **Send files** stands on a device's card, and **Share** asks which device gets them. They are saved to
   Files or Photos, shared or deleted; until then CBB keeps them. A notification says that files came, and iOS gives
   half a minute in the background for those on their way. The largest size is a setting on both, one for the local
   network and one for the internet.
-- The iPhone, iPad and Mac show and change the server of the group ([docs/scenario.md](docs/scenario.md), SV): on the main
+- The app for Aurora OS and Sailfish OS has the screens of the other phones ([docs/screens.md](docs/screens.md)): a group is made,
+  moved here to the end, closed and left with the same steps and words, files go to one device and wait for the person, and
+  the connection mark on the main screen says why it does not sync. On Aurora OS 4 and Sailfish OS, which keep the keys
+  in a file, it says that the phone cannot make a group.
+- A new app for Windows, in WinUI 3, in place of the tray app there ([docs/apps.md](docs/apps.md), "The Windows
+  app"): the screens, steps and words of the Mac app, the icon in the notification area, and Windows Hello for what changes
+  the group. A second version of it for the Microsoft Store carries the engine inside and needs no service and no
+  administrator; it syncs while it is open.
+- A new app for Linux, in GTK 4 and libadwaita, in place of the tray app there ([docs/apps.md](docs/apps.md), "The Linux
+  app"): the screens, steps and words of the Mac app, the icon in the tray, notifications, the camera for QR codes,
+  and the system's own question for what changes the group. It needs GTK 4.14 and libadwaita 1.5, and no WebKit. The
+  menu opens `cbb:` links with it. Built with the engine inside it runs in a sandbox without the service.
+- An app for the terminal, `cbb ui` ([docs/apps.md](docs/apps.md), "The app for the terminal"), for FreeBSD, OPNsense,
+  OpenWrt, servers, small devices and SSH: the screens, steps and words of the other apps in text, by keys instead of a
+  mouse, in 80×24, also without colors and Unicode. It shows the QR codes in the terminal, sends files with their
+  progress and updates `cbb`. The `cbb` for MIPS routers is built without it.
+- Android and HarmonyOS ask for the fingerprint, the face or the screen lock each time the app comes to the front on a phone or a
+  tablet, as the iPhone does ([docs/apps.md](docs/apps.md), "Entering the app"). The tile, the widget and sharing a text work without it.
+- The iPhone, iPad, Mac, Android, HarmonyOS and Aurora OS show and change the server of the group ([docs/scenario.md](docs/scenario.md), SV): on the main
   device by the link or the QR code that a server of your own prints, after the new server answered. The link opens the
   app too.
-- **Copy of the group** in the iPhone, iPad and Mac, on the main device: which devices keep the copy from which the
+- **Copy of the group** in the iPhone, iPad, Mac, Android, HarmonyOS and Aurora OS, on the main device: which devices keep the copy from which the
   recovery key brings the group back, and a warning when none has it as it is now.
-- The card of a device in the iPhone, iPad and Mac says why a button cannot be pressed, has **Cancel** while an action
+- The card of a device in the iPhone, iPad, Mac, Android, HarmonyOS and Aurora OS says why a button cannot be pressed, has **Cancel** while an action
   waits for the device, and **Ask me again about its devices** for an admin whose devices came in without a question.
-- The notices in the iPhone, iPad and Mac lead on: erase the used recovery key from a YubiKey, move a group whose owner key
+- The notices in the iPhone, iPad, Mac, Android, HarmonyOS and Aurora OS lead on: erase the used recovery key from a YubiKey, move a group whose owner key
   somebody copied, open the device whose key somebody copied. **Why it does not sync** has a button for each reason that
   one can help with.
 - The engine of the phones takes files that another device sends, once the app has a screen for them
   ([docs/api.md](docs/api.md), "Files on a phone"): they wait sealed until the person has them, also over a
-  restart and after the phone left its group. The largest copy is a setting on the phones too. The iPhone
-  and iPad have the screen, the other phones not yet.
+  restart and after the phone left its group. The largest copy is a setting on the phones too. The iPhone,
+  iPad and Android have the screen, the other phones not yet.
 - The programs of one user on a computer follow the same joining ([docs/api.md](docs/api.md), "One process in several
   programs"): each hears every state, may say no and close it. To let a device in takes the system's
   confirmation in a program that did not begin the joining.
@@ -78,6 +96,9 @@ All notable changes to cbb are documented in this file. The format follows
   the app is closed** asks for the notification permission, and says why when it could not be set up. A push
   shows *New in your group. Open the app.* or nothing, and starts the connection. Sync of a closed phone is switched
   from Android too, as its mute is.
+- The HarmonyOS app has the same switch, over Huawei's Push Kit: a device that needs the phone shows a notification there, and
+  the app connects once the person taps it. Huawei offers it in mainland China only. `cbb-wake` has a way to Huawei
+  ([docs/wake.md](docs/wake.md)), for which it needs a key of Huawei's (`push-kit-account`).
 - The F-Droid app registers for pushes under the public key (VAPID) of the project's push service, which it reads out of the signed
   `keys.json` ([docs/protocol.md](docs/protocol.md)): a UnifiedPush distributor that demands one gives an address, and takes
   posts from that service only.
@@ -139,15 +160,15 @@ All notable changes to cbb are documented in this file. The format follows
   the new one, and `cbb pair` on the main device says who forwarded it and asks whether to add it. Nothing is
   accepted without the person there, unless they allowed it. The admin sees how it goes on: the main device is out of
   reach, looks for the new one, asks, and how it ended ([docs/bus-joining.md](docs/bus-joining.md), "An
-  admin carries the code"). The new device and the main one have to be on one local network. The iPhone, iPad and
-  Mac apps do it too: an admin has **Add a device**, and the main device asks on **Home**, with **Answer**. The other
+  admin carries the code"). The new device and the main one have to be on one local network. The iPhone, iPad,
+  Mac, Android, HarmonyOS and Aurora OS apps do it too: an admin has **Add a device**, and the main device asks on **Home**, with **Answer**. The other
   apps offer **Add a device** on the main device alone.
 - The main device takes in the devices that admins add without a question there, once the group owner allows it with
   `cbb admin -alone on` ([docs/bus-owner.md](docs/bus-owner.md), "The locks of the admins"). It is off by default. The
   main device asks once for each admin, and again after a move of the group; `cbb admin -ask` has it ask about one
   admin again. The key of the group opens for that only with what the admin sends, after its person confirmed it, and
   what ends the group stays closed. An admin
-  with its keys in a file is always asked about. The iPhone, iPad and Mac apps have the switch **Add without asking** for
+  with its keys in a file is always asked about. The iPhone, iPad, Mac, Android, HarmonyOS and Aurora OS apps have the switch **Add without asking** for
   it in the advanced settings.
 - The Mac app opens an invitation's file and takes its QR code with the camera, and opens the link of a joining device's
   code as **Add a device**.
@@ -263,13 +284,13 @@ All notable changes to cbb are documented in this file. The format follows
 - A Mac with a camera offers **Scan QR Code** on **Join a group** and **Add a device**; computers
   still show their own code or the window first. The app asks for the camera only then.
 - The group's recovery key restores the group on a device in no group, without joining first, with the
-  same steps as on a device of the group. The iPhone, iPad and Mac offer it on Start as
+  same steps as on a device of the group. The iPhone, iPad, Mac, Android, HarmonyOS and Aurora OS offer it on Start as
   **Restore a group**.
-- The iPhone, iPad and Mac move a group to themselves to the end ([docs/scenario.md](docs/scenario.md), "MV"), which
+- The iPhone, iPad, Mac, Android, HarmonyOS and Aurora OS move a group to themselves to the end ([docs/scenario.md](docs/scenario.md), "MV"), which
   stopped after the list of devices before. They show the devices of the copy with its date and the former main device,
   then the group's new recovery key, for a sheet or a YubiKey. They take the key of an earlier move too when that main
   device is lost as well. A step that fails says why and can be tried again, and the screen goes on when the service
-  on the Mac stopped and is back. **Restore a group** on the iPhone and iPad takes a YubiKey too.
+  on the Mac stopped and is back. **Restore a group** on the iPhone, iPad, Android, HarmonyOS and Aurora OS takes a YubiKey too.
   After the move a notice says how long to keep the recovery key that was used, and when it is no longer needed.
 - The logic of the apps' screens begins to move to one place, the crate `screens/`
   ([docs/screens.md](docs/screens.md)): the apps draw what it says, and every screen and button has one name in
@@ -434,6 +455,13 @@ All notable changes to cbb are documented in this file. The format follows
   formatted text too, not only a plain one.
 - A remote paste on Linux presses no key until the desktop has the new clipboard; where the desktop does not answer,
   the paste fails with an error and the clipboard stays as it was.
+- The HarmonyOS app carries protobuf.js 8 for the API's messages (`apps/harmony/api/gen.sh`), in place of a port of version 7
+  from OpenHarmony's registry, and its tests under Node run on the same file.
+- Files that come to an Android phone or tablet wait in CBB until the person saves, shares or deletes them, and no longer go
+  into the downloads by themselves. It no longer shows the recovery key in Settings: the key is shown once, when the group is made.
+- On HarmonyOS files wait in CBB until the person saves, shares or deletes them, where the next copy deleted them before, and the recovery key
+  is no longer in Settings: it is shown once, when the group is made. The app opens `cbb://` links, also those that start it.
+- On Android each row of device tiles has one height, and cards over the picture of the devices on a tablet scroll with it.
 - The documentation keeps what its readers use: the register of decisions, the maintainers' pages and
   the roadmap are gone. [What is planned](docs/planned.md) says what comes next,
   [Releases and their checks](docs/releases.md) how to check a release, and
@@ -772,13 +800,17 @@ All notable changes to cbb are documented in this file. The format follows
   before.
 
 ### Fixed
+-- While the devices are arranged on Android, HarmonyOS and Aurora OS, the tile of this device stays where it is, and no
+  other goes before it. The apps offered both, and the change was refused.
+ Android's notifications about the group are in the language chosen in the app, not in the system's.
+- A text or a picture that is gone when an Android phone asks for it says so, instead of an error that nobody can read.
 - An admin whose rights are taken while it asks for the code of a new device says so at once: the question stayed open,
   though the main device would have refused the code.
 - With the internet off a device sends nothing to a server: what it copied still went to the mailboxes of devices in
   other networks, sealed as always. Those see now that it is away.
-- **Add a device** on the iPhone, iPad and Mac takes the digits of a new device as a keyboard for Arabic, Persian or Hindi
-  writes them, and so the iPhone finds the code of its watch by the watch's digits. It said that this was not a code
-  of CBB.
+- **Add a device** on the iPhone, iPad, Mac, Android, HarmonyOS and Aurora OS takes the digits of a new device as a keyboard for Arabic, Persian
+  or Hindi writes them, and so the iPhone finds the code of its watch by the watch's digits. It said that this was not a
+  code of CBB.
 - The Mac app no longer fails now and then when a screen with the camera's picture closes, and does not turn the camera on
   when the person allows it after closing the screen. The iPhone and iPad app stops the camera as soon as its picture goes.
 - A Mac on which CBB may not use the camera adds and joins devices as one without a camera, instead of an empty place

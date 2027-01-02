@@ -14,7 +14,7 @@ set(REPO ${CMAKE_CURRENT_SOURCE_DIR}/../../../../../..)
 set(CBB_FFI_DIR ${REPO}/apps/harmony/core/ffi CACHE PATH "the directory ffi/bind.sh harmony wrote")
 
 add_library(cbb_napi SHARED napi_init.cpp keys.cpp der.cpp)
-target_include_directories(cbb_napi PRIVATE ${REPO}/ffi/include)
+target_include_directories(cbb_napi PRIVATE ${REPO}/ffi/include ${REPO}/screens/include)
 # The SDK's toolchain file passes flags clang leaves unused.
 target_compile_options(cbb_napi PRIVATE -Wall -Wextra -Werror -Wno-unused-command-line-argument)
 target_link_libraries(cbb_napi PRIVATE

@@ -57,7 +57,7 @@ name = "agent"
 required-features = ["testhooks"]
 
 [features]
-default = ["web"]
+default = ["web", "ui"]
 # Builds cbbw as well; for Windows.
 windowless = []
 # testhooks lets Go's service tests steer the service through their hooks
@@ -72,6 +72,9 @@ fuzzing = []
 # web: the web's TLS and RSA, which the project's servers (cbb-bug, cbb-digest),
 # the ways to the push platforms and Windows Hello need.
 web = ["cbb-core/web", "dep:rustls", "dep:rsa"]
+# ui: `cbb ui`, the app in a terminal (console/), where there is a Unix; the
+# smallest routers go without it (packaging/mips.sh).
+ui = ["dep:cbb-console"]
 
 [dependencies]
 # The app API on the service's sockets (src/service/api.rs).
@@ -96,15 +99,15 @@ hkdf = "0.13"
 # The session with the TPM (src/tpm/session.rs).
 hmac = { version = "0.13", default-features = false, features = ["zeroize"] }
 aes = { version = "0.9", features = ["zeroize"] }
-# The way to FCM (src/pushd/fcm.rs): a Google service
-# account's key is RSA, and its OAuth assertion RS256. Signing only, in
+# The ways to FCM and to Push Kit (src/pushd/fcm.rs, pushkit.rs): the key of a
+# service account at Google and at Huawei is RSA. Signing only, in
 # constant time on crypto-bigint, which the core already brings.
 rsa = { version = "0.10.0", default-features = false, features = ["std", "encoding", "pkcs1v15"], optional = true }
 aes-gcm = { version = "0.11", default-features = false, features = ["aes", "alloc"] }
 # A YubiKey's management key (src/piv/recovery.rs): Triple DES up to firmware
 # 5.6, AES (the aes above) from 5.7, for the PIV challenge and response only.
 des = "0.9"
-getrandom = { version = "0.4", features = ["std"] }
+getrandom = { version = "0.4", features = ["std", "sys_rng"] }
 # The texts of the clipboard are wiped when they go (src/service/clipboard.rs).
 zeroize = { version = "1.9", default-features = false, features = ["alloc"] }
 # The ready-made test group of a build for tests (src/service/testgroup.rs).
@@ -112,7 +115,9 @@ cpb = { workspace = true, optional = true }
 ml-dsa = { workspace = true, optional = true }
 base64 = "0.23.1"
 # The servers' HTTPS (src/tls.rs), with the core's provider.
-rustls = { version = "0.23.46", default-features = false, features = ["std"], optional = true }
+# TLS 1.2 is for Huawei's push server alone (src/pushd/tls12.rs): the core's
+# provider has no suite of it, so nothing else speaks it.
+rustls = { version = "0.23.46", default-features = false, features = ["std", "tls12"], optional = true }
 
 # AF_UNIX sockets, the socket's access list, the process's user and the
 # service's control on Windows (src/sys).
@@ -138,6 +143,9 @@ objc2 = "0.6.5"
 objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSBitmapImageRep", "NSImageRep", "NSPasteboard"] }
 objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSArray", "NSData", "NSDictionary", "NSEnumerator", "NSObject", "NSString", "NSURL", "NSValue"] }
 
+[target.'cfg(unix)'.dependencies]
+cbb-console = { path = "../console", optional = true }
+
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_Globalization", "Win32_Graphics_Gdi", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_NetworkManagement_NetManagement", "Win32_Networking_WinSock", "Win32_Security", "Win32_Security_Authorization", "Win32_Security_Cryptography", "Win32_Security_Cryptography_Catalog", "Win32_Security_Cryptography_Sip", "Win32_Security_WinTrust", "Win32_Storage_FileSystem", "Win32_System_RemoteDesktop", "Win32_System_Services", "Win32_System_Shutdown", "Win32_System_StationsAndDesktops", "Win32_System_SystemInformation", "Win32_System_Com", "Win32_System_Console", "Win32_System_DataExchange", "Win32_System_IO", "Win32_System_Memory", "Win32_System_Ole", "Win32_System_Power", "Win32_System_Registry", "Win32_System_Threading", "Win32_System_Time", "Win32_System_TpmBaseServices", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 # Windows Hello, which confirms an admin action (src/confirm.rs).
@@ -152,8 +160,6 @@ cbb-engine = { path = "../engine", features = ["cpb", "faults"] }
 cbb-screens = { path = "../screens" }
 # Signs the releases the update tests check.
 p256 = { version = "0.14", default-features = false, features = ["alloc", "arithmetic", "ecdsa", "pkcs8"] }
-# The random numbers of the tests' RSA key (src/pushd/fcm.rs).
-getrandom = { version = "0.4", features = ["std", "sys_rng"] }
 # Holds a port for a server under test (tests/common/port.rs).
 socket2 = "0.6.7"
 

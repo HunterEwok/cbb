@@ -7,18 +7,18 @@
 // checks, each file with its source map, so that coverage names the .ets
 // lines; the API's messages (ets/api/cbb.js, protobuf.js's code) go to
 // CommonJS too. tsc reads no .ets file, so the files are copied as .ts into
-// OUT/src first. The pages and components, which ArkTS's UI syntax keeps
-// from TypeScript, are left out: the tests here reach only the model, core
-// and common code.
+// OUT/src first. arkui.cjs makes TypeScript of the pages and components; the
+// abilities and the widgets are left out.
 'use strict';
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
+const arkui = require('./arkui.cjs');
 const out = path.resolve(process.argv[2]);
 const app = path.resolve(__dirname, '..');
 const src = path.join(out, 'src');
 const emit = path.join(out, 'emit');
-const skipped = ['pages', 'components', 'widget', 'entryability', 'entrybackupability', 'entryformability', 'wearability'];
+const skipped = ['widget', 'entryability', 'entrybackupability', 'entryformability', 'wearability'];
 // Each copy's original, by its path relative to app with the emitted name.
 const origins = new Map();
 
@@ -33,7 +33,12 @@ function walk(dir) {
     const rel = path.relative(app, p);
     const copy = path.join(src, rel.replace(/\.ets$/, '.ts'));
     fs.mkdirSync(path.dirname(copy), { recursive: true });
-    fs.copyFileSync(p, copy);
+    const text = p.endsWith('.ets') ? fs.readFileSync(p, 'utf8') : '';
+    if (/\bstruct \w+ \{/.test(text)) {
+      fs.writeFileSync(copy, arkui.turned(text, rel));
+    } else {
+      fs.copyFileSync(p, copy);
+    }
     origins.set(rel.replace(/\.ets$/, '.js'), p);
   }
 }
@@ -55,7 +60,8 @@ fs.writeFileSync(path.join(src, 'tsconfig.json'), JSON.stringify({
   include: ['**/*.ts', '**/*.js'],
 }, null, 2));
 // Run from the copies, so that the diagnostics name their paths from app.
-const tsc = spawnSync(path.join(__dirname, 'node_modules/.bin/tsc'), ['-p', 'tsconfig.json', '--pretty', 'false'],
+// node_modules/.bin/tsc may be ohos-typescript's, of an older language.
+const tsc = spawnSync(path.join(__dirname, 'node_modules/typescript/bin/tsc'), ['-p', 'tsconfig.json', '--pretty', 'false'],
   { cwd: src, encoding: 'utf8' });
 const said = `${tsc.stdout || ''}${tsc.stderr || ''}`.trim();
 if (tsc.error || tsc.status !== 0 || said.length > 0) {

@@ -7,9 +7,9 @@
 #   powershell -ExecutionPolicy Bypass -File packaging\windows\install.ps1 [-Port N] [-HomeCgnat on|off] [-AutoUpdate on|off] [-Express | -NoFirewall]
 #
 # It installs cbb.exe and the windowless cbbw.exe to Program Files and adds
-# them to PATH, with the tray app cbb-desktop.exe when the archive has it
-# (started with every sign-in and now, in the Start menu as CBB), makes the cbb local group and adds the signed-in
-# user to it, creates the cbb service, which runs as the virtual
+# them to PATH, with the app (the folder app, cbb-desktop.exe in it) when the
+# archive has it (started with every sign-in and now, in the Start menu as
+# CBB), makes the cbb local group and adds the signed-in user to it, creates the cbb service, which runs as the virtual
 # account NT SERVICE\cbb with only the privilege it needs,
 # keeps its data in ProgramData\cbb where only the service and
 # administrators may reach it, starts the agent with every sign-in and now,
@@ -130,10 +130,11 @@ $binW = Join-Path (Split-Path $Bin) 'cbbw.exe'
 if (-not (Test-Path $binW)) {
 	throw (T 'cbbw.exe is missing beside %s' $Bin)
 }
-# The tray app; an archive without it installs the service and the agent.
-$binTray = Join-Path (Split-Path $Bin) 'cbb-desktop.exe'
-if (-not (Test-Path $binTray)) {
-	$binTray = ''
+# The app, a folder of its own; an archive without it installs the service
+# and the agent.
+$binApp = Join-Path (Split-Path $Bin) 'app'
+if (-not (Test-Path (Join-Path $binApp 'cbb-desktop.exe'))) {
+	$binApp = ''
 }
 # cbb-helper.exe, when the archive has it, goes beside cbb.exe, where cbb
 # looks for it.
@@ -187,7 +188,7 @@ for ($try = 1; ; $try++) {
 		Get-ChildItem -Path $programDir -Filter 'cbb*.exe.*.old' -ErrorAction SilentlyContinue |
 			Remove-Item -Force -ErrorAction SilentlyContinue
 		if ($parent) {
-			foreach ($f in @('cbb.exe', 'cbbw.exe', 'cbb-desktop.exe', 'cbb-helper.exe')) {
+			foreach ($f in @('cbb.exe', 'cbbw.exe', 'cbb-helper.exe')) {
 				$prog = Join-Path $programDir $f
 				if (Test-Path $prog) {
 					Move-Item $prog "$prog.$([DateTime]::UtcNow.Ticks).old"
@@ -196,14 +197,20 @@ for ($try = 1; ; $try++) {
 		}
 		Copy-Item -Force $Bin (Join-Path $programDir 'cbb.exe')
 		Copy-Item -Force $binW (Join-Path $programDir 'cbbw.exe')
-		if ($binTray) {
-			Copy-Item -Force $binTray (Join-Path $programDir 'cbb-desktop.exe')
+		# The app's folder is replaced whole: it holds the files of one release.
+		$app = Join-Path $programDir 'app'
+		if (Test-Path $app) {
+			Remove-Item -Recurse -Force $app
+		}
+		if ($binApp) {
+			Copy-Item -Recurse -Force $binApp $app
 		}
 		if ($binHelper) {
 			Copy-Item -Force $binHelper (Join-Path $programDir 'cbb-helper.exe')
 		}
-		# Two servers that an install of 0.6 left there and nothing runs any more.
-		foreach ($f in @('cbb-forward.exe', 'cbb-relay.exe')) {
+		# Two servers and the app's one file that an install of 0.6 left there
+		# and nothing runs any more.
+		foreach ($f in @('cbb-forward.exe', 'cbb-relay.exe', 'cbb-desktop.exe')) {
 			$old = Join-Path $programDir $f
 			if (Test-Path $old) {
 				Remove-Item -Force $old
@@ -211,7 +218,8 @@ for ($try = 1; ; $try++) {
 		}
 		break
 	} catch {
-		if ($try -ge 10 -or $_.Exception -isnot [System.IO.IOException]) {
+		# A library still loaded answers "access denied", not "in use".
+		if ($try -ge 10 -or ($_.Exception -isnot [System.IO.IOException] -and $_.Exception -isnot [System.UnauthorizedAccessException])) {
 			throw
 		}
 		Start-Sleep -Milliseconds 500
@@ -226,7 +234,7 @@ if (Test-Path $catalogs) {
 }
 $cbb = Join-Path $programDir 'cbb.exe'
 $cbbw = Join-Path $programDir 'cbbw.exe'
-$tray = Join-Path $programDir 'cbb-desktop.exe'
+$tray = Join-Path $programDir 'app\cbb-desktop.exe'
 
 $step = T 'adding cbb to PATH'
 $path = [Environment]::GetEnvironmentVariable('Path', 'Machine')
@@ -552,9 +560,9 @@ function startAsUser {
 }
 startAsUser -what 'agent' -program $cbbw -arguments 'agent'
 
-if ($binTray) {
+if ($binApp) {
 	$step = T 'starting the tray app with every sign-in'
-	New-ItemProperty -Path $runKey -Name $trayRun -PropertyType String -Value "`"$tray`"" -Force | Out-Null
+	New-ItemProperty -Path $runKey -Name $trayRun -PropertyType String -Value "`"$tray`" --quiet" -Force | Out-Null
 	$step = T 'adding CBB to the Start menu'
 	$shell = New-Object -ComObject WScript.Shell
 	$link = $shell.CreateShortcut($shortcut)
@@ -563,7 +571,7 @@ if ($binTray) {
 	$link.Description = 'One clipboard for the devices of your home'
 	$link.Save()
 	# Its window stays hidden until the tray item or the Start menu opens it.
-	startAsUser -what 'tray app' -program $tray -arguments ''
+	startAsUser -what 'tray app' -program $tray -arguments '--quiet'
 }
 
 $step = T 'registering the uninstaller'
