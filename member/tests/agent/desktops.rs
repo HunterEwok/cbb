@@ -8,6 +8,7 @@
 use std::io::{BufRead as _, BufReader, Write as _};
 use std::os::unix::net::UnixListener;
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use serde_json::{Value, json};
 
@@ -268,7 +269,7 @@ fn pastes_through_xwayland_and_the_portal() {
     let _bus = bus::start(&mut s);
     let _x = x11::start(&mut s);
     let _c = Compositor::start(&mut s, &[]);
-    x11::bridge(&s);
+    x11::bridge(&s, Duration::ZERO);
     let keys = x11::Keys::new(&s);
     let _portal = Portal::start(&s, TWO, move |code, down| keys.key(code, down));
     let a = s.agent();
@@ -280,6 +281,28 @@ fn pastes_through_xwayland_and_the_portal() {
     x11::Client::new(&s).holds("there before");
     assert_eq!(paste(&mut w, 1, "through the portal").h, json!({"op": "injected", "seq": 1}));
     field.holds("through the portal");
+    x11::Client::new(&s).holds("there before");
+}
+
+/// What the compositor reads of a paste for itself is no program that took
+/// it: a slow one still gets the pasted text, not what was there before.
+#[test]
+fn waits_for_a_slow_program_beside_the_compositor() {
+    let mut s = Session::new();
+    let _bus = bus::start(&mut s);
+    let _x = x11::start(&mut s);
+    let _c = Compositor::start(&mut s, &[]);
+    x11::bridge(&s, Duration::from_millis(300));
+    let keys = x11::Keys::new(&s);
+    let _portal = Portal::start(&s, TWO, move |code, down| keys.key(code, down));
+    let a = s.agent();
+    a.says("cbb: linked the clipboard through X11 through XWayland\n");
+    let mut w = s.service.watch(0);
+    let field = x11::Field::slow(&s, Duration::from_millis(1200));
+    w.send(&json!({"op": "write", "seq": 1}), b"there before");
+    x11::Client::new(&s).holds("there before");
+    assert_eq!(paste(&mut w, 1, "pasted").h, json!({"op": "injected", "seq": 1}));
+    field.holds("pasted");
     x11::Client::new(&s).holds("there before");
 }
 

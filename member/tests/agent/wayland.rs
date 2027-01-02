@@ -291,6 +291,32 @@ impl Compositor {
         self.lock().late = after;
     }
 
+    /// A clipboard manager, as KDE's Klipper, reads each text that the agent
+    /// puts there, by itself and after a while: on a busy computer that is
+    /// after the paste keys.
+    pub fn manager(&self, after: Duration) {
+        let c = self.clone();
+        std::thread::spawn(move || {
+            let mut last = 0;
+            let mut st = c.lock();
+            loop {
+                let Holds::Source(id) = st.clipboard else {
+                    st = c.state.1.wait(st).unwrap();
+                    continue;
+                };
+                if id == last {
+                    st = c.state.1.wait(st).unwrap();
+                    continue;
+                }
+                last = id;
+                drop(st);
+                std::thread::sleep(after);
+                let _ = c.get(false, "text/plain;charset=utf-8");
+                st = c.lock();
+            }
+        });
+    }
+
     /// Sends the events to the next client in pieces, which end anywhere.
     pub fn in_pieces(&self) {
         self.lock().pieces = true;

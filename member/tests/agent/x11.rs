@@ -399,8 +399,10 @@ impl Keys {
 
 /// Plays a compositor that carries X11's selections over to Wayland: each
 /// time one gets an owner it asks the owner for its types, as mutter does
-/// (src/x11/meta-x11-selection.c).
-pub fn bridge(s: &Session) {
+/// (src/x11/meta-x11-selection.c). It keeps a copy of the text too, for when
+/// the owner goes (src/core/meta-clipboard-manager.c), which it reads after a
+/// while: on a busy computer that is after the paste keys.
+pub fn bridge(s: &Session, reads: Duration) {
     use x11rb::protocol::xfixes::{ConnectionExt as _, SelectionEventMask};
     // One connection hears of the owners, the other asks them.
     let (hears, asks) = (Client::new(s), Client::new(s));
@@ -410,13 +412,24 @@ pub fn bridge(s: &Session) {
         hears.x.xfixes_select_selection_input(hears.root, of, SelectionEventMask::SET_SELECTION_OWNER).unwrap();
     }
     hears.x.sync().unwrap();
+    let copies = Client::new(s);
+    let (tells, owned) = channel();
+    std::thread::spawn(move || {
+        for () in owned {
+            std::thread::sleep(reads);
+            copies.get("CLIPBOARD", "text/plain;charset=utf-8");
+        }
+    });
     std::thread::spawn(move || {
         // Until the X server ends.
         while let Ok(e) = hears.x.wait_for_event() {
             if let Event::XfixesSelectionNotify(n) = e
                 && n.owner != 0
             {
-                asks.targets(&hears.name(n.selection));
+                let selection = hears.name(n.selection);
+                if asks.targets(&selection).contains(&"text/plain;charset=utf-8".into()) && selection == "CLIPBOARD" {
+                    tells.send(()).unwrap();
+                }
             }
         }
     });

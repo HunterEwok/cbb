@@ -329,6 +329,20 @@ fn waits_for_a_slow_program() {
     c.check();
 }
 
+/// What a clipboard manager reads of a paste is no program that took it: a
+/// slow one still gets the pasted text.
+#[test]
+fn waits_for_a_slow_program_beside_a_clipboard_manager() {
+    let (_s, c, _a, mut w) = linked(&[EXT, KEYS]);
+    c.copy(&[(TEXT, b"there before")]);
+    w.expect("copied");
+    c.manager(Duration::from_millis(300));
+    c.late(Duration::from_millis(1200));
+    assert_eq!(w.inject(json!({"seq": 1, "method": "paste"}), "pasted").h, json!({"op": "injected", "seq": 1}));
+    c.field_holds("pasted");
+    c.holds("there before");
+}
+
 /// The clipboard is as it was after a paste, whatever it held: nothing, an
 /// image, a formatted text.
 #[test]
