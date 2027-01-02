@@ -62,9 +62,11 @@ cleanup() {
 trap cleanup EXIT
 
 # as runs a command as the test's user, in root's own SELinux domain, which is
-# that of a user's login too.
+# that of a user's login too. A system may set the XDG folders for everyone, to
+# those of another user.
 as() {
-	runuser -u "$user" -- env HOME="$tmp/home" XDG_RUNTIME_DIR="$tmp/home" TMUX="$tmp/none,1,0" "$@"
+	runuser -u "$user" -- env -u XDG_CONFIG_HOME -u XDG_STATE_HOME -u XDG_DATA_HOME -u XDG_CACHE_HOME \
+		HOME="$tmp/home" XDG_RUNTIME_DIR="$tmp/home" TMUX="$tmp/none,1,0" "$@"
 }
 # asks wants the last line that the client, which $by runs, prints to be this.
 asks() { # ANSWER ARGS...
@@ -135,7 +137,7 @@ lives() {
 mode() {
 	sh "$labels" "$1"
 	# In one pipe with systemctl, its service may not have taken its label yet.
-	until_ok cbb status >/dev/null
+	until_ok cbb status >/dev/null 2>&1
 }
 runs_as() { ps -o label= -p "$(systemctl show -p MainPID --value cbb)"; }
 # A change that only the person may make: of itself it is refused, whatever
@@ -266,7 +268,7 @@ install -d "$tmp/came"
 until_ok cbb paste -o "$tmp/came" >/dev/null 2>&1
 cmp "$tmp/file" "$tmp/came/file"
 for action in lock reboot cancel-shutdown; do
-	cbb action enable "$action" -any-key -yes >/dev/null
+	cbb action enable "$action" -yes >/dev/null
 	sleep 1.1 # one action a second from one device
 	other action -on "$this" "$action"
 	[ "$action" != reboot ] || [ -e /run/systemd/shutdown/scheduled ] || die "no reboot is planned"
