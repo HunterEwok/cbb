@@ -430,13 +430,20 @@ fn waits_no_longer_than_a_few_seconds() {
 }
 
 /// A paste waits for its keys no longer than it takes: the answer comes
-/// once the text is in and the clipboard back.
+/// once the text is in and the clipboard back. Where nothing reads the
+/// clipboard by itself, only the first paste waits for that.
 #[test]
 fn answers_soon() {
     let (s, _x, _a, mut w) = linked();
     let _f = Field::new(&s);
-    let from = Instant::now();
-    went_in(&w.inject(json!({"seq": 1, "method": "paste"}), "x"));
-    let took = from.elapsed();
-    assert!(took > Duration::from_millis(500) && took < Duration::from_secs(5), "{took:?}");
+    let mut paste = |seq: u64| {
+        let from = Instant::now();
+        went_in(&w.inject(json!({"seq": seq, "method": "paste"}), "x"));
+        from.elapsed()
+    };
+    let first = paste(1);
+    assert!(first > Duration::from_millis(1000) && first < Duration::from_secs(5), "{first:?}");
+    // The best of a few, as a busy computer may hold one up.
+    let next = (2..7).map(paste).min().unwrap();
+    assert!(next > Duration::from_millis(500) && next < Duration::from_millis(1000), "{next:?}");
 }

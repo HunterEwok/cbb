@@ -341,6 +341,11 @@ fn waits_for_a_slow_program_beside_a_clipboard_manager() {
     assert_eq!(w.inject(json!({"seq": 1, "method": "paste"}), "pasted").h, json!({"op": "injected", "seq": 1}));
     c.field_holds("pasted");
     c.holds("there before");
+    // Just after another write, the manager has yet to read both.
+    write(&mut w, 1, "there now");
+    assert_eq!(w.inject(json!({"seq": 2, "method": "paste"}), ", again").h, json!({"op": "injected", "seq": 2}));
+    c.field_holds("pasted, again");
+    c.holds("there now");
 }
 
 /// The clipboard is as it was after a paste, whatever it held: nothing, an

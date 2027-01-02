@@ -304,6 +304,11 @@ fn waits_for_a_slow_program_beside_the_compositor() {
     assert_eq!(paste(&mut w, 1, "pasted").h, json!({"op": "injected", "seq": 1}));
     field.holds("pasted");
     x11::Client::new(&s).holds("there before");
+    // Just after another write, the compositor has yet to read both.
+    w.send(&json!({"op": "write", "seq": 2}), b"there now");
+    assert_eq!(paste(&mut w, 2, ", again").h, json!({"op": "injected", "seq": 2}));
+    field.holds("pasted, again");
+    x11::Client::new(&s).holds("there now");
 }
 
 /// The keys helper that the test plays: it writes down what it is asked,
