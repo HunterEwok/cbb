@@ -8,22 +8,22 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::time::Instant;
 
-use cbb_desk::api::screen::wait::What;
-use cbb_desk::api::screen_press::{DeviceChoice, With};
-use cbb_desk::api::{Device, Screen, ServerScreen, copies_screen, server_screen, why, why_screen};
-use cbb_desk::grid::SeenCode;
-use cbb_desk::look::shapes;
-use cbb_desk::model::devices::{self, Reads};
-use cbb_desk::model::logic::ScreenReads;
-use cbb_desk::model::sheet::{Kind, Sheet};
-use cbb_desk::model::told;
-use cbb_desk::{content, names, t, words};
+use crate::api::screen::wait::What;
+use crate::api::screen_press::{DeviceChoice, With};
+use crate::api::{Device, Screen, ServerScreen, copies_screen, server_screen, why, why_screen};
+use crate::grid::SeenCode;
+use crate::look::shapes;
+use crate::model::devices::{self, Reads};
+use crate::model::logic::ScreenReads;
+use crate::model::sheet::{Kind, Sheet};
+use crate::model::told;
+use crate::{content, names, t, words};
 
 use super::Ui;
 use super::parts::{MEDIUM, SMALL, away, card, dim, line, press, press_as, problem, rows, strong, waiting, waits};
 use super::sheets::frame;
 use crate::kids;
-use crate::ui::panel::{edges, sides};
+use crate::ui::plan::{edges, sides};
 use crate::ui::{Act, Align, Look, Node, button, column, field, label, paint, ring, row, space, switch, wrap};
 
 fn done(ui: &Rc<Ui>, sheet: &Sheet, id: &str, focus: bool) -> Node {

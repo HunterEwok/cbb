@@ -9,25 +9,24 @@
 use std::f64::consts::{FRAC_PI_2, TAU};
 use std::rc::Rc;
 
-use cbb_desk::api::{Collection, Device, DevicesArrange, Tile, devices_arrange as change, devices_arrange::Op, tile};
-use cbb_desk::clock;
-use cbb_desk::look::shapes;
-use cbb_desk::model::devices::{self, Reads};
-use cbb_desk::model::logic::ScreenReads;
-use cbb_desk::model::sheet::{self, Question};
-use cbb_desk::model::shelves::{GAP, GRID_WIDTH, MOST_WIDTH, Metrics, Moves, Shelf, device_tile, over};
-use cbb_desk::{names, t, words};
-use gtk::gdk::{Key, RGBA};
+use crate::api::{Collection, Device, DevicesArrange, Tile, devices_arrange as change, devices_arrange::Op, tile};
+use crate::clock;
+use crate::look::shapes;
+use crate::model::devices::{self, Reads};
+use crate::model::logic::ScreenReads;
+use crate::model::sheet::{self, Question};
+use crate::model::shelves::{GAP, GRID_WIDTH, MOST_WIDTH, Metrics, Moves, Shelf, device_tile, over};
+use crate::{names, t, words};
 
 use super::Ui;
-use super::parts::{LARGE, MEDIUM, SMALL, card, dim, icon_of, marks, note, rows, spoken, times};
+use super::parts::{LARGE, MEDIUM, SMALL, card, dim, icon_of, marks, note, online, rows, spoken, times};
 use crate::kids;
-use crate::ui::live::touch;
 use crate::ui::menu::{self, Line};
-use crate::ui::panel::{Fill, edges, sides};
+use crate::ui::plan::{Fill, edges, sides};
+use crate::ui::touch;
 use crate::ui::{
-    Align, Chord, Dragging, Look, Node, button, column, field, icon, label, paint, picture, pile, places, push, row,
-    scroll, tiles,
+    Align, Chord, Color, Dragging, Key, Look, Node, button, column, field, icon, label, paint, picture, pile, places,
+    push, row, scroll, tiles,
 };
 
 /// With more other devices than fit the window it offers a search.
@@ -55,8 +54,11 @@ pub fn view(ui: &Rc<Ui>) -> Node {
         ui.arranging.set(false);
     }
     let layout = app.settings.layout();
-    let list = layout == "list";
-    let shown = if others.is_empty() {
+    let list = ui.plain || layout == "list";
+    let shown = if others.is_empty() && ui.plain {
+        finds = false;
+        column(0.0, kids![shelf(ui, &shelves, true, false), dim(t!("No other devices yet"), 14.0)])
+    } else if others.is_empty() {
         finds = false;
         note(shapes::ADD, t!("No other devices yet"), t!("Add one with the + button."))
     } else if searching {
@@ -163,12 +165,17 @@ fn item(ui: &Rc<Ui>, shelf: &Shelf, level: Option<&Rc<Vec<Tile>>>, list: bool) -
     let (look, name) = match shelf {
         Shelf::One(d) => {
             let chosen = !arranging && app.selected().is_some_and(|id| id == d.id_hex());
-            (if list { line_of(d, chosen) } else { tile_of(ui, d, chosen) }, spoken(d))
+            let look = match (ui.plain, list) {
+                (true, _) => plain_line(d),
+                (_, true) => line_of(d, chosen),
+                _ => tile_of(ui, d, chosen),
+            };
+            (look, spoken(d))
         }
         Shelf::Many(c, devices) => {
             let on = devices.iter().filter(|d| devices::is_online(d)).count();
             let name = format!("{}, {}", c.name, t!("collection, %lld of %lld online", on, devices.len()));
-            (if list { line_of_many(c, devices) } else { tile_of_many(ui, c, devices) }, name)
+            (if list { line_of_many(ui, c, devices) } else { tile_of_many(ui, c, devices) }, name)
         }
     };
     let radius = if list { 4.0 } else { paint().theme.style.tile };
@@ -199,7 +206,19 @@ fn opens(ui: &Rc<Ui>, look: Node, shelf: &Shelf, radius: f64) -> Node {
     let item = match shelf {
         Shelf::One(d) => {
             let (app, id) = (ui.app.clone(), d.id_hex());
-            takes_files(ui, d, push(Look::Bare, look, move || app.select(&id)))
+            let (shows, chosen) = (ui.clone(), app.selected().is_some_and(|now| now == id));
+            let does = move || {
+                shows.card.set(true);
+                app.select(&id);
+            };
+            let item = takes_files(ui, d, push(Look::Bare, look, does));
+            if ui.plain { item.on(chosen) } else { item }
+        }
+        // Its devices stand under it in the list: what is left to do with it is in its menu.
+        Shelf::Many(..) if ui.plain => {
+            let (ui, shelf) = (ui.clone(), shelf.clone());
+            let level: Vec<Tile> = ui.app.shelves().iter().map(Shelf::tile).collect();
+            push(Look::Bare, look, || {}).opens(move || menu_of(&ui, &shelf, &level))
         }
         Shelf::Many(c, _) => {
             let (ui, id) = (ui.clone(), c.id.clone());
@@ -287,7 +306,7 @@ fn ended(ui: &Ui) {
     touch();
 }
 
-fn framed(line: RGBA, stroke: f64, dashed: bool, kid: Node) -> Node {
+fn framed(line: Color, stroke: f64, dashed: bool, kid: Node) -> Node {
     let p = paint();
     pile(kids![kid])
         .ground(p.surface)
@@ -302,7 +321,7 @@ fn tile_of(ui: &Ui, d: &Device, chosen: bool) -> Node {
     let muted = devices::is_muted(d);
     let off = d.standing.as_ref().filter(|s| d.self_ && s.sync_off);
     let small = if size.large { 13.0 } else { 12.0 };
-    let word = |text: String, color: RGBA| label(text).color(color).size(small).lines(1);
+    let word = |text: String, color: Color| label(text).color(color).size(small).lines(1);
     let state = if let Some(standing) = off {
         word(off_until(standing.sync_off_until_ms), p.danger)
     } else if muted {
@@ -376,11 +395,29 @@ fn line_of(d: &Device, chosen: bool) -> Node {
     lined(chosen.then_some(Fill::Flat(p.soft)), MEDIUM, kids)
 }
 
+/// A device in the cells of a terminal: what the icons of a tile say stands in words.
+fn plain_line(d: &Device) -> Node {
+    let muted = devices::is_muted(d).then(|| t!("muted"));
+    let off = d.standing.as_ref().filter(|s| d.self_ && s.sync_off).map(|s| off_until(s.sync_off_until_ms));
+    let bad = muted.is_some() || off.is_some();
+    let first = [Some(online(d)), Some(devices::system(d).to_owned()), muted, off];
+    let all = first.into_iter().flatten().chain(devices::marks(d).into_iter().map(devices::Mark::title));
+    let about = all.filter(|s| !s.is_empty()).collect::<Vec<_>>().join(", ");
+    let p = paint();
+    let color = if bad { p.danger } else { p.dim };
+    let name = label(d.shown()).color(if devices::is_online(d) { p.text } else { p.dim });
+    row(MEDIUM, kids![name.min_width(200.0), label(about).color(color).grow()])
+}
+
 fn online_in(devices: &[Device]) -> String {
     t!("%lld of %lld online", devices.iter().filter(|d| devices::is_online(d)).count(), devices.len())
 }
 
-fn line_of_many(c: &Collection, devices: &[Device]) -> Node {
+fn line_of_many(ui: &Ui, c: &Collection, devices: &[Device]) -> Node {
+    if ui.plain {
+        let name = label(c.name.clone()).bold().min_width(200.0);
+        return row(MEDIUM, kids![name, dim(online_in(devices), 12.0).grow()]);
+    }
     let kids = kids![
         picture(shapes::FOLDER, 20.0, paint().dim).down(Align::Middle),
         label(c.name.clone()).mono().bold().lines(1).grow().down(Align::Middle),
@@ -424,7 +461,11 @@ fn menu_of(ui: &Rc<Ui>, shelf: &Shelf, level: &[Tile]) -> Vec<Line> {
     let arranging = ui.arranging.get();
     let turns = ui.clone();
     let text = if arranging { t!("Done arranging") } else { t!("Arrange devices") };
-    let mut lines = vec![menu::line(text, move || arrange(&turns, !arranging)).id("arrange")];
+    let mut lines = Vec::new();
+    if !ui.plain {
+        // Nothing is dragged in a terminal: the lines below move it.
+        lines.push(menu::line(text, move || arrange(&turns, !arranging)).id("arrange"));
+    }
     if app.custom_order() {
         lines.push(changes(t!("Back to the group's order"), op(Op::Reset(change::Reset {}))));
     }

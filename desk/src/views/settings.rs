@@ -8,21 +8,21 @@ use std::cell::{Cell, RefCell};
 use std::collections::BTreeSet;
 use std::rc::Rc;
 
-use cbb_desk::api::{KeyLevel, Settings, SettingsSet};
-use cbb_desk::look::shapes::{self, Drawing};
-use cbb_desk::look::{Theme, tokens::THEMES};
-use cbb_desk::model::devices;
-use cbb_desk::model::sheet::{Kind, Sheet};
-use cbb_desk::{names, t, words};
+use crate::api::{KeyLevel, Settings, SettingsSet};
+use crate::look::shapes::{self, Drawing};
+use crate::look::{Theme, tokens::THEMES};
+use crate::model::devices;
+use crate::model::sheet::{Kind, Sheet};
+use crate::{names, t, words};
 
 use super::Ui;
 use super::parts::{LARGE, MEDIUM, SMALL, card, dim, link, problem, rows};
 use super::sheets::frame;
 use super::{cards, group};
 use crate::kids;
-use crate::ui::live::touch;
-use crate::ui::panel::{edges, sides};
+use crate::ui::plan::{edges, sides};
 use crate::ui::skin::Skin;
+use crate::ui::touch;
 use crate::ui::{
     Align, Look, Node, button, column, icon_as, label, paint, pick, picture, pile, push, row, space, switch, tiles,
     wrap,
@@ -52,7 +52,11 @@ pub fn view(ui: &Rc<Ui>, sheet: &Sheet) -> Node {
     if advanced && !own.asked.replace(true) {
         app.go(ask(ui.clone(), own.clone(), None));
     }
-    let mut kids = kids![said(ui), looks(ui), app.system.opens_at_sign_in().map(|opens| sign_in(ui, &own, opens))];
+    let mut kids = kids![
+        said(ui),
+        (!ui.plain).then(|| looks(ui)),
+        app.system.opens_at_sign_in().map(|opens| sign_in(ui, &own, opens))
+    ];
     // Out of a group no server and no advanced settings (ST6).
     if inside {
         let server = app.state().map(|s| devices::server(s.internet.as_ref().and_then(|i| i.server.as_ref())));

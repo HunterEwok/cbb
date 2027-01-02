@@ -8,22 +8,22 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::time::Instant;
 
-use cbb_desk::api::joining_screen::Step;
-use cbb_desk::api::screen::{self, wait::What};
-use cbb_desk::api::screen_press::With;
-use cbb_desk::api::{JoiningScreen, Screen};
-use cbb_desk::grid::SeenCode;
-use cbb_desk::look::shapes;
-use cbb_desk::model::devices::{self, Reads};
-use cbb_desk::model::joining::read_invitation;
-use cbb_desk::model::logic::ScreenReads;
-use cbb_desk::model::sheet::{Join, Sheet};
-use cbb_desk::{clock, names, qr, t};
+use crate::api::joining_screen::Step;
+use crate::api::screen::{self, wait::What};
+use crate::api::screen_press::With;
+use crate::api::{JoiningScreen, Screen};
+use crate::grid::SeenCode;
+use crate::look::shapes;
+use crate::model::devices::{self, Reads};
+use crate::model::joining::read_invitation;
+use crate::model::logic::ScreenReads;
+use crate::model::sheet::{Join, Sheet};
+use crate::{clock, names, qr, t};
 
 use super::parts::{LARGE, MEDIUM, SMALL, dim, link, press_as, problem, waiting, waits};
 use super::{Ui, keys, sheets};
 use crate::kids;
-use crate::ui::live::touch;
+use crate::ui::touch;
 use crate::ui::{Act, Align, Look, Node, button, column, field, label, paint, picture, space, wrap};
 
 /// What the person typed, and the code that the camera read last.
@@ -33,7 +33,7 @@ struct Own {
     seen: RefCell<SeenCode>,
     /// Why a file with an invitation does not read, and the screen it was so on.
     unread: RefCell<Option<(u64, String)>>,
-    /// The invitation and its QR code, which is the same for as long as the sheet shows it.
+    /// The code that the sheet shows, and its QR code, which is made once.
     made: RefCell<(String, Vec<String>)>,
     step: Cell<Option<Step>>,
 }
@@ -216,7 +216,7 @@ impl Steps<'_> {
         });
         let valid = || dim(t!("The code is valid for %lld more min.", minutes), 12.0).centred();
         let mut kids = kids![
-            self.picture(&code.modules, t!("QR code to join the group")),
+            self.picture(&code.qr, t!("QR code to join the group")),
             digits,
             hint(text),
             (code.expires_ms > 0).then(valid),
@@ -228,9 +228,6 @@ impl Steps<'_> {
     /// The invitation that this device sends.
     fn invitation(&self) -> Vec<Option<Node>> {
         let code = self.at.code.clone().unwrap_or_default();
-        if self.own.made.borrow().0 != code.invite {
-            self.own.made.replace((code.invite.clone(), qr::make(&code.invite)));
-        }
         let until =
             || t!("It works once, until %@, while this screen is open.", clock::time(clock::local(code.expires_ms)));
         let secret = || {
@@ -256,7 +253,7 @@ impl Steps<'_> {
             button("IN.copy", t!("Copy"), Look::Normal, move || copies.system.copy_text(&copied)),
         ];
         kids![
-            self.picture(&self.own.made.borrow().1, t!("The invitation's QR code")),
+            self.picture(&code.invite, t!("The invitation's QR code")),
             hint(t!(
                 "On the new device, open CBB, choose Join with an invitation and scan the code or paste its text. Show or send it only to the person who joins."
             )),
@@ -399,9 +396,14 @@ impl Steps<'_> {
         label(fingerprint).id(self.id("fingerprint")).mono().bold().size(18.0).selects().centred()
     }
 
-    fn picture(&self, rows: &[String], name: String) -> Option<Node> {
+    /// The QR code of a text. The service gives the text alone.
+    fn picture(&self, text: &str, name: String) -> Option<Node> {
+        if self.own.made.borrow().0 != text {
+            self.own.made.replace((text.to_owned(), qr::make(text)));
+        }
+        let rows = &self.own.made.borrow().1;
         let qr = || crate::ui::qr(rows, 260.0).id(self.id("qr")).name(name).across(Align::Middle);
-        (!rows.is_empty()).then(qr)
+        (!text.is_empty() && !rows.is_empty()).then(qr)
     }
 }
 

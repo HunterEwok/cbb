@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-//! The screens of the window, drawn from the app's state and from what only
+//! The screens of a computer's app, from the app's state and from what only
 //! this window knows, such as which page is open and what stands in a field.
 
 use std::any::Any;
@@ -9,9 +9,9 @@ use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use cbb_desk::api::Tile;
-use cbb_desk::model::App;
-use cbb_desk::model::sheet::Sheet;
+use crate::api::Tile;
+use crate::model::App;
+use crate::model::sheet::Sheet;
 
 mod cards;
 mod devices;
@@ -21,16 +21,18 @@ mod keys;
 pub mod main;
 mod panel;
 mod parts;
+pub mod plain;
 mod settings;
 mod sheets;
 mod start;
 
-/// A camera as a widget, which gives each code that it reads.
-pub type Camera = Rc<dyn Fn(Rc<dyn Fn(&str)>) -> gtk::Widget>;
-
 /// What the window knows by itself. The state of the group is nowhere here.
 pub struct Ui {
     pub app: Rc<App>,
+    /// A terminal draws it: a list in place of tiles, and nothing of themes, pictures and drags.
+    pub plain: bool,
+    /// In a terminal too narrow for both, the card of the chosen device shows instead of the list.
+    pub card: Cell<bool>,
     /// A click does not choose a tile, and tiles can be dragged.
     pub arranging: Cell<bool>,
     /// The collection whose page the window shows, by its ID.
@@ -48,7 +50,6 @@ pub struct Ui {
     /// The device whose ID was copied a moment ago.
     pub copied: RefCell<Option<String>>,
     pub shows_more: Cell<bool>,
-    pub camera: Camera,
     kept: RefCell<Kept>,
 }
 
@@ -56,9 +57,20 @@ pub struct Ui {
 type Kept = HashMap<(u64, &'static str), Rc<dyn Any>>;
 
 impl Ui {
-    pub fn new(app: Rc<App>, camera: Camera) -> Rc<Ui> {
+    pub fn new(app: Rc<App>) -> Rc<Ui> {
+        Ui::drawn(app, false)
+    }
+
+    /// For the cells of a terminal.
+    pub fn plain(app: Rc<App>) -> Rc<Ui> {
+        Ui::drawn(app, true)
+    }
+
+    fn drawn(app: Rc<App>, plain: bool) -> Rc<Ui> {
         Rc::new(Ui {
             app,
+            plain,
+            card: Cell::default(),
             arranging: Cell::default(),
             opened: RefCell::default(),
             dragged: RefCell::default(),
@@ -70,7 +82,6 @@ impl Ui {
             height: Cell::new(620.0),
             copied: RefCell::default(),
             shows_more: Cell::new(true),
-            camera,
             kept: RefCell::default(),
         })
     }
@@ -91,5 +102,5 @@ impl Ui {
 
 /// A page outside the window.
 pub fn guide(page: &str) -> String {
-    format!("https://cbb.tools/{}/docs/guide/{page}.html", cbb_desk::words::language())
+    format!("https://cbb.tools/{}/docs/guide/{page}.html", crate::words::language())
 }

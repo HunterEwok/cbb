@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
+use std::cell::RefCell;
+use std::rc::Rc;
+
+use cbb_desk::engine::Failure;
+
 use super::*;
 
 #[gtk::test]
@@ -21,9 +26,7 @@ async fn a_defect_is_told_and_logged_and_the_rest_goes_on() {
     let ran = after.clone();
     (spawn())(Box::pin(async move { ran.set(true) }));
     crate::testing::until("the next future", || after.get()).await;
-    _ = panic::take_hook();
-    TELLS.set(None);
-    LOG.set(None);
+    rest();
 
     let told = told.take();
     assert!(

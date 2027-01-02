@@ -6,13 +6,12 @@
 use std::path::PathBuf;
 use std::rc::Rc;
 
-use cbb_desk::look::shapes::{self, Drawing};
-use cbb_desk::model::devices::Connection;
-use gtk::gdk::{self, RGBA};
+use crate::look::shapes::{self, Drawing};
+use crate::model::devices::Connection;
 
 use super::menu::Line;
-use super::panel::{Edges, Face, Fill, Mark, Plan, edges};
-use super::skin::paint;
+use super::plan::{Edges, Face, Fill, Mark, Plan, edges};
+use super::skin::{Color, paint};
 
 /// Does something.
 pub type Act = Rc<dyn Fn()>;
@@ -60,10 +59,27 @@ impl Default for Limits {
     }
 }
 
+/// A key, whatever the system calls it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Key {
+    /// A letter, small, or a digit.
+    Char(char),
+    Enter,
+    Escape,
+    Delete,
+    Left,
+    Right,
+    Up,
+    Down,
+    Home,
+    End,
+    Other,
+}
+
 /// A pressed key with what was held.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Chord {
-    pub key: gdk::Key,
+    pub key: Key,
     pub ctrl: bool,
     pub alt: bool,
 }
@@ -145,8 +161,21 @@ pub enum Kind {
     Progress(Option<f64>),
     /// Something is under way.
     Ring,
-    /// A widget of the system that the tree only places. One key is one widget.
-    Foreign(Rc<dyn Fn() -> gtk::Widget>),
+    /// What only the app that draws it has. One key is one of them.
+    Foreign(Foreign),
+}
+
+/// What the tree only places.
+#[derive(Clone)]
+pub enum Foreign {
+    /// The picture of the camera, which gives each code that it reads.
+    Camera(Rc<dyn Fn(&str)>),
+    /// The app's own picture.
+    Picture,
+    /// The part of a window by which it is moved.
+    Grip,
+    /// The system's own buttons of a window, on this side of it.
+    Controls(Align),
 }
 
 /// Words.
@@ -156,7 +185,7 @@ pub struct Label {
     pub size: f64,
     pub bold: bool,
     pub mono: bool,
-    pub color: RGBA,
+    pub color: Color,
     pub align: Align,
     /// The most lines, cut with dots; 0 for as many as it needs.
     pub lines: i32,
@@ -192,7 +221,7 @@ pub enum Look {
 }
 
 impl Look {
-    pub fn ink(self) -> RGBA {
+    pub fn ink(self) -> Color {
         let p = paint();
         match self {
             Look::Accent => p.on_accent,
@@ -325,7 +354,7 @@ pub fn tiles(least: f64, most: f64, tall: f64, gap: f64, kids: Vec<Option<Node>>
 
 /// Parts placed by where their middles are, as parts of the smaller side
 /// around the centre, over circles of these radii.
-pub fn places(rings: Vec<f64>, line: RGBA, kids: Vec<(Node, f64, f64)>) -> Node {
+pub fn places(rings: Vec<f64>, line: Color, kids: Vec<(Node, f64, f64)>) -> Node {
     let (kids, at): (Vec<_>, Vec<_>) = kids.into_iter().map(|(n, x, y)| (Some(n), (x, y))).unzip();
     let mut n = panel(Plan::Places { at }, kids);
     if let Kind::Panel(p) = &mut n.kind {
@@ -351,8 +380,8 @@ pub fn scroll(kid: Node) -> Node {
     node(Kind::Scroll(Rc::new(kid)))
 }
 
-pub fn foreign(make: impl Fn() -> gtk::Widget + 'static) -> Node {
-    node(Kind::Foreign(Rc::new(make)))
+pub fn foreign(what: Foreign) -> Node {
+    node(Kind::Foreign(what))
 }
 
 fn drawn(marks: Vec<Mark>, size: f64, grid: f64) -> Node {
@@ -361,12 +390,12 @@ fn drawn(marks: Vec<Mark>, size: f64, grid: f64) -> Node {
 }
 
 /// An icon in a colour.
-pub fn picture(drawing: &'static Drawing, size: f64, color: RGBA) -> Node {
+pub fn picture(drawing: &'static Drawing, size: f64, color: Color) -> Node {
     struck(drawing, size, color, false)
 }
 
 /// The same, struck through where that is so.
-pub fn struck(drawing: &'static Drawing, size: f64, color: RGBA, off: bool) -> Node {
+pub fn struck(drawing: &'static Drawing, size: f64, color: Color, off: bool) -> Node {
     let line = (!drawing.line.is_empty()).then_some(Mark { data: drawing.line, color, width: 1.8 });
     let fill = (!drawing.fill.is_empty()).then_some(Mark { data: drawing.fill, color, width: 0.0 });
     let strike = off.then_some(Mark { data: "M4 4L20 20", color, width: 1.8 });
@@ -563,7 +592,7 @@ impl Node {
         self.words(|l| l.bold = true)
     }
 
-    pub fn color(self, color: RGBA) -> Node {
+    pub fn color(self, color: Color) -> Node {
         self.words(|l| l.color = color)
     }
 
@@ -613,7 +642,7 @@ impl Node {
     }
 
     /// An outline of this width, 0 for none.
-    pub fn line(self, color: RGBA, stroke: f64) -> Node {
+    pub fn line(self, color: Color, stroke: f64) -> Node {
         self.surface(|p| (p.face.line, p.face.stroke) = ((stroke > 0.0).then_some(color), stroke))
     }
 

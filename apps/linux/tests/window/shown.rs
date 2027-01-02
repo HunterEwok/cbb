@@ -16,9 +16,9 @@ use cbb_desk::settings::Settings;
 use cbb_desktop::guard;
 use cbb_desktop::shell::stage::Stage;
 use cbb_desktop::ui::menu::Line;
-use cbb_desktop::ui::{Chord, Kind, Node, live};
+use cbb_desktop::ui::{Chord, Key, Kind, Node, live};
+use gtk::glib;
 use gtk::prelude::*;
-use gtk::{gdk, glib};
 
 use super::fakes::FakeSystem;
 
@@ -46,7 +46,7 @@ impl Part {
     pub fn press(&self) {
         let Kind::Push(push) = &self.node.kind else { panic!("{} is no button", self.node.id) };
         (push.does.as_ref().expect("it does something"))();
-        live::touch();
+        cbb_desk::ui::touch();
     }
 }
 
@@ -255,7 +255,7 @@ impl Shown {
     }
 
     /// Presses a key where the part is.
-    pub async fn key(&self, part: &Part, key: gdk::Key, alt: bool) -> bool {
+    pub async fn key(&self, part: &Part, key: Key, alt: bool) -> bool {
         let took = part.node.keys.as_ref().is_some_and(|takes| takes(Chord { key, ctrl: false, alt }));
         self.now().await;
         took

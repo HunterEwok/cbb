@@ -6,22 +6,22 @@
 
 use std::rc::Rc;
 
-use cbb_desk::api::process_answer::Card;
-use cbb_desk::api::screen::wait::What;
-use cbb_desk::api::screen_press::{OfNotice, With};
-use cbb_desk::api::{Notice, Screen, files_screen, notices_screen};
-use cbb_desk::clock;
-use cbb_desk::look::shapes;
-use cbb_desk::model::devices::{self, Reads};
-use cbb_desk::model::logic::ScreenReads;
-use cbb_desk::model::sheet::{Kind, Line, Question};
-use cbb_desk::model::{may_allow, told};
-use cbb_desk::{content, names, t, words};
+use crate::api::process_answer::Card;
+use crate::api::screen::wait::What;
+use crate::api::screen_press::{OfNotice, With};
+use crate::api::{Notice, Screen, files_screen, notices_screen};
+use crate::clock;
+use crate::look::shapes;
+use crate::model::devices::{self, Reads};
+use crate::model::logic::ScreenReads;
+use crate::model::sheet::{Kind, Line, Question};
+use crate::model::{may_allow, told};
+use crate::{content, names, t, words};
 
 use super::parts::{MEDIUM, SMALL, card, dim, line, link, press_as, problem, strong, sum, waiting, waits};
 use super::{Ui, guide};
 use crate::kids;
-use crate::ui::panel::Edges;
+use crate::ui::plan::Edges;
 use crate::ui::{Align, Look, Node, button, column, icon_as, label, paint, picture, progress, row, scroll, wrap};
 
 pub fn view(ui: &Rc<Ui>) -> Option<Node> {
@@ -102,7 +102,7 @@ pub fn leave(ui: &Rc<Ui>) -> Node {
     button("leave", text, Look::Danger, move || asks_leave(&app)).enabled(!ui.app.busy())
 }
 
-pub fn asks_leave(app: &Rc<cbb_desk::model::App>) {
+pub fn asks_leave(app: &Rc<crate::model::App>) {
     let leaves = app.clone();
     app.go(async move { leaves.ask_leave().await });
 }
@@ -263,8 +263,16 @@ fn files(ui: &Rc<Ui>) -> Vec<Node> {
     came.chain(coming).chain(files.going.iter().map(|g| going(ui, &screen, g))).collect()
 }
 
+/// The files that go to one device, for a page where the cards of the group are not.
+pub(super) fn going_to(ui: &Rc<Ui>, device: &[u8]) -> Vec<Node> {
+    let Some(screen) = ui.app.screen(names::FL) else { return Vec::new() };
+    let Some(files) = content!(Some(&*screen), Files) else { return Vec::new() };
+    let to = |g: &&files_screen::Going| g.device.as_ref().is_some_and(|d| d.id == device);
+    files.going.iter().filter(to).map(|g| going(ui, &screen, g)).collect()
+}
+
 fn hex(id: &[u8]) -> String {
-    cbb_desk::files::hex(id)
+    crate::files::hex(id)
 }
 
 fn going(ui: &Rc<Ui>, screen: &Screen, g: &files_screen::Going) -> Node {

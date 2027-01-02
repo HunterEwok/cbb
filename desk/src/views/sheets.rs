@@ -6,16 +6,15 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use cbb_desk::api::EngineBugResult;
-use cbb_desk::model::sheet::{Join, Kind, Question, Sheet};
-use cbb_desk::t;
-use gtk::gdk::Key;
+use crate::api::EngineBugResult;
+use crate::model::sheet::{Join, Kind, Question, Sheet};
+use crate::t;
 
 use super::parts::{LARGE, MEDIUM, SMALL, dim, link};
 use super::{Ui, group, joining, keys, settings};
 use crate::kids;
-use crate::ui::panel::{Fill, edges};
-use crate::ui::{Act, Align, Look, Node, button, check, column, field, label, paint, pile, row, scroll, space};
+use crate::ui::plan::{Fill, edges};
+use crate::ui::{Act, Align, Key, Look, Node, button, check, column, field, label, paint, pile, row, scroll, space};
 
 pub fn view(ui: &Rc<Ui>) -> Vec<Node> {
     let sheets = ui.app.sheets();
@@ -68,7 +67,7 @@ pub fn frame(
         .keys(move |chord| {
             match (chord.key, &enter) {
                 (Key::Escape, _) => app.leave(&leaves),
-                (Key::Return | Key::KP_Enter, Some(enter)) => enter(),
+                (Key::Enter, Some(enter)) => enter(),
                 _ => return false,
             }
             true

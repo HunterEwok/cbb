@@ -18,7 +18,6 @@ use cbb_desk::{clock, words};
 use gtk::{gio, glib};
 
 use crate::guard;
-use crate::ui::live;
 
 pub mod admin;
 pub mod camera;
@@ -216,7 +215,7 @@ pub fn said(text: String, cause: impl std::fmt::Display) -> Failure {
 
 /// The window is to be drawn again, for what no state says.
 pub fn touch() {
-    live::touch();
+    cbb_desk::ui::touch();
 }
 
 #[cfg(test)]

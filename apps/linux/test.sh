@@ -9,7 +9,7 @@
 #
 # CBB_BIN is the service that the tests start, or else the one that
 # cargo build makes in target/debug. REPORT.json gets the coverage in
-# llvm-cov's form (cargo-llvm-cov). NAME picks tests by a part of their name.
+# llvm-cov's form (cargo-llvm-cov), and REPORT.info beside it in LCOV's. NAME picks tests by a part of their name.
 # It needs GTK 4.14, libadwaita 1.5, GStreamer's base and good plugins, Xvfb,
 # dbus-run-session and Noto fonts, and a local network, where the app and a
 # service find each other.
@@ -25,6 +25,8 @@ cd "$(dirname "$0")"
 if [ -n "$report" ]; then
 	env=$(cargo llvm-cov show-env --sh)
 	eval "$env"
+	# The views are desk's, and this app's tests draw them.
+	export __CARGO_LLVM_COV_RUSTC_WRAPPER_CRATE_NAMES="$__CARGO_LLVM_COV_RUSTC_WRAPPER_CRATE_NAMES,cbb_desk"
 	cargo llvm-cov clean --workspace
 fi
 
@@ -40,4 +42,7 @@ cargo test --locked --features inside --no-run
 under cargo test --locked --lib -- "$@"
 under cargo test --locked --features inside -- "$@"
 
-[ -z "$report" ] || cargo llvm-cov report --json --output-path "$report"
+if [ -n "$report" ]; then
+	cargo llvm-cov report --json --output-path "$report"
+	cargo llvm-cov report --lcov --output-path "${report%.json}.info"
+fi

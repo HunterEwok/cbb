@@ -190,6 +190,10 @@ fn the_error_details_follow_the_setting_and_are_always_in_the_log() {
     if std::env::var_os("CBB_DEBUG").is_none() {
         assert_eq!(tell_.details(), cfg!(debug_assertions));
     }
+    for on in [true, false, true] {
+        tell_.details_unless_set(on);
+        assert_eq!(tell_.details(), on);
+    }
     let gone = Failure::new("clip/gone", Kind::Failed, "gone", "x");
     settings.set_error_details(Some(false));
     assert!(!tell_.details());

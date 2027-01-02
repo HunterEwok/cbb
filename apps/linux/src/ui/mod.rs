@@ -2,13 +2,12 @@
 // Copyright (C) 2026 HunterEwok
 
 //! How the window is drawn: the views give a tree of parts for each state of
-//! the app, and the widgets follow it.
+//! the app (`cbb_desk::ui`), and the widgets follow it.
 
 pub mod live;
 pub mod menu;
-pub mod node;
 pub mod panel;
 pub mod skin;
 
+pub use cbb_desk::ui::{Skin, node, paint};
 pub use node::*;
-pub use skin::{Skin, paint};

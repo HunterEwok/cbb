@@ -14,11 +14,10 @@ use cbb_desk::engine::Failure;
 use cbb_desk::look::tokens::THEMES;
 use cbb_desk::model::devices::{Connection, Reads};
 use cbb_desk::model::sheet::{Kind, Sheet};
+use cbb_desk::views::main;
 use cbb_desktop::inside::core::Core;
-use cbb_desktop::ui::Chord;
-use cbb_desktop::views::main;
+use cbb_desktop::ui::{Chord, Key};
 use cbb_screens::{Screens, names};
-use gtk::gdk;
 use gtk::prelude::*;
 use names::{ad, dc, hm, ji, lv, mv};
 
@@ -263,7 +262,7 @@ async fn a_device_is_muted_renamed_and_removed() {
     sound(&app);
 }
 
-fn main_key(app: &Shown, key: gdk::Key) -> bool {
+fn main_key(app: &Shown, key: Key) -> bool {
     main::pressed(&app.stage.ui, Chord { key, ctrl: true, alt: false })
 }
 
@@ -273,7 +272,7 @@ async fn a_device_off_the_group_and_a_member() {
     // A member changes nothing of another device.
     chosen(&app, "Mac").await;
     assert!(!app.has(dc::RENAME) && !app.has(dc::REMOVE) && !app.has("add"));
-    assert!(!main_key(&app, gdk::Key::n));
+    assert!(!main_key(&app, Key::Char('n')));
     chosen(&app, "Office PC").await;
     assert_eq!(app.text_of("panel.online"), "offline");
     assert!(!app.has(dc::SEND_FILES) || !app.the(dc::SEND_FILES).can());

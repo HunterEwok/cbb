@@ -7,7 +7,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use crate::api::{EngineBugResult, ScreenOpen, process_state::ShowRecovery, screen_open::Camera};
-use crate::{names, t};
+use crate::{names, qr, t};
 
 /// A sheet from its opening to its end: a copy is the same sheet.
 #[derive(Clone)]
@@ -178,7 +178,9 @@ pub struct NewKey {
 }
 
 impl NewKey {
+    /// The service gives the text of the QR code alone.
     pub fn new(key: &ShowRecovery, moves: bool) -> NewKey {
-        NewKey { lines: key.text.clone(), modules: key.modules.clone(), moves, on_card: Cell::new(false) }
+        let modules = if key.qr.is_empty() { Vec::new() } else { qr::make(&key.qr) };
+        NewKey { lines: key.text.clone(), modules, moves, on_card: Cell::new(false) }
     }
 }

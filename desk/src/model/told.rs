@@ -5,6 +5,7 @@
 //! codes: the engine gives no words for the person (docs/api.md, "Errors and
 //! logs"). The Mac app says the same.
 
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
 
@@ -485,11 +486,31 @@ pub fn refused(n: &Notice, names: &Names) -> String {
 pub struct Teller {
     settings: Rc<Settings>,
     log: Rc<Log>,
+    /// What this app says of a code in place of the words that the apps share.
+    own: RefCell<HashMap<&'static str, String>>,
+    /// The details are on or off where the person has not chosen, by what began the app.
+    asked: Cell<Option<bool>>,
 }
 
 impl Teller {
     pub fn new(settings: Rc<Settings>, log: Rc<Log>) -> Teller {
-        Teller { settings, log }
+        Teller { settings, log, own: RefCell::default(), asked: Cell::default() }
+    }
+
+    /// Says this of an error of this code from now on, where the way out of it is another one here.
+    pub fn instead(&self, code: &'static str, text: String) {
+        self.own.borrow_mut().insert(code, text);
+    }
+
+    /// Shows the details or not from now on, unless Settings say it.
+    pub fn details_unless_set(&self, on: bool) {
+        self.asked.set(Some(on));
+    }
+
+    fn words(&self, e: &Failure) -> (String, String) {
+        let (said, cause) = of(e);
+        let own = if let Failure::Engine(e) = e { self.own.borrow().get(e.code.as_str()).cloned() } else { None };
+        (own.unwrap_or(said), cause)
     }
 
     /// Whether the error details are on.
@@ -499,7 +520,7 @@ impl Teller {
             Ok("0") => Some(false),
             _ => None,
         };
-        self.settings.error_details().or_else(asked).unwrap_or(cfg!(debug_assertions))
+        self.settings.error_details().or(self.asked.get()).or_else(asked).unwrap_or(cfg!(debug_assertions))
     }
 
     /// The words for the failure, which is logged.
@@ -509,14 +530,14 @@ impl Teller {
 
     /// The same in other words.
     pub fn error_as(&self, e: &Failure, text: Option<String>) -> String {
-        let (said, cause) = of(e);
+        let (said, cause) = self.words(e);
         self.log.write(&format!("{said}\n{cause}"));
         self.shown(text.unwrap_or(said), &cause)
     }
 
     /// The same for one that is in the log already.
     pub fn again(&self, e: &Failure) -> String {
-        let (said, cause) = of(e);
+        let (said, cause) = self.words(e);
         self.shown(said, &cause)
     }
 
@@ -526,7 +547,8 @@ impl Teller {
 
     /// The same for an error of the engine whose cause is in the log.
     pub fn told(&self, text: Option<String>, e: &api::Error) -> String {
-        self.shown(text.unwrap_or_else(|| error(e)), &tell(e))
+        let own = || self.own.borrow().get(e.code.as_str()).cloned().unwrap_or_else(|| error(e));
+        self.shown(text.unwrap_or_else(own), &tell(e))
     }
 }
 

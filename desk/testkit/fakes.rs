@@ -57,6 +57,8 @@ pub struct FakeSystem {
     pub breaks: RefCell<Option<Failure>>,
     pub updates_itself: Cell<bool>,
     pub sign_in: Cell<Option<bool>>,
+    /// A computer with a desktop has a camera and a printer, a terminal neither.
+    pub desktop: Cell<bool>,
     pub folder: Folder,
 }
 
@@ -70,6 +72,7 @@ impl FakeSystem {
             breaks: RefCell::default(),
             updates_itself: Cell::new(true),
             sign_in: Cell::new(Some(true)),
+            desktop: Cell::new(true),
             folder: Folder::new(),
         }
     }
@@ -108,7 +111,11 @@ impl System for FakeSystem {
     }
 
     fn has_camera(&self) -> bool {
-        true
+        self.desktop.get()
+    }
+
+    fn prints(&self) -> bool {
+        self.desktop.get()
     }
 
     fn updates_itself(&self) -> bool {

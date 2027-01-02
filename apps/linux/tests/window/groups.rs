@@ -9,10 +9,9 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use cbb_desk::api::{
-    AppState, Away as Internet, Can, ClipFilesResult, ClipMediaResult, Collection, ComputerPasteReceive, Device,
-    DeviceKind, DeviceRef, DevicesArrange, DevicesViewResult, Done, Endpoint, EngineBugAnswer, EngineBugResult,
-    EngineStatusResult, Error, Files, GroupSnapshotResult, KeyLevel, MediaPart, Notice, ScreenInput, ScreenOutput,
-    Standing, Tile, Why, command_send::Command, devices_arrange::Op as Change, engine_hello_result::Role,
+    AppState, ClipFilesResult, ClipMediaResult, ComputerPasteReceive, Device, DeviceRef, DevicesArrange,
+    DevicesViewResult, Done, EngineBugAnswer, EngineBugResult, EngineStatusResult, Error, Files, MediaPart, Notice,
+    ScreenInput, ScreenOutput, Standing, Why, command_send::Command, devices_arrange::Op as Change,
     error::Kind as ErrorKind, request::Op, response::Result as R, tile::Tile as Of, why::Level,
 };
 use cbb_desk::engine::{Away, Failure, Says};
@@ -20,75 +19,15 @@ use cbb_desk::files::hex;
 use cbb_desk::model::logic::Function;
 use cbb_desk::model::sheet::Kind;
 use cbb_desk::model::tray::{self, Face};
-use cbb_desktop::ui::{Chord, Dragging};
-use cbb_desktop::views::main;
+use cbb_desk::views::main;
+use cbb_desktop::ui::{Chord, Dragging, Key};
 use cbb_screens::{Screens, names};
-use gtk::gdk::Key;
 use gtk::prelude::*;
 use names::{hm, nt, wh};
 
 use super::fakes::{FakeEngine, refused};
 use super::shown::{Shown, menu};
-
-fn id(n: u8) -> Vec<u8> {
-    vec![n]
-}
-
-fn key(n: u8) -> String {
-    hex(&id(n))
-}
-
-fn device(n: u8, name: &str) -> Device {
-    let phone = n.is_multiple_of(2);
-    Device {
-        id: id(n),
-        name: name.into(),
-        os: if phone { "android" } else { "linux" }.into(),
-        kind: if phone { DeviceKind::Phone } else { DeviceKind::Computer } as i32,
-        online: true,
-        key: KeyLevel::KeyHardware as i32,
-        actions: ["rename", "remove", "mute", "send_files"].map(str::to_owned).to_vec(),
-        ..Device::default()
-    }
-}
-
-fn of(tile: Of) -> Tile {
-    Tile { tile: Some(tile) }
-}
-
-fn collection(id_: &str, name: &str, devices: &[u8]) -> Tile {
-    let devices = devices.iter().map(|n| id(*n)).collect();
-    of(Of::Collection(Collection { id: id_.into(), name: name.into(), devices }))
-}
-
-/// This device, which is the group's main one, and others.
-fn group(others: Vec<Device>) -> AppState {
-    let me = Device { self_: true, root: true, ..device(1, "Desk") };
-    let root = DeviceRef { id: me.id.clone(), name: "Desk".into() };
-    let devices: Vec<Device> = std::iter::once(me).chain(others).collect();
-    let tiles = devices.iter().map(|d| of(Of::Device(d.id.clone()))).collect();
-    let server = Endpoint { connected: true, project: true, ..Endpoint::default() };
-    AppState {
-        revision: 1,
-        engine: Some(EngineStatusResult { group: "7f3a".into(), ..EngineStatusResult::default() }),
-        standing: Some(Standing::default()),
-        view: Some(DevicesViewResult { tiles, ..DevicesViewResult::default() }),
-        group: Some(GroupSnapshotResult {
-            group: "7f3a".into(),
-            role: Role::Root as i32,
-            root: Some(root),
-            ..GroupSnapshotResult::default()
-        }),
-        internet: Some(Internet { on: true, server: Some(server) }),
-        can: Some(Can::default()),
-        devices,
-        ..AppState::default()
-    }
-}
-
-fn devices(names: impl IntoIterator<Item = (u8, &'static str)>) -> Vec<Device> {
-    names.into_iter().map(|(n, name)| device(n, name)).collect()
-}
+use super::states::{collection, device, devices, group, id, key, of};
 
 async fn with(state: AppState, first: impl FnOnce(&FakeEngine)) -> (Shown, Rc<FakeEngine>) {
     with_logic(state, Box::new(Screens::default()), first).await
@@ -135,7 +74,9 @@ fn main_key(app: &Shown, key: Key, ctrl: bool) -> bool {
 async fn the_three_layouts_show_the_same_devices() {
     let others = (2..=9).map(|n| Device { online: n % 3 != 0, ..device(n, &format!("Device {n}")) });
     let (app, _) = with(group(others.collect()), |_| {}).await;
-    for (line, key_, layout) in [("List", Key::_2, "list"), ("Orbit", Key::_3, "orbit"), ("Tiles", Key::_1, "tiles")] {
+    for (line, key_, layout) in
+        [("List", Key::Char('2'), "list"), ("Orbit", Key::Char('3'), "orbit"), ("Tiles", Key::Char('1'), "tiles")]
+    {
         app.choose(&app.the("view"), &[line]).await;
         assert_eq!(app.settings.layout(), layout);
         assert_eq!(app.parts("tile").len(), 9, "{line}");
@@ -162,12 +103,12 @@ async fn the_three_layouts_show_the_same_devices() {
     assert!(tall() < large, "{} {large}", tall());
     app.choose(&app.the("view"), &["Tile size to fit"]).await;
     assert_eq!(app.settings.tile_size(), "auto");
-    assert!(!main_key(&app, Key::n, false));
-    assert!(!main_key(&app, Key::b, true));
-    assert!(main_key(&app, Key::n, true));
+    assert!(!main_key(&app, Key::Char('n'), false));
+    assert!(!main_key(&app, Key::Char('b'), true));
+    assert!(main_key(&app, Key::Char('n'), true));
     assert_eq!(app.app.sheets().len(), 1);
     // Over a sheet the keys of the window do nothing.
-    assert!(!main_key(&app, Key::_1, true));
+    assert!(!main_key(&app, Key::Char('1'), true));
 }
 
 #[gtk::test]
@@ -183,7 +124,7 @@ async fn many_devices_are_searched() {
     app.press("online-only").await;
     assert_eq!(app.parts("tile").len(), 7);
     assert!(app.key(&app.the("search"), Key::Escape, false).await);
-    assert!(!app.key(&app.the("search"), Key::a, false).await);
+    assert!(!app.key(&app.the("search"), Key::Char('a'), false).await);
     assert_eq!(app.parts("tile").len(), 15);
 }
 
@@ -191,7 +132,7 @@ async fn many_devices_are_searched() {
 async fn a_few_are_searched_when_the_person_asks() {
     let (app, _) = with(group(devices([(2, "Phone")])), |_| {}).await;
     assert!(!app.has("search"));
-    assert!(main_key(&app, Key::f, true));
+    assert!(main_key(&app, Key::Char('f'), true));
     app.comes("search").await;
     app.key(&app.the("search"), Key::Escape, false).await;
     assert!(!app.has("search"));
@@ -332,7 +273,7 @@ async fn the_tiles_are_dragged_while_they_are_arranged() {
     // By the keyboard too.
     let tile = |name: &str| app.named("tile", name);
     assert!(!app.key(&tile("Phone"), Key::Right, false).await);
-    assert!(!app.key(&tile("Phone"), Key::a, true).await);
+    assert!(!app.key(&tile("Phone"), Key::Char('a'), true).await);
     for key in [Key::Right, Key::Down, Key::End] {
         assert!(app.key(&tile("Phone"), key, true).await);
     }

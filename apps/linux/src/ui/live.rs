@@ -11,10 +11,12 @@ use std::rc::Rc;
 use gtk::prelude::*;
 use gtk::{accessible, gdk, glib, pango};
 
+use cbb_desk::ui::touch;
+
 use crate::guard::guard;
 
 use super::menu;
-use super::node::{Align, Chord, Kind, Label, Limits, Look, Node};
+use super::node::{Align, Chord, Foreign, Key, Kind, Label, Limits, Look, Node};
 use super::panel::{Face, Kid, Panel, Plan};
 
 /// A part on the window.
@@ -38,23 +40,22 @@ impl Slot {
     }
 }
 
+type Makes = Rc<dyn Fn(&Foreign) -> gtk::Widget>;
+
 thread_local! {
-    static TOUCHED: RefCell<Option<Rc<dyn Fn()>>> = const { RefCell::new(None) };
+    static FOREIGN: RefCell<Option<Makes>> = const { RefCell::new(None) };
     /// What asked for the focus while the window was drawn.
     static WANTS: RefCell<Option<gtk::Widget>> = const { RefCell::new(None) };
 }
 
-/// Something was pressed or typed: the window is to be drawn again, also where the app's state stayed.
-pub fn touch() {
-    let hears = TOUCHED.with_borrow(Clone::clone);
-    if let Some(hears) = hears {
-        hears();
-    }
+/// Who makes the widgets of what the views only place.
+pub fn on_foreign(makes: impl Fn(&Foreign) -> gtk::Widget + 'static) {
+    FOREIGN.set(Some(Rc::new(makes)));
 }
 
-/// Who draws the window again.
-pub fn on_touch(hears: Rc<dyn Fn()>) {
-    TOUCHED.set(Some(hears));
+fn foreign(what: &Foreign) -> gtk::Widget {
+    let makes = FOREIGN.with_borrow(Clone::clone);
+    makes.map_or_else(|| gtk::Box::default().upcast(), |makes| makes(what))
 }
 
 /// The part that is to have the focus since the last draw.
@@ -231,7 +232,7 @@ fn make(n: &Node, slot: &Rc<Slot>) -> gtk::Widget {
             bar.upcast()
         }
         Kind::Ring => gtk::Spinner::builder().spinning(true).build().upcast(),
-        Kind::Foreign(make) => make(),
+        Kind::Foreign(what) => foreign(what),
     }
 }
 
@@ -375,8 +376,20 @@ fn drags(widget: &gtk::Widget, slot: &Rc<Slot>) {
 }
 
 pub fn chord(key: gdk::Key, held: gdk::ModifierType) -> Chord {
+    let of = match key {
+        gdk::Key::Return | gdk::Key::KP_Enter => Key::Enter,
+        gdk::Key::Escape => Key::Escape,
+        gdk::Key::Delete => Key::Delete,
+        gdk::Key::Left => Key::Left,
+        gdk::Key::Right => Key::Right,
+        gdk::Key::Up => Key::Up,
+        gdk::Key::Down => Key::Down,
+        gdk::Key::Home => Key::Home,
+        gdk::Key::End => Key::End,
+        key => key.to_lower().to_unicode().map_or(Key::Other, Key::Char),
+    };
     Chord {
-        key: key.to_lower(),
+        key: of,
         ctrl: held.contains(gdk::ModifierType::CONTROL_MASK),
         alt: held.contains(gdk::ModifierType::ALT_MASK),
     }
@@ -527,11 +540,7 @@ fn words(w: &gtk::Label, l: &Label, before: Option<&Node>, live: bool) {
         attributes.insert(pango::AttrString::new_family("monospace"));
     }
     let part = |c: f32| (c * 65535.0) as u16;
-    attributes.insert(pango::AttrColor::new_foreground(
-        part(l.color.red()),
-        part(l.color.green()),
-        part(l.color.blue()),
-    ));
+    attributes.insert(pango::AttrColor::new_foreground(part(l.color.red), part(l.color.green), part(l.color.blue)));
     w.set_attributes(Some(&attributes));
     let (at, justify) = match l.align {
         Align::Start | Align::Fill => (0.0, gtk::Justification::Left),

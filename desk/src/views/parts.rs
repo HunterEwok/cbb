@@ -5,18 +5,17 @@
 
 use std::rc::Rc;
 
-use cbb_desk::api::{Device, Screen, files_screen::Sum, screen::wait::What};
-use cbb_desk::look::shapes::{self, Drawing};
-use cbb_desk::model::devices::{self, MuteTime, Reads};
-use cbb_desk::model::logic::ScreenReads;
-use cbb_desk::{t, words};
-use gtk::gdk::RGBA;
+use crate::api::{Device, Screen, files_screen::Sum, screen::wait::What};
+use crate::look::shapes::{self, Drawing};
+use crate::model::devices::{self, MuteTime, Reads};
+use crate::model::logic::ScreenReads;
+use crate::{t, words};
 
 use super::Ui;
 use crate::kids;
 use crate::ui::menu::{self, Line};
-use crate::ui::panel::{Fill, edges, sides};
-use crate::ui::{Align, Look, Node, button, column, label, paint, picture, pile, ring, row, skin, wrap};
+use crate::ui::plan::{Fill, edges, sides};
+use crate::ui::{Align, Color, Look, Node, button, column, label, paint, picture, pile, ring, row, skin, wrap};
 
 pub const SMALL: f64 = 8.0;
 pub const MEDIUM: f64 = 12.0;
@@ -56,7 +55,7 @@ pub fn problem(id: &str, text: Option<String>) -> Option<Node> {
 }
 
 /// A word with its icon before it.
-pub fn line(icon: &'static Drawing, text: Node, color: RGBA, size: f64) -> Node {
+pub fn line(icon: &'static Drawing, text: Node, color: Color, size: f64) -> Node {
     row(SMALL, kids![picture(icon, size, color).down(Align::Start).margin(sides(0.0, 1.0, 0.0, 0.0)), text.grow()])
 }
 

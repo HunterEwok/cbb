@@ -148,6 +148,7 @@ async fn group(desk: &Service) -> Shown {
         app.go(cr::KEYS_IN_FILE).await;
     }
     app.comes("CR.key").await;
+    assert!(app.has("CR.qr"), "the key has no QR code: the service gives its text alone");
     app.go("CR.skip").await;
     app.yes("question.no").await;
     app.go("CR.done").await;
@@ -159,6 +160,8 @@ async fn group(desk: &Service) -> Shown {
 
 /// The window adds another computer by the code that it shows, as the camera or a link gives it.
 async fn add(app: &Shown, other: &dyn Engine) {
+    app.go("add").await;
+    app.comes("AD.qr").await;
     let mut joins = Joining::open(other).await;
     joins.until(|step| matches!(step, Step::ShowCode(c) if !c.qr.is_empty())).await;
     let Some(Step::ShowCode(code)) = joins.state.state.clone() else { unreachable!() };

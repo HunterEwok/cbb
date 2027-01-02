@@ -14,112 +14,10 @@ use gtk::gsk;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 
+pub use cbb_desk::ui::plan::*;
+
 use super::node::{Align, HearsSize, Limits};
-use super::skin::{self, paint};
-
-/// The room around something: before and after it as the person reads.
-#[derive(Debug, Clone, Copy, PartialEq, Default)]
-pub struct Edges {
-    pub before: f64,
-    pub top: f64,
-    pub after: f64,
-    pub bottom: f64,
-}
-
-impl Edges {
-    const fn across(self) -> f64 {
-        self.before + self.after
-    }
-
-    const fn down(self) -> f64 {
-        self.top + self.bottom
-    }
-}
-
-/// The same on both sides, across and down.
-pub const fn edges(across: f64, down: f64) -> Edges {
-    Edges { before: across, top: down, after: across, bottom: down }
-}
-
-/// Each side on its own.
-pub const fn sides(before: f64, top: f64, after: f64, bottom: f64) -> Edges {
-    Edges { before, top, after, bottom }
-}
-
-/// Where the parts stand.
-#[derive(Debug, Clone, PartialEq, Default)]
-pub enum Plan {
-    /// One over another.
-    #[default]
-    Pile,
-    Column {
-        gap: f64,
-    },
-    Row {
-        gap: f64,
-    },
-    Wrap {
-        gap: f64,
-    },
-    Tiles {
-        least: f64,
-        most: f64,
-        tall: f64,
-        gap: f64,
-    },
-    Places {
-        at: Vec<(f64, f64)>,
-    },
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Default)]
-pub enum Fill {
-    #[default]
-    None,
-    Flat(RGBA),
-    /// From the top down.
-    Falls(RGBA, RGBA),
-    /// Two halves, from corner to corner.
-    Split(RGBA, RGBA),
-    /// What the window stands on: the theme's ground with its grid or its light.
-    Window,
-}
-
-/// A stroke or a filled part of a drawing.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Mark {
-    pub data: &'static str,
-    pub color: RGBA,
-    /// The width of the line; 0 for a filled part.
-    pub width: f64,
-}
-
-/// How a surface looks.
-#[derive(Debug, Clone, PartialEq, Default)]
-pub struct Face {
-    pub ground: Fill,
-    pub line: Option<RGBA>,
-    pub stroke: f64,
-    pub dashed: bool,
-    pub radius: f64,
-    pub clips: bool,
-    /// A drawing on a grid of 24 in the middle of one of `grid`.
-    pub marks: Vec<Mark>,
-    pub grid: f64,
-    /// The drawing turns round where the person reads from the right.
-    pub turns: bool,
-    /// The modules of a QR code.
-    pub code: Vec<String>,
-    /// Circles around the middle, by their radius as a part of the smaller side.
-    pub rings: Vec<f64>,
-}
-
-impl Face {
-    /// The room that the outline takes.
-    fn edge(&self) -> f64 {
-        if self.line.is_some() && !self.dashed { self.stroke } else { 0.0 }
-    }
-}
+use super::skin::{self, Color, paint, rgba};
 
 /// A part with its place.
 #[derive(Clone)]
@@ -488,8 +386,8 @@ fn lay(kids: &[Kid], gap: f64, room: f64, mut put: impl FnMut(&Kid, f64, f64, f6
 
 // MARK: Drawing
 
-fn stop(at: f32, color: RGBA) -> gsk::ColorStop {
-    gsk::ColorStop::new(at, color)
+fn stop(at: f32, color: Color) -> gsk::ColorStop {
+    gsk::ColorStop::new(at, rgba(color))
 }
 
 fn ground(snapshot: &gtk::Snapshot, fill: Fill, round: &gsk::RoundedRect) {
@@ -501,7 +399,7 @@ fn ground(snapshot: &gtk::Snapshot, fill: Fill, round: &gsk::RoundedRect) {
     let from = Point::new(0.0, 0.0);
     match fill {
         Fill::None => {}
-        Fill::Flat(color) => snapshot.append_color(&color, &rect),
+        Fill::Flat(color) => snapshot.append_color(&rgba(color), &rect),
         Fill::Falls(a, b) => {
             snapshot.append_linear_gradient(
                 &rect,
@@ -523,14 +421,14 @@ fn ground(snapshot: &gtk::Snapshot, fill: Fill, round: &gsk::RoundedRect) {
 fn window(snapshot: &gtk::Snapshot, rect: &Rect) {
     const STEP: f32 = 24.0;
     let p = paint();
-    snapshot.append_color(&p.background, rect);
+    snapshot.append_color(&rgba(p.background), rect);
     let (width, height) = (rect.width(), rect.height());
     if p.theme.style.grid {
         for i in 1..=(width / STEP) as i32 {
-            snapshot.append_color(&p.grid, &Rect::new(i as f32 * STEP, 0.0, 1.0, height));
+            snapshot.append_color(&rgba(p.grid), &Rect::new(i as f32 * STEP, 0.0, 1.0, height));
         }
         for i in 1..=(height / STEP) as i32 {
-            snapshot.append_color(&p.grid, &Rect::new(0.0, i as f32 * STEP, width, 1.0));
+            snapshot.append_color(&rgba(p.grid), &Rect::new(0.0, i as f32 * STEP, width, 1.0));
         }
     } else if p.theme.style.is_glass() {
         let light = skin::shade(p.palette.accent, if p.palette.dark { 0.16 } else { 0.10 });
@@ -570,9 +468,9 @@ fn drawing(snapshot: &gtk::Snapshot, face: &Face, width: f32, height: f32, mirro
     snapshot.translate(&Point::new(shift, shift));
     for mark in &face.marks {
         if mark.width > 0.0 {
-            snapshot.append_stroke(&path(mark.data), &round_stroke(mark.width), &mark.color);
+            snapshot.append_stroke(&path(mark.data), &round_stroke(mark.width), &rgba(mark.color));
         } else {
-            snapshot.append_fill(&path(mark.data), gsk::FillRule::Winding, &mark.color);
+            snapshot.append_fill(&path(mark.data), gsk::FillRule::Winding, &rgba(mark.color));
         }
     }
     snapshot.restore();
@@ -604,7 +502,7 @@ fn circles(snapshot: &gtk::Snapshot, face: &Face, width: f32, height: f32) {
     for ring in &face.rings {
         let builder = gsk::PathBuilder::new();
         builder.add_circle(&Point::new(width / 2.0, height / 2.0), *ring as f32 * width.min(height));
-        snapshot.append_stroke(&builder.to_path(), &gsk::Stroke::new(1.0), &line);
+        snapshot.append_stroke(&builder.to_path(), &gsk::Stroke::new(1.0), &rgba(line));
     }
 }
 
@@ -612,7 +510,7 @@ fn outline(snapshot: &gtk::Snapshot, face: &Face, round: &gsk::RoundedRect) {
     let Some(line) = face.line.filter(|_| face.stroke > 0.0 && face.rings.is_empty()) else { return };
     let stroke = face.stroke as f32;
     if !face.dashed {
-        snapshot.append_border(round, &[stroke; 4], &[line; 4]);
+        snapshot.append_border(round, &[stroke; 4], &[rgba(line); 4]);
         return;
     }
     let mut inner = *round;
@@ -620,5 +518,5 @@ fn outline(snapshot: &gtk::Snapshot, face: &Face, round: &gsk::RoundedRect) {
     let builder = gsk::PathBuilder::new();
     builder.add_rounded_rect(&inner);
     let dashes = gsk::Stroke::builder(stroke).dash(&[4.0 * stroke, 3.0 * stroke]).build();
-    snapshot.append_stroke(&builder.to_path(), &dashes, &line);
+    snapshot.append_stroke(&builder.to_path(), &dashes, &rgba(line));
 }

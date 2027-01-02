@@ -94,14 +94,14 @@ fn a_part_takes_the_keys_that_are_its_own() {
     let (live, heard, _window) = shown(|heard| {
         let heard = heard.clone();
         label("x").keys(move |chord| {
-            let took = chord.ctrl && chord.key == gdk::Key::f;
+            let took = chord.ctrl && chord.key == Key::Char('f');
             heard.borrow_mut().push(format!("{took} {}", chord.alt));
             took
         })
     });
     let touched = Rc::new(Cell::new(0));
     let t = touched.clone();
-    on_touch(Rc::new(move || t.set(t.get() + 1)));
+    cbb_desk::ui::on_touch(Rc::new(move || t.set(t.get() + 1)));
     assert!(key(&live, gdk::Key::F, gdk::ModifierType::CONTROL_MASK));
     assert!(!key(&live, gdk::Key::f, gdk::ModifierType::ALT_MASK));
     assert!(!key(&live, gdk::Key::Menu, gdk::ModifierType::empty()), "it has no menu");

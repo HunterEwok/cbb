@@ -6,26 +6,25 @@
 use std::rc::Rc;
 use std::time::Duration;
 
-use cbb_desk::api::pending::Stage;
-use cbb_desk::api::screen_press::With;
-use cbb_desk::api::{Device, DeviceScreen, Screen};
-use cbb_desk::clock;
-use cbb_desk::look::shapes::{self, Drawing};
-use cbb_desk::model::devices::{self, Form, Reads};
-use cbb_desk::model::logic::ScreenReads;
-use cbb_desk::model::sheet::{Line, Question};
-use cbb_desk::model::{App, about};
-use cbb_desk::{content, names, t};
-use gtk::glib;
+use crate::api::pending::Stage;
+use crate::api::screen_press::With;
+use crate::api::{Device, DeviceScreen, Screen};
+use crate::clock;
+use crate::look::shapes::{self, Drawing};
+use crate::model::devices::{self, Form, Reads};
+use crate::model::logic::ScreenReads;
+use crate::model::sheet::{Line, Question};
+use crate::model::{App, about};
+use crate::{aside, content, names, t};
 
 use super::Ui;
 use super::parts::{
     LARGE, MEDIUM, SMALL, away, card, chips, dim, icon_of, line, online, press, problem, rows, times, waits,
 };
 use crate::kids;
-use crate::ui::live::touch;
 use crate::ui::menu;
-use crate::ui::panel::{Fill, edges, sides};
+use crate::ui::plan::{Fill, edges, sides};
+use crate::ui::touch;
 use crate::ui::{Align, Look, Node, column, label, paint, picture, pile, push, row, scroll};
 
 pub fn view(ui: &Rc<Ui>, d: &Device) -> Node {
@@ -36,6 +35,9 @@ pub fn view(ui: &Rc<Ui>, d: &Device) -> Node {
         .screen(names::DC)
         .filter(|s| content!(Some(&**s), Device).and_then(|c| c.device.as_ref()).is_some_and(|about| about.id == d.id));
     let inside = column(LARGE, kids![head(d), screen.as_ref().and_then(|s| of_screen(ui, s)), more(ui, d)]);
+    if ui.plain {
+        return scroll(inside).key(d.id_hex()).id("panel");
+    }
     pile(kids![scroll(inside.margin(edges(LARGE, LARGE))).key(d.id_hex())])
         .key("panel")
         .id("panel")
@@ -350,7 +352,8 @@ fn identity(ui: &Rc<Ui>, d: &Device) -> Node {
         copies.app.system.copy_text(&id);
         copies.copied.replace(Some(id.clone()));
         let ui = copies.clone();
-        glib::timeout_add_local_once(Duration::from_millis(1500), move || {
+        copies.app.go(async move {
+            aside(|| std::thread::sleep(Duration::from_millis(1500))).await;
             ui.copied.replace(None);
             touch();
         });

@@ -9,24 +9,22 @@
 use std::collections::BTreeSet;
 use std::rc::Rc;
 
-use cbb_desk::api::{HomeScreen, Screen, why::Level};
-use cbb_desk::look::shapes::{self, Drawing};
-use cbb_desk::model::devices::{self, Connection, Reads};
-use cbb_desk::model::logic::ScreenReads;
-use cbb_desk::model::{sheet::Kind, told};
-use cbb_desk::{content, names, t};
-use gtk::gdk::Key;
-use gtk::prelude::*;
+use crate::api::{HomeScreen, Screen, why::Level};
+use crate::look::shapes::{self, Drawing};
+use crate::model::devices::{self, Connection, Reads};
+use crate::model::logic::ScreenReads;
+use crate::model::{sheet::Kind, told};
+use crate::{content, names, t};
 
 use super::parts::{LARGE, MEDIUM, SMALL, dim, note, problem};
 use super::{Ui, cards, panel, sheets, start};
 use crate::kids;
-use crate::ui::live::touch;
 use crate::ui::menu::{self, Line};
-use crate::ui::panel::{Edges, Fill, sides};
+use crate::ui::plan::{Edges, Fill, sides};
+use crate::ui::touch;
 use crate::ui::{
-    Align, Chord, Look, Node, column, connection, foreign, icon, icon_as, label, paint, picture, pile, push, ring, row,
-    skin, space, struck,
+    Align, Chord, Foreign, Key, Look, Node, column, connection, foreign, icon, icon_as, label, paint, picture, pile,
+    push, ring, row, skin, space, struck,
 };
 
 pub fn view(ui: &Rc<Ui>) -> Node {
@@ -78,7 +76,7 @@ fn beside(ui: &Rc<Ui>) -> Option<Node> {
 }
 
 /// While a change of the whole window runs, such as leaving, the old screen goes at once.
-fn covering(text: String) -> Node {
+pub(super) fn covering(text: String) -> Node {
     column(MEDIUM, kids![ring(36.0).across(Align::Middle), label(text).size(18.0).bold().live().centred()])
         .key("covering")
         .id("covering")
@@ -97,12 +95,12 @@ fn top(ui: &Rc<Ui>) -> Node {
     row(
         2.0,
         kids![
-            controls(gtk::PackType::Start),
-            foreign(|| gtk::WindowHandle::new().upcast()).key("grip").grow().quiet(),
+            controls(Align::Start),
+            foreign(Foreign::Grip).key("grip").grow().quiet(),
             there.then_some(view),
             (there && app.is_admin()).then(|| add.tip(format!("{} (Ctrl+N)", t!("Add a device")))),
             icon("settings", shapes::SETTINGS, t!("Settings"), move || sets.open(Kind::Settings)),
-            controls(gtk::PackType::End),
+            controls(Align::End),
         ],
     )
     .height(48.0)
@@ -110,8 +108,8 @@ fn top(ui: &Rc<Ui>) -> Node {
 }
 
 /// The system's own buttons of a window, on the side where the person has them.
-fn controls(side: gtk::PackType) -> Node {
-    foreign(move || gtk::WindowControls::new(side).upcast()).key(format!("{side:?}")).down(Align::Middle)
+fn controls(side: Align) -> Node {
+    foreign(Foreign::Controls(side)).key(format!("{side:?}")).down(Align::Middle)
 }
 
 /// How the window shows the devices.
@@ -166,14 +164,15 @@ pub fn pressed(ui: &Rc<Ui>, chord: Chord) -> bool {
         return false;
     }
     match chord.key {
-        Key::n if app.is_admin() => app.join(names::AD),
-        Key::f => {
+        Key::Char('n') if app.is_admin() => app.join(names::AD),
+        Key::Char('f') => {
             ui.finds.set(true);
             ui.find_focus.set(true);
         }
-        Key::_1 => shows(ui, "tiles"),
-        Key::_2 => shows(ui, "list"),
-        Key::_3 => shows(ui, "orbit"),
+        Key::Char('1' | '2' | '3') if ui.plain => return false,
+        Key::Char('1') => shows(ui, "tiles"),
+        Key::Char('2') => shows(ui, "list"),
+        Key::Char('3') => shows(ui, "orbit"),
         _ => return false,
     }
     touch();
@@ -181,7 +180,7 @@ pub fn pressed(ui: &Rc<Ui>, chord: Chord) -> bool {
 }
 
 /// Delete removes the chosen device, after the same question as its card's Remove.
-fn deletes_selected(ui: &Ui) -> bool {
+pub(super) fn deletes_selected(ui: &Ui) -> bool {
     let Some(screen) = ui.app.screen(names::DC) else { return false };
     let about = content!(Some(&*screen), Device).and_then(|d| d.device.as_ref()).map(Reads::id_hex);
     if about.is_none() || about != ui.app.selected() || !screen.can(names::dc::REMOVE) {
@@ -191,13 +190,22 @@ fn deletes_selected(ui: &Ui) -> bool {
     true
 }
 
+/// How many devices of the group are online.
+pub(super) fn online(ui: &Ui) -> String {
+    let all = ui.app.devices();
+    t!("%lld of %lld online", all.iter().filter(|d| devices::is_online(d)).count(), all.len())
+}
+
+/// The name of the group, which its devices have in common.
+pub(super) fn group(ui: &Ui) -> String {
+    ui.app.state().and_then(|s| s.engine.as_ref().map(|e| e.group.clone())).unwrap_or_default()
+}
+
 /// The group in a line: how many of its devices are online, with the two switches.
 fn header(ui: &Rc<Ui>) -> Node {
     let app = &ui.app;
     let screen = app.screen(names::HM);
-    let all = app.devices();
-    let online = t!("%lld of %lld online", all.iter().filter(|d| devices::is_online(d)).count(), all.len());
-    let group = app.state().and_then(|s| s.engine.as_ref().map(|e| e.group.clone())).unwrap_or_default();
+    let (online, group) = (online(ui), group(ui));
     let text = column(
         2.0,
         kids![
@@ -212,7 +220,7 @@ fn header(ui: &Rc<Ui>) -> Node {
 }
 
 /// The two switches: Internet and CBB.
-fn switches(ui: &Rc<Ui>, screen: &Screen, home: &HomeScreen) -> Node {
+pub(super) fn switches(ui: &Rc<Ui>, screen: &Screen, home: &HomeScreen) -> Node {
     use names::hm;
     let internet = Turns { on: hm::INTERNET_ON, off: hm::INTERNET_OFF, icon: shapes::WEB };
     let cbb = Turns { on: hm::ON, off: hm::OFF, icon: shapes::POWER };

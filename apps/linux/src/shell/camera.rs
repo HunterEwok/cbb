@@ -20,8 +20,8 @@ use futures_util::StreamExt;
 use gtk::prelude::*;
 use gtk::{gdk, glib};
 
+use super::stage::Camera;
 use crate::guard::guard;
-use crate::views::Camera;
 
 const WIDE: usize = 640;
 const TALL: usize = 480;

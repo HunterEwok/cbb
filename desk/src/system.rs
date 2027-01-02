@@ -46,6 +46,11 @@ pub trait System {
     /// Takes back the notifications of notices that are gone.
     fn take_back(&self, ids: &[String]);
 
+    /// The app can print the recovery sheet.
+    fn prints(&self) -> bool {
+        true
+    }
+
     /// Prints the recovery sheet; a system's printers save it as a PDF too.
     fn print_recovery(&self, lines: &[String], modules: &[String]) -> Later<Result<(), Failure>>;
 

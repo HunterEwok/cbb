@@ -6,19 +6,15 @@
 
 use std::rc::Rc;
 
-use cbb_desk::model::App;
-use cbb_desk::model::sheet::Kind;
-use cbb_desk::{names, t};
-use gtk::prelude::*;
+use crate::model::App;
+use crate::model::sheet::Kind;
+use crate::{names, t};
 
 use super::Ui;
 use super::parts::{LARGE, MEDIUM, link};
 use crate::kids;
-use crate::ui::panel::{edges, sides};
-use crate::ui::{Align, Look, Node, button, column, foreign, label, paint, scroll};
-
-/// The app's picture, which the window has in itself.
-const PICTURE: &[u8] = include_bytes!("../../cbb.png");
+use crate::ui::plan::{edges, sides};
+use crate::ui::{Align, Foreign, Look, Node, button, column, foreign, label, paint, scroll};
 
 pub fn view(ui: &Rc<Ui>) -> Node {
     let app = &ui.app;
@@ -44,7 +40,7 @@ pub fn view(ui: &Rc<Ui>) -> Node {
     let all = column(
         LARGE,
         kids![
-            foreign(app_picture).width(96.0).height(96.0).across(Align::Middle).quiet(),
+            foreign(Foreign::Picture).width(96.0).height(96.0).across(Align::Middle).quiet(),
             label("Connect Beyond Borders").size(26.0).bold().centred().heading(),
             over.map(|text| said("over", text)),
             buttons.width(260.0).across(Align::Middle),
@@ -61,13 +57,4 @@ pub fn view(ui: &Rc<Ui>) -> Node {
 
 fn said(id: &str, text: String) -> Node {
     label(text).id(id).key(id).color(paint().dim).centred().selects().live()
-}
-
-fn app_picture() -> gtk::Widget {
-    let picture = gtk::Picture::new();
-    match gtk::gdk::Texture::from_bytes(&gtk::glib::Bytes::from_static(PICTURE)) {
-        Ok(texture) => picture.set_paintable(Some(&texture)),
-        Err(e) => unreachable!("the app's own picture reads: {e}"),
-    }
-    picture.upcast()
 }

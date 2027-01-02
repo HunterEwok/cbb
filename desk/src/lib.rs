@@ -11,12 +11,15 @@ pub mod clock;
 pub mod engine;
 pub mod files;
 pub mod grid;
+pub mod guard;
 pub mod log;
 pub mod look;
 pub mod model;
 pub mod qr;
 pub mod settings;
 pub mod system;
+pub mod ui;
+pub mod views;
 pub mod words;
 
 #[cfg(test)]

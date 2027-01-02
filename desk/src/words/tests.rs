@@ -25,8 +25,11 @@ fn places(text: &str) -> Vec<String> {
 /// and one that no app of a computer says anymore has no place here.
 #[test]
 fn every_text_of_the_apps_is_in_every_language() {
-    let said: BTreeSet<String> =
-        sources("desk/src").iter().chain(&sources("apps/linux/src")).flat_map(|s| quoted(s, "t!(")).collect();
+    let said: BTreeSet<String> = ["desk/src", "apps/linux/src", "console/src"]
+        .iter()
+        .flat_map(|folder| sources(folder))
+        .flat_map(|s| quoted(&s, "t!("))
+        .collect();
     assert!(said.len() > 500, "{}", said.len());
     for (code, name) in LANGUAGES.iter().filter(|l| l.0 != "en") {
         let known: BTreeSet<String> = texts(code).into_keys().collect();

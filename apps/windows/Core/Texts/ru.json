@@ -182,7 +182,7 @@
   "Join a group": "Вступить в группу",
   "Join only if you asked for this invitation. Whoever made it accepts this device once they have compared its fingerprint.": "Вступайте, только если вы сами просили это приглашение. Тот, кто его сделал, примет это устройство, когда сверит его отпечаток.",
   "Join with an invitation": "Вступить по приглашению",
-  "Joined the group.": "Mac вступил в группу.",
+  "Joined the group.": "Это устройство вступило в группу.",
   "Keep the group's keys in a file?": "Хранить ключи группы в файле?",
   "Keep the recovery key apart from this device: if the device is lost, only that key moves the group to another one.": "Храните ключ восстановления отдельно от этого устройства: если оно потеряется, только этот ключ перенесёт группу на другое.",
   "Keep the recovery key you used: no other phone or computer of the group has the new copy of the group yet.": "Сохраните использованный ключ восстановления: новой копии группы ещё нет ни на одном другом телефоне или компьютере группы.",

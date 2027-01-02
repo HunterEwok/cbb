@@ -6,9 +6,14 @@
 //! engine's made-up groups, the program itself, and a real service (docs/testing.md).
 
 mod app;
+#[path = "../../../../desk/testkit/examples.rs"]
+mod drawn;
 mod examples;
+#[path = "../../../../desk/testkit/fakes.rs"]
 mod fakes;
 mod groups;
 mod program;
 mod real;
 mod shown;
+#[path = "../../../../desk/testkit/states.rs"]
+mod states;

@@ -7,26 +7,26 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use cbb_desk::api::move_screen::{Row, Step};
-use cbb_desk::api::process_answer::{Card, Sheet as KeySheet, sheet::Sheet as Key};
-use cbb_desk::api::screen_press::{DeviceChoice, With};
-use cbb_desk::api::{MoveScreen, Screen};
-use cbb_desk::clock;
-use cbb_desk::grid::{GROUPS_PER_ROW, ROWS, RecoveryGrid};
-use cbb_desk::look::shapes::{self, Drawing};
-use cbb_desk::model::devices::Reads;
-use cbb_desk::model::logic::ScreenReads;
-use cbb_desk::model::sheet::{Kind, Line, NewKey, Question, Sheet};
-use cbb_desk::{content, files, names, t};
+use crate::api::move_screen::{Row, Step};
+use crate::api::process_answer::{Card, Sheet as KeySheet, sheet::Sheet as Key};
+use crate::api::screen_press::{DeviceChoice, With};
+use crate::api::{MoveScreen, Screen};
+use crate::clock;
+use crate::grid::{GROUPS_PER_ROW, ROWS, RecoveryGrid};
+use crate::look::shapes::{self, Drawing};
+use crate::model::devices::Reads;
+use crate::model::logic::ScreenReads;
+use crate::model::sheet::{Kind, Line, NewKey, Question, Sheet};
+use crate::{content, files, names, t};
 
 use super::Ui;
 use super::parts::{MEDIUM, SMALL, dim, line, link, press, press_as, problem, rows, strong, waiting, waits};
 use super::sheets::{close, frame};
 use crate::kids;
-use crate::ui::panel::{Fill, edges};
+use crate::ui::plan::{Fill, edges};
 use crate::ui::{
-    Act, Align, Look, Node, button, check, column, field, foreign, label, paint, picture, pile, qr, ring, row, space,
-    wrap,
+    Act, Align, Foreign, Look, Node, button, check, column, field, foreign, label, paint, picture, pile, qr, ring, row,
+    space, wrap,
 };
 
 pub fn create(ui: &Rc<Ui>, sheet: &Sheet) -> Node {
@@ -69,8 +69,7 @@ fn in_file(ui: &Rc<Ui>, screen: &Screen, button: &'static str) -> Vec<Option<Nod
 /// The picture of the camera, or a struck-out one where the app may not use it.
 pub fn camera(ui: &Ui, reads: Rc<dyn Fn(&str)>) -> Node {
     let inside = if ui.app.system.has_camera() {
-        let camera = ui.camera.clone();
-        foreign(move || camera(reads.clone())).key("sees")
+        foreign(Foreign::Camera(reads)).key("sees")
     } else {
         picture(shapes::CAMERA_OFF, 44.0, paint().dim).across(Align::Middle).down(Align::Middle)
     };
@@ -387,10 +386,15 @@ fn new_key(ui: &Rc<Ui>, sheet: &Sheet, screen: &Screen, key: &Rc<NewKey>) -> Nod
         }
     };
     let buttons = kids![
-        button(&id("print"), t!("Print"), Look::Normal, prints).enabled(!rests),
+        app.system.prints().then(|| button(&id("print"), t!("Print"), Look::Normal, prints).enabled(!rests)),
         button(&id("yubikey"), t!("Write to YubiKey"), Look::Normal, writes).enabled(!rests && !on_card),
         (app.busy() && screen.wait.is_none()).then(|| ring(18.0).down(Align::Middle).quiet()),
     ];
+    let how = if app.system.prints() {
+        t!("Print this sheet or save it as a PDF now. It shows only this once.")
+    } else {
+        t!("Write the key down on paper now, or write it to a YubiKey.")
+    };
     let message = app.message().filter(|_| why.is_none());
     let moves = key.moves && !on_card;
     let body = column(
@@ -407,7 +411,7 @@ fn new_key(ui: &Rc<Ui>, sheet: &Sheet, screen: &Screen, key: &Rc<NewKey>) -> Nod
             ))),
             qr,
             column(4.0, text).id(id("key")).across(Align::Middle),
-            label(t!("Print this sheet or save it as a PDF now. It shows only this once.")).size(13.0),
+            label(how).size(13.0),
             screen.wait.as_ref().map(|_| waits(&id("wait"), waiting(screen.waits()), None)),
             problem(&id("problem"), why),
             message.map(|text| label(text).id(id("message")).size(13.0).live()),

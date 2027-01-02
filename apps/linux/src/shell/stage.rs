@@ -11,13 +11,38 @@ use std::time::Duration;
 use adw::prelude::*;
 use cbb_desk::look::Theme;
 use cbb_desk::model::App;
+use cbb_desk::ui::{Align, Foreign, on_touch};
+use cbb_desk::views::{Ui, main};
 use cbb_desk::words;
 use gtk::{gdk, glib};
 
 use crate::guard::guard;
-use crate::ui::Skin;
 use crate::ui::live::{self, Live, patch};
-use crate::views::{Camera, Ui, main};
+use crate::ui::skin::{Skin, css};
+
+/// A camera as a widget, which gives each code that it reads.
+pub type Camera = Rc<dyn Fn(Rc<dyn Fn(&str)>) -> gtk::Widget>;
+
+/// The app's picture, which the window has in itself.
+const PICTURE: &[u8] = include_bytes!("../../cbb.png");
+
+/// The widgets for what the views only place.
+fn foreign(what: &Foreign, camera: &Camera) -> gtk::Widget {
+    match what {
+        Foreign::Camera(reads) => camera(reads.clone()),
+        Foreign::Picture => {
+            let picture = gtk::Picture::new();
+            match gdk::Texture::from_bytes(&glib::Bytes::from_static(PICTURE)) {
+                Ok(texture) => picture.set_paintable(Some(&texture)),
+                Err(e) => unreachable!("the app's own picture reads: {e}"),
+            }
+            picture.upcast()
+        }
+        Foreign::Grip => gtk::WindowHandle::new().upcast(),
+        Foreign::Controls(Align::Start) => gtk::WindowControls::new(gtk::PackType::Start).upcast(),
+        Foreign::Controls(_) => gtk::WindowControls::new(gtk::PackType::End).upcast(),
+    }
+}
 
 pub struct Stage {
     pub ui: Rc<Ui>,
@@ -36,7 +61,7 @@ pub struct Stage {
 impl Stage {
     pub fn new(app: &Rc<App>, camera: Camera) -> Rc<Stage> {
         let stage = Rc::new(Stage {
-            ui: Ui::new(app.clone(), camera),
+            ui: Ui::new(app.clone()),
             root: adw::Bin::new(),
             live: RefCell::default(),
             asked: Cell::default(),
@@ -55,7 +80,8 @@ impl Stage {
                 stage.ask();
             }
         });
-        live::on_touch(ask.clone());
+        on_touch(ask.clone());
+        live::on_foreign(move |what| foreign(what, &camera));
         let changed = ask.clone();
         app.on_changed(move || changed());
         let dark = ask.clone();
@@ -138,7 +164,7 @@ impl Stage {
             return;
         }
         let skin = Skin::new(Theme::named(&look.0), look.1).wear();
-        self.css.load_from_string(&skin.css());
+        self.css.load_from_string(&css(&skin));
         gtk::Widget::set_default_direction(if words::right_to_left() {
             gtk::TextDirection::Rtl
         } else {
