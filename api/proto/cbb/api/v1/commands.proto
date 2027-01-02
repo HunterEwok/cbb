@@ -64,16 +64,14 @@ message CommandSend {
 
 // A quick action of a computer.
 message ActionInfo {
+  reserved 5, 6;
+  reserved "by", "any_device";
   // Stable identifier: the name with core 0.6, the slot with core cpb.
   string id = 1;
   string name = 2;
   bool on = 3;
   // Built in, as opposed to the person's own command.
   bool preset = 4;
-  // Who may call it.
-  repeated bytes by = 5;
-  // Any device of the group may call it.
-  bool any_device = 6;
   // The person's own command line; only on the computer itself.
   string command = 7;
 }

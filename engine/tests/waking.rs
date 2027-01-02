@@ -383,6 +383,7 @@ fn a_phone_that_stays_at_home_gives_its_token_to_nobody() {
     let a = Around::new();
     let host = Device::host("home");
     let phone = a.joins("home", &host, "iPhone");
+    phone.engine.call(Op::AwaySet(api::AwaySet { on: false, consent: false })).unwrap();
     phone.engine.call(apple(&TOKEN)).unwrap();
     for bad in [Token::Apple(Vec::new()), Token::Google("x".repeat(475)), Token::Unifiedpush(UnifiedPush::default())] {
         assert_eq!(phone.engine.call(token(Some(bad))).unwrap_err().code, "api/args");

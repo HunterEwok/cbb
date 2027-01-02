@@ -5,10 +5,10 @@ For administrators who want to make a group harder to attack beyond the default 
 ordered by what they protect most, with trade-offs noted for each. For the security analysis behind
 each defence, see [Threat model](../threat-model.md).
 
-The defaults are safe for typical household use: every connection uses mutual TLS 1.3 under your group's
-keys, every copy is sealed end to end, the background service runs unprivileged in a sandbox,
-remote paste and quick actions stay off until each device's own user enables them, and nothing
-leaves your local network until you turn syncing over the internet on.
+The defaults are for a household whose devices all belong to one person: every connection uses mutual TLS 1.3
+under your group's keys, every copy is sealed end to end, and the background service runs unprivileged in a sandbox.
+A device that joins allows the others everything: remote paste with Enter and the text consoles, the quick
+actions, and sync over the internet. Where that is too much, turn it off there, as below.
 
 ## Protect the group's keys
 
@@ -103,14 +103,14 @@ The label does not replace the limits above: a script that runs the real `cbb` p
 
 ## Restrict remote paste and quick actions
 
-Both features remain off on every device until that device's own user turns them on locally.
+Both features are on from the moment a device joins, wherever its keys are. Only the device's own user
+turns them on again after they were turned off.
 
-- Enable only the targets and quick actions you use, on only the devices that need them, and limit
-  which admin kinds can run each action with `-by` (for example, `sudo cbb action enable lock -by
-  phone` allows only admin phones). Keep the default hardware-key requirement for `reboot` and
-  `shutdown` (omit `-any-key`).
-- Leave Enter disabled (`cbb paste-receive on` without `-enter`) so text with a line break is never
-  pasted into a terminal or text console.
+- Turn off what you do not use, right after the device joined: `sudo cbb paste-receive off` and
+  `sudo cbb action off` for all of it, or `sudo cbb action disable NAME` for one action. Whoever may send
+  commands to a device runs every action that is on there, `reboot` and `shutdown` too.
+- To keep remote paste without Enter and the consoles, run `sudo cbb paste-receive on` with no
+  flags: text with a line break is then never pasted into a terminal or text console.
 - Audit local logs when needed: every device logs who sent each paste or quick action (never secret
   text). To disable both features across every device in the group immediately from an admin, run
   `sudo cbb paste-receive off -all` and `sudo cbb action off -all`; only each device's own user can

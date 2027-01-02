@@ -1581,7 +1581,7 @@ fn a_command_of_another_device_is_carried_out() {
     let act = |name: &str| Order::Action(name.into());
     assert_eq!(ask(&mut a, act("lock")), Outcome::Done);
     let (from, command) = a.around.1.lock().unwrap().last().cloned().unwrap();
-    assert_eq!((from.device.id, from.host, from.kind), (a.id(HOST), true, api::DeviceKind::Computer));
+    assert_eq!((from.device.id, from.host), (a.id(HOST), true));
     assert_eq!(command, action("lock"));
     // The reason stays in the log of the device that refused.
     let missing = Outcome::refused("action_missing");

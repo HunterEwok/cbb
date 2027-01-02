@@ -316,6 +316,10 @@ fn cut(e: &io::Error) -> Failure {
 
 /// The addresses of the server.
 fn addresses(to: &Address) -> Result<Vec<SocketAddr>, Failure> {
+    #[cfg(feature = "testkit")]
+    if *to == Address::project() {
+        return Err(Failure::unreachable("no test asks the project's server"));
+    }
     match &to.host {
         Host::Ip(a) => Ok(vec![(*a, to.port).into()]),
         Host::Name(n) => {

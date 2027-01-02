@@ -513,14 +513,6 @@
         <translation>%1 ने इसे मना कर दिया।</translation>
     </message>
     <message>
-        <source>%1 runs this quick action only for devices whose keys are in hardware.</source>
-        <translation>%1 यह त्वरित क्रिया केवल उन डिवाइसों के लिए चलाता है जिनकी कुंजियाँ हार्डवेयर में हैं।</translation>
-    </message>
-    <message>
-        <source>%1 runs this quick action only for other devices.</source>
-        <translation>%1 यह त्वरित क्रिया केवल दूसरे डिवाइसों के लिए चलाता है।</translation>
-    </message>
-    <message>
         <source>A newer version of CBB saved this group. Update CBB on this device.</source>
         <translation>इस समूह को CBB के नए संस्करण ने सहेजा है। इस डिवाइस पर CBB अपडेट करें।</translation>
     </message>

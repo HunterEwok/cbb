@@ -513,14 +513,6 @@
         <translation>%1 отказался это выполнить.</translation>
     </message>
     <message>
-        <source>%1 runs this quick action only for devices whose keys are in hardware.</source>
-        <translation>%1 выполняет это быстрое действие только для устройств с аппаратными ключами.</translation>
-    </message>
-    <message>
-        <source>%1 runs this quick action only for other devices.</source>
-        <translation>%1 выполняет это быстрое действие только для других устройств.</translation>
-    </message>
-    <message>
         <source>A newer version of CBB saved this group. Update CBB on this device.</source>
         <translation>Эту группу сохранила более новая версия CBB. Обновите CBB на этом устройстве.</translation>
     </message>

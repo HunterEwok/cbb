@@ -155,6 +155,30 @@ fn a_person_types_the_digits_of_the_new_device() {
     exchange(&host, &new, "digits");
 }
 
+/// Everything is on once a device is in, the internet too, and no start of the program
+/// turns on again what its person turned off. What others may do there is off again
+/// once it left. Nothing of that turns on where the group was made.
+#[test]
+fn a_device_that_joins_allows_everything() {
+    let (host, mut new) = (Device::host("allows"), Device::new("allows", "Pixel"));
+    let (joins, code) = new.shows();
+    let (adds, _) = host.open_process(scanned(&code.qr)).unwrap();
+    host.asked(&adds);
+    assert!(new.allows.lock().unwrap().is_empty(), "it is in no group yet");
+    let_in((&host, &adds), (&new, &joins));
+    assert_eq!((&*new.allows.lock().unwrap(), new.away()), (&vec![true], true));
+    assert_eq!((&*host.allows.lock().unwrap(), host.away()), (&vec![], false));
+
+    let set = api::AwaySet { on: false, ..Default::default() };
+    new.engine.call(Op::AwaySet(set)).unwrap();
+    new.restart();
+    assert!(new.hello().in_group);
+    assert_eq!((&*new.allows.lock().unwrap(), new.away()), (&vec![true], false));
+    new.engine.call(Op::GroupLeave(api::GroupLeave::default())).unwrap();
+    assert!(!new.hello().in_group);
+    assert_eq!(*new.allows.lock().unwrap(), [true, false]);
+}
+
 #[test]
 fn who_is_not_let_in_keeps_nothing() {
     let (host, new) = (Device::host("refused"), Device::new("refused", "Pixel"));
@@ -168,6 +192,7 @@ fn who_is_not_let_in_keeps_nothing() {
     assert_eq!(new.files(), ["lock"]);
     assert!(!new.hello().in_group && new.lan.lock().unwrap().is_none());
     assert_eq!(new.exchanges.lock().unwrap().last(), Some(&false));
+    assert!(!new.allows.lock().unwrap().contains(&true), "nothing was turned on");
     host.follow(&adds, "end", |s| matches!(s, State::Closed(_)).then_some(()));
     let again = Kind::AddDevice(AddDevice::default());
     assert_eq!(host.goes_on(&adds, again).unwrap_err().code, "process/unknown", "it ended");

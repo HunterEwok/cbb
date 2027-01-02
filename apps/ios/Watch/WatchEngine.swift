@@ -23,9 +23,9 @@ final class WatchEngine {
     /// watch goes over the internet also while the iPhone is out of reach.
     static let ownNetworkKey = "watchOwnNetwork"
 
-    /// Whether the person lets this watch use the internet: they agreed when
-    /// it joined by an invitation, and while its iPhone is in the same group
-    /// they say so with that one's Internet switch.
+    /// Whether the person lets this watch use the internet: it is on once the
+    /// watch joined, as on every device, and while its iPhone is in the same
+    /// group they say so with that one's Internet switch.
     private static let internetKey = "watchInternet"
 
     static var internet: Bool {
@@ -292,6 +292,7 @@ final class WatchEngine {
         case let .showCode(c)?: code = WatchState.JoinCode(c.qr)
         case .done?:
             (joining, code) = (nil, nil)
+            Self.internet = true
             do { try joined() } catch {
                 log.error("the group after joining: \(String(reflecting: error), privacy: .public)")
             }
@@ -342,7 +343,6 @@ final class WatchEngine {
     }
 
     private func joinedByInvitation() {
-        // The screen said that the internet goes on with it.
         guard !running else { return }
         Self.internet = true
         do { try joined() } catch {

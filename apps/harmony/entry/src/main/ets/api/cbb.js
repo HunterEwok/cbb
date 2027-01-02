@@ -3304,7 +3304,6 @@ return CommandSend;
 v1.ActionInfo = (function() {
 
 function ActionInfo(properties) {
-this.by = [];
 if (properties)
 for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
 if (properties[keys[i]] != null && keys[i] !== "__proto__")
@@ -3315,8 +3314,6 @@ ActionInfo.prototype.id = "";
 ActionInfo.prototype.name = "";
 ActionInfo.prototype.on = false;
 ActionInfo.prototype.preset = false;
-ActionInfo.prototype.by = $util.emptyArray;
-ActionInfo.prototype.anyDevice = false;
 ActionInfo.prototype.command = "";
 
 ActionInfo.create = function create(properties) {
@@ -3338,11 +3335,6 @@ if (message.on != null && Object.hasOwnProperty.call(message, "on"))
 writer.uint32(24).bool(message.on);
 if (message.preset != null && Object.hasOwnProperty.call(message, "preset"))
 writer.uint32(32).bool(message.preset);
-if (message.by != null && message.by.length)
-for (let i = 0; i < message.by.length; ++i)
-writer.uint32(42).bytes(message.by[i]);
-if (message.anyDevice != null && Object.hasOwnProperty.call(message, "anyDevice"))
-writer.uint32(48).bool(message.anyDevice);
 if (message.command != null && Object.hasOwnProperty.call(message, "command"))
 writer.uint32(58).string(message.command);
 return writer;
@@ -3385,16 +3377,6 @@ break;
 }
 case 4: {
 message.preset = reader.bool();
-break;
-}
-case 5: {
-if (!(message.by && message.by.length))
-message.by = [];
-message.by.push(reader.bytes());
-break;
-}
-case 6: {
-message.anyDevice = reader.bool();
 break;
 }
 case 7: {

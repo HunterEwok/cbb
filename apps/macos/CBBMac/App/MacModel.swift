@@ -515,6 +515,8 @@ final class MacModel: ObservableObject {
         message = restored
             ? String(localized: "The group is restored: this device is its main device. Check the list of devices. Keep the recovery key you used until another phone or computer of the group has the new copy, then destroy it.")
             : String(localized: "This device is the group's main device now. Check the list of devices. Keep the recovery key you used until another phone or computer of the group has the new copy, then destroy it.")
+        // It was in no group: the service turned everything on, as after a joining.
+        if restored { allowReturn(.init(enter: true)) }
     }
 
     /// Sets how long a copy and a secret live in the group, in
@@ -630,6 +632,13 @@ final class MacModel: ObservableObject {
         case Screens.AD.name, Screens.IN.name: String(localized: "The device joined the group; it appears in the list once it connects.")
         default: String(localized: "Joined the group.")
         }
+        if screen.name != Screens.AD.name, screen.name != Screens.IN.name { allowReturn(.init(enter: true)) }
+    }
+
+    /// What the user allows a remote paste in this session, beside what the
+    /// service keeps: the service cannot have the app press Return by itself.
+    private func allowReturn(_ consent: Injector.PasteConsent) {
+        do { try Injector.allow(consent) } catch { message = Self.describe(error) }
     }
 
     /// A cbb:// link the system opened in the app (docs/apps.md, "Links").
@@ -672,7 +681,9 @@ final class MacModel: ObservableObject {
         p.on = on
         if let enter { p.enter = enter }
         if let console { p.console = console }
-        await change(.computerPasteReceive(p), done: "")
+        if await change(.computerPasteReceive(p), done: "") {
+            allowReturn(.init(enter: on && p.enter, noLockCheck: on && p.noLockCheck))
+        }
     }
 
     /// Allow on a refusal, in the window or its notification: turns its

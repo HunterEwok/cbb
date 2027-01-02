@@ -383,7 +383,7 @@
     <string name="push_problem">تعذّر إعداد الإشعارات عندما يكون التطبيق مغلقًا.</string>
     <string name="push_switch">نبّهني عندما يكون التطبيق مغلقًا</string>
     <string name="quick_actions">إجراءات سريعة…</string>
-    <string name="quick_actions_note">يحدد الحاسوب ما يفعله كل إجراء، ولا يشغّله إلا للأجهزة التي سمح لها مستخدمه.</string>
+    <string name="quick_actions_note">يحدد الحاسوب ما يفعله كل إجراء، ولا يشغّل إلا الإجراءات التي شغّلها مستخدمه عليه.</string>
     <string name="quick_actions_title">إجراءات سريعة على %1$s</string>
     <string name="reason_action">تشغيل إجراء سريع</string>
     <string name="reason_add">إضافة حاسوب إلى مجموعتك</string>
@@ -421,9 +421,7 @@
     <string name="recovery_unsaved_body">من دونه، فقدان هذا الجهاز يعني إنشاء مجموعة جديدة وضم كل جهاز إليها من جديد.</string>
     <string name="recovery_unsaved_title">هل تريد الخروج دون حفظ مفتاح الاسترداد؟</string>
     <string name="recovery_write_sheet">كتابته على ورقة</string>
-    <string name="refused_action_key_in_file">ينفّذ %1$s هذا الإجراء السريع فقط للأجهزة التي مفاتيحها في العتاد.</string>
     <string name="refused_action_missing">ليس لدى %1$s إجراء سريع كهذا.</string>
-    <string name="refused_action_not_for_you">ينفّذ %1$s هذا الإجراء السريع لأجهزة أخرى فقط.</string>
     <string name="refused_action_off">هذا الإجراء السريع متوقف على %1$s. يشغّله مستخدمه هناك.</string>
     <string name="refused_app_closed">افتح تطبيق CBB على %1$s. وعلى Mac، اسمح له أيضًا في إعدادات النظام، الخصوصية والأمن، تسهيلات الاستخدام.</string>
     <string name="refused_busy">لم يُجب %1$s في الوقت المناسب. حاول مرة أخرى.</string>

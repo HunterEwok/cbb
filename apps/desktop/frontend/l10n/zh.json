@@ -4,7 +4,6 @@
   "%d s": "%d 秒",
   "%s (%s) used the invitation. Admit it only if the device shows the same fingerprint:": "%s（%s）使用了邀请。仅当该设备显示相同的指纹时才接纳：",
   "%s asked for a quick action that is off here.": "%s 请求了一个在这里已关闭的快捷操作。",
-  "%s asked for a quick action that runs here only for devices whose keys are in hardware.": "%s 请求了一个快捷操作，而这里只为密钥存放在硬件中的设备执行它。",
   "%s is not a device of this group.": "%s 不是此群组的设备。",
   "%s joined the group.": "%s 加入了群组。",
   "%s left the group.": "%s 已退出群组。",

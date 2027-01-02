@@ -170,12 +170,19 @@ func pairBy(ctx context.Context, main, d *Device, w way) (string, error) {
 
 // pairOne admits a device into the main device's group and returns the code it used:
 // the digits of the new device, or, where mDNS does not find it, the line of
-// the main device's QR code.
+// the main device's QR code. It turns sync over the internet off there, which is on
+// after a joining (fleet/Q1-on-after-joining): the cases are about the local network,
+// and the one that needs a server turns it on.
 func pairOne(ctx context.Context, main, d *Device) (string, error) {
+	w := byDigits
 	if d.Peer {
-		return pairBy(ctx, main, d, byMainLink)
+		w = byMainLink
 	}
-	return pairBy(ctx, main, d, byDigits)
+	code, err := pairBy(ctx, main, d, w)
+	if err == nil {
+		_, err = RunFor(ctx, d, adminCmd(d)+" global off", "", time.Minute)
+	}
+	return code, noSudo(d, err)
 }
 
 // codeForms are the forms in which a log could hold the code of a pairing.

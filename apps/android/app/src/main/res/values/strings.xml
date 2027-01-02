@@ -386,7 +386,7 @@
     <string name="push_problem">Notifications while the app is closed could not be set up.</string>
     <string name="push_switch">Notify me when the app is closed</string>
     <string name="quick_actions">Quick actions…</string>
-    <string name="quick_actions_note">The computer defines what each action does, and runs it only for the devices its user allowed.</string>
+    <string name="quick_actions_note">The computer defines what each action does, and runs only those that its user turned on there.</string>
     <string name="quick_actions_title">Quick actions on %1$s</string>
     <string name="reason_action">Run a quick action</string>
     <string name="reason_add">Add a computer to your group</string>
@@ -424,9 +424,7 @@
     <string name="recovery_unsaved_body">Without it, losing this device means making a new group and joining every device to it again.</string>
     <string name="recovery_unsaved_title">Leave without saving the recovery key?</string>
     <string name="recovery_write_sheet">Write on a sheet</string>
-    <string name="refused_action_key_in_file">%1$s runs this quick action only for devices whose keys are in hardware.</string>
     <string name="refused_action_missing">%1$s has no such quick action.</string>
-    <string name="refused_action_not_for_you">%1$s runs this quick action only for other devices.</string>
     <string name="refused_action_off">This quick action is off on %1$s. Its user turns it on there.</string>
     <string name="refused_app_closed">Open the CBB app on %1$s. On a Mac, also allow it in System Settings, Privacy &amp; Security, Accessibility.</string>
     <string name="refused_busy">%1$s did not answer in time. Try again.</string>

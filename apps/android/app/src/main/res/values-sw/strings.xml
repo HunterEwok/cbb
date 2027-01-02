@@ -383,7 +383,7 @@
     <string name="push_problem">Arifa wakati programu imefungwa hazikuweza kuwekwa.</string>
     <string name="push_switch">Niarifu programu ikiwa imefungwa</string>
     <string name="quick_actions">Vitendo vya haraka…</string>
-    <string name="quick_actions_note">Kompyuta huamua kila kitendo hufanya nini, na hukiendesha tu kwa vifaa ambavyo mtumiaji wake aliviruhusu.</string>
+    <string name="quick_actions_note">Kompyuta huamua kila kitendo hufanya nini, na huendesha tu vile ambavyo mtumiaji wake aliviwasha hapo.</string>
     <string name="quick_actions_title">Vitendo vya haraka kwenye %1$s</string>
     <string name="reason_action">Endesha kitendo cha haraka</string>
     <string name="reason_add">Ongeza kompyuta kwenye kikundi chako</string>
@@ -421,9 +421,7 @@
     <string name="recovery_unsaved_body">Bila huo, kupoteza kifaa hiki kunamaanisha kuunda kikundi kipya na kuunganisha kila kifaa tena.</string>
     <string name="recovery_unsaved_title">Utoke bila kuhifadhi ufunguo wa urejeshaji?</string>
     <string name="recovery_write_sheet">Andika kwenye karatasi</string>
-    <string name="refused_action_key_in_file">%1$s huendesha kitendo hiki cha haraka kwa vifaa ambavyo funguo zake ziko kwenye maunzi tu.</string>
     <string name="refused_action_missing">%1$s haina kitendo cha haraka kama hicho.</string>
-    <string name="refused_action_not_for_you">%1$s huendesha kitendo hiki cha haraka kwa vifaa vingine tu.</string>
     <string name="refused_action_off">Kitendo hiki cha haraka kimezimwa kwenye %1$s. Mtumiaji wake hukiwasha huko.</string>
     <string name="refused_app_closed">Fungua programu ya CBB kwenye %1$s. Kwenye Mac, iruhusu pia katika Mipangilio ya Mfumo, Faragha na Usalama, Ufikivu.</string>
     <string name="refused_busy">%1$s haikujibu kwa wakati. Jaribu tena.</string>

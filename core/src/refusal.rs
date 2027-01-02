@@ -30,11 +30,6 @@ pub const COPY_MISSING: &str = "copy_missing";
 pub const ACTION_OFF: &str = "action_off";
 /// The device has no such quick action.
 pub const ACTION_MISSING: &str = "action_missing";
-/// The device runs the action only for other kinds of devices.
-pub const ACTION_NOT_FOR_YOU: &str = "action_not_for_you";
-/// The device runs the action only for admins whose keys are in
-/// hardware.
-pub const ACTION_KEY_IN_FILE: &str = "action_key_in_file";
 /// Nobody is signed in on the device, and what was asked runs for its user.
 pub const NO_USER: &str = "no_user";
 /// The device saves no files that others send.
@@ -54,7 +49,7 @@ pub const LATE: &str = "late";
 /// no device sends.
 pub const NO_ANSWER: &str = "no_answer";
 /// Every word; a receiver takes another as none.
-pub const ALL: [&str; 21] = [
+pub const ALL: [&str; 19] = [
     PASTE_OFF,
     ENTER_OFF,
     CONSOLE_OFF,
@@ -66,8 +61,6 @@ pub const ALL: [&str; 21] = [
     COPY_MISSING,
     ACTION_OFF,
     ACTION_MISSING,
-    ACTION_NOT_FOR_YOU,
-    ACTION_KEY_IN_FILE,
     NO_USER,
     NO_FILES,
     TOO_LARGE,
@@ -79,7 +72,7 @@ pub const ALL: [&str; 21] = [
 ];
 /// The words the device's own user can lift there, which its app
 /// offers to lift when it refused.
-pub const LIFTED_HERE: [&str; 6] = [PASTE_OFF, ENTER_OFF, CONSOLE_OFF, APP_CLOSED, ACTION_OFF, ACTION_KEY_IN_FILE];
+pub const LIFTED_HERE: [&str; 5] = [PASTE_OFF, ENTER_OFF, CONSOLE_OFF, APP_CLOSED, ACTION_OFF];
 
 /// The message catalogue's English for a word (docs/reference/errors.md,
 /// "Refused commands"): what happened and what to do, as the sender's
@@ -106,8 +99,6 @@ pub fn advice(word: &str) -> Option<&'static str> {
             "This quick action is off on that device. Its user turns it on there with sudo cbb action enable."
         }
         ACTION_MISSING => "That device has no such quick action.",
-        ACTION_NOT_FOR_YOU => "That device runs this quick action only for other devices.",
-        ACTION_KEY_IN_FILE => "That device runs this quick action only for devices whose keys are in hardware.",
         NO_USER => "Nobody is signed in on that device, so it did nothing. Sign in there, then try again.",
         NO_FILES => "That device does not save files from other devices.",
         TOO_LARGE => "The files are larger than that device takes. Its user raises the limit there.",

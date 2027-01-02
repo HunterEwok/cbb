@@ -178,7 +178,7 @@ there is nothing to renew, and the main device alone signs who is in the group.
 | D11 | A member whose firewall drops the member port still syncs: it connects to the others itself | real, fleet | |
 | D12 | A sign of life after 5 s of silence; a connection that is silent for 15 s ends, and the device shows as offline; a network that comes back sooner breaks nothing, right after a joining too; a large message over a slow network does not end the connection | fleet | |
 | D13 | Strangers at the port: 4 connections from one address and 16 in all, the next is closed, and the group's devices connect again once they are gone; with no file descriptors left the service says so in its log and recovers | fleet | |
-| D14 | A member that reads nothing: the others' memory stays bounded, `cbb copy` does not wait for it, the log says that nobody has the copy, and the group goes on; it shows as offline and gets the next copy when it is back | fleet | |
+| D14 | Each of 1000 copies reaches a member that reads, also when its computer holds it up for seconds. A member that reads nothing: the others' memory stays bounded, `cbb copy` does not wait for it, the log says that no device said it has the copy, and the group goes on; it shows as offline and gets the next copy when it is back | fleet | |
 | D15 | Junk on the member port: random bytes, plain HTTP, a broken TLS hello, a length far beyond any message: each closed or dropped, the service unharmed [S14] | fleet | |
 | D16 | Address change: a member's DHCP address changes; a device over the internet moves between networks and stays in the group [F11] | fleet, real | |
 | D17 | mDNS records: a random name that changes at each start, `v=3` and the marks (`m=`), new marks every 10 min under the same name; no device ID, name or group in them; an announcement at the start, a goodbye at the stop; queries answered and announcements of others found | fleet | |
@@ -314,10 +314,10 @@ what a device that is not there would miss.
 
 | ID | Case | How | Needs |
 |---|---|---|---|
-| Q1 | `cbb action` lists the presets and who may run each; all off at first | real, fleet | |
+| Q1 | A device that joins has all presets on, with the polkit rule, and remote paste with Enter and consoles; the group runs them; what its user turns off there is refused and stays off over a restart; leaving turns all of it off | real, fleet | |
 | Q2 | `enable` and `disable` with the explanation and `yes`; the polkit rule written and removed on Linux | real, helper | |
 | Q3 | Each preset on each system: lock, sleep, reboot (after a minute), shutdown, cancel-shutdown, restart the service; macOS and Windows through the agent, which needs someone signed in; the reboot and restart of cbb without its helper | real, helper | |
-| Q4 | `-by root,phone,computer`: a device of another kind is refused with the reason; reboot and shutdown are refused to a device whose keys are in files unless `-any-key` allows it | fleet | |
+| Q4 | Reboot and shutdown run for the main device and for a plain member, also with their keys in files | fleet | |
 | Q5 | Own actions: `add NAME -- /full/path args` runs exactly that as the signed-in user, its exit status comes back, it is killed after 15 s; a relative path is refused; `remove` | real | |
 | Q6 | `-on DEVICE NAME` from any device of the group, with the result back; a target where it is off says how to turn it on; one that is stopped is not connected; a removed device is refused, also one that does not know it | real, fleet | |
 | Q7 | `off -on DEVICE` and `off -all` from any device; only the device's user turns them on again | fleet | |
@@ -469,7 +469,7 @@ it is a server of the group's own or the project's.
 | E9 | Restarts during everything: members killed at random every 30 s for 10 minutes while copying | fleet | |
 | E10 | Soak for 24 h: a copy every 30 s from a random member, a fault every hour, two copies at the same moment every hour after which all have one, memory and descriptors sampled every 5 minutes; flat, no restarts; a line of progress every 10 minutes [Soak] | real, fleet | |
 | E11 | The service hung [F13]: SIGSTOP; commands answer within seconds; after SIGCONT it catches up | real | |
-| E12 | Small-device budgets: a small device capped as a Raspberry Pi Zero (512 MiB, 0.25 CPU) and as a router (128 MiB, 0.25 CPU) joins a group; idle memory and CPU, 20-copy arrival p95, memory after 200 more copies, and container peak stay within each class's budget (`fleetbudget.go`); a real Pi Zero and router confirm measurements before a release | fleet, real | |
+| E12 | Small-device budgets: a small device capped as a Raspberry Pi Zero (512 MiB, 0.25 CPU) and as a router (128 MiB, 0.25 CPU) joins a group; idle memory and CPU, 20-copy arrival p95, memory after 200 more copies, and container peak stay within each class's budget (`fleetbudget.go`); a p95 that a busy computer held up does not count (`fleetheld.go`); a real Pi Zero and router confirm measurements before a release | fleet, real | |
 
 ## 16. What the bench needs
 

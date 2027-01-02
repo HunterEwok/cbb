@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: df42c7c84fb7 -->
+<!-- source: 731429d70a22 -->
 # Por internet
 
 Para cualquiera que quiera que sus dispositivos sigan sincronizando fuera de su red local. En esta página activas **Internet** en tus dispositivos y eliges el servidor en el que se encuentran.
@@ -10,7 +10,7 @@ En la red local, tus dispositivos se conectan directamente. Por internet, se enc
 
 ## 1. Actívalo en cada dispositivo
 
-Cada dispositivo tiene su propio interruptor, y solo su propio usuario lo activa. No hace falta configurar nada más.
+Cada dispositivo tiene su propio interruptor, y solo su propio usuario lo activa. Un dispositivo que se une a tu grupo ya lo tiene activado; actívalo en el dispositivo donde creaste el grupo y donde lo hayas desactivado. No hace falta configurar nada más.
 
 - **Teléfonos:** Abre **CBB** y activa **Internet** (el globo) desde **Inicio**. Un teléfono sincroniza por internet mientras su app puede ejecutarse: en Android también en segundo plano, en los demás teléfonos mientras la app está abierta.
 - **App para Mac y app de la bandeja:** Activa **Internet**.

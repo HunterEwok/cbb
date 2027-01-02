@@ -8,7 +8,8 @@ use std::sync::mpsc::{Sender, channel};
 use std::sync::{Arc, Mutex};
 
 use super::*;
-use crate::control::{self, Status};
+use crate::control::{self, Away, Status};
+use crate::invite_cli::tests::Fake;
 use crate::tests::fake_service;
 
 /// What the service was asked: the operation, what it was to do or which request
@@ -30,20 +31,36 @@ fn answer(p: &Process, n: u32) -> Message {
 
 /// A service that begins a process in the first of `says` and goes to the next
 /// one at each answer of the person, and at each question but while the person is
-/// asked.
+/// asked. In the group "comes" it is once the process is done, or after all of `says`,
+/// and it hears a moment later where its server is.
 fn service(name: &str, group: &'static str, says: Vec<Process>) -> (Global, Asked) {
     let asked = Asked::default();
     let (seen, says, begun) = (asked.clone(), Mutex::new(VecDeque::from(says)), Mutex::new(0));
+    let hears = Mutex::new(0);
     let g = fake_service(name, move |m| {
         let h = &m.header;
         if h.op == "status" {
             let asks = serde_json::json!({ "kind": "asks_to_join", "args": { "request": "r1" } });
             let notices = if group == "asked" { vec![asks] } else { Vec::new() };
-            let s = Status { group: group.into(), notices, ..Default::default() };
+            let mut s = Status { group: group.into(), notices, ..Default::default() };
+            if group == "comes" {
+                s.group.clear();
+                if says.lock().unwrap().front().is_none_or(|p| p.state == "done") {
+                    s.group = "home".into();
+                    let mut away = Away { on: true, ..Default::default() };
+                    let mut asks = hears.lock().unwrap();
+                    *asks += 1;
+                    if *asks > 2 {
+                        away.address = "203.0.113.7:443".into();
+                        away.servers.push("203.0.113.7".into());
+                    }
+                    s.away = Some(away);
+                }
+            }
             return vec![control::reply(Header { status: Some(s), ..Default::default() }, Vec::new())];
         }
         let typed = String::from_utf8(m.payload.clone()).unwrap();
-        if h.name != "next" {
+        if !matches!(h.name.as_str(), "next" | "watch") {
             let name = if h.op == "pair" { &h.code } else { &h.name };
             seen.lock().unwrap().push((h.op.clone(), name.clone(), h.seq, typed.clone()));
         }
@@ -241,19 +258,45 @@ fn the_main_device_answers_the_request_of_an_admin_first() {
     std::fs::remove_dir_all(&g.state).unwrap();
 }
 
-/// A window gets the code of the process.
+/// A window gets the code of the process. cbb stays until the device is in the
+/// group, since a window has no rights on the system: then the session of its user
+/// and the actions are allowed what the service turned on, and the service reaches
+/// the group's server, which it may hear of a moment later.
 #[test]
 fn a_window_follows_the_process_by_its_code() {
-    let (g, asked) = service("pair-app", "", vec![state(1, "show")]);
-    let file = g.state.join("window");
-    std::fs::write(&file, b"").unwrap();
     let args = |v: &[&str]| v.iter().map(ToString::to_string).collect::<Vec<_>>();
-    pair(&g, &args(&["-app", file.to_str().unwrap()])).unwrap();
-    assert_eq!(std::fs::read(&file).unwrap(), b"process 1");
-    assert_eq!(take(&asked), [did("join", "", 0, "")]);
-    assert!(pair(&g, &args(&["-app", g.state.to_str().unwrap()])).is_err());
-    assert!(take(&asked).is_empty());
-    std::fs::remove_dir_all(&g.state).unwrap();
+    let pairs = |name: &str, group: &'static str, says: Vec<Process>| {
+        let (g, asked) = service(name, group, says);
+        let file = g.state.join("window");
+        std::fs::write(&file, b"").unwrap();
+        let (grants, allowed) = (Arc::new(Mutex::new(Vec::new())), Arc::new(Mutex::new(0)));
+        let counts = allowed.clone();
+        let net = Net {
+            limit: Some(Box::new(Fake(grants.clone()))),
+            elevated: true,
+            resolve: Box::new(|h| Ok(vec![h.parse().unwrap()])),
+        };
+        let system = System { net, allows: Box::new(move |_| *counts.lock().unwrap() += 1) };
+        pair_on(&g, &system, &args(&["-app", file.to_str().unwrap()])).unwrap();
+        assert_eq!(std::fs::read(&file).unwrap(), b"process 1");
+        let asked_for = take(&asked);
+        assert!(pair_on(&g, &system, &args(&["-app", g.state.to_str().unwrap()])).is_err());
+        assert!(take(&asked).is_empty());
+        std::fs::remove_dir_all(&g.state).unwrap();
+        let reached: Vec<_> = grants.lock().unwrap().iter().flat_map(|g| g.addrs.clone()).collect();
+        let reached = reached.iter().map(ToString::to_string).collect::<Vec<_>>().join(",");
+        (asked_for, *allowed.lock().unwrap(), reached)
+    };
+    let begins = || vec![did("join", "", 0, "")];
+    let in_the_group = (begins(), 1, "203.0.113.7".to_owned());
+    assert_eq!(pairs("pair-app", "comes", vec![state(1, "show"), state(2, "done")]), in_the_group);
+    // The window closed the process before cbb saw its end.
+    assert_eq!(pairs("pair-app-gone", "comes", vec![state(1, "show")]), in_the_group);
+    let ends = vec![state(1, "show"), state(2, "closed")];
+    assert_eq!(pairs("pair-app-closed", "comes", ends), (begins(), 0, String::new()));
+    // On the main device the window needs nothing more.
+    let (asked, allowed, reached) = pairs("pair-app-host", "home", vec![state(1, "show")]);
+    assert_eq!((asked.len(), allowed, reached.as_str()), (1, 0, ""));
 }
 
 /// Another program takes the place of this one, and the code of the main

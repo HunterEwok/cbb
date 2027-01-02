@@ -189,6 +189,14 @@ func (t *talk) refuses(want string, timeout time.Duration) error {
 	return nil
 }
 
+// close says that nothing more is typed, on which a command that reads lines
+// ends by itself, and stops one that does not.
+func (t *talk) close() {
+	_ = t.in.Close()
+	_ = t.wait(time.Second)
+	t.stop()
+}
+
 // stop ends the command, if it still runs.
 func (t *talk) stop() {
 	if t.ended() {
