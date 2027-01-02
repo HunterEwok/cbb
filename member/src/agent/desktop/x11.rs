@@ -29,8 +29,8 @@ use super::file_transfer::Transfers;
 use super::files::{FILE_TYPES, GNOME_FILES, MAX_LIST, PORTAL_FILES, URI_LIST, file_paths};
 use super::html::html_text;
 use super::{
-    Changes, Given, Held, IMAGE_TYPES, Keyboard, READ_TIME, SECRET_TYPE, TAKES, TEXT_TYPES, on_wayland, paste_keys,
-    too_long,
+    Changes, Given, Held, IMAGE_TYPES, Keyboard, READ_TIME, Reads, SECRET_TYPE, TAKES, TEXT_TYPES, on_wayland,
+    paste_keys, too_long,
 };
 use crate::agent::Log;
 use crate::agent::connector::{Board, Item, MAX_HTML, MAX_IMAGE, MAX_TEXT, Takes, Target};
@@ -78,7 +78,6 @@ const ATOMS: [&str; 23] = [
     "WM_CLASS",
 ];
 
-#[derive(Default)]
 struct State {
     /// What this client owns the selections with.
     given: Option<Arc<Given>>,
@@ -88,8 +87,8 @@ struct State {
     /// The selections whose types another program asked for since the last
     /// write.
     asked: Vec<Atom>,
-    /// How many times programs asked for the data of the latest write.
-    reads: u32,
+    /// The reads of the latest write's data.
+    reads: Reads,
     /// What the event thread has to do.
     work: Vec<Work>,
 }
@@ -120,7 +119,7 @@ pub struct X11 {
     state: Mutex<State>,
     /// Told when a read of the clipboard ends.
     read: Condvar,
-    /// Told when a program got the types of what this client gives.
+    /// Told when a program got the types or the data of what this client gives.
     told: Condvar,
     changes: Arc<Changes>,
 }
@@ -175,7 +174,15 @@ impl X11 {
             inject: Mutex::default(),
             keys: if on_wayland() { paste_keys(log) } else { None },
             files: Transfers::new(log),
-            state: Mutex::new(State { held: Held::Reading, ..Default::default() }),
+            state: Mutex::new(State {
+                given: None,
+                owned: false,
+                held: Held::Reading,
+                asked: Vec::new(),
+                // GNOME's compositor reads each text (meta-clipboard-manager.c).
+                reads: Reads::new(on_wayland().then_some(true)),
+                work: Vec::new(),
+            }),
             read: Condvar::new(),
             told: Condvar::new(),
             changes: Arc::default(),
@@ -560,10 +567,10 @@ impl Events<'_> {
         }
         if e.target == self.b.atom("TARGETS") {
             s.asked.push(e.selection);
-            self.b.told.notify_all();
         } else {
-            s.reads = s.reads.wrapping_add(1);
+            s.reads.read();
         }
+        self.b.told.notify_all();
         Ok(())
     }
 
@@ -626,6 +633,7 @@ impl Board for X11 {
             s.given = Some(given);
             s.owned = true;
             s.asked.clear();
+            s.reads.write();
             s.held = Held::Item(it.clone());
             self.read.notify_all();
         }
@@ -640,6 +648,7 @@ impl Board for X11 {
     /// Wayland compositor hears of it as one more X11 program, and gives it to
     /// the Wayland programs once it asked for the types of both selections.
     fn settled(&self) -> Result<()> {
+        self.lock().reads.keys = true;
         if !on_wayland() {
             return Ok(());
         }
@@ -678,7 +687,11 @@ impl Board for X11 {
     }
 
     fn reads(&self) -> Option<u32> {
-        Some(self.lock().reads)
+        Some(self.lock().reads.count)
+    }
+
+    fn read_by_itself(&self) {
+        Reads::wait(self.lock(), &self.told, |s| &mut s.reads);
     }
 
     fn takes(&self) -> Takes {

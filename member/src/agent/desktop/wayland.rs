@@ -17,8 +17,8 @@ use super::html::html_text;
 use super::wayland_paste::{Inject, VIRTUAL_KEYBOARDS};
 use super::wl::{Args, Conn, Events, Request};
 use super::{
-    Changes, Given, Held, IMAGE_TIME, IMAGE_TYPES, Keyboard, READ_TIME, SECRET_TYPE, TAKES, TEXT_TYPES, WRITE_TIME,
-    paste_keys, too_long,
+    Changes, Given, Held, IMAGE_TIME, IMAGE_TYPES, Keyboard, READ_TIME, Reads, SECRET_TYPE, TAKES, TEXT_TYPES,
+    WRITE_TIME, paste_keys, too_long,
 };
 use crate::agent::Log;
 use crate::agent::connector::{Board, Item, MAX_HTML, MAX_IMAGE, MAX_TEXT, Takes, Target};
@@ -64,7 +64,6 @@ pub(crate) enum Kind {
     Silent,
 }
 
-#[derive(Default)]
 struct State {
     /// The types of each live offer.
     offers: HashMap<u32, Vec<String>>,
@@ -81,8 +80,24 @@ struct State {
     /// What each source not yet destroyed gives.
     sources: HashMap<u32, Arc<Given>>,
     held: Held,
-    /// How many times programs asked for what the latest write put there.
-    reads: u32,
+    /// The reads of what the latest write put there.
+    reads: Reads,
+}
+
+impl Default for State {
+    fn default() -> State {
+        State {
+            offers: HashMap::new(),
+            current: 0,
+            own: 0,
+            own_primary: 0,
+            own_pending: 0,
+            opened: false,
+            sources: HashMap::new(),
+            held: Held::default(),
+            reads: Reads::new(None),
+        }
+    }
 }
 
 /// See the module.
@@ -102,6 +117,8 @@ pub struct Wayland {
     state: Mutex<State>,
     /// Told when a read of the clipboard ends.
     read: Condvar,
+    /// Told when a program asks for what this client gives.
+    told: Condvar,
     pub(super) changes: Arc<Changes>,
 }
 
@@ -141,6 +158,7 @@ impl Wayland {
             files: Transfers::new(log),
             state: Mutex::default(),
             read: Condvar::new(),
+            told: Condvar::new(),
             changes: Arc::default(),
         });
         // The device announces the current selection right away; it is what
@@ -187,7 +205,8 @@ impl Wayland {
                 let given = {
                     let mut s = self.lock();
                     if [s.own, s.own_primary].contains(&id) && typ != SECRET_TYPE {
-                        s.reads = s.reads.wrapping_add(1);
+                        s.reads.read();
+                        self.told.notify_all();
                     }
                     s.sources.get(&id).cloned()
                 };
@@ -387,6 +406,7 @@ impl Board for Wayland {
         let old = {
             let mut s = self.lock();
             s.own_pending += 1;
+            s.reads.write();
             std::mem::replace(&mut s.own, source)
         };
         let set = self.conn.send(self.device, DEVICE_SET_SELECTION, &Request::new().uint(source));
@@ -406,6 +426,7 @@ impl Board for Wayland {
 
     /// The compositor handles a connection's requests in their order.
     fn settled(&self) -> Result<()> {
+        self.lock().reads.keys = true;
         self.sync()
     }
 
@@ -431,7 +452,11 @@ impl Board for Wayland {
     }
 
     fn reads(&self) -> Option<u32> {
-        Some(self.lock().reads)
+        Some(self.lock().reads.count)
+    }
+
+    fn read_by_itself(&self) {
+        Reads::wait(self.lock(), &self.told, |s| &mut s.reads);
     }
 
     fn takes(&self) -> Takes {

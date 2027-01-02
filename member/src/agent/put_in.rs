@@ -131,8 +131,9 @@ pub(crate) fn paste_through(
     let before = b.current();
     b.write(&Item::text(text, secret))?;
     let settled = b.settled();
-    // What reads the clipboard by itself at each change, as a clipboard
-    // manager does, mostly did so by now.
+    if settled.is_ok() {
+        b.read_by_itself();
+    }
     let reads = b.reads();
     let pressed = settled.map_err(Fail::from).and_then(|()| press());
     std::thread::sleep(RESTORE_AFTER);

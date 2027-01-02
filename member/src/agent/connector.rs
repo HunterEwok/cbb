@@ -149,11 +149,15 @@ pub trait Board: Send + Sync {
     fn clear_if_unchanged(&self) -> Result<()>;
     /// Whether the clipboard still holds text from the board's own write.
     fn holds(&self, text: &[u8]) -> bool;
-    /// How many times programs asked for what the board's own writes put
-    /// there; None where the system does not tell.
+    /// How many times programs asked for what the last write put there; None
+    /// where the system does not tell.
     fn reads(&self) -> Option<u32> {
         None
     }
+    /// Waits, for a while, until what reads each new text by itself did so, as
+    /// a clipboard manager does and GNOME's compositor: a read after the paste
+    /// keys is then the program's with the focus.
+    fn read_by_itself(&self) {}
     /// What it takes and gives besides text.
     fn takes(&self) -> Takes;
     /// Where the board pastes; None offers nothing, as an X11 board in a

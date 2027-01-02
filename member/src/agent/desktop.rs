@@ -7,7 +7,7 @@
 
 use std::collections::VecDeque;
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use cbb_core::refusal;
 use zeroize::Zeroizing;
@@ -184,6 +184,83 @@ impl Held {
             Held::Item(it) => Ok(Some(it.clone())),
             Held::Unread(why) => Err(Error::msg(why.clone())),
             Held::Reading => Err(Error::msg(cbb_core::en!("the program that holds the clipboard does not give it"))),
+        }
+    }
+}
+
+/// How long what reads each new text by itself has for it: where it is known
+/// to be there, and where nothing tells yet or more of its reads may come.
+const ITSELF: Duration = Duration::from_millis(1500);
+const ITSELF_MAYBE: Duration = Duration::from_millis(500);
+/// A read this soon after a write that no paste keys followed is of such a
+/// one.
+const ITSELF_SOON: Duration = Duration::from_secs(1);
+/// How long it must be still: it may read more than one type.
+const STILL: Duration = Duration::from_millis(50);
+/// The most of its reads that are waited for.
+const MOST_OWED: u32 = 3;
+
+/// The reads of a board's latest write.
+struct Reads {
+    count: u32,
+    last: Option<Instant>,
+    wrote: Option<Instant>,
+    /// Paste keys follow the write.
+    keys: bool,
+    /// Something reads each write by itself: a clipboard manager, or GNOME's
+    /// compositor, whose reads for a program look the same. None until a write
+    /// told.
+    itself: Option<bool>,
+    /// How many such reads may come: one for this write, and one for each just
+    /// before it, which then gets this one's text.
+    owed: u32,
+}
+
+impl Reads {
+    fn new(itself: Option<bool>) -> Reads {
+        Reads { count: 0, last: None, wrote: None, keys: false, itself, owed: 0 }
+    }
+
+    fn write(&mut self) {
+        let owed = if self.soon() { (self.owed + 1).min(MOST_OWED) } else { 1 };
+        *self = Reads { wrote: Some(Instant::now()), owed, ..Reads::new(self.itself) };
+    }
+
+    /// Whether the write is so new that what reads by itself may have yet to.
+    fn soon(&self) -> bool {
+        self.wrote.is_some_and(|at| at.elapsed() < ITSELF_SOON)
+    }
+
+    fn read(&mut self) {
+        self.count = self.count.saturating_add(1);
+        self.last = Some(Instant::now());
+        if !self.keys && self.soon() {
+            self.itself = Some(true);
+        }
+    }
+
+    /// Waits until what reads by itself did so; told tells of each read.
+    fn wait<S>(mut state: MutexGuard<'_, S>, told: &Condvar, of: fn(&mut S) -> &mut Reads) {
+        let (from, most) = (
+            Instant::now(),
+            match of(&mut state).itself {
+                Some(true) => ITSELF,
+                None => ITSELF_MAYBE,
+                Some(false) => Duration::ZERO,
+            },
+        );
+        loop {
+            let now = of(&mut state);
+            let mut left = most.saturating_sub(from.elapsed());
+            if let Some(last) = now.last {
+                let still = if now.count >= now.owed { STILL } else { ITSELF_MAYBE };
+                left = left.min(still.saturating_sub(last.elapsed()));
+            }
+            if left.is_zero() {
+                now.itself = Some(now.count > 0);
+                return;
+            }
+            state = told.wait_timeout(state, left).unwrap_or_else(|e| e.into_inner()).0;
         }
     }
 }
