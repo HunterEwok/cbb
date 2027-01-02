@@ -30,6 +30,10 @@ struct TestKeys
     bool hardware = true, pin = false, broken = false, failing = false;
     QByteArray is;
     int triesLeft = 7;
+    // Whether the login of the PIN is kept from running out now, and how many
+    // times it was.
+    bool kept = false;
+    int timesKept = 0;
     void clear();
 };
 extern TestKeys testKeys;

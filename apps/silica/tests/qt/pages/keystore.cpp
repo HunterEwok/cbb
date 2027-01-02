@@ -119,8 +119,10 @@ void dropAdminPin()
     held = false;
 }
 
-void keepAdminPin(bool)
+void keepAdminPin(bool kept)
 {
+    testKeys.kept = kept;
+    testKeys.timesKept += kept ? 1 : 0;
 }
 
 bool forget(Failure *failure)

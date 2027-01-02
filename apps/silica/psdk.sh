@@ -13,7 +13,8 @@
 #                                 SHA-256, unpacks the chroot into DIR/root,
 #                                 makes the tooling and the targets, on Aurora 5
 #                                 adds QCA's headers to them, and the user
-#                                 builder, who builds
+#                                 builder, who builds. What DIR/root has
+#                                 already stays as it is and is not downloaded
 #   psdk.sh DIR run COMMAND       runs COMMAND in the SDK as builder
 # The targets are named SDK-ARCH.default, SDK being AuroraOS-5.1.5.105-base,
 # AuroraOS-4.0.2.303-base or SailfishOS-4.6.0.13 (psdk.sh DIR name prints it).
@@ -119,8 +120,6 @@ fetch() { # name url sha256
 		echo "$3  $dir/dl/$1" | sha256sum -c -
 	fi
 }
-fetch chroot.tar.bz2 "$chroot_url" "$chroot_sum"
-fetch "tooling.tar.$ext" "$tooling_url" "$tooling_sum"
 for a in $archs; do
 	case " $all " in
 	*" $a "*) ;;
@@ -129,22 +128,17 @@ for a in $archs; do
 		exit 2
 		;;
 	esac
-	eval "sum=\$target_$a"
-	case $system in
-	aurora5) url=${base}SDK_Target-$a.tar.7z ;;
-	aurora4) url=${base}SDK_Target-$a.tar.bz2 ;;
-	sailfish) url=${base}Target-$a.tar.7z ;;
-	esac
-	# shellcheck disable=SC2154 # sum is set by the eval above
-	fetch "target-$a.tar.$ext" "$url" "$sum"
-	if [ -n "$qca" ]; then
-		eval "sum=\$qca_$a"
-		fetch "$qca.$a.rpm" "$omp/$a/$qca.$a.rpm" "$sum"
-	fi
 done
 
-mkdir -p "$root"
-tar -xjf "$dir/dl/chroot.tar.bz2" --numeric-owner -p -C "$root"
+# Unpacked beside its place first, so that DIR/root is never half an SDK.
+if [ ! -e "$root/usr/bin/sdk-assistant" ]; then
+	fetch chroot.tar.bz2 "$chroot_url" "$chroot_sum"
+	[ ! -e "$root" ] || { echo "psdk.sh: $root has no SDK in it; remove it first" >&2; exit 1; }
+	rm -rf "$root.part"
+	mkdir -p "$root.part"
+	tar -xjf "$dir/dl/chroot.tar.bz2" --numeric-owner -p -C "$root.part"
+	mv "$root.part" "$root"
+fi
 mounts
 mkdir -p "$root/mnt/dl"
 mountpoint -q "$root/mnt/dl" || mount --bind "$dir/dl" "$root/mnt/dl"
@@ -155,18 +149,39 @@ chroot "$root" /bin/bash -lc "
 	echo 'builder ALL=(ALL) NOPASSWD: ALL' >/etc/sudoers.d/builder
 	chmod 440 /etc/sudoers.d/builder
 "
-chroot "$root" su - builder -c "
-	set -e
-	sdk-assistant -y tooling create $sdk file:///mnt/dl/tooling.tar.$ext
-	for a in $archs; do
-		sdk-assistant -y target create $sdk-\$a file:///mnt/dl/target-\$a.tar.$ext
-		if [ -n '$qca' ]; then
-			# sb2 maps /mnt away, so the package goes through the home folder.
-			cp /mnt/dl/$qca.\$a.rpm ~/
-			# Into the snapshot that sdk-assistant made and mb2 builds in.
-			sb2 -t $sdk-\$a.default -m sdk-install -R rpm -i --nodeps ~/$qca.\$a.rpm
-			rm ~/$qca.\$a.rpm
-		fi
-	done
-"
+builder() { chroot "$root" su - builder -c "set -e; $1"; }
+
+have=$(builder "sdk-assistant list")
+missing() { # name of a tooling or a target
+	! printf '%s\n' "$have" | grep -Eq "(^|[^A-Za-z0-9._-])$(printf %s "$1" | sed 's/[.]/\\./g')([^A-Za-z0-9._-]|\$)"
+}
+if missing "$sdk"; then
+	fetch "tooling.tar.$ext" "$tooling_url" "$tooling_sum"
+	builder "sdk-assistant -y tooling create $sdk file:///mnt/dl/tooling.tar.$ext"
+fi
+for a in $archs; do
+	if missing "$sdk-$a"; then
+		eval "sum=\$target_$a"
+		case $system in
+		aurora5) url=${base}SDK_Target-$a.tar.7z ;;
+		aurora4) url=${base}SDK_Target-$a.tar.bz2 ;;
+		sailfish) url=${base}Target-$a.tar.7z ;;
+		esac
+		# shellcheck disable=SC2154 # sum is set by the eval above
+		fetch "target-$a.tar.$ext" "$url" "$sum"
+		builder "sdk-assistant -y target create $sdk-$a file:///mnt/dl/target-$a.tar.$ext"
+	fi
+	# The package goes into the snapshot that sdk-assistant made and mb2 builds
+	# in. sb2 maps /mnt away, so it goes through the home folder.
+	sb2="sb2 -t $sdk-$a.default -m sdk-install -R"
+	if [ -n "$qca" ] && ! builder "$sb2 rpm -q qca-qt5-devel" >/dev/null; then
+		eval "sum=\$qca_$a"
+		fetch "$qca.$a.rpm" "$omp/$a/$qca.$a.rpm" "$sum"
+		builder "
+			cp /mnt/dl/$qca.$a.rpm ~/
+			$sb2 rpm -i --nodeps ~/$qca.$a.rpm
+			rm ~/$qca.$a.rpm
+		"
+	fi
+done
 umount "$root/mnt/dl"
