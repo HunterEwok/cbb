@@ -113,12 +113,16 @@ class ScreenLogic(
             broke(why)
         }
         for (screen in output.screens) {
-            screen.problem?.let { if (screens[screen.name]?.problem != it) log("${screen.name}: ${Engine.Failure(it)}") }
+            (problems(screen) - problems(screens[screen.name]).toSet()).forEach { log("${screen.name}: ${Engine.Failure(it.second)}") }
             screens = screens + (screen.name to screen)
             changed(screen.name)
         }
         return output.requests
     }
+
+    /** What the screen shows as not done: of its last step, and of each lot of files that did not go. */
+    private fun problems(screen: Screen?): List<Pair<Number, Error>> =
+        listOfNotNull(screen?.problem?.let { 0 to it }) + screen?.files?.going.orEmpty().mapNotNull { g -> g.problem?.let { g.number to it } }
 
     /** screens/include/cbb_screens.h, which the core's library has. */
     private interface Lib : Library {

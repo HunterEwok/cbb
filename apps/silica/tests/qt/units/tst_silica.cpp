@@ -134,6 +134,29 @@ private slots:
         QVERIFY(log.readAll().contains("error: It broke.: core: x; more"));
     }
 
+    // Why files did not go stands beside them, and each time in the log.
+    void whyFilesDidNotGoIsInTheLog()
+    {
+        const auto lines = []() {
+            QFile log(dataFile(QStringLiteral("cbb.log")));
+            return log.open(QIODevice::ReadOnly) ? log.readAll().count("clip/disk (FAILED)") : 0;
+        };
+        Screens s([](const QVariantMap &, const std::function<void(const QVariantMap &)> &done) {
+            done(QVariantMap{{name("error"), error("clip/disk", "FAILED", "full", "no room")}});
+        });
+        s.event(QVariantMap{{name("stateChanged"), QVariantMap{{name("group"), QVariantMap{{name("role"), name("MEMBER")}}}}}});
+        s.open(QVariantMap{{name("screen"), name(Screen::FL::name)}});
+        const int before = lines();
+        const QVariantMap part{{name("path"), name("a.txt")}, {name("file"), name("/a.txt")}, {name("size"), 1}};
+        const QVariantMap files{{name("device"), name("07")}, {name("parts"), QVariantList{part}}};
+        s.press(name(Screen::FL::send), name(Screen::FL::name), QVariantMap{{name("files"), files}});
+        const QVariantMap going = s.content(name(Screen::FL::name), "files").value(name("going")).toList().value(0).toMap();
+        QCOMPARE(going.value(name("problem")).toMap().value(name("code")).toString(), name("clip/disk"));
+        QCOMPARE(lines(), before + 1);
+        s.press(name(Screen::FL::sendAgain), name(Screen::FL::name), QVariantMap{{name("going"), going.value(name("number"))}});
+        QCOMPARE(lines(), before + 2);
+    }
+
     // The log starts again past a mebibyte.
     void errorsLogStartsAgain()
     {

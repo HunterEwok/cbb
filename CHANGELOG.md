@@ -42,7 +42,7 @@ All notable changes to cbb are documented in this file. The format follows
   what goes is, **Send files** stands on a device's card, and **Share** asks which device gets them. They are saved to
   Files or Photos, shared or deleted; until then CBB keeps them. A notification says that files came, and iOS gives
   half a minute in the background for those on their way. The largest size is a setting on both, one for the local
-  network and one for the internet.
+  network and one for the internet. Why files did not go stands beside them and in the log.
 - The app for Aurora OS and Sailfish OS has the screens of the other phones ([docs/screens.md](docs/screens.md)): a group is made,
   moved here to the end, closed and left with the same steps and words, files go to one device and wait for the person, and
   the connection mark on the main screen says why it does not sync. On Aurora OS 4 and Sailfish OS, which keep the keys
@@ -54,7 +54,8 @@ All notable changes to cbb are documented in this file. The format follows
 - A new app for Linux, in GTK 4 and libadwaita, in place of the tray app there ([docs/apps.md](docs/apps.md), "The Linux
   app"): the screens, steps and words of the Mac app, the icon in the tray, notifications, the camera for QR codes,
   and the system's own question for what changes the group. It needs GTK 4.14 and libadwaita 1.5, and no WebKit. The
-  menu opens `cbb:` links with it. Built with the engine inside it runs in a sandbox without the service.
+  menu opens `cbb:` links with it. Built with the engine inside it runs in a sandbox without the service. Where no keyring
+  holds the key there, the card of this device says that the keys lie in an unencrypted file.
 - An app for the terminal, `cbb ui` ([docs/apps.md](docs/apps.md), "The app for the terminal"), for FreeBSD, OPNsense,
   OpenWrt, servers, small devices and SSH: the screens, steps and words of the other apps in text, by keys instead of a
   mouse, in 80×24, also without colors and Unicode. It shows the QR codes in the terminal, sends files with their

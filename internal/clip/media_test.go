@@ -73,6 +73,7 @@ func TestNameVectors(t *testing.T) {
 		"CON .txt", "nul  .x", "COM1 .txt", "com0 ", " CON.txt", "CON_.txt",
 		"con\u0131n$", "\u017fom1", "CON.\u0301", "CON\u0301.txt", "\uff23\uff2f\uff2e",
 		"console", "comX.txt",
+		"end.", "report.pdf.", "end ", "a\x1fb", "a:b",
 	} {
 		c := nameVector{Name: name, Valid: CheckName(name) == nil, Clean: CleanName(name)}
 		if c.Valid {
