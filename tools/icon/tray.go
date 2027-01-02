@@ -36,6 +36,7 @@ const (
 	trayDrawings = "apps/design/icon/tray/"
 	macTray      = "apps/macos/CBBMac/Resources/Assets.xcassets/"
 	desktopTray  = "apps/desktop/trayicon/"
+	linuxTray    = "apps/linux/tray/"
 	// The drawings' canvas, in points.
 	trayCanvas = 18
 )
@@ -91,6 +92,7 @@ func trayOutputs() (map[string][]byte, error) {
 				return nil, err
 			}
 			out[desktopTray+s.drawing+"-"+c.name+".png"] = b.Bytes()
+			out[linuxTray+s.drawing+"-"+c.name+".png"] = b.Bytes()
 		}
 	}
 	return out, nil

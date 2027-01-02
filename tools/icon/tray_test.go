@@ -63,6 +63,11 @@ func TestTrayOutputs(t *testing.T) {
 			t.Errorf("entry %d is %d pixels, want %d", i, img.Bounds().Dx(), size)
 		}
 	}
+	for _, name := range []string{"tray-white.png", "tray-online-black.png"} {
+		if img, err := png.Decode(bytes.NewReader(out[linuxTray+name])); err != nil || img.Bounds().Dx() != linuxTraySize {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
 	if !bytes.Contains(out[desktopTray+"cbb-symbolic.svg"], []byte(symbolicFill)) {
 		t.Error("the symbolic icon is not in the symbolic colour")
 	}

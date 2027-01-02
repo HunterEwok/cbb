@@ -1872,3 +1872,24 @@ file = "docs/testing.md"
 what = "lines"
 reason = "the test levels in one file; split by level"
 review = 2027-02-01
+
+[[exception]]
+kind = "rust-allow"
+file = "apps/linux/src/lib.rs"
+what = "dead_code"
+reason = "the fakes of apps/linux/tests/window are shared; the tests of the parts use a part of them"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "apps/linux/src/shell/desktop/tests.rs"
+what = "deprecated"
+reason = "the test answers the system's own dialog, which GTK reaches only by its old interface"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "apps/linux/src/shell/paper/tests.rs"
+what = "deprecated"
+reason = "the test answers the system's own dialog, which GTK reaches only by its old interface"
+review = 2027-06-01

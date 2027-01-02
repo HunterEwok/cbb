@@ -10,7 +10,11 @@ import (
 	"os"
 )
 
-const windowsIcons = "apps/windows/App/Assets/"
+const (
+	windowsIcons = "apps/windows/App/Assets/"
+	// The Linux app's icon in the menu and in its window.
+	linuxIcon = "apps/linux/cbb.png"
+)
 
 var (
 	// The sizes that Windows shows a program's icon at.
@@ -27,7 +31,7 @@ var (
 	}
 )
 
-// windowsOutputs returns the icons of the Windows app, by path.
+// windowsOutputs returns the icons of the Windows app and the Linux one, by path.
 func windowsOutputs() (map[string][]byte, error) {
 	f, err := os.Open("apps/design/icon/light.png")
 	if err != nil {
@@ -47,6 +51,7 @@ func windowsOutputs() (map[string][]byte, error) {
 	for name, size := range windowsImages {
 		out[windowsIcons+name] = encode(shrink(full, size))
 	}
+	out[linuxIcon] = encode(shrink(full, 256))
 	var images []image.Image
 	for _, size := range windowsSizes {
 		images = append(images, shrink(full, size))

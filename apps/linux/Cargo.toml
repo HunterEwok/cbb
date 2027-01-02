@@ -1,0 +1,67 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 HunterEwok
+
+# The Linux app (docs/apps.md, "The Linux app"): the window in GTK 4, the icon
+# in the tray and the notifications. What it shows and does is in desk/.
+[package]
+name = "cbb-desktop"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+license = "AGPL-3.0-only"
+description = "The window of cbb on Linux"
+publish = false
+
+# Its own workspace: it builds only where GTK 4 is.
+[workspace]
+
+[lib]
+name = "cbb_desktop"
+
+[[bin]]
+name = "cbb-desktop"
+path = "src/main.rs"
+test = false
+
+[features]
+# The engine inside the app, for a sandbox without the service.
+inside = ["dep:cbb-ffi", "dep:cbb-member", "dep:prost", "dep:serde_json", "dep:zeroize"]
+
+[dependencies]
+# What the oldest system that CBB is built on has: GTK 4.14 and libadwaita 1.5.
+adw = { package = "libadwaita", version = "0.9.2", features = ["v1_5"] }
+cbb-desk = { path = "../../desk" }
+cbb-ffi = { path = "../../ffi", optional = true }
+cbb-member = { path = "../../member", default-features = false, optional = true }
+cbb-screens = { path = "../../screens" }
+futures-channel = "0.3.32"
+futures-util = { version = "0.3.32", default-features = false, features = ["std"] }
+gtk = { package = "gtk4", version = "0.11.5", features = ["v4_14"] }
+ksni = { version = "0.4.1", default-features = false, features = ["blocking", "zruntime"] }
+libc = "0.2.189"
+pangocairo = "0.22"
+prost = { version = "0.14", default-features = false, features = ["derive", "std"], optional = true }
+serde_json = { version = "1", optional = true }
+zeroize = { version = "1.9", optional = true }
+
+[dev-dependencies]
+# The examples of the shared screens are Protobuf's JSON.
+prost-reflect = { version = "0.16", features = ["serde"] }
+protox = "0.10"
+serde_json = "1"
+
+# It walks the whole app on the engine's made-up groups.
+[[test]]
+name = "window"
+required-features = ["inside"]
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+# A defect of the shared logic closes its screens, not the app (docs/screens.md).
+panic = "unwind"
+strip = true
+
+[profile.dev.package."*"]
+opt-level = 1
