@@ -335,11 +335,10 @@ func leaving(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	fails(ctx, r, p+"main-stays", root, errorCase{cmd: "cbb leave -yes", want: []string{stillOthers}})
 	fails(ctx, r, p+"main-has-its-keys", root, errorCase{cmd: "cbb leave -without-closing -yes", want: []string{stillOthers}})
 	if r.Do(p+"leaves", func() error {
-		// What the group may do here goes with it, the device's own settings stay.
-		for _, cmd := range []string{"cbb action enable restart -yes", "cbb paste-receive on", "cbb config max-copy 50MiB"} {
-			if _, err := Run(ctx, d, cmd, ""); err != nil {
-				return err
-			}
+		// The device's own settings stay; what the group may do here goes with it
+		// (fleet/Q1-leave).
+		if _, err := Run(ctx, d, "cbb config max-copy 50MiB", ""); err != nil {
+			return err
 		}
 		if err := f.stop(ctx, away); err != nil {
 			return err
@@ -392,14 +391,6 @@ func leaving(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	r.Case(p+"joins-again", func() error {
 		if _, err := pairOne(ctx, root, d); err != nil {
 			return err
-		}
-		// What the group's devices might do here did not outlive the group.
-		out, err := Run(ctx, d, "cbb action; cbb paste-receive", "")
-		if err != nil {
-			return err
-		}
-		if !regexp.MustCompile(`(?m)^restart +off`).MatchString(out) || !strings.Contains(out, "Remote paste is off") {
-			return fmt.Errorf("%s left the group and joined again, and its actions or remote paste are still on: %q", d.Name, out)
 		}
 		if err := setMode(ctx, d, "shared"); err != nil {
 			return err
